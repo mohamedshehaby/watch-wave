@@ -10,11 +10,14 @@ async function SeriesPage({
   params,
   searchParams,
 }: {
-  params: { ListType: string };
-  searchParams: { page: string; list: string };
+  params: Promise<{ ListType: string }>;
+  searchParams: Promise<{ page: string; list: string }>;
 }) {
-  const list = searchParams.list;
-  const page = searchParams.page ? parseInt(searchParams.page) : 1;
+  const resolvedSearchParams = await searchParams;
+  const list = resolvedSearchParams.list;
+  const page = resolvedSearchParams.page
+    ? parseInt(resolvedSearchParams.page)
+    : 1;
 
   // @ts-ignore
   if (!seriesEndpoints[list]) {

@@ -1,11 +1,10 @@
-import React from "react";
+import React, { useActionState } from "react";
 import { Input } from "@nextui-org/react";
-import { useFormState } from "react-dom";
 import * as actions from "@/lib/actions";
 import FormSubmitButton from "@/features/auth/FormSubmitButton";
 
 function CreateAccountForm() {
-  const [formState, action] = useFormState(actions.createAccount, {
+  const [formState, action] = useActionState(actions.createAccount, {
     errors: {},
   });
 
