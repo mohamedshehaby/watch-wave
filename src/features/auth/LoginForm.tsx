@@ -10,7 +10,7 @@ import { FaGithub } from "react-icons/fa6";
 import { useMutation } from "@tanstack/react-query";
 
 const LoginSchema = z.object({
-  email: z.string().email({ message: "Email must be a valid email address" }),
+  email: z.email({ message: "Email must be a valid email address" }),
   password: z
     .string()
     .min(8, { message: "Password must be at least 8 characters long" }),
