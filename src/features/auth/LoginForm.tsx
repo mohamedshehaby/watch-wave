@@ -1,5 +1,5 @@
 import React from "react";
-import { Button, Input } from "@nextui-org/react";
+import { Button, Spinner } from "@heroui/react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SubmitHandler, useForm } from "react-hook-form";
@@ -8,6 +8,8 @@ import { paths } from "@/app/paths";
 import { useRouter } from "next/navigation";
 import { FaGithub } from "react-icons/fa6";
 import { useMutation } from "@tanstack/react-query";
+import LabeledTextField from "@/features/auth/LabeledTextField";
+import { PRIMARY_SUBMIT_BUTTON_CLASSES } from "@/features/auth/FormSubmitButton";
 
 const LoginSchema = z.object({
   email: z.email({ message: "Email must be a valid email address" }),
@@ -61,7 +63,7 @@ function LoginForm() {
         className="flex flex-col gap-4"
         onSubmit={handleSubmit(handleLogin)}
       >
-        <Input
+        <LabeledTextField
           {...register("email")}
           label="Email"
           type="email"
@@ -69,7 +71,7 @@ function LoginForm() {
           isInvalid={!!errors.email}
           errorMessage={errors.email?.message}
         />
-        <Input
+        <LabeledTextField
           {...register("password")}
           label="Password"
           type="password"
@@ -81,51 +83,57 @@ function LoginForm() {
         <p className="text-danger">{result?.error}</p>
 
         <Button
-          isLoading={isPending}
+          isPending={isPending}
           type="submit"
-          color="primary"
-          variant="shadow"
+          variant="primary"
           size="lg"
+          className={PRIMARY_SUBMIT_BUTTON_CLASSES}
         >
-          Login
+          {({ isPending: isSubmitting }) => (
+            <>
+              {isSubmitting && <Spinner color="current" size="sm" />}
+              Login
+            </>
+          )}
         </Button>
       </form>
 
       <div className={"flex flex-col items-center gap-4 mt-8 justify-center"}>
         <Button
-          onClick={() => {
+          onPress={() => {
             void signIn("github", {
               callbackUrl: paths.profiles(),
             });
           }}
           fullWidth
-          startContent={<FaGithub size={24} />}
-          variant={"flat"}
+          variant="tertiary"
+          className="h-10 w-full gap-2 rounded-[12px] bg-default/40 px-4 text-sm font-normal subpixel-antialiased text-[#e4e4e7] shadow-none md:h-10"
         >
+          <FaGithub className="mx-0 my-0 size-6" size={24} />
           Sign in with Github
         </Button>
 
         {/*<Button*/}
-        {/*  onClick={() => {*/}
+        {/*  onPress={() => {*/}
         {/*    void signIn("google", {*/}
         {/*      callbackUrl: paths.home(),*/}
         {/*    });*/}
         {/*  }}*/}
         {/*  fullWidth*/}
-        {/*  startContent={<FcGoogle size={24} />}*/}
-        {/*  variant={"flat"}*/}
+        {/*  variant={"tertiary"}*/}
         {/*>*/}
+        {/*  <FcGoogle size={24} />*/}
         {/*  Sign in with Google*/}
         {/*</Button>*/}
 
         {/*<Button*/}
-        {/*  onClick={() => {*/}
+        {/*  onPress={() => {*/}
         {/*    void signOut({*/}
         {/*      callbackUrl: paths.home(),*/}
         {/*    });*/}
         {/*  }}*/}
         {/*  fullWidth*/}
-        {/*  variant={"flat"}*/}
+        {/*  variant={"tertiary"}*/}
         {/*>*/}
         {/*  Sign out*/}
         {/*</Button>*/}

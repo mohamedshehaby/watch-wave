@@ -1,24 +1,32 @@
 "use client";
 import React from "react";
-import { Image } from "@nextui-org/react";
 import NextImage from "next/image";
-import { useRouter } from "next/navigation";
 
+const PROFILE_IMAGE_SRC = "/images/profile-blue-image.png";
+
+/**
+ * HeroUI v3 removed `Image`, so v2's `isBlurred` is rebuilt as a sharp layer
+ * over a blurred, scaled-up copy of the same image.
+ */
 function ProfileImage() {
-  const router = useRouter();
-
   return (
-    <Image
-      // onClick={() => {
-      //   router.push(paths.home());
-      // }}
-      isBlurred
-      as={NextImage}
-      width={176}
-      height={176}
-      src={"/images/profile-blue-image.png"}
-      alt={`Profile image of `}
-    />
+    <div className="relative rounded-[14px]" style={{ maxWidth: 176 }}>
+      <NextImage
+        className="relative z-10 rounded-[14px]"
+        width={176}
+        height={176}
+        src={PROFILE_IMAGE_SRC}
+        alt={`Profile image of `}
+      />
+      <NextImage
+        aria-hidden="true"
+        className="absolute inset-0 z-0 h-full w-full translate-y-1 scale-105 rounded-[14px] object-cover opacity-30 blur-lg saturate-150"
+        width={176}
+        height={176}
+        src={PROFILE_IMAGE_SRC}
+        alt={`Profile image of `}
+      />
+    </div>
   );
 }
 

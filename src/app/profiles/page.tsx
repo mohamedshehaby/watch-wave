@@ -2,10 +2,10 @@
 import React from "react";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 
-import { Image, Spinner } from "@nextui-org/react";
-import NextImage from "next/image";
+import { Spinner } from "@heroui/react";
 import { useRouter } from "next/navigation";
 import { paths } from "@/app/paths";
+import ProfileImage from "@/features/profiles/ProfileImage";
 
 function ProfilesPage() {
   const { isLoading, user, error } = useCurrentUser();
@@ -28,14 +28,7 @@ function ProfilesPage() {
                   onClick={() => router.push(paths.home())}
                   className="w-44 h-44 rounded-md group-hover:scale-110 transition"
                 >
-                  <Image
-                    isBlurred
-                    as={NextImage}
-                    width={176}
-                    height={176}
-                    src={"/images/profile-blue-image.png"}
-                    alt={`Profile image of `}
-                  />
+                  <ProfileImage />
                 </div>
                 <p className="text-center text-2xl group-hover:text-white mt-4">
                   {user?.name}

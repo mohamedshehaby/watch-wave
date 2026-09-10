@@ -1,16 +1,37 @@
+"use client";
 import React from "react";
-import {
-  Button,
-  Dropdown,
-  DropdownItem,
-  DropdownMenu,
-  DropdownTrigger,
-  Link,
-  NavbarItem,
-} from "@nextui-org/react";
+import { Button, Dropdown } from "@heroui/react";
 import { paths } from "@/app/paths";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "@nextui-org/shared-icons";
+import DropdownBackdrop from "@/components/DropdownBackdrop";
+
+/**
+ * `@nextui-org/shared-icons` has no HeroUI v3 counterpart, so the chevron the
+ * v2 trigger rendered is inlined verbatim.
+ */
+function ChevronDown() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="mx-0 my-0 size-4"
+      fill="none"
+      focusable="false"
+      height="16"
+      tabIndex={-1}
+      viewBox="0 0 24 24"
+      width="16"
+    >
+      <path
+        d="m19.92 8.95-6.52 6.52c-.77.77-2.03.77-2.8 0L4.08 8.95"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeMiterlimit="10"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
 
 function NavbarDropdown({
   title,
@@ -20,46 +41,48 @@ function NavbarDropdown({
   menuItems: string[];
 }) {
   const pathName = usePathname();
+  const [isOpen, setIsOpen] = React.useState(false);
 
   return (
-    <Dropdown backdrop="blur">
-      <NavbarItem>
-        <DropdownTrigger>
-          <Button
-            disableRipple
-            className="p-0 bg-transparent data-[hover=true]:bg-transparent"
-            endContent={<ChevronDown fill="currentColor" size={16} />}
-            radius="sm"
-            variant="light"
-          >
-            {title}
-          </Button>
-        </DropdownTrigger>
-      </NavbarItem>
+    <li className="box-border list-none text-base whitespace-nowrap">
+      <Dropdown isOpen={isOpen} onOpenChange={setIsOpen}>
+        <Button
+          className="h-10 w-fit min-w-20 gap-2 rounded-[8px] bg-transparent p-0 text-sm font-normal subpixel-antialiased text-white hover:bg-transparent md:h-10 [&[aria-expanded=true]:not(:active)]:transform-none"
+          variant="ghost"
+        >
+          {title}
+          <ChevronDown />
+        </Button>
 
-      <DropdownMenu
-        aria-label="Movies"
-        itemClasses={{
-          base: "gap-4",
-        }}
-      >
-        {menuItems.map((item, index) => (
-          <DropdownItem key={`${item}-${index}`}>
-            <Link
-              className="w-full"
-              color={"foreground"}
-              href={
-                title === "Movies" ? paths.movies(item) : paths.series(item)
-              }
-              size="lg"
-            >
-              {item.split("_").join(" ").charAt(0).toUpperCase()}
-              {item.split("_").join(" ").slice(1)}
-            </Link>
-          </DropdownItem>
-        ))}
-      </DropdownMenu>
-    </Dropdown>
+        <DropdownBackdrop isOpen={isOpen} />
+
+        <Dropdown.Popover className="min-w-[200px] rounded-[14px] bg-surface p-1 shadow-nextui-md">
+          <Dropdown.Menu aria-label={title} className="gap-0.5 p-1">
+            {menuItems.map((item, index) => {
+              const label = `${item
+                .split("_")
+                .join(" ")
+                .charAt(0)
+                .toUpperCase()}${item.split("_").join(" ").slice(1)}`;
+
+              return (
+                <Dropdown.Item
+                  className="gap-4 rounded-[8px] px-2 py-1.5 text-lg font-normal text-foreground"
+                  href={
+                    title === "Movies" ? paths.movies(item) : paths.series(item)
+                  }
+                  id={`${item}-${index}`}
+                  key={`${item}-${index}`}
+                  textValue={label}
+                >
+                  {label}
+                </Dropdown.Item>
+              );
+            })}
+          </Dropdown.Menu>
+        </Dropdown.Popover>
+      </Dropdown>
+    </li>
   );
 }
 

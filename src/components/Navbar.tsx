@@ -1,122 +1,147 @@
 "use client";
 import React from "react";
 
-import {
-  Badge,
-  Link,
-  Navbar as NextUiNavBar,
-  NavbarBrand,
-  NavbarContent,
-  NavbarItem,
-  NavbarMenu,
-  NavbarMenuToggle,
-} from "@nextui-org/react";
+import { Badge, Link } from "@heroui/react";
 import { paths } from "@/app/paths";
 import NavbarAuthAvatar from "@/components/NavbarAuthAvatar";
 import NavbarDropdown from "@/components/NavbarDropdown";
-import { useRouter } from "next/navigation";
 
+const MOVIE_MENU_ITEMS = [
+  "trending",
+  "now_playing",
+  "popular",
+  "top_rated",
+  "upcoming",
+];
+
+const SERIES_MENU_ITEMS = [
+  "trending",
+  "on_the_air",
+  "popular",
+  "top_rated",
+  "airing_today",
+];
+
+const MOBILE_MENU_ID = "navbar-mobile-menu";
+
+const NAV_LINK_CLASSES =
+  "relative inline-flex items-center rounded-none text-base font-normal text-foreground no-underline transition-opacity hover:no-underline hover:opacity-80";
+
+/** The brand + section links, shared by the desktop bar and the mobile menu. */
+function NavbarLinks() {
+  return (
+    <>
+      <li className="flex shrink grow-0 basis-0 box-border list-none flex-row flex-nowrap items-center justify-start bg-transparent text-base whitespace-nowrap no-underline">
+        <Link className={NAV_LINK_CLASSES} href={paths.home()}>
+          <p className="font-bold cursor-pointer text-inherit">Watch Wave</p>
+        </Link>
+      </li>
+
+      <NavbarDropdown title="Movies" menuItems={MOVIE_MENU_ITEMS} />
+      <NavbarDropdown title="Tv Shows" menuItems={SERIES_MENU_ITEMS} />
+
+      <li className="box-border list-none text-base whitespace-nowrap">
+        <Badge.Anchor>
+          {/* Not a HeroUI Link: `isDisabled` there drops the href (which would
+              change the link count the baseline was captured with) and the
+              component takes no tabIndex, so a plain anchor carries the same
+              classes while staying out of the tab order and inert. */}
+          <a
+            aria-disabled="true"
+            className={`${NAV_LINK_CLASSES} h-fit w-fit cursor-default opacity-50 pointer-events-none`}
+            href="#"
+            tabIndex={-1}
+          >
+            Torrent Search
+          </a>
+          <Badge
+            className="absolute top-[5%] right-[5%] min-h-0 min-w-0 transform-none translate-x-1/2 -translate-y-1/2 flex-wrap place-content-center rounded-full border-2 border-black bg-danger px-1 text-xs leading-4 font-normal subpixel-antialiased text-danger-foreground"
+            color="danger"
+            size="sm"
+          >
+            <Badge.Label className="px-0">soon</Badge.Label>
+          </Badge>
+        </Badge.Anchor>
+      </li>
+    </>
+  );
+}
+
+/**
+ * HeroUI v3 removed the whole `Navbar` family, so the sticky/blurred bar, the
+ * responsive split and the mobile menu toggle are plain markup here.
+ */
 function Navbar() {
-  const router = useRouter();
+  const [isMenuOpen, setIsMenuOpen] = React.useState(false);
+
+  // v2's NavbarMenu locked body scroll and closed on Escape.
+  React.useEffect(() => {
+    if (!isMenuOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isMenuOpen]);
 
   return (
-    <NextUiNavBar isBordered>
-      <NavbarContent className="sm:hidden flex-grow-0 " justify="center">
-        <NavbarMenuToggle />
-      </NavbarContent>
+    <nav
+      className="sticky top-0 inset-x-0 z-40 flex h-auto w-full items-center justify-center border-b border-white/15 bg-black/70 backdrop-blur-lg backdrop-saturate-150 data-[menu-open=true]:border-none data-[menu-open=true]:backdrop-blur-xl"
+      data-menu-open={isMenuOpen}
+      style={{ "--navbar-height": "4rem" } as React.CSSProperties}
+    >
+      <header className="relative z-40 flex h-[var(--navbar-height)] w-full max-w-[1024px] flex-row flex-nowrap items-center justify-between gap-4 px-6">
+        <ul className="flex h-full grow-0 flex-row flex-nowrap items-center justify-center gap-4 sm:hidden">
+          <button
+            aria-controls={MOBILE_MENU_ID}
+            aria-expanded={isMenuOpen}
+            aria-pressed={isMenuOpen}
+            className="group flex h-full w-6 items-center justify-center rounded-[8px] outline-hidden"
+            data-open={isMenuOpen}
+            onClick={() => setIsMenuOpen((open) => !open)}
+            type="button"
+          >
+            <span className="sr-only">
+              {isMenuOpen ? "close navigation menu" : "open navigation menu"}
+            </span>
+            <span className="pointer-events-none flex h-full w-full flex-col items-center justify-center text-inherit transition-opacity before:block before:h-px before:w-6 before:-translate-y-1 before:rotate-0 before:bg-current before:transition-transform before:duration-150 before:content-[''] after:block after:h-px after:w-6 after:translate-y-1 after:rotate-0 after:bg-current after:transition-transform after:duration-150 after:content-[''] group-data-[open=true]:before:translate-y-px group-data-[open=true]:before:rotate-45 group-data-[open=true]:after:translate-y-0 group-data-[open=true]:after:-rotate-45" />
+          </button>
+        </ul>
 
-      <NavbarContent className="hidden sm:flex gap-4" justify="start">
-        <NavbarBrand className="flex-grow-0 flex-shrink-1">
-          <Link href={paths.home()} color="foreground">
-            <p className="font-bold cursor-pointer text-inherit">Watch Wave</p>
-          </Link>
-        </NavbarBrand>
+        <ul className="hidden h-full grow shrink basis-0 flex-row flex-nowrap items-center justify-start gap-4 sm:flex">
+          <NavbarLinks />
+        </ul>
 
-        <NavbarDropdown
-          title="Movies"
-          menuItems={[
-            "trending",
-            "now_playing",
-            "popular",
-            "top_rated",
-            "upcoming",
-          ]}
-        />
-        <NavbarDropdown
-          title="Tv Shows"
-          menuItems={[
-            "trending",
-            "on_the_air",
-            "popular",
-            "top_rated",
-            "airing_today",
-          ]}
-        />
+        <div className="flex h-full flex-1 basis-0 flex-row flex-nowrap items-center justify-end gap-4">
+          {/*  <Input*/}
+          {/*    className="max-w-full sm:max-w-[10rem] h-10"*/}
+          {/*    placeholder="Type to search..."*/}
+          {/*    type="search"*/}
+          {/*  />*/}
 
-        <NavbarItem>
-          <Badge content="soon" color="danger" size="sm">
-            <Link isDisabled color="foreground" href="#">
-              Torrent Search
-            </Link>
-          </Badge>
-        </NavbarItem>
-      </NavbarContent>
+          <NavbarAuthAvatar />
+        </div>
+      </header>
 
-      <NavbarContent as="div" className="items-center flex-1" justify="end">
-        {/*  <Input*/}
-        {/*    classNames={{*/}
-        {/*      base: "max-w-full sm:max-w-[10rem] h-10",*/}
-        {/*      mainWrapper: "h-full",*/}
-        {/*      input: "text-small",*/}
-        {/*      inputWrapper:*/}
-        {/*        "h-full font-normal text-default-500 bg-default-400/20 dark:bg-default-500/20",*/}
-        {/*    }}*/}
-        {/*    placeholder="Type to search..."*/}
-        {/*    size="sm"*/}
-        {/*    startContent={<SearchIcon />}*/}
-        {/*    type="search"*/}
-        {/*  />*/}
-
-        <NavbarAuthAvatar />
-      </NavbarContent>
-
-      <NavbarMenu>
-        <NavbarBrand className="flex-grow-0 flex-shrink-1">
-          <Link href={paths.home()} color="foreground">
-            <p className="font-bold cursor-pointer text-inherit">Watch Wave</p>
-          </Link>
-        </NavbarBrand>
-
-        <NavbarDropdown
-          title="Movies"
-          menuItems={[
-            "trending",
-            "now_playing",
-            "popular",
-            "top_rated",
-            "upcoming",
-          ]}
-        />
-        <NavbarDropdown
-          title="Tv Shows"
-          menuItems={[
-            "trending",
-            "on_the_air",
-            "popular",
-            "top_rated",
-            "airing_today",
-          ]}
-        />
-
-        <NavbarItem>
-          <Badge content="soon" color="danger" size="sm">
-            <Link isDisabled color="foreground" href="#">
-              Torrent Search
-            </Link>
-          </Badge>
-        </NavbarItem>
-      </NavbarMenu>
-    </NextUiNavBar>
+      {/* v2 rendered the mobile menu as a sibling of <header>, inside <nav>. */}
+      {isMenuOpen && (
+        <ul
+          className="fixed inset-x-0 bottom-0 top-[var(--navbar-height)] z-30 flex h-[calc(100vh-var(--navbar-height))] w-screen max-w-full flex-col gap-2 overflow-y-auto bg-black/70 px-6 pt-2 backdrop-blur-xl backdrop-saturate-150"
+          data-open={isMenuOpen}
+          id={MOBILE_MENU_ID}
+        >
+          <NavbarLinks />
+        </ul>
+      )}
+    </nav>
   );
 }
 

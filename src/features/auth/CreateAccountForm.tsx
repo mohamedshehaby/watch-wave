@@ -1,7 +1,7 @@
 import React, { useActionState } from "react";
-import { Input } from "@nextui-org/react";
 import * as actions from "@/lib/actions";
 import FormSubmitButton from "@/features/auth/FormSubmitButton";
+import LabeledTextField from "@/features/auth/LabeledTextField";
 
 function CreateAccountForm() {
   const [formState, action] = useActionState(actions.createAccount, {
@@ -10,21 +10,21 @@ function CreateAccountForm() {
 
   return (
     <form action={action} className="flex flex-col gap-4">
-      <Input
+      <LabeledTextField
         name={"name"}
         label="Name"
         type="text"
         isInvalid={!!formState.errors.name}
         errorMessage={formState.errors.name?.join(", ")}
       />
-      <Input
+      <LabeledTextField
         label="Email"
         type="email"
         name={"email"}
         isInvalid={!!formState.errors.email}
         errorMessage={formState.errors.email?.join(", ")}
       />
-      <Input
+      <LabeledTextField
         label="Password"
         type="password"
         name={"password"}

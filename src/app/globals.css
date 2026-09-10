@@ -1,18 +1,93 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "@heroui/styles";
 
-
-html {
-    @apply h-full;
+/*
+ * Extra design tokens. The `nextui-*` shadows reproduce the elevation ramp the
+ * NextUI v2 dark theme used, so migrated components keep their exact look.
+ */
+@theme {
+  --shadow-nextui-sm:
+    0px 0px 5px 0px rgb(0 0 0 / 0.05), 0px 2px 10px 0px rgb(0 0 0 / 0.2),
+    inset 0px 0px 1px 0px rgb(255 255 255 / 0.15);
+  --shadow-nextui-md:
+    0px 0px 15px 0px rgb(0 0 0 / 0.06), 0px 2px 30px 0px rgb(0 0 0 / 0.22),
+    inset 0px 0px 1px 0px rgb(255 255 255 / 0.15);
 }
 
-body {
-    @apply bg-zinc-900  overflow-x-hidden;
+/*
+ * Netflix red as HeroUI's accent (v2 called this `primary`). Declared outside
+ * any @layer so it outranks the layered defaults from `@heroui/styles`.
+ */
+:root {
+  --accent: #e50914;
+  --accent-foreground: #ffffff;
 }
 
-#__next {
+/*
+ * The app is dark-only (`<html class="dark">`), so the dark palette is pinned
+ * to the values the NextUI v2 dark theme resolved to. Keeping the same hexes
+ * means HeroUI components render the colours the design already had.
+ */
+.dark,
+[data-theme="dark"] {
+  --accent: #e50914;
+  --accent-foreground: #ffffff;
+
+  --background: #000000;
+  --foreground: #ecedee;
+
+  /* v2 `content1` — cards, popovers, modals */
+  --surface: #18181b;
+  --surface-secondary: #27272a;
+  --surface-tertiary: #3f3f46;
+  --overlay: #18181b;
+
+  --muted: #a1a1aa;
+
+  --default: #3f3f46;
+  --default-foreground: #ffffff;
+
+  /* v2 `default-100` — input backgrounds */
+  --field-background: #27272a;
+  --field-foreground: #ffffff;
+  --field-placeholder: #a1a1aa;
+
+  --danger: #f31260;
+  --danger-foreground: #ffffff;
+
+  --border: rgb(255 255 255 / 0.15);
+  --separator: rgb(255 255 255 / 0.15);
+
+  /* v2's blurred overlay was `bg-overlay/30`, and dark `overlay` was black. */
+  --backdrop: rgb(0 0 0 / 0.3);
+  --focus: #006fee;
+  --link: var(--foreground);
+
+  --surface-shadow: var(--shadow-nextui-md);
+  --overlay-shadow: var(--shadow-nextui-md);
+}
+
+@layer components {
+  /* v2's blurred backdrop also saturated; v3's blur variant only blurs. */
+  .modal__backdrop--blur {
+    @apply backdrop-saturate-150;
+  }
+}
+
+@layer base {
+  html {
     @apply h-full;
+  }
+
+  body {
+    /* v2's NextUI plugin painted the inherited text colour on `.dark`; in v3
+       the app shell carries it, otherwise dark `CanvasText` (#fff) leaks in. */
+    @apply bg-zinc-900 overflow-x-hidden text-foreground;
+  }
+
+  #__next {
+    @apply h-full;
+  }
 }
 
 .swiper {

@@ -3,7 +3,7 @@ import React from "react";
 import { Media, MediaDetails } from "@/lib/types";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { cn } from "@nextui-org/react";
+import { cn } from "@/lib/utils";
 import { paths } from "@/app/paths";
 
 interface BillboardProps {
@@ -36,16 +36,16 @@ function Billboard({ media, className }: BillboardProps) {
 
       <div className=" items-center flex flex-col-reverse lg:flex-row gap-2 lg:gap-8  backdrop-blur-3xl backdrop-saturate-[180%] bottom-0 bg-[#282828]/50 blur-img w-full py-1 lg:py-4 pt-2 lg:pt-8  pl-4 md:pl-16 ">
         <div className="text-center lg:text-left">
-          <p className="text-white text-tiny  lg:text-base w-full lg:w-[80%] drop-shadow-xl">
+          <p className="text-white text-xs  lg:text-base w-full lg:w-[80%] drop-shadow-xl">
             {media.overview.substring(0, 200) + "..."}
           </p>
           {media.genres.map((genre, index) => (
             <span
               key={`${genre}-${index}`}
-              className="text-tiny mr-2 text-white/60 cursor-pointer hover:text-white/90 transition-colors"
+              className="text-xs mr-2 text-white/60 cursor-pointer hover:text-white/90 transition-colors"
             >{`${genre}`}</span>
           ))}
-          <span className="text-tiny mr-2 text-white/60 cursor-pointer hover:text-white/90 transition-colors">
+          <span className="text-xs mr-2 text-white/60 cursor-pointer hover:text-white/90 transition-colors">
             {media.releaseDate.slice(0, 4)}
           </span>
         </div>

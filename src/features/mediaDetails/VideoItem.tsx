@@ -2,21 +2,15 @@
 import React from "react";
 import Image from "next/image";
 import { FaYoutube } from "react-icons/fa";
-import {
-  Modal,
-  ModalBody,
-  ModalContent,
-  ModalHeader,
-  useDisclosure,
-} from "@nextui-org/react";
+import { Modal, useOverlayState } from "@heroui/react";
 
 function VideoItem({ video }: { video: { key: string; name: string } }) {
-  const { isOpen, onOpen, onOpenChange } = useDisclosure();
+  const { isOpen, open, setOpen } = useOverlayState();
 
   return (
     <div
-      onClick={onOpen}
-      className="relative brightness-75 group hover:brightness-100 cursor-pointer transition w-full  aspect-video flex-shrink-0 bg-black/50 rounded-md overflow-hidden"
+      onClick={open}
+      className="relative brightness-75 group hover:brightness-100 cursor-pointer transition w-full  aspect-video shrink-0 bg-black/50 rounded-md overflow-hidden"
     >
       <div className="w-full h-full">
         <Image
@@ -31,36 +25,54 @@ function VideoItem({ video }: { video: { key: string; name: string } }) {
         <FaYoutube className="group-hover:text-red-700  text-white" size="40" />
       </div>
 
-      <Modal
-        placement="center"
-        backdrop={"blur"}
+      <Modal.Backdrop
+        variant="blur"
         isDismissable
         isKeyboardDismissDisabled={false}
         isOpen={isOpen}
-        classNames={{
-          body: " py-2 lg:py-6",
-          base: "w-full h-full max-w-[80dvw] max-h-[80dvh]",
-        }}
-        onOpenChange={onOpenChange}
+        onOpenChange={setOpen}
       >
-        <ModalContent>
-          {(onClose) => (
-            <>
-              <ModalHeader className="flex flex-col gap-1">
-                <h2 className="text-xl font-semibold">{video.name}</h2>
-              </ModalHeader>
-              <ModalBody className="w-full h-full ">
-                <iframe
-                  src={`https://www.youtube.com/embed/${video.key}`}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  className="w-full h-full"
-                />
-              </ModalBody>
-            </>
-          )}
-        </ModalContent>
-      </Modal>
+        <Modal.Container placement="center" className="w-screen">
+          <Modal.Dialog
+            aria-label={video.name}
+            className="relative z-50 mx-1 my-1 flex h-full max-h-[80dvh] w-full max-w-[80dvw] flex-col gap-0 overflow-y-hidden rounded-[14px] bg-surface p-0 shadow-nextui-sm sm:mx-6 sm:my-16"
+          >
+            <Modal.Header className="flex flex-initial flex-col gap-1 px-6 py-4">
+              {/* v2's ModalContent shipped a close button by default: 32x32 at
+                  top-1/right-1, 16px icon, foreground-500. */}
+              <Modal.CloseTrigger className="absolute end-1 top-1 size-8 rounded-full bg-transparent p-2 text-[#a1a1aa] transition-colors hover:bg-[#27272a] active:bg-[#3f3f46]">
+                <svg
+                  aria-hidden="true"
+                  className="mx-0 my-0 size-4"
+                  fill="none"
+                  focusable="false"
+                  height="1em"
+                  role="presentation"
+                  viewBox="0 0 24 24"
+                  width="1em"
+                >
+                  <path
+                    d="M18 6L6 18M6 6l12 12"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                  />
+                </svg>
+              </Modal.CloseTrigger>
+              <h2 className="text-xl font-semibold">{video.name}</h2>
+            </Modal.Header>
+            <Modal.Body className="flex h-full w-full flex-1 flex-col gap-3 px-6 py-2 lg:py-6">
+              <iframe
+                src={`https://www.youtube.com/embed/${video.key}`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="w-full h-full"
+              />
+            </Modal.Body>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
     </div>
   );
 }
