@@ -36,3 +36,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Ruflo / agent runtime data (never commit)
+.swarm/
+agentdb.rvf
+agentdb.rvf.lock
+.claude-flow/
+.agents/
+.hive-mind/
+.playwright-mcp/
