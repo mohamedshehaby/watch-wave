@@ -802,7 +802,7 @@ Expected: FAIL, cannot resolve `@/features/series/EpisodeList`.
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { FaStar } from "react-icons/fa";
+import { FaStar } from "react-icons/fa6";
 import { paths } from "@/app/paths";
 import { stillUrl } from "@/lib/tmdb/images";
 import { formatDate } from "@/lib/utils";
@@ -847,10 +847,11 @@ function EpisodeCard({
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/60">
           {airDate && <span>{airDate}</span>}
-          {episode.runtime && <span>{episode.runtime} min</span>}
+          {/* Ternary, not `&&`: runtime is `number | null`, and `0 && jsx` renders a bare "0". */}
+          {episode.runtime ? <span>{episode.runtime} min</span> : null}
           {episode.rating > 0 && (
             <span className="flex items-center gap-1">
-              <FaStar className="text-accent" />
+              <FaStar className="text-yellow-500" size="14" />
               {episode.rating.toFixed(1)}
             </span>
           )}
@@ -869,7 +870,7 @@ function EpisodeCard({
 export default EpisodeCard;
 ```
 
-`react-icons/fa` and the `FaStar` icon are already a dependency and are used the same way in `src/features/media/MediaCard.tsx`.
+`react-icons` is already a dependency. Import `FaStar` from `react-icons/fa6` (NOT `react-icons/fa`, which is Font Awesome 5) and style it `className="text-yellow-500" size="14"`, matching the repo's only other star in `src/features/media/MediaCard.tsx:5,50`, so episode ratings look identical to every other rating in the app.
 
 - [ ] **Step 4: Implement `EpisodeList.tsx`**
 
@@ -1159,7 +1160,7 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FaStar } from "react-icons/fa";
+import { FaStar } from "react-icons/fa6";
 import Container from "@/components/Container";
 import Breadcrumbs from "@/features/common/Breadcrumbs";
 import CastRow from "@/features/people/CastRow";
@@ -1226,10 +1227,10 @@ async function EpisodeView({
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/60">
             {airDate && <span>{airDate}</span>}
-            {episode.runtime && <span>{episode.runtime} min</span>}
+            {episode.runtime ? <span>{episode.runtime} min</span> : null}
             {episode.rating > 0 && (
               <span className="flex items-center gap-1">
-                <FaStar className="text-accent" />
+                <FaStar className="text-yellow-500" size="14" />
                 {episode.rating.toFixed(1)}
               </span>
             )}
