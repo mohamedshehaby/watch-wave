@@ -236,12 +236,15 @@ describe("mapEpisodeDetails", () => {
     expect(GUEST_STAR_LIMIT).toBe(12);
     expect(episode.guestStars.length).toBeLessThanOrEqual(GUEST_STAR_LIMIT);
     expect(episode.guestStars.length).toBeGreaterThan(0);
+
+    // guestStars[0] is the LOWEST-order guest star, which need not be guest_stars[0].
+    const first = [...rawEpisode.guest_stars].sort((a, b) => a.order - b.order)[0];
     expect(episode.guestStars[0]).toEqual({
-      id: expect.any(Number),
-      name: expect.any(String),
-      character: expect.anything(),
-      profilePath: rawEpisode.guest_stars[0].profile_path,
-      order: expect.any(Number),
+      id: first.id,
+      name: first.name,
+      character: first.character ?? null,
+      profilePath: first.profile_path,
+      order: first.order,
     });
   });
 
@@ -434,7 +437,7 @@ describe("SeasonPicker", () => {
         seriesId={1399}
         seasons={[
           season({ seasonNumber: 0, name: "Specials" }),
-          season({ id: 2, seasonNumber: 2, name: "Season 2", episodeCount: 10, airDate: "2012-04-01" }),
+          season({ id: 2, seasonNumber: 2, name: "Season 2", episodeCount: 8, airDate: "2012-04-01" }),
           season({ id: 1, seasonNumber: 1, name: "Season 1" }),
         ]}
       />,
@@ -447,7 +450,9 @@ describe("SeasonPicker", () => {
     expect(links[1]).toHaveAttribute("href", "/series/1399/season/2");
     expect(screen.queryByText("Specials")).not.toBeInTheDocument();
     expect(screen.getByText("10 episodes")).toBeInTheDocument();
+    expect(screen.getByText("8 episodes")).toBeInTheDocument();
     expect(screen.getByText("2011")).toBeInTheDocument();
+    expect(screen.getByText("2012")).toBeInTheDocument();
   });
 
   it("renders a poster at w342 and falls back to the season name when there is none", () => {
@@ -680,7 +685,10 @@ function Breadcrumbs({ items }: { items: Crumb[] }) {
 export default Breadcrumbs;
 ```
 
-If the rendered markup exposes no `navigation` role, the third test will fail; in that case wrap the component in `<nav aria-label="Breadcrumb">…</nav>` rather than weakening the test — the landmark is what makes the trail useful to screen readers.
+Two things about HeroUI's rendering are unverified; in both cases **the tests state the binding intent and the markup bends to them, never the reverse**:
+
+1. If the rendered markup exposes no `navigation` role, the third test fails. Wrap the component in `<nav aria-label="Breadcrumb">…</nav>` rather than weakening the test — the landmark is what makes the trail useful to screen readers.
+2. If `Breadcrumbs.Item` renders a link even when `href` is undefined, the second test fails on the last crumb. Restructure so the current-page crumb is not a link — for example render its label as a plain `<span className="text-white/90">` inside the `Item`, or emit the final crumb outside `Item` entirely. Do not give the last crumb a self-referential `href` to make the test pass.
 
 - [ ] **Step 4: Run tests, lint, tsc; commit**
 
