@@ -1,44 +1,29 @@
-import { getMovies } from "@/lib/queries/apiMovies";
 import { notFound } from "next/navigation";
-import Container from "@/components/Container";
-import MediasUiList from "@/features/media/MediaUiList";
 import { Suspense } from "react";
+import Container from "@/components/Container";
 import ListSkeleton from "@/components/ListSkeleton";
-import { moviesEndpoints } from "@/lib/queries/apiEndPoints";
+import MediaGrid from "@/features/media/MediaGrid";
+import { getMovies, isMovieListKind } from "@/lib/tmdb/movies";
+import { listTitle } from "@/lib/utils";
 
 async function MoviesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page: string; list: string }>;
+  searchParams: Promise<{ page?: string; list?: string }>;
 }) {
-  const resolvedSearchParams = await searchParams;
-  const page = resolvedSearchParams.page
-    ? parseInt(resolvedSearchParams.page)
-    : 1;
-  const list = resolvedSearchParams.list;
+  const { page: pageParam, list } = await searchParams;
+  const page = pageParam ? parseInt(pageParam) : 1;
 
-  // @ts-ignore
-  if (!moviesEndpoints[list]) {
-    notFound();
-  }
-
-  const movieList = {
-    title:
-      list.split("_").join(" ").charAt(0).toUpperCase() +
-      list.split("_").join(" ").slice(1),
-    // @ts-ignore
-    fetchMedias: () => getMovies(moviesEndpoints[list], page),
-    displayCount: 21,
-  };
+  if (!list || !isMovieListKind(list)) notFound();
 
   return (
     <Container className="flex flex-col gap-12">
       <Suspense fallback={<ListSkeleton itemsNumber={20} />}>
-        <MediasUiList
-          mediaType="movie"
-          {...movieList}
+        <MediaGrid
+          title={listTitle(list)}
+          fetchItems={() => getMovies(list, page)}
+          displayCount={21}
           showPagination={true}
-          showTitle={false}
         />
       </Suspense>
     </Container>

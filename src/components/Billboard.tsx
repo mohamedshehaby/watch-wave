@@ -1,15 +1,14 @@
 "use client";
 import React from "react";
-import type { MediaDetails, MediaSummary } from "@/lib/types";
+import type { MediaSummary } from "@/lib/types/common";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { paths } from "@/app/paths";
 import { mediaHref } from "@/features/media/MediaCard";
 import { backdropUrl } from "@/lib/tmdb/images";
 
 interface BillboardProps {
-  media: MediaSummary | MediaDetails;
+  media: MediaSummary;
   className?: string;
 }
 
@@ -23,15 +22,7 @@ function Billboard({ media, className }: BillboardProps) {
         className,
         "relative h-[80dvh]  flex flex-col justify-between",
       )}
-      onClick={() => {
-        // `MediaSummary` carries `mediaType` and routes via `mediaHref`; the
-        // legacy `MediaDetails` shape (still produced by the un-migrated
-        // movies/series detail pages until Task 8) has no `mediaType`, so it
-        // falls back to the movie route, matching pre-Task-6 behavior.
-        router.push(
-          "mediaType" in media ? mediaHref(media) : paths.movieDetails(media.id),
-        );
-      }}
+      onClick={() => router.push(mediaHref(media))}
     >
       <p className=" z-10 pl-4 md:pl-16  mt-4 mt:pl-16  text-white text-1xl md:text-5xl h-full w-[50%] lg:text-6xl font-bold drop-shadow-xl">
         {media.title}
