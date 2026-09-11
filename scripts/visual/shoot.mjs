@@ -233,6 +233,11 @@ async function main() {
       });
     }
     pagesToShoot.push({ slug: 'people-287', path: '/people/287' });
+    pagesToShoot.push({ slug: 'series-1399-season-1', path: '/series/1399/season/1' });
+    pagesToShoot.push({
+      slug: 'series-1399-season-1-episode-1',
+      path: '/series/1399/season/1/episode/1',
+    });
 
     for (const def of pagesToShoot) {
       await capturePage(browser, def, manifest);

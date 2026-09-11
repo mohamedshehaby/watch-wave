@@ -1,7 +1,7 @@
 # Visual regression harness
 
 Playwright-based pixel/behavior regression harness for watch-wave. Captures full-page
-screenshots at three viewports (390/768/1440) for 9 pages, diffs them against a
+screenshots at three viewports (390/768/1440) for 11 pages, diffs them against a
 committed baseline, and runs scripted interaction/navigation checks in a real browser.
 
 The two detail pages (`/movies/[id]`, `/series/[id]`) are shot against fixed TMDB ids
@@ -16,6 +16,14 @@ and logs which path it used.
 The person detail page (`/people/[id]`) is shot against a fixed TMDB person id
 (`287`, slug `people-287`) for the same reason — a stable, committed baseline
 filename independent of any list ranking.
+
+The season (`/series/[id]/season/[n]`) and episode
+(`/series/[id]/season/[n]/episode/[e]`) pages are shot against Game of Thrones
+(`1399`, season 1, episode 1) rather than the `SERIES_DETAIL_ID` (`51025`,
+Paradise Hotel) used for the series detail page: Paradise Hotel has 48-episode
+seasons, which makes for an unreasonably long season page screenshot, and its
+episodes carry no guest stars, so it can't exercise the Guest Stars row that
+the episode page renders.
 
 ## Setup
 
@@ -61,10 +69,12 @@ run `npx playwright install chromium` once.
    npm run visual:behavior -- http://localhost:3100
    ```
 
-   This runs `behavior.mjs` (10 interaction checks: nav dropdown, mobile menu,
+   This runs `behavior.mjs` (12 interaction checks: nav dropdown, mobile menu,
    pagination, video dialog, auth validation/toggle, focus/tab order, a cast card
-   client-side navigation from a movie page to `/people/[id]`, and the person page's
-   filmography expand/navigate) followed by `spa-nav.mjs` (5 checks that internal
+   client-side navigation from a movie page to `/people/[id]`, the person page's
+   filmography expand/navigate, a season picker client-side navigation to
+   `/series/[id]/season/[n]`, and an episode page's guest stars row plus
+   next/previous navigation) followed by `spa-nav.mjs` (5 checks that internal
    links navigate client-side, without a full document reload).
 
 5. When done, kill the server: `kill $(lsof -ti:3100)`.
@@ -103,6 +113,8 @@ the diff PNGs before re-baselining. `series-51025-*` was **not** re-baselined: T
 returns an empty cast for that title, so no Cast row renders there and the page came
 back byte-identical to the existing baseline. `people-287-*` was added as a new
 baseline (previously absent).
+
+2026-09-11 — Seasons section: series-51025 re-baselined for the SeasonPicker added above the Cast row.
 
 ## Live data drift
 

@@ -121,26 +121,6 @@
       "httpStatus": 200
     },
     {
-      "slug": "series-51025",
-      "requestedPath": "/series/51025",
-      "finalUrl": "http://localhost:3100/series/51025",
-      "title": "Watch Wave",
-      "imgCount": 1,
-      "linkCount": 3,
-      "headings": [
-        "Trailers",
-        "Similar Tv Shows"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
       "slug": "movies-969681",
       "requestedPath": "/movies/969681",
       "finalUrl": "http://localhost:3100/movies/969681",
@@ -176,6 +156,67 @@
         "Brad Pitt",
         "Movies (112)",
         "Series (41)"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "series-51025",
+      "requestedPath": "/series/51025",
+      "finalUrl": "http://localhost:3100/series/51025",
+      "title": "Watch Wave",
+      "imgCount": 21,
+      "linkCount": 25,
+      "headings": [
+        "Seasons",
+        "Trailers",
+        "Similar Tv Shows"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "series-1399-season-1",
+      "requestedPath": "/series/1399/season/1",
+      "finalUrl": "http://localhost:3100/series/1399/season/1",
+      "title": "Watch Wave",
+      "imgCount": 11,
+      "linkCount": 14,
+      "headings": [
+        "Season 1",
+        "Episodes"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "series-1399-season-1-episode-1",
+      "requestedPath": "/series/1399/season/1/episode/1",
+      "finalUrl": "http://localhost:3100/series/1399/season/1/episode/1",
+      "title": "Watch Wave",
+      "imgCount": 13,
+      "linkCount": 18,
+      "headings": [
+        "Winter Is Coming",
+        "Guest Stars"
       ],
       "consoleErrors": [],
       "styles": {

@@ -209,6 +209,37 @@ await test('10. person page filmography shows counts, expands, and cards navigat
   return `${heading}; cards ${before} -> ${after}; navigated to ${new URL(page.url()).pathname}`;
 });
 
+await test('11. season picker on a series page navigates client-side to the season page', D, async (page) => {
+  await page.goto(base + '/series/51025', { waitUntil: 'networkidle' });
+  const first = page.locator('a[href^="/series/51025/season/"]').first();
+  const href = await first.getAttribute('href');
+  await page.evaluate(() => { window.__marker = 'alive'; });
+  await first.click();
+  await page.waitForURL(`**${href}`);
+  const marker = await page.evaluate(() => window.__marker);
+  const h1 = await page.locator('h1').first().textContent();
+  const episodes = await page.locator('a[href*="/episode/"]').count();
+  if (marker !== 'alive') throw new Error(`full page load, marker=${marker}`);
+  if (!h1?.trim()) throw new Error('season page has no h1');
+  if (episodes < 1) throw new Error(`no episode links on ${href}`);
+  return `-> ${href} h1="${h1.trim()}" episodes=${episodes} client-side`;
+});
+
+await test('12. episode page shows guest stars and walks next/previous', D, async (page) => {
+  await page.goto(base + '/series/1399/season/1/episode/1', { waitUntil: 'networkidle' });
+  const guests = await page.locator('a[href^="/people/"]').count();
+  if (guests < 1) throw new Error('no guest star links on episode 1');
+  if (await page.locator('a[href$="/episode/0"]').count() !== 0) {
+    throw new Error('episode 1 must not link to a previous episode');
+  }
+  await page.locator('a[href$="/season/1/episode/2"]').first().click();
+  await page.waitForURL('**/season/1/episode/2');
+  const h1 = await page.locator('h1').first().textContent();
+  await page.locator('a[href$="/season/1/episode/1"]').first().click();
+  await page.waitForURL('**/season/1/episode/1');
+  return `guests=${guests}; next -> "${h1?.trim()}"; previous -> back to episode 1`;
+});
+
 await browser.close();
 
 let failed = 0;
