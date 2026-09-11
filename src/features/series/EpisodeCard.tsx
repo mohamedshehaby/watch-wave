@@ -46,7 +46,7 @@ function EpisodeCard({
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/60">
           {airDate && <span>{airDate}</span>}
-          {episode.runtime && <span>{episode.runtime} min</span>}
+          {episode.runtime ? <span>{episode.runtime} min</span> : null}
           {episode.rating > 0 && (
             <span className="flex items-center gap-1">
               <FaStar className="text-yellow-500" size="14" />
