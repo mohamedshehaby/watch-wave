@@ -20,7 +20,15 @@ function Breadcrumbs({ items }: { items: Crumb[] }) {
               key={`${item.label}-${item.href ?? "current"}`}
               href={item.href}
             >
-              {isLast ? () => <span className="text-white/90">{item.label}</span> : item.label}
+              {isLast ? (
+                () => (
+                  <span aria-current="page" className="text-white/90">
+                    {item.label}
+                  </span>
+                )
+              ) : (
+                item.label
+              )}
             </HeroBreadcrumbs.Item>
           );
         })}
