@@ -45,3 +45,4 @@ agentdb.rvf.lock
 .agents/
 .hive-mind/
 .playwright-mcp/
+ruvector.db
