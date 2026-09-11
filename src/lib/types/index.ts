@@ -1,73 +1,46 @@
-export interface Media {
-  backdropPath: string;
-  id: number;
-  originalTitle: string;
-  overview: string;
-  posterPath: string;
-  release_date: string;
-  title: string;
-  rating: number;
-  releaseDate: string;
-  genres: string[];
-}
+export * from "./common";
+export * from "./movie";
+export * from "./series";
 
-export interface MediaDetails {
-  backdropPath: string;
-  id: number;
+// Transitional aliases, removed in Task 8.
+import type { MediaSummary, Paginated, ProductionCompany } from "./common";
+import type { Season } from "./series";
+
+export type Media = MediaSummary;
+export type MediaList = { medias: MediaSummary[]; totalPages: number };
+// Deliberately omits `mediaType`: src/lib/queries/apiMovies.ts and
+// apiSeries.ts (Task 4/5 will replace them) build this shape without it, and
+// Billboard.tsx accepts `Media | MediaDetails`, so requiring `mediaType` here
+// would break that existing, unedited call site.
+export type MediaDetails = Omit<MediaSummary, "mediaType"> & {
   originalTitle: string;
-  overview: string;
-  posterPath: string;
-  releaseDate: string;
+  homepage: string | null;
+};
+export type { Paginated as MediaPage };
+
+// The old, pre-mediaType/runtime/tagline shape still produced by
+// src/lib/queries/apiMovies.ts and apiSeries.ts (Task 4/5 will replace those
+// call sites). These local exports intentionally shadow the new MovieDetails
+// and TvShowDetails re-exported above from ./movie and ./series for anything
+// importing from this barrel; the new shapes stay reachable by importing
+// directly from "@/lib/types/movie" and "@/lib/types/series".
+type LegacyDetailsFields = {
+  id: number;
   title: string;
+  releaseDate: string;
   rating: number;
+  posterPath: string;
+  backdropPath: string;
+  overview: string;
   genres: string[];
-  productionCompanies: ProductionCompany[];
+  originalTitle: string;
   homepage: string;
-}
+  productionCompanies: ProductionCompany[];
+};
 
-export interface ProductionCompany {
-  id: number;
-  logoPath?: string;
-  name: string;
-  originCountry: string;
-}
-export interface MovieDetails extends MediaDetails {}
-
-export interface TvShowDetails extends MediaDetails {
+export type MovieDetails = LegacyDetailsFields;
+export type TvShowDetails = LegacyDetailsFields & {
   seasons: Season[];
   numberEpisodes: number;
   numberOfSeasons: number;
-}
-
-export interface Season {
-  airDate?: string;
-  episodeCount: number;
-  id: number;
-  name: string;
-  overview: string;
-  posterPath?: string;
-  seasonNumber: number;
-}
-
-export interface MediaList {
-  medias: Media[];
-  totalPages: number;
-}
-
-export interface Genre {
-  id: number;
-  name: string;
-}
-
-export interface Video {
-  iso_639_1: string;
-  iso_3166_1: string;
-  name: string;
-  key: string;
-  site: string;
-  size: number;
-  type: string;
-  official: boolean;
-  published_at: string;
-  id: string;
-}
+};
