@@ -951,8 +951,10 @@ async function SeasonView({
   seriesId: string;
   seasonNumber: string;
 }) {
+  // Validate the raw string first: Number() accepts full JS numeric-literal
+  // syntax, so "1e1" would otherwise pass as 10 and render the wrong season.
+  if (!/^\d+$/.test(seasonNumber)) notFound();
   const parsed = Number(seasonNumber);
-  if (!Number.isInteger(parsed) || parsed < 0) notFound();
 
   const [show, season] = await Promise.all([
     getTvShowDetails(seriesId),
@@ -1180,10 +1182,12 @@ async function EpisodeView({
   seasonNumber: string;
   episodeNumber: string;
 }) {
+  // Validate the raw strings first: Number() accepts full JS numeric-literal
+  // syntax, so "1e1" would otherwise pass as 10 and render the wrong episode.
+  if (!/^\d+$/.test(seasonNumber) || !/^\d+$/.test(episodeNumber)) notFound();
   const season = Number(seasonNumber);
   const number = Number(episodeNumber);
-  if (!Number.isInteger(season) || season < 0) notFound();
-  if (!Number.isInteger(number) || number < 1) notFound();
+  if (number < 1) notFound();
 
   const [show, seasonDetails, episode] = await Promise.all([
     getTvShowDetails(seriesId),
