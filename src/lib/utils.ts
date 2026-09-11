@@ -19,3 +19,25 @@ export function listTitle(kind: string): string {
   const words = kind.split("_").join(" ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
+
+/** "1963-12-18" -> "December 18, 1963"; null for empty or unparsable input. */
+export function formatDate(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return null;
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString("en-US", {
+    year: "numeric", month: "long", day: "numeric", timeZone: "UTC",
+  });
+}
+
+/** First letter of the first two words, uppercased. */
+export function initials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join("");
+}

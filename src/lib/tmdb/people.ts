@@ -1,0 +1,74 @@
+import { tmdbFetch } from "./client";
+import { genreNames, getMovieGenreMap, getTvGenreMap, type GenreMap } from "./genres";
+import type { RawCombinedCredit, RawCombinedCredits, RawPerson } from "./types.raw";
+import type { Filmography, FilmographyCredit, Person } from "@/lib/types";
+
+export const FILMOGRAPHY_INITIAL = 8;
+
+export function mapPerson(raw: RawPerson): Person {
+  return {
+    id: raw.id,
+    name: raw.name,
+    biography: raw.biography ?? "",
+    birthday: raw.birthday,
+    deathday: raw.deathday,
+    placeOfBirth: raw.place_of_birth,
+    profilePath: raw.profile_path,
+    knownForDepartment: raw.known_for_department,
+  };
+}
+
+function mapCredit(raw: RawCombinedCredit, movieGenres: GenreMap, tvGenres: GenreMap): FilmographyCredit {
+  const isMovie = raw.media_type === "movie";
+  return {
+    mediaType: raw.media_type,
+    id: raw.id,
+    title: (isMovie ? raw.title : raw.name) ?? "",
+    overview: raw.overview,
+    posterPath: raw.poster_path,
+    backdropPath: raw.backdrop_path,
+    releaseDate: (isMovie ? raw.release_date : raw.first_air_date) ?? "",
+    rating: raw.vote_average,
+    genres: genreNames(raw.genre_ids ?? [], isMovie ? movieGenres : tvGenres),
+    character: raw.character ?? null,
+  };
+}
+
+function byDateDesc(a: FilmographyCredit, b: FilmographyCredit) {
+  if (!a.releaseDate && !b.releaseDate) return 0;
+  if (!a.releaseDate) return 1;
+  if (!b.releaseDate) return -1;
+  return b.releaseDate.localeCompare(a.releaseDate);
+}
+
+export function mapFilmography(raw: RawCombinedCredits, movieGenres: GenreMap, tvGenres: GenreMap): Filmography {
+  const byKey = new Map<string, FilmographyCredit>();
+  for (const entry of raw.cast) {
+    const key = `${entry.media_type}-${entry.id}`;
+    const mapped = mapCredit(entry, movieGenres, tvGenres);
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, mapped);
+    } else if (mapped.character && mapped.character !== existing.character) {
+      existing.character = existing.character ? `${existing.character} / ${mapped.character}` : mapped.character;
+    }
+  }
+  const all = Array.from(byKey.values()).sort(byDateDesc);
+  return {
+    movies: all.filter((c) => c.mediaType === "movie"),
+    series: all.filter((c) => c.mediaType === "tv"),
+  };
+}
+
+export async function getPerson(id: string | number): Promise<Person> {
+  return mapPerson(await tmdbFetch<RawPerson>(`/person/${id}`));
+}
+
+export async function getPersonFilmography(id: string | number): Promise<Filmography> {
+  const [movieGenres, tvGenres, raw] = await Promise.all([
+    getMovieGenreMap(),
+    getTvGenreMap(),
+    tmdbFetch<RawCombinedCredits>(`/person/${id}/combined_credits`),
+  ]);
+  return mapFilmography(raw, movieGenres, tvGenres);
+}
