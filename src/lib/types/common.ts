@@ -41,3 +41,11 @@ export interface Paginated<T> {
   totalPages: number;
   totalResults: number;
 }
+
+export interface CastMember {
+  id: number;
+  name: string;
+  character: string | null;
+  profilePath: string | null;
+  order: number;
+}
