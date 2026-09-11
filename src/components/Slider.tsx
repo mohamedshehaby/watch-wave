@@ -1,15 +1,13 @@
 import Swiper from "@/components/Swiper";
-
-import { MediaList } from "@/lib/types";
+import type { MediaSummary, Paginated } from "@/lib/types";
 
 interface SliderProps {
-  fetchMedias: () => Promise<MediaList>;
+  fetchItems: () => Promise<Paginated<MediaSummary>>;
 }
 
-async function Slider({ fetchMedias }: SliderProps) {
-  const { medias } = await fetchMedias();
-
-  return <Swiper medias={medias} />;
+async function Slider({ fetchItems }: SliderProps) {
+  const { items } = await fetchItems();
+  return <Swiper medias={items} />;
 }
 
 export default Slider;

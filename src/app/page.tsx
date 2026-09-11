@@ -45,7 +45,19 @@ const SeriesUiList = [
 export default async function HomePage() {
   return (
     <>
-      <Slider fetchMedias={() => getMovies(moviesEndpoints.trending)} />
+      <Slider
+        fetchItems={async () => {
+          const { medias, totalPages } = await getMovies(
+            moviesEndpoints.trending,
+          );
+          return {
+            items: medias.map((m) => ({ ...m, mediaType: "movie" as const })),
+            page: 1,
+            totalPages,
+            totalResults: medias.length,
+          };
+        }}
+      />
 
       <Container className="flex flex-col gap-12">
         {MovieUIList.map((movieList, index) => (

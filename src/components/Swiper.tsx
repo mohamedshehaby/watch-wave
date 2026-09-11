@@ -9,10 +9,10 @@ import "swiper/css/navigation";
 import "swiper/css/pagination";
 
 import { Autoplay, EffectCoverflow } from "swiper/modules";
-import { Media } from "@/lib/types";
+import type { MediaSummary } from "@/lib/types";
 import Billboard from "@/components/Billboard";
 
-function Swiper({ medias }: { medias: Media[] }) {
+function Swiper({ medias }: { medias: MediaSummary[] }) {
   return (
     <ReactSwiper
       wrapperClass={" mt-2 lg:mt-8 "}
