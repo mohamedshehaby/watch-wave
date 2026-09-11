@@ -18,8 +18,8 @@ async function SeasonView({
   seriesId: string;
   seasonNumber: string;
 }) {
+  if (!/^\d+$/.test(seasonNumber)) notFound();
   const parsed = Number(seasonNumber);
-  if (!Number.isInteger(parsed) || parsed < 0) notFound();
 
   const [show, season] = await Promise.all([
     getTvShowDetails(seriesId),
