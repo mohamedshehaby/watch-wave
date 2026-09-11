@@ -1,0 +1,23 @@
+import React from "react";
+import Heading from "@/components/Heading";
+import CastCard from "@/features/people/CastCard";
+import type { CastMember } from "@/lib/types";
+
+function CastRow({ cast }: { cast: CastMember[] }) {
+  if (cast.length === 0) return null;
+
+  return (
+    <section className="flex flex-col gap-4">
+      <Heading as="h2">Cast</Heading>
+      <ul className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 scrollbar-none">
+        {cast.map((member) => (
+          <li key={member.id} className="shrink-0">
+            <CastCard member={member} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default CastRow;

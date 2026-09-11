@@ -5,11 +5,22 @@ import Container from "@/components/Container";
 import ListSkeleton from "@/components/ListSkeleton";
 import MediaGrid from "@/features/media/MediaGrid";
 import VideoGrid from "@/features/common/VideoGrid";
+import CastRow from "@/features/people/CastRow";
+import CastRowSkeleton from "@/features/people/CastRowSkeleton";
 import { getSimilarTvShows, getTvShowDetails, getTvShowVideos } from "@/lib/tmdb/series";
+import { getTvShowCast } from "@/lib/tmdb/credits";
 import { TmdbError } from "@/lib/tmdb/client";
 
 async function SeriesVideos({ id }: { id: string }) {
   return <VideoGrid videos={await getTvShowVideos(id)} />;
+}
+
+async function SeriesCast({ id }: { id: string }) {
+  const cast = await getTvShowCast(id).catch((e: unknown) => {
+    console.warn(`cast unavailable for tv ${id}`, e);
+    return [];
+  });
+  return <CastRow cast={cast} />;
 }
 
 async function SeriesDetailsView({ id }: { id: string }) {
@@ -23,6 +34,10 @@ async function SeriesDetailsView({ id }: { id: string }) {
       <Billboard media={show} className="h-[80dvh] " />
 
       <Container className="flex flex-col gap-4 lg:gap-12 ">
+        <Suspense fallback={<CastRowSkeleton />}>
+          <SeriesCast id={id} />
+        </Suspense>
+
         <Suspense fallback={<ListSkeleton itemsNumber={4} />}>
           <SeriesVideos id={id} />
         </Suspense>
