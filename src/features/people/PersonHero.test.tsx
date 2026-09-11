@@ -1,0 +1,34 @@
+import { describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import PersonHero from "@/features/people/PersonHero";
+import type { Person } from "@/lib/types";
+
+vi.mock("next/image", () => ({
+  // eslint-disable-next-line @next/next/no-img-element
+  default: (props: Record<string, unknown>) => <img alt={String(props.alt)} src={String(props.src)} />,
+}));
+
+const person: Person = {
+  id: 287, name: "Brad Pitt", biography: "Bio.", birthday: "1963-12-18", deathday: null,
+  placeOfBirth: "Shawnee, Oklahoma, USA", profilePath: "/p.jpg", knownForDepartment: "Acting",
+};
+
+describe("PersonHero", () => {
+  it("renders name as h1, facts, photo and biography", () => {
+    render(<PersonHero person={person} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Brad Pitt" })).toBeInTheDocument();
+    expect(screen.getByText("Acting")).toBeInTheDocument();
+    expect(screen.getByText("December 18, 1963")).toBeInTheDocument();
+    expect(screen.getByText("Shawnee, Oklahoma, USA")).toBeInTheDocument();
+    expect(screen.queryByText("Died")).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Brad Pitt" })).toHaveAttribute("src", "https://image.tmdb.org/t/p/h632/p.jpg");
+    expect(screen.getByText("Bio.")).toBeInTheDocument();
+  });
+
+  it("shows initials without a photo and a Died row when applicable", () => {
+    render(<PersonHero person={{ ...person, profilePath: null, deathday: "2020-02-02" }} />);
+    expect(screen.getByText("BP")).toBeInTheDocument();
+    expect(screen.getByText("Died")).toBeInTheDocument();
+    expect(screen.getByText("February 2, 2020")).toBeInTheDocument();
+  });
+});

@@ -1,0 +1,47 @@
+import React from "react";
+import Image from "next/image";
+import Biography from "@/features/people/Biography";
+import { profileUrl } from "@/lib/tmdb/images";
+import { formatDate, initials } from "@/lib/utils";
+import type { Person } from "@/lib/types";
+
+function Fact({ label, value }: { label: string; value: string | null }) {
+  if (!value) return null;
+  return (
+    <div className="flex flex-col">
+      <dt className="text-xs uppercase tracking-wide text-white/40">{label}</dt>
+      <dd className="text-sm text-white/80">{value}</dd>
+    </div>
+  );
+}
+
+function PersonHero({ person }: { person: Person }) {
+  const src = profileUrl(person.profilePath, "h632");
+
+  return (
+    <section className="flex flex-col gap-8 md:flex-row">
+      <div className="relative aspect-[2/3] w-[200px] shrink-0 overflow-hidden rounded-[14px] bg-[#27272a] shadow-nextui-md md:w-[280px]">
+        {src ? (
+          <Image fill sizes="280px" priority alt={person.name} className="object-cover" src={src} />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center text-6xl font-semibold text-white/50">
+            {initials(person.name)}
+          </span>
+        )}
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-5">
+        <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{person.name}</h1>
+        <dl className="flex flex-wrap gap-x-8 gap-y-3">
+          <Fact label="Known for" value={person.knownForDepartment} />
+          <Fact label="Born" value={formatDate(person.birthday)} />
+          <Fact label="Birthplace" value={person.placeOfBirth} />
+          <Fact label="Died" value={formatDate(person.deathday)} />
+        </dl>
+        <Biography text={person.biography} />
+      </div>
+    </section>
+  );
+}
+
+export default PersonHero;
