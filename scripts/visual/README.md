@@ -1,7 +1,7 @@
 # Visual regression harness
 
 Playwright-based pixel/behavior regression harness for watch-wave. Captures full-page
-screenshots at three viewports (390/768/1440) for 8 pages, diffs them against a
+screenshots at three viewports (390/768/1440) for 9 pages, diffs them against a
 committed baseline, and runs scripted interaction/navigation checks in a real browser.
 
 The two detail pages (`/movies/[id]`, `/series/[id]`) are shot against fixed TMDB ids
@@ -12,6 +12,10 @@ committed baseline filenames — stable across runs. If the fixed page ever stop
 returning HTTP 200 (e.g. TMDB removes the title), `shoot.mjs` falls back to the
 original click-through discovery from `/movies?list=popular` / `/series?list=popular`
 and logs which path it used.
+
+The person detail page (`/people/[id]`) is shot against a fixed TMDB person id
+(`287`, slug `people-287`) for the same reason — a stable, committed baseline
+filename independent of any list ranking.
 
 ## Setup
 
@@ -57,10 +61,11 @@ run `npx playwright install chromium` once.
    npm run visual:behavior -- http://localhost:3100
    ```
 
-   This runs `behavior.mjs` (8 interaction checks: nav dropdown, mobile menu,
-   pagination, video dialog, auth validation/toggle, focus/tab order) followed by
-   `spa-nav.mjs` (5 checks that internal links navigate client-side, without a full
-   document reload).
+   This runs `behavior.mjs` (10 interaction checks: nav dropdown, mobile menu,
+   pagination, video dialog, auth validation/toggle, focus/tab order, a cast card
+   client-side navigation from a movie page to `/people/[id]`, and the person page's
+   filmography expand/navigate) followed by `spa-nav.mjs` (5 checks that internal
+   links navigate client-side, without a full document reload).
 
 5. When done, kill the server: `kill $(lsof -ti:3100)`.
 
@@ -89,6 +94,15 @@ npm run visual:diff -- scripts/visual/baseline scripts/visual/out/candidate scri
 Repeat the `cp`/manifest-splice for each slug being re-baselined, then re-run
 `visual:diff` once at the end and confirm the report shows PASS for those slugs and
 "Manifest differences: None" (or only the differences you expect and can explain).
+
+**2026-09-11 — Cast section:** `movies-969681-*` was re-baselined in the same PR that
+added the `/people/[id]` page: the new Cast row (between the billboard and Trailers)
+pushes every section below it down, so all three viewports diffed as "dimensions
+differ" even though the only actual change is the new section — confirmed by reading
+the diff PNGs before re-baselining. `series-51025-*` was **not** re-baselined: TMDB
+returns an empty cast for that title, so no Cast row renders there and the page came
+back byte-identical to the existing baseline. `people-287-*` was added as a new
+baseline (previously absent).
 
 ## Live data drift
 

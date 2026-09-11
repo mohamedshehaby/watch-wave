@@ -181,6 +181,34 @@ await test('8. disabled "Torrent Search" is inert and out of the tab order', D, 
   return 'inert, aria-disabled, href kept, Tab never focused it';
 });
 
+await test('9. cast card on a movie page navigates client-side to the person page', D, async (page) => {
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const first = page.locator('a[href^="/people/"]').first();
+  const href = await first.getAttribute('href');
+  await page.evaluate(() => { window.__marker = 'alive'; });
+  await first.click();
+  await page.waitForURL(`**${href}`);
+  const marker = await page.evaluate(() => window.__marker);
+  const h1 = await page.locator('h1').first().textContent();
+  if (marker !== 'alive' || !h1?.trim()) throw new Error(`marker=${marker} h1=${h1}`);
+  return `-> ${href} h1="${h1.trim()}" client-side`;
+});
+
+await test('10. person page filmography shows counts, expands, and cards navigate', D, async (page) => {
+  await page.goto(base + '/people/287', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const heading = await page.locator('h2', { hasText: /^Movies \(\d+\)$/ }).first().textContent();
+  const before = await page.locator('h4.truncate').count();
+  const toggle = page.getByRole('button', { name: /^Show all \d+$/ }).first();
+  await toggle.click();
+  const after = await page.locator('h4.truncate').count();
+  if (after <= before) throw new Error(`expand failed ${before} -> ${after}`);
+  await page.locator('h4.truncate').first().click();
+  await page.waitForURL(/\/(movies|series)\/\d+$/);
+  return `${heading}; cards ${before} -> ${after}; navigated to ${new URL(page.url()).pathname}`;
+});
+
 await browser.close();
 
 let failed = 0;

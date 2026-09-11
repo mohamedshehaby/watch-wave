@@ -121,30 +121,6 @@
       "httpStatus": 200
     },
     {
-      "slug": "movies-969681",
-      "requestedPath": "/movies/969681",
-      "finalUrl": "http://localhost:3100/movies/969681",
-      "title": "Watch Wave",
-      "imgCount": 80,
-      "linkCount": 3,
-      "headings": [
-        "Trailers",
-        "Similar Movies"
-      ],
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 404 ()",
-        "Failed to load resource: the server responded with a status of 404 ()",
-        "Failed to load resource: the server responded with a status of 404 ()"
-      ],
-      "styles": {
-        "bodyBackgroundColor": "rgb(24, 24, 27)",
-        "navBackgroundColor": "rgba(0, 0, 0, 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
       "slug": "series-51025",
       "requestedPath": "/series/51025",
       "finalUrl": "http://localhost:3100/series/51025",
@@ -154,6 +130,52 @@
       "headings": [
         "Trailers",
         "Similar Tv Shows"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "movies-969681",
+      "requestedPath": "/movies/969681",
+      "finalUrl": "http://localhost:3100/movies/969681",
+      "title": "Watch Wave",
+      "imgCount": 100,
+      "linkCount": 23,
+      "headings": [
+        "Cast",
+        "Trailers",
+        "Similar Movies"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()"
+      ],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "people-287",
+      "requestedPath": "/people/287",
+      "finalUrl": "http://localhost:3100/people/287",
+      "title": "Watch Wave",
+      "imgCount": 15,
+      "linkCount": 3,
+      "headings": [
+        "Brad Pitt",
+        "Movies (112)",
+        "Series (41)"
       ],
       "consoleErrors": [],
       "styles": {

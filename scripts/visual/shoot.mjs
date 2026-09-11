@@ -232,6 +232,7 @@ async function main() {
         error: 'Could not resolve a series detail page from the fixed id or discovery fallback',
       });
     }
+    pagesToShoot.push({ slug: 'people-287', path: '/people/287' });
 
     for (const def of pagesToShoot) {
       await capturePage(browser, def, manifest);
