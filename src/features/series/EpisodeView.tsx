@@ -25,18 +25,22 @@ export interface EpisodeNeighbours {
  * not always a contiguous 1..length run (e.g. [1, 2, 4, 5], with specials or
  * gaps), so "number - 1" / "number + 1" can point at an episode that doesn't
  * exist. If the current episode isn't found in the list at all, no
- * neighbours are returned rather than guessed.
+ * neighbours are returned rather than guessed. Episodes numbered below 1 are
+ * filtered out of the candidate list before the lookup, mirroring
+ * EpisodeList's own rule, since those episodes are unroutable and would
+ * otherwise surface a neighbour link that 404s.
  */
 export function findEpisodeNeighbours(
   episodes: Pick<Episode, "episodeNumber">[],
   currentEpisodeNumber: number,
 ): EpisodeNeighbours {
-  const index = episodes.findIndex((e) => e.episodeNumber === currentEpisodeNumber);
+  const navigable = episodes.filter((e) => e.episodeNumber >= 1);
+  const index = navigable.findIndex((e) => e.episodeNumber === currentEpisodeNumber);
   if (index === -1) return { previous: null, next: null };
 
   return {
-    previous: index > 0 ? episodes[index - 1].episodeNumber : null,
-    next: index < episodes.length - 1 ? episodes[index + 1].episodeNumber : null,
+    previous: index > 0 ? navigable[index - 1].episodeNumber : null,
+    next: index < navigable.length - 1 ? navigable[index + 1].episodeNumber : null,
   };
 }
 

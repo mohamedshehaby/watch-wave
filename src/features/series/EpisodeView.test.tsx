@@ -41,4 +41,13 @@ describe("findEpisodeNeighbours", () => {
       next: null,
     });
   });
+
+  it("ignores unroutable episode 0 entries, mirroring EpisodeList's own filter", () => {
+    // Episode 0 (specials) is unroutable: EpisodeList filters episodeNumber
+    // >= 1 and EpisodeView's route guard 404s on number < 1. If episode 0
+    // were treated as a real neighbour, viewing episode 1 would render a
+    // "previous" link to /episode/0, which 404s on click.
+    const episodes = [{ episodeNumber: 0 }, { episodeNumber: 1 }, { episodeNumber: 2 }];
+    expect(findEpisodeNeighbours(episodes, 1)).toEqual({ previous: null, next: 2 });
+  });
 });
