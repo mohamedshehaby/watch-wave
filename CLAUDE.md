@@ -30,9 +30,9 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 
 ## Layout
 
-- `src/app/` routes: `/`, `/movies?list=`, `/movies/[id]`, `/series?list=`, `/series/[id]`, `/auth`, `/profiles`, `/api/auth/[...nextauth]`.
+- `src/app/` routes: `/`, `/movies?list=`, `/movies/[id]`, `/series?list=`, `/series/[id]`, `/people/[id]`, `/auth`, `/profiles`, `/api/auth/[...nextauth]`.
 - `src/app/paths.ts` builds all internal hrefs. Use `paths.*()`, not string literals.
-- `src/features/{auth,common,media,movies,series,profiles}` feature modules; `src/components/` shared UI; `src/lib/{tmdb,types,queries,auth,actions,db}`.
+- `src/features/{auth,common,media,movies,people,series,profiles}` feature modules; `src/components/` shared UI; `src/lib/{tmdb,types,queries,auth,actions,db}`.
 - `src/lib/tmdb/` (`client.ts`, `images.ts`, `genres.ts`, `movies.ts`, `series.ts`; raw types stay inside).
 - No middleware. Route protection is per-page via `getCurrentUser()` in `src/lib/queries/apiAuth.ts` (server action, React `cache`d, redirects to `/auth`); the client hook `useCurrentUser` holds the loading state until hydration to avoid a React #418 mismatch on `/profiles`.
 - HeroUI `Link` has no router: `src/providers/AriaRouterProvider.tsx` wires `RouterProvider` to `router.push`. Remove it and every HeroUI link becomes a full page load.
@@ -40,7 +40,7 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 
 ## Data flow
 
-- TMDB is fetched only in Server Components via `tmdbFetch()` in `src/lib/tmdb/client.ts` (24h `revalidate`, throws `TmdbError`; views map 404 to `notFound()`). Mappers are pure and unit-tested against `src/lib/tmdb/__fixtures__`. List kinds are `MOVIE_LISTS` / `TV_LISTS`; unknown `?list=` → `notFound()`.
+- TMDB is fetched only in Server Components via `tmdbFetch()` in `src/lib/tmdb/client.ts` (24h `revalidate`, throws `TmdbError`; views map 404 to `notFound()`). Mappers are pure and unit-tested against `src/lib/tmdb/__fixtures__`. List kinds are `MOVIE_LISTS` / `TV_LISTS`; unknown `?list=` → `notFound()`. Optional sections (cast, filmography, videos, similar) catch their own errors, `console.warn`, and render nothing; required data (details, person) maps TMDB 404 to `notFound()` and lets other errors reach the route's `error.tsx` (pattern: `src/app/people/[id]/error.tsx`).
 - Home page is `force-dynamic`.
 - React Query global `staleTime` is 10s; `useCurrentUser` uses `Infinity`.
 
