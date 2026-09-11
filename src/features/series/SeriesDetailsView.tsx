@@ -7,6 +7,7 @@ import MediaGrid from "@/features/media/MediaGrid";
 import VideoGrid from "@/features/common/VideoGrid";
 import CastRow from "@/features/people/CastRow";
 import CastRowSkeleton from "@/features/people/CastRowSkeleton";
+import SeasonPicker from "@/features/series/SeasonPicker";
 import { getSimilarTvShows, getTvShowDetails, getTvShowVideos } from "@/lib/tmdb/series";
 import { getTvShowCast } from "@/lib/tmdb/credits";
 import { TmdbError } from "@/lib/tmdb/client";
@@ -34,6 +35,8 @@ async function SeriesDetailsView({ id }: { id: string }) {
       <Billboard media={show} className="h-[80dvh] " />
 
       <Container className="flex flex-col gap-4 lg:gap-12 ">
+        <SeasonPicker seriesId={id} seasons={show.seasons} />
+
         <Suspense fallback={<CastRowSkeleton />}>
           <SeriesCast id={id} />
         </Suspense>
