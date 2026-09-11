@@ -1,0 +1,94 @@
+import { tmdbFetch } from "./client";
+import { genreNames, getTvGenreMap, type GenreMap } from "./genres";
+import { mapVideo } from "./videos";
+import type { RawPaginated, RawTvDetails, RawTvSummary, RawVideoList } from "./types.raw";
+import type { Paginated, Video } from "@/lib/types/common";
+import type { TvShowDetails, TvShowSummary } from "@/lib/types/series";
+
+export const TV_LISTS = {
+  trending: "/trending/tv/day",
+  popular: "/tv/popular",
+  top_rated: "/tv/top_rated",
+  on_the_air: "/tv/on_the_air",
+  airing_today: "/tv/airing_today",
+} as const;
+
+export type TvListKind = keyof typeof TV_LISTS;
+
+export function isTvListKind(value: string): value is TvListKind {
+  return Object.prototype.hasOwnProperty.call(TV_LISTS, value);
+}
+
+export function mapTvShowSummary(raw: RawTvSummary, genres: GenreMap): TvShowSummary {
+  return {
+    mediaType: "tv",
+    id: raw.id,
+    title: raw.name,
+    overview: raw.overview,
+    posterPath: raw.poster_path,
+    backdropPath: raw.backdrop_path,
+    releaseDate: raw.first_air_date ?? "",
+    rating: raw.vote_average,
+    genres: genreNames(raw.genre_ids, genres),
+  };
+}
+
+export function mapTvShowDetails(raw: RawTvDetails): TvShowDetails {
+  return {
+    mediaType: "tv",
+    id: raw.id,
+    title: raw.name,
+    overview: raw.overview,
+    posterPath: raw.poster_path,
+    backdropPath: raw.backdrop_path,
+    releaseDate: raw.first_air_date ?? "",
+    rating: raw.vote_average,
+    genres: raw.genres.map((g) => g.name),
+    originalTitle: raw.original_name,
+    homepage: raw.homepage,
+    productionCompanies: raw.production_companies.map((c) => ({
+      id: c.id, name: c.name, originCountry: c.origin_country, logoPath: c.logo_path,
+    })),
+    seasons: raw.seasons.map((s) => ({
+      id: s.id, name: s.name, overview: s.overview, seasonNumber: s.season_number,
+      episodeCount: s.episode_count, airDate: s.air_date, posterPath: s.poster_path,
+    })),
+    numberOfEpisodes: raw.number_of_episodes,
+    numberOfSeasons: raw.number_of_seasons,
+    tagline: raw.tagline,
+  };
+}
+
+function toPage(raw: RawPaginated<RawTvSummary>, genres: GenreMap): Paginated<TvShowSummary> {
+  return {
+    items: raw.results.map((r) => mapTvShowSummary(r, genres)),
+    page: raw.page,
+    totalPages: raw.total_pages,
+    totalResults: raw.total_results,
+  };
+}
+
+export async function getTvShows(kind: TvListKind, page = 1): Promise<Paginated<TvShowSummary>> {
+  const [genres, raw] = await Promise.all([
+    getTvGenreMap(),
+    tmdbFetch<RawPaginated<RawTvSummary>>(TV_LISTS[kind], { page }),
+  ]);
+  return toPage(raw, genres);
+}
+
+export async function getTvShowDetails(id: string | number): Promise<TvShowDetails> {
+  return mapTvShowDetails(await tmdbFetch<RawTvDetails>(`/tv/${id}`));
+}
+
+export async function getTvShowVideos(id: string | number): Promise<Video[]> {
+  const raw = await tmdbFetch<RawVideoList>(`/tv/${id}/videos`);
+  return raw.results.map(mapVideo);
+}
+
+export async function getSimilarTvShows(id: string | number, page = 1): Promise<Paginated<TvShowSummary>> {
+  const [genres, raw] = await Promise.all([
+    getTvGenreMap(),
+    tmdbFetch<RawPaginated<RawTvSummary>>(`/tv/${id}/similar`, { page }),
+  ]);
+  return toPage(raw, genres);
+}
