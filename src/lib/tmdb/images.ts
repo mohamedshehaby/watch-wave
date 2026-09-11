@@ -1,9 +1,10 @@
 type ImagePath = string | null | undefined;
 
+const DEFAULT_IMAGE_BASE = "https://image.tmdb.org/t/p";
+
+// Read at call time so both the server and the client bundle (via next.config.js env) resolve it; the default keeps client components working when the var is absent.
 function imageBase() {
-  const base = process.env.TMBD_IMAGE_BASE_URL;
-  if (!base) throw new Error("TMBD_IMAGE_BASE_URL is not set");
-  return base.replace(/\/$/, "");
+  return (process.env.TMBD_IMAGE_BASE_URL || DEFAULT_IMAGE_BASE).replace(/\/$/, "");
 }
 
 function build(path: ImagePath, size: string) {

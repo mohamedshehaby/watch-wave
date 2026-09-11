@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: {
+    TMBD_IMAGE_BASE_URL: process.env.TMBD_IMAGE_BASE_URL,
+  },
+
   images: {
     unoptimized: true,
     // remotePatterns: [
