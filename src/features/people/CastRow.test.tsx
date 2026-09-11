@@ -30,4 +30,10 @@ describe("CastRow", () => {
     expect(screen.getByText("EN")).toBeInTheDocument();
     expect(document.querySelectorAll("img")).toHaveLength(1);
   });
+
+  it("uses a custom heading when a title is given", () => {
+    render(<CastRow cast={[member({})]} title="Guest Stars" />);
+    expect(screen.getByRole("heading", { name: "Guest Stars" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Cast" })).not.toBeInTheDocument();
+  });
 });
