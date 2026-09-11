@@ -1,6 +1,6 @@
 import React from "react";
 import { getMovieVideos } from "@/lib/queries/apiMovies";
-import VideoItem from "@/features/mediaDetails/VideoItem";
+import VideoItem from "@/features/common/VideoItem";
 import { getSeriesVideos } from "@/lib/queries/apiSeries";
 import { Video } from "@/lib/types";
 import Heading from "@/components/Heading";
