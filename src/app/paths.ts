@@ -1,19 +1,26 @@
+type Id = string | number;
+
+const withPage = (base: string, page?: number) =>
+  page && page > 1 ? `${base}${base.includes("?") ? "&" : "?"}page=${page}` : base;
+
 export const paths = {
   home: () => "/",
   auth: () => "/auth",
   profiles: () => "/profiles",
-  movies: (list?: string) => {
-    if (list) {
-      return `/movies?list=${list}`;
-    }
-    return "/movies";
-  },
-  series: (list: string) => {
-    if (list) {
-      return `/series?list=${list}`;
-    }
-    return "/series";
-  },
-  movieDetails: (id: string) => `/movies/${id}`,
-  seriesDetails: (id: string) => `/series/${id}`,
+  favorites: () => "/favorites",
+  movies: (list?: string) => (list ? `/movies?list=${list}` : "/movies"),
+  series: (list?: string) => (list ? `/series?list=${list}` : "/series"),
+  movieDetails: (id: Id) => `/movies/${id}`,
+  seriesDetails: (id: Id) => `/series/${id}`,
+  season: (seriesId: Id, seasonNumber: number) =>
+    `/series/${seriesId}/season/${seasonNumber}`,
+  episode: (seriesId: Id, seasonNumber: number, episodeNumber: number) =>
+    `/series/${seriesId}/season/${seasonNumber}/episode/${episodeNumber}`,
+  person: (id: Id) => `/people/${id}`,
+  search: (query: string, page?: number) =>
+    withPage(`/search?q=${encodeURIComponent(query)}`, page),
+  movieGenre: (genreId: Id, page?: number) =>
+    withPage(`/movies/genre/${genreId}`, page),
+  seriesGenre: (genreId: Id, page?: number) =>
+    withPage(`/series/genre/${genreId}`, page),
 };
