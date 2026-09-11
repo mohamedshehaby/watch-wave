@@ -19,7 +19,7 @@ function CastCard({ member }: { member: CastMember }) {
           <Image
             fill
             sizes="140px"
-            alt={member.name}
+            alt=""
             className="object-cover brightness-90 transition group-hover:scale-105 group-hover:brightness-100"
             src={src}
           />

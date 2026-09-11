@@ -16,6 +16,9 @@ describe("formatDate", () => {
     expect(formatDate("")).toBeNull();
     expect(formatDate("not-a-date")).toBeNull();
   });
+  it("returns null for a rolled-over date", () => {
+    expect(formatDate("2020-13-45")).toBeNull();
+  });
 });
 
 describe("initials", () => {
@@ -23,5 +26,8 @@ describe("initials", () => {
     expect(initials("Brad Pitt")).toBe("BP");
     expect(initials("madonna")).toBe("M");
     expect(initials("Jean Claude Van Damme")).toBe("JC");
+  });
+  it("falls back to a placeholder for blank input", () => {
+    expect(initials("  ")).toBe("?");
   });
 });

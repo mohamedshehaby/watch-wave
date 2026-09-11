@@ -25,9 +25,9 @@ describe("CastRow", () => {
     expect(links).toHaveLength(2);
     expect(links[0]).toHaveAttribute("href", "/people/287");
     expect(screen.getByText("Tyler Durden")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Brad Pitt" })).toHaveAttribute("src", "https://image.tmdb.org/t/p/w185/p.jpg");
+    expect(screen.getByAltText("")).toHaveAttribute("src", "https://image.tmdb.org/t/p/w185/p.jpg");
     // no photo -> initials fallback, no img
     expect(screen.getByText("EN")).toBeInTheDocument();
-    expect(screen.queryByRole("img", { name: "Edward Norton" })).not.toBeInTheDocument();
+    expect(document.querySelectorAll("img")).toHaveLength(1);
   });
 });

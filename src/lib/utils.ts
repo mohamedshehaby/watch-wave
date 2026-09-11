@@ -25,8 +25,10 @@ export function formatDate(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return null;
+  if (m > 12 || d > 31) return null;
   const date = new Date(Date.UTC(y, m - 1, d));
   if (Number.isNaN(date.getTime())) return null;
+  if (date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
   return date.toLocaleDateString("en-US", {
     year: "numeric", month: "long", day: "numeric", timeZone: "UTC",
   });
@@ -34,10 +36,11 @@ export function formatDate(iso: string | null | undefined): string | null {
 
 /** First letter of the first two words, uppercased. */
 export function initials(name: string): string {
-  return name
+  const result = name
     .trim()
     .split(/\s+/)
     .slice(0, 2)
     .map((w) => w.charAt(0).toUpperCase())
     .join("");
+  return result || "?";
 }

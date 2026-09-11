@@ -1,10 +1,11 @@
 "use client";
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 
 const DEFAULT_LIMIT = 600;
 
 function Biography({ text, limit = DEFAULT_LIMIT }: { text: string; limit?: number }) {
   const [expanded, setExpanded] = useState(false);
+  const textId = useId();
 
   if (!text.trim()) {
     return <p className="text-sm text-white/60">No biography available.</p>;
@@ -15,11 +16,13 @@ function Biography({ text, limit = DEFAULT_LIMIT }: { text: string; limit?: numb
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="whitespace-pre-line text-sm leading-relaxed text-white/80 lg:text-base">{shown}</p>
+      <p id={textId} className="whitespace-pre-line text-sm leading-relaxed text-white/80 lg:text-base">{shown}</p>
       {needsToggle && (
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          aria-controls={textId}
           className="self-start text-sm text-white/60 underline-offset-4 transition-colors hover:text-white/90 hover:underline"
         >
           {expanded ? "Show less" : "Read more"}

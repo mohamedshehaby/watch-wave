@@ -1,5 +1,7 @@
 import { MediaSummary } from "./common";
 
+export const FILMOGRAPHY_INITIAL = 8;
+
 export interface Person {
   id: number;
   name: string;

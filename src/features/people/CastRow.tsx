@@ -11,7 +11,7 @@ function CastRow({ cast }: { cast: CastMember[] }) {
       <Heading as="h2">Cast</Heading>
       <ul className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 scrollbar-none">
         {cast.map((member) => (
-          <li key={member.id} className="shrink-0">
+          <li key={`${member.id}-${member.order}`} className="shrink-0">
             <CastCard member={member} />
           </li>
         ))}

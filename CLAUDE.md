@@ -33,7 +33,7 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 - `src/app/` routes: `/`, `/movies?list=`, `/movies/[id]`, `/series?list=`, `/series/[id]`, `/people/[id]`, `/auth`, `/profiles`, `/api/auth/[...nextauth]`.
 - `src/app/paths.ts` builds all internal hrefs. Use `paths.*()`, not string literals.
 - `src/features/{auth,common,media,movies,people,series,profiles}` feature modules; `src/components/` shared UI; `src/lib/{tmdb,types,queries,auth,actions,db}`.
-- `src/lib/tmdb/` (`client.ts`, `images.ts`, `genres.ts`, `movies.ts`, `series.ts`; raw types stay inside).
+- `src/lib/tmdb/` (`client.ts`, `images.ts`, `genres.ts`, `videos.ts`, `credits.ts`, `movies.ts`, `series.ts`, `people.ts`; raw types stay inside).
 - No middleware. Route protection is per-page via `getCurrentUser()` in `src/lib/queries/apiAuth.ts` (server action, React `cache`d, redirects to `/auth`); the client hook `useCurrentUser` holds the loading state until hydration to avoid a React #418 mismatch on `/profiles`.
 - HeroUI `Link` has no router: `src/providers/AriaRouterProvider.tsx` wires `RouterProvider` to `router.push`. Remove it and every HeroUI link becomes a full page load.
 - Navbar and Pagination are hand-built (HeroUI v3 has neither); the dropdown backdrop blur is `DropdownBackdrop.tsx`.

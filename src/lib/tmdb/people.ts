@@ -3,8 +3,6 @@ import { genreNames, getMovieGenreMap, getTvGenreMap, type GenreMap } from "./ge
 import type { RawCombinedCredit, RawCombinedCredits, RawPerson } from "./types.raw";
 import type { Filmography, FilmographyCredit, Person } from "@/lib/types";
 
-export const FILMOGRAPHY_INITIAL = 8;
-
 export function mapPerson(raw: RawPerson): Person {
   return {
     id: raw.id,

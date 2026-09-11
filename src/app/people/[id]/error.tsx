@@ -1,7 +1,18 @@
 "use client";
+import { useEffect } from "react";
 import Container from "@/components/Container";
 
-export default function PersonError({ reset }: { error: Error; reset: () => void }) {
+export default function PersonError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
+
   return (
     <Container className="flex flex-col items-center gap-4 pt-32 text-center">
       <p className="text-xl text-white">Could not load this person right now.</p>
