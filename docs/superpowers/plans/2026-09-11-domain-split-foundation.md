@@ -72,13 +72,13 @@
 **Interfaces:**
 - Produces: `paths.movies(list?)`, `paths.series(list?)`, `paths.movieDetails(id)`, `paths.seriesDetails(id)`, `paths.person(id)`, `paths.season(seriesId, n)`, `paths.episode(seriesId, n, e)`, `paths.search(q, page?)`, `paths.movieGenre(id, page?)`, `paths.seriesGenre(id, page?)`, `paths.favorites()`. `id` params accept `string | number`.
 
-- [ ] **Step 1: Install test dependencies**
+- [x] **Step 1: Install test dependencies**
 
 ```bash
 npm install -D vitest@3 @vitejs/plugin-react jsdom @testing-library/react @testing-library/jest-dom @testing-library/user-event
 ```
 
-- [ ] **Step 2: Add config files**
+- [x] **Step 2: Add config files**
 
 `vitest.config.ts`:
 ```ts
@@ -116,7 +116,7 @@ import "@testing-library/jest-dom/vitest";
 
 `tsconfig.json`: add `"vitest.config.ts"` and `"vitest.setup.ts"` to `include`, and `"types": ["vitest/globals"]` is NOT used; tests import from `vitest` explicitly.
 
-- [ ] **Step 3: Write the failing paths test**
+- [x] **Step 3: Write the failing paths test**
 
 `src/app/paths.test.ts`:
 ```ts
@@ -159,12 +159,12 @@ describe("paths", () => {
 });
 ```
 
-- [ ] **Step 4: Run it, expect failure**
+- [x] **Step 4: Run it, expect failure**
 
 Run: `npm test -- --run src/app/paths.test.ts`
 Expected: FAIL (`paths.person is not a function`, and `paths.series()` type error).
 
-- [ ] **Step 5: Implement `paths.ts`**
+- [x] **Step 5: Implement `paths.ts`**
 
 ```ts
 type Id = string | number;
@@ -195,12 +195,12 @@ export const paths = {
 };
 ```
 
-- [ ] **Step 6: Run tests, lint, tsc**
+- [x] **Step 6: Run tests, lint, tsc**
 
 Run: `npm test -- --run && npm run lint && npx tsc --noEmit`
 Expected: 5 tests pass, lint and tsc clean (existing callers pass string ids, still valid).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add package.json package-lock.json vitest.config.ts vitest.setup.ts tsconfig.json src/app/paths.ts src/app/paths.test.ts
@@ -227,7 +227,7 @@ git commit -m "test: add Vitest and cover paths; add person/season/episode/searc
   ```
   `tmdbFetch` throws `TmdbError` on non-2xx. 404 must be distinguishable (`status === 404`) so pages can call `notFound()`.
 
-- [ ] **Step 1: Write failing client tests**
+- [x] **Step 1: Write failing client tests**
 
 `src/lib/tmdb/client.test.ts`:
 ```ts
@@ -286,12 +286,12 @@ describe("tmdbFetch", () => {
 });
 ```
 
-- [ ] **Step 2: Run, expect failure**
+- [x] **Step 2: Run, expect failure**
 
 Run: `npm test -- --run src/lib/tmdb/client.test.ts`
 Expected: FAIL, module not found.
 
-- [ ] **Step 3: Implement `client.ts`**
+- [x] **Step 3: Implement `client.ts`**
 
 ```ts
 export const TMDB_REVALIDATE_SECONDS = 24 * 60 * 60;
@@ -346,7 +346,7 @@ export async function tmdbFetch<T>(path: string, params: Params = {}): Promise<T
 }
 ```
 
-- [ ] **Step 4: Write failing images tests**
+- [x] **Step 4: Write failing images tests**
 
 `src/lib/tmdb/images.test.ts`:
 ```ts
@@ -371,7 +371,7 @@ describe("images", () => {
 });
 ```
 
-- [ ] **Step 5: Implement `images.ts`**
+- [x] **Step 5: Implement `images.ts`**
 
 ```ts
 type ImagePath = string | null | undefined;
@@ -396,7 +396,7 @@ export const logoUrl = (path: ImagePath, size: "w92" | "w185" | "original" = "w9
 
 Note: the current UI uses `w500` for card backdrops and `original` for the billboard. Task 6 calls `backdropUrl(path, "w500")` for the card to keep pixels identical.
 
-- [ ] **Step 6: Run tests, lint, tsc; commit**
+- [x] **Step 6: Run tests, lint, tsc; commit**
 
 Run: `npm test -- --run src/lib/tmdb && npm run lint && npx tsc --noEmit`
 Expected: 7 tests pass.
@@ -418,7 +418,7 @@ git commit -m "feat(tmdb): typed client with correct URL building and image URL 
 - Produces domain types (below) and `getMovieGenreMap(): Promise<GenreMap>`, `getTvGenreMap(): Promise<GenreMap>` where `type GenreMap = ReadonlyMap<number, string>`.
 - The old `Media`, `MediaDetails`, `MediaList`, `MovieDetails`, `TvShowDetails` exports are kept in `index.ts` as aliases until Task 8 deletes their last consumers; `Media` becomes an alias of `MediaSummary`.
 
-- [ ] **Step 1: Write domain types**
+- [x] **Step 1: Write domain types**
 
 `src/lib/types/common.ts`:
 ```ts
@@ -530,7 +530,7 @@ export type MediaDetails = MediaSummary & {
 export type { Paginated as MediaPage };
 ```
 
-- [ ] **Step 2: Write raw TMDB types**
+- [x] **Step 2: Write raw TMDB types**
 
 `src/lib/tmdb/types.raw.ts`:
 ```ts
@@ -615,7 +615,7 @@ export interface RawVideo {
 export interface RawVideoList { id: number; results: RawVideo[] }
 ```
 
-- [ ] **Step 3: Write failing genres test**
+- [x] **Step 3: Write failing genres test**
 
 `src/lib/tmdb/genres.test.ts`:
 ```ts
@@ -648,7 +648,7 @@ describe("genre maps", () => {
 });
 ```
 
-- [ ] **Step 4: Implement `genres.ts`**
+- [x] **Step 4: Implement `genres.ts`**
 
 ```ts
 import { cache } from "react";
@@ -678,7 +678,7 @@ export function genreNames(ids: number[], map: GenreMap, limit = 3): string[] {
 }
 ```
 
-- [ ] **Step 5: Run tests, lint, tsc; commit**
+- [x] **Step 5: Run tests, lint, tsc; commit**
 
 Run: `npm test -- --run && npm run lint && npx tsc --noEmit`
 Expected: all pass. (`react` `cache` works outside a request in tests: it simply calls through.)
@@ -710,7 +710,7 @@ git commit -m "feat(tmdb): domain types, raw TMDB types and cached genre maps"
   export async function getSimilarMovies(id: string | number, page?: number): Promise<Paginated<MovieSummary>>
   ```
 
-- [ ] **Step 1: Record fixtures from the real API (once)**
+- [x] **Step 1: Record fixtures from the real API (once)**
 
 ```bash
 set -a; . ./.env; set +a
@@ -723,7 +723,7 @@ grep -l "api_key\|$TMDB_API_KEY" $F/* && echo "LEAK" || echo "fixtures clean"
 ```
 Expected: four JSON files, "fixtures clean". If `movie/969681` returns `success:false`, pick the first id from `movie-popular.json` instead and rename the files accordingly.
 
-- [ ] **Step 2: Write failing mapper tests**
+- [x] **Step 2: Write failing mapper tests**
 
 `src/lib/tmdb/movies.test.ts`:
 ```ts
@@ -827,12 +827,12 @@ describe("getters", () => {
 
 `tsconfig.json` already has `resolveJsonModule`? If tsc complains about JSON imports, add `"resolveJsonModule": true` to `compilerOptions`.
 
-- [ ] **Step 3: Run, expect failure**
+- [x] **Step 3: Run, expect failure**
 
 Run: `npm test -- --run src/lib/tmdb/movies.test.ts`
 Expected: FAIL, module not found.
 
-- [ ] **Step 4: Implement `movies.ts`**
+- [x] **Step 4: Implement `movies.ts`**
 
 ```ts
 import { tmdbFetch } from "./client";
@@ -933,7 +933,7 @@ export async function getSimilarMovies(id: string | number, page = 1): Promise<P
 }
 ```
 
-- [ ] **Step 5: Run tests, lint, tsc; commit**
+- [x] **Step 5: Run tests, lint, tsc; commit**
 
 Run: `npm test -- --run && npm run lint && npx tsc --noEmit`
 
@@ -963,7 +963,7 @@ git commit -m "feat(tmdb): movies module with pure mappers tested against record
   export async function getSimilarTvShows(id: string | number, page?: number): Promise<Paginated<TvShowSummary>>
   ```
 
-- [ ] **Step 1: Record fixtures**
+- [x] **Step 1: Record fixtures**
 
 ```bash
 set -a; . ./.env; set +a
@@ -975,7 +975,7 @@ curl -s "$TMBD_BASE_URL/tv/51025/videos?api_key=$TMDB_API_KEY&language=en-US" > 
 grep -l "$TMDB_API_KEY" $F/* && echo "LEAK" || echo "fixtures clean"
 ```
 
-- [ ] **Step 2: Write failing tests**
+- [x] **Step 2: Write failing tests**
 
 `src/lib/tmdb/series.test.ts`:
 ```ts
@@ -1049,7 +1049,7 @@ describe("list kinds and getters", () => {
 });
 ```
 
-- [ ] **Step 3: Implement `series.ts`**
+- [x] **Step 3: Implement `series.ts`**
 
 ```ts
 import { tmdbFetch } from "./client";
@@ -1147,7 +1147,7 @@ export async function getSimilarTvShows(id: string | number, page = 1): Promise<
 }
 ```
 
-- [ ] **Step 4: Run tests, lint, tsc; commit**
+- [x] **Step 4: Run tests, lint, tsc; commit**
 
 ```bash
 git add src/lib/tmdb/series.ts src/lib/tmdb/series.test.ts src/lib/tmdb/__fixtures__
@@ -1173,7 +1173,7 @@ git commit -m "feat(tmdb): series module with pure mappers tested against record
   <Slider fetchItems={() => Promise<Paginated<MediaSummary>>} />
   ```
 
-- [ ] **Step 1: Write the failing card test**
+- [x] **Step 1: Write the failing card test**
 
 `src/features/media/MediaCard.test.tsx`:
 ```tsx
@@ -1217,12 +1217,12 @@ describe("MediaCard", () => {
 });
 ```
 
-- [ ] **Step 2: Run, expect failure**
+- [x] **Step 2: Run, expect failure**
 
 Run: `npm test -- --run src/features/media`
 Expected: FAIL (prop `type` required / href wrong).
 
-- [ ] **Step 3: Rewrite `MediaCard.tsx`**
+- [x] **Step 3: Rewrite `MediaCard.tsx`**
 
 Keep every className exactly as today. Only the props, the href and the image URL change:
 
@@ -1297,7 +1297,7 @@ export default MediaCard;
 
 Note on `src={... ?? ""}`: today a null backdrop produces `.../w500null`, which 404s. An empty `src` on `next/image` throws in dev, so guard instead: render the `<Image>` only when `backdropUrl(...)` is non-null, wrapping it as `{src && <Image ... src={src} />}`. The pixel harness pages all have backdrops, so this does not change baselines.
 
-- [ ] **Step 4: Create `MediaGrid.tsx`** (markup identical to `MediaUiList`)
+- [x] **Step 4: Create `MediaGrid.tsx`** (markup identical to `MediaUiList`)
 
 ```tsx
 import React from "react";
@@ -1347,7 +1347,7 @@ export default MediaGrid;
 
 Note: the old `showTitle` prop was accepted and ignored; it is dropped.
 
-- [ ] **Step 5: Update `Billboard.tsx`, `Swiper.tsx`, `Slider.tsx`**
+- [x] **Step 5: Update `Billboard.tsx`, `Swiper.tsx`, `Slider.tsx`**
 
 `Billboard.tsx`: change the import and prop type to `import type { MediaSummary } from "@/lib/types"; interface BillboardProps { media: MediaSummary; className?: string }`, replace `router.push(paths.movieDetails(`${media.id}`))` with `router.push(mediaHref(media))` (import `mediaHref` from `@/features/media/MediaCard`), and replace the image `src` with `backdropUrl(media.backdropPath) ?? ""` guarded the same way as the card. Everything else unchanged.
 
@@ -1393,7 +1393,7 @@ export default function MediasUiList({ fetchMedias, mediaType, showTitle: _ignor
 ```
 The old `apiMovies`/`apiSeries` mappers do not set `mediaType`, which is why the adapter adds it. `Slider` in `src/app/page.tsx` still passes `fetchMedias`; rename that one prop to `fetchItems` with the same adapter inline, or leave `Slider` accepting both until Task 8. Simplest: in this task change `page.tsx` only on the `Slider` line to `fetchItems={async () => { const { medias, totalPages } = await getMovies(moviesEndpoints.trending); return { items: medias.map((m) => ({ ...m, mediaType: "movie" as const })), page: 1, totalPages, totalResults: medias.length }; }}`.
 
-- [ ] **Step 6: Run tests, lint, tsc, build; commit**
+- [x] **Step 6: Run tests, lint, tsc, build; commit**
 
 Run: `npm test -- --run && npm run lint && npx tsc --noEmit && npm run build`
 Expected: green. (Build must pass because the pages still use the adapter.)
@@ -1420,7 +1420,7 @@ git commit -m "refactor(media): MediaCard/MediaGrid/Billboard on MediaSummary wi
   <SeriesDetailsView id={string} />     // async server component
   ```
 
-- [ ] **Step 1: Write the failing VideoGrid test**
+- [x] **Step 1: Write the failing VideoGrid test**
 
 `src/features/common/VideoGrid.test.tsx`:
 ```tsx
@@ -1459,7 +1459,7 @@ describe("VideoGrid", () => {
 });
 ```
 
-- [ ] **Step 2: Create `VideoGrid.tsx`** (markup identical to `VideosList`, minus fetching)
+- [x] **Step 2: Create `VideoGrid.tsx`** (markup identical to `VideosList`, minus fetching)
 
 ```tsx
 import React from "react";
@@ -1493,14 +1493,14 @@ export default VideoGrid;
 
 Behavior note: the old code rendered `false` for filtered items inside the grid, which React ignores, so output is identical.
 
-- [ ] **Step 3: Move `VideoItem.tsx`**
+- [x] **Step 3: Move `VideoItem.tsx`**
 
 ```bash
 git mv src/features/mediaDetails/VideoItem.tsx src/features/common/VideoItem.tsx
 ```
 No content change (it only needs `{ key, name }`).
 
-- [ ] **Step 4: Create the two views**
+- [x] **Step 4: Create the two views**
 
 `src/features/movies/MovieDetailsView.tsx`:
 ```tsx
@@ -1576,9 +1576,9 @@ async function SeriesDetailsView({ id }: { id: string }) {
 export default SeriesDetailsView;
 ```
 
-- [ ] **Step 5: Point `mediaDetails/VideosList.tsx` at the moved item** so the untouched pages still build: change its import to `import VideoItem from "@/features/common/VideoItem";`.
+- [x] **Step 5: Point `mediaDetails/VideosList.tsx` at the moved item** so the untouched pages still build: change its import to `import VideoItem from "@/features/common/VideoItem";`.
 
-- [ ] **Step 6: Run tests, lint, tsc, build; commit**
+- [x] **Step 6: Run tests, lint, tsc, build; commit**
 
 ```bash
 git add src/features/common src/features/movies src/features/series src/features/mediaDetails
@@ -1596,7 +1596,7 @@ git commit -m "feat(features): VideoGrid in common, MovieDetailsView and SeriesD
 **Interfaces:**
 - Consumes everything from Tasks 4 to 7.
 
-- [ ] **Step 1: `src/app/page.tsx`**
+- [x] **Step 1: `src/app/page.tsx`**
 
 ```tsx
 import Container from "@/components/Container";
@@ -1653,7 +1653,7 @@ export default async function HomePage() {
 ```
 This fixes the "Airing Today Series" link, which pointed at `?list=airing_today_series` (a 404).
 
-- [ ] **Step 2: `src/app/movies/page.tsx`**
+- [x] **Step 2: `src/app/movies/page.tsx`**
 
 ```tsx
 import { notFound } from "next/navigation";
@@ -1696,9 +1696,9 @@ export default MoviesPage;
 ```
 Move `listTitle` into `src/lib/utils.ts` (next to `cn`) instead of exporting it from a page file (Next disallows extra page exports): `export function listTitle(kind: string) { ... }` and import it in both list pages. Add a test in `src/lib/utils.test.ts`: `expect(listTitle("top_rated")).toBe("Top rated")` (this matches the current output exactly, including the lowercase second word).
 
-- [ ] **Step 3: `src/app/series/page.tsx`** — same shape with `getTvShows`, `isTvListKind`, and the unused `params` prop removed.
+- [x] **Step 3: `src/app/series/page.tsx`** — same shape with `getTvShows`, `isTvListKind`, and the unused `params` prop removed.
 
-- [ ] **Step 4: Detail pages**
+- [x] **Step 4: Detail pages**
 
 `src/app/movies/[id]/page.tsx`:
 ```tsx
@@ -1722,14 +1722,14 @@ const movie = await getMovieDetails(id).catch((e) => {
 });
 ```
 
-- [ ] **Step 5: Delete the old layer and aliases**
+- [x] **Step 5: Delete the old layer and aliases**
 
 ```bash
 git rm -r src/lib/queries/apiMovies.ts src/lib/queries/apiSeries.ts src/lib/queries/apiEndPoints.ts src/lib/queries/fetchClient.ts src/features/media/MediaUiList.tsx src/features/mediaDetails src/utils/functions.ts
 ```
 In `src/lib/types/index.ts` remove the "Transitional aliases" block entirely, leaving only the three `export *` lines. Run `grep -rn "MediaList\|MediaDetails\|from \"@/lib/queries/api\(Movies\|Series\|EndPoints\)\"\|fetchClient\|mediaDetails" src` and fix every hit (expected: none after the edits above).
 
-- [ ] **Step 6: Run tests, lint, tsc, build; commit**
+- [x] **Step 6: Run tests, lint, tsc, build; commit**
 
 Run: `npm test -- --run && npm run lint && npx tsc --noEmit && npm run build`
 Expected: green, route table unchanged (9 routes).
@@ -1745,12 +1745,12 @@ git commit -m "refactor(app): pages compose lib/tmdb and feature views; remove l
 
 **Files:** none new.
 
-- [ ] **Step 1: Run the whole suite**
+- [x] **Step 1: Run the whole suite**
 
 Run: `npm run lint && npx tsc --noEmit && npm test -- --run && npm run build`
 Expected: green.
 
-- [ ] **Step 2: Manual smoke via curl**
+- [x] **Step 2: Manual smoke via curl**
 
 ```bash
 (PORT=3100 npm run start > /tmp/ww.log 2>&1 &); sleep 4
@@ -1760,7 +1760,7 @@ kill $(lsof -ti:3100)
 ```
 Expected: `200 200 404 200 200 200 404`. `/series/0` must be 404 (TmdbError 404 → notFound), not 500.
 
-- [ ] **Step 3: Commit nothing; proceed to Task 10.**
+- [x] **Step 3: Commit nothing; proceed to Task 10.**
 
 ---
 
@@ -1773,7 +1773,7 @@ Expected: `200 200 404 200 200 200 404`. `/series/0` must be 404 (TmdbError 404 
 **Interfaces:**
 - Produces: `npm run visual:shoot -- <outDir> [baseUrl]`, `npm run visual:diff -- <baselineDir> <candidateDir> <reportDir>`, `npm run visual:behavior -- [baseUrl]`.
 
-- [ ] **Step 1: Copy the harness**
+- [x] **Step 1: Copy the harness**
 
 Source: `/private/tmp/claude-501/-Users-moshehaby-Projects-Next-JS-watch-wave/0c55ab15-fac4-425b-940f-23e8d85d88a3/scratchpad/harness/{shoot.mjs,diff.mjs,behavior.mjs,spa-nav.mjs,package.json}` and baseline `.../shots/baseline-v2/`. If the scratchpad no longer exists, recreate from the descriptions in the spec section 7: `shoot.mjs` captures 8 pages at 390/768/1440 with animations disabled, Swiper autoplay stopped, lazy images pre-scrolled, and writes `manifest.json` (final URL, title, img/link counts, headings, console errors); `diff.mjs` runs `pixelmatch` (threshold 0.1) and flags > 0.5 % mismatch; `behavior.mjs` runs the 8 interaction checks listed in the Stage 3 commit message of `main`.
 
@@ -1790,7 +1790,7 @@ cd scripts/visual && npm install && cd ../..
 ```
 `scripts/visual/README.md`: how to start the server on 3100, shoot, diff, behavior, and the rule "re-baseline only for intentional changes, in the same PR, with the reason in the commit message".
 
-- [ ] **Step 2: Run against this branch**
+- [x] **Step 2: Run against this branch**
 
 ```bash
 (PORT=3100 npm run start > /tmp/ww.log 2>&1 &); sleep 4
@@ -1802,7 +1802,7 @@ cat scripts/visual/out/report/report.md
 ```
 Expected: every shot PASS except `series-51025-*.png` (the billboard now shows the show name; previously empty). Manifest differences: `series-51025` headings may change; `home` link count unchanged (the airing-today href changed text, not count). Behavior 8/8, SPA nav 5/5. Any other FAIL is a regression: open the diff PNG, fix, rerun.
 
-- [ ] **Step 3: Re-baseline the intentional change**
+- [x] **Step 3: Re-baseline the intentional change**
 
 ```bash
 cp scripts/visual/out/candidate/series-51025-*.png scripts/visual/baseline/
@@ -1813,7 +1813,7 @@ npm run visual:diff -- scripts/visual/baseline scripts/visual/out/candidate scri
 ```
 Expected: 24/24 PASS, Manifest differences: None.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add scripts/visual package.json .gitignore
@@ -1827,7 +1827,7 @@ git commit -m "test(visual): move Playwright pixel/behavior harness into scripts
 **Files:**
 - Modify: `CLAUDE.md`, `.claude/skills/verify/SKILL.md`
 
-- [ ] **Step 1: CLAUDE.md**
+- [x] **Step 1: CLAUDE.md**
 
 - Commands: add `npm test -- --run     # vitest, one-shot` and the three `visual:*` scripts with one line each.
 - Layout: replace the `src/features/{auth,media,mediaDetails,profiles}` line with `src/features/{auth,common,media,movies,series,profiles}`; add `src/lib/tmdb/` (client, images, genres, movies, series, raw types stay inside).
@@ -1836,7 +1836,7 @@ git commit -m "test(visual): move Playwright pixel/behavior harness into scripts
 - Known quirks: delete the double-`?` entry and the hardcoded image URL sentence. Keep the rest.
 - Testing line: "Tests: Vitest for mappers, paths and components; Playwright harness in `scripts/visual/` for pages. Re-baseline only for intentional visual changes."
 
-- [ ] **Step 2: `.claude/skills/verify/SKILL.md`**
+- [x] **Step 2: `.claude/skills/verify/SKILL.md`**
 
 Replace the description's "there are no tests in this repo" clause with "runs unit tests and the build", and the command block with:
 ```bash
@@ -1846,7 +1846,7 @@ npm test -- --run
 npm run build
 ```
 
-- [ ] **Step 3: Commit and open the PR**
+- [x] **Step 3: Commit and open the PR**
 
 ```bash
 git add CLAUDE.md .claude/skills/verify/SKILL.md
