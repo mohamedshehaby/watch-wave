@@ -49,8 +49,11 @@ export function mapFilmography(raw: RawCombinedCredits, movieGenres: GenreMap, t
     const existing = byKey.get(key);
     if (!existing) {
       byKey.set(key, mapped);
-    } else if (mapped.character && mapped.character !== existing.character) {
-      existing.character = existing.character ? `${existing.character} / ${mapped.character}` : mapped.character;
+    } else {
+      const parts = existing.character ? existing.character.split(" / ") : [];
+      if (mapped.character && !parts.includes(mapped.character)) {
+        existing.character = [...parts, mapped.character].join(" / ");
+      }
     }
   }
   const all = Array.from(byKey.values()).sort(byDateDesc);

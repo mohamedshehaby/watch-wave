@@ -50,6 +50,14 @@ describe("mapFilmography", () => {
     expect(fm.movies[0].character).toBe("Tyler / Narrator");
   });
 
+  it("does not repeat a character when joining more than two credits", () => {
+    const raw: RawCombinedCredits = { id: 1, cast: [
+      credit({ id: 5, character: "Tyler" }), credit({ id: 5, character: "Narrator" }), credit({ id: 5, character: "Tyler" }),
+    ] };
+    const fm = mapFilmography(raw, movieMap, tvMap);
+    expect(fm.movies[0].character).toBe("Tyler / Narrator");
+  });
+
   it("sorts by date descending with undated entries last", () => {
     const raw: RawCombinedCredits = { id: 1, cast: [
       credit({ id: 1, release_date: "2001-01-01" }),
