@@ -46,3 +46,7 @@ agentdb.rvf.lock
 .hive-mind/
 .playwright-mcp/
 ruvector.db
+
+# visual regression harness
+scripts/visual/node_modules/
+scripts/visual/out/

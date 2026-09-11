@@ -1,0 +1,117 @@
+# Visual regression harness
+
+Playwright-based pixel/behavior regression harness for watch-wave. Captures full-page
+screenshots at three viewports (390/768/1440) for 8 pages, diffs them against a
+committed baseline, and runs scripted interaction/navigation checks in a real browser.
+
+## Setup
+
+```bash
+cd scripts/visual
+npm install
+```
+
+Playwright needs a Chromium build; if `npm install` doesn't fetch one automatically,
+run `npx playwright install chromium` once.
+
+## Running
+
+1. Build and start the app on port 3100 (the harness's default `baseUrl`):
+
+   ```bash
+   npm run build
+   PORT=3100 npm run start &
+   ```
+
+2. Shoot screenshots into a candidate directory:
+
+   ```bash
+   npm run visual:shoot -- scripts/visual/out/candidate http://localhost:3100
+   ```
+
+3. Diff the candidate against the committed baseline:
+
+   ```bash
+   npm run visual:diff -- scripts/visual/baseline scripts/visual/out/candidate scripts/visual/out/report
+   cat scripts/visual/out/report/report.md
+   ```
+
+   Pixel threshold is 0.1 (pixelmatch per-pixel), fail threshold is >0.5% mismatched
+   pixels for a given screenshot. The report also diffs each page's manifest entry
+   (title, img/link counts, headings, console-error count) so structural breakage
+   (e.g. a crashed page, a missing section) shows up even when it doesn't cross the
+   pixel threshold.
+
+4. Run the behavior and SPA-navigation checks:
+
+   ```bash
+   npm run visual:behavior -- http://localhost:3100
+   ```
+
+   This runs `behavior.mjs` (8 interaction checks: nav dropdown, mobile menu,
+   pagination, video dialog, auth validation/toggle, focus/tab order) followed by
+   `spa-nav.mjs` (5 checks that internal links navigate client-side, without a full
+   document reload).
+
+5. When done, kill the server: `kill $(lsof -ti:3100)`.
+
+## Re-baselining
+
+**Only re-baseline images for an intentional change, in the same PR as that change,
+with the reason stated in the commit message.** A FAIL you don't understand is a
+regression until proven otherwise — read the `*.diff.png` in the report directory
+(via the Read tool or an image viewer) before deciding anything, including whether
+it's "just" live-data drift (see below).
+
+To re-baseline a specific slug after confirming the diff is intentional:
+
+```bash
+cp scripts/visual/out/candidate/<slug>-*.png scripts/visual/baseline/
+node -e '
+const fs=require("fs");
+const b=JSON.parse(fs.readFileSync("scripts/visual/baseline/manifest.json"));
+const c=JSON.parse(fs.readFileSync("scripts/visual/out/candidate/manifest.json"));
+b.pages=b.pages.map(p=>p.slug==="<slug>"?c.pages.find(q=>q.slug===p.slug):p);
+fs.writeFileSync("scripts/visual/baseline/manifest.json",JSON.stringify(b,null,2));
+'
+npm run visual:diff -- scripts/visual/baseline scripts/visual/out/candidate scripts/visual/out/report
+```
+
+Repeat the `cp`/manifest-splice for each slug being re-baselined, then re-run
+`visual:diff` once at the end and confirm the report shows PASS for those slugs and
+"Manifest differences: None" (or only the differences you expect and can explain).
+
+## Live data drift
+
+Several pages render TMDB list/ranking endpoints server-side on every request, with
+no fixture data and no pinning. Their **content and order can legitimately change
+between the moment the baseline was shot and the moment a candidate is captured**,
+independent of any code change:
+
+- **Home** (`/`) — the billboard and the "Now Playing", "Upcoming", "On The Air
+  Series", "Popular Series", "Airing Today Series" rows.
+- **Any `?list=` page** driven by a live ranking: `?list=popular`, `?list=trending`,
+  `?list=now_playing`, `?list=upcoming` (movies), `?list=on_the_air`,
+  `?list=airing_today` (series). `top_rated` reorders far more slowly in practice
+  but is not guaranteed static either.
+- **"Similar"/related rows on detail pages** (`/movies/[id]`, `/series/[id]`) — the
+  recommended/similar items TMDB returns for a given title can change over time.
+
+When a FAIL shows up on one of these pages, **read the `*.diff.png`** before doing
+anything:
+
+- If the diff is confined to card content — different posters/titles appearing in
+  the grid, a rating number shifting by a decimal, items reordering or swapping
+  position — that's ranking drift, not a regression. Re-baseline it in the same PR,
+  and say so in the commit message (e.g. "re-baseline home/movies-popular/
+  series-popular: live TMDB ranking drift, code unchanged").
+- If the diff shows any change to **layout, spacing, colors, typography, the nav
+  bar, the footer, or card chrome** (the card frame, badges, buttons, hover states,
+  skeleton/loading UI, etc.) — even on one of the pages above — treat it as a real
+  regression. Do not re-baseline; fix the code or report it.
+
+A useful cross-check when triaging one of these pages: pages backed by a *fixed*
+resource (a specific movie/series id) or a slower-moving ranking should come back
+byte-identical or near-identical. If those are clean but a live-ranked list page
+isn't, and the diff itself only shows different cards/ratings, that's strong
+evidence for drift rather than a code-caused regression.

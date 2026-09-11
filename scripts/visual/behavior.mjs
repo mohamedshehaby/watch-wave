@@ -1,0 +1,192 @@
+// Behaviour smoke tests for the HeroUI v3 migration.
+// Usage: node behavior.mjs [baseUrl=http://localhost:3100]
+import { chromium } from 'playwright';
+
+const base = process.argv[2] || 'http://localhost:3100';
+const results = [];
+const browser = await chromium.launch();
+
+async function test(name, viewport, fn) {
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
+  const consoleErrors = [];
+  page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+  page.on('pageerror', (e) => consoleErrors.push('pageerror: ' + String(e)));
+  let status = 'PASS';
+  let detail = '';
+  try {
+    detail = (await fn(page)) || '';
+  } catch (e) {
+    status = 'FAIL';
+    detail = String(e && e.message ? e.message : e);
+  }
+  // 404s for missing images/favicons are pre-existing noise, not app errors.
+  const appErrors = consoleErrors.filter((t) => !/Failed to load resource/i.test(t));
+  results.push({ name, status, detail, consoleErrors: appErrors });
+  await context.close();
+}
+
+const D = { width: 1440, height: 900 };
+const M = { width: 390, height: 844 };
+
+await test('1. nav "Movies" dropdown opens and lists items with hrefs', D, async (page) => {
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: /^Movies$/ }).click();
+  await page.waitForTimeout(800);
+  const menu = page.locator('[role="menu"]').first();
+  if (!(await menu.count())) throw new Error('no [role=menu] after clicking Movies');
+  const hrefs = await menu.locator('a[href]').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+  const expected = ['/movies?list=trending', '/movies?list=now_playing', '/movies?list=popular', '/movies?list=top_rated', '/movies?list=upcoming'];
+  const missing = expected.filter((h) => !hrefs.includes(h));
+  if (missing.length) throw new Error('missing hrefs: ' + missing.join(', ') + ' (got ' + hrefs.join(', ') + ')');
+  return `${hrefs.length} items: ${hrefs.join(', ')}`;
+});
+
+await test('2. mobile menu toggle opens the menu at 390px', M, async (page) => {
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const toggle = page.locator('nav button[aria-controls="navbar-mobile-menu"]');
+  if (!(await toggle.count())) throw new Error('no toggle button found');
+  if (!(await page.getByRole('button', { name: /open navigation menu/i }).count()))
+    throw new Error('closed toggle is not named "open navigation menu"');
+  const before = await page.locator('nav ul').count();
+  await toggle.click();
+  await page.waitForTimeout(600);
+  const menu = page.locator('nav ul[data-open="true"]');
+  if (!(await menu.count())) throw new Error('mobile menu not rendered after toggle');
+  if (!(await menu.first().isVisible())) throw new Error('mobile menu not visible');
+  const brand = menu.locator('a[href="/"]');
+  if (!(await brand.count())) throw new Error('mobile menu missing brand link');
+  await toggle.click();
+  await page.waitForTimeout(400);
+  const stillOpen = await page.locator('nav ul[data-open="true"]').count();
+  if (stillOpen) throw new Error('mobile menu did not close on second toggle');
+  return `menu opened (nav uls before=${before}) and closed again`;
+});
+
+await test('3. pagination next -> page=2 and active item is 2', D, async (page) => {
+  await page.goto(base + '/movies?list=popular', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(2000);
+  const next = page.getByRole('button', { name: /next page button/i });
+  if (!(await next.count())) throw new Error('no next control');
+  await next.first().click();
+  await page.waitForURL(/[?&]page=2/, { timeout: 15000 });
+  await page.waitForTimeout(1200);
+  const active = page.locator('[aria-current="page"], [aria-current="true"], [data-active="true"]');
+  const texts = await active.evaluateAll((els) => els.map((e) => (e.textContent || '').trim()));
+  if (!texts.includes('2')) throw new Error('active item is not 2 (got ' + JSON.stringify(texts) + ')');
+  return `url=${new URL(page.url()).search} active=${JSON.stringify(texts)}`;
+});
+
+await test('4. video item opens a dialog with an iframe; Escape closes it', D, async (page) => {
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(2500);
+  const item = page.locator('div[class*="aspect-video"]').first();
+  if (!(await item.count())) throw new Error('no video item on the page');
+  await item.click();
+  await page.waitForTimeout(1200);
+  const dialog = page.locator('[role="dialog"]');
+  if (!(await dialog.count())) throw new Error('dialog did not open');
+  const frames = await dialog.locator('iframe').count();
+  if (!frames) throw new Error('dialog has no iframe');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1200);
+  if (await page.locator('[role="dialog"]').count()) throw new Error('dialog still open after Escape');
+  return 'dialog opened with iframe and closed on Escape';
+});
+
+await test('5. auth validation messages render for bad email/password', D, async (page) => {
+  await page.goto(base + '/auth', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { document.querySelector('form').noValidate = true; });
+  const inputs = page.locator('form input');
+  await inputs.nth(0).fill('bad');
+  await inputs.nth(1).fill('x');
+  await page.locator('form button[type="submit"]').click();
+  await page.waitForTimeout(1200);
+  const body = await page.locator('form').innerText();
+  const wantEmail = 'Email must be a valid email address';
+  const wantPassword = 'Password must be at least 8 characters long';
+  const missing = [wantEmail, wantPassword].filter((t) => !body.includes(t));
+  if (missing.length) throw new Error('missing messages: ' + JSON.stringify(missing) + ' | form text: ' + JSON.stringify(body));
+  return 'both zod messages rendered';
+});
+
+await test('6. auth toggles between Sign in and Create account forms', D, async (page) => {
+  await page.goto(base + '/auth', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const heading = page.locator('h2').first();
+  if ((await heading.innerText()).trim() !== 'Sign in') throw new Error('initial heading is not "Sign in"');
+  if ((await page.locator('form input').count()) !== 2) throw new Error('login form should have 2 inputs');
+  await page.getByRole('button', { name: /^Create account$/ }).click();
+  await page.waitForTimeout(700);
+  if ((await heading.innerText()).trim() !== 'Create account') throw new Error('heading did not switch to "Create account"');
+  if ((await page.locator('form input').count()) !== 3) throw new Error('create form should have 3 inputs');
+  await page.getByRole('button', { name: /^Sign in$/ }).click();
+  await page.waitForTimeout(700);
+  if ((await heading.innerText()).trim() !== 'Sign in') throw new Error('heading did not switch back to "Sign in"');
+  return 'toggled Sign in -> Create account -> Sign in';
+});
+
+await test('7. mobile menu locks body scroll and closes on Escape', M, async (page) => {
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const toggle = page.locator('nav button[aria-controls="navbar-mobile-menu"]');
+  const before = await page.evaluate(() => getComputedStyle(document.body).overflowY);
+  await toggle.click();
+  await page.waitForTimeout(600);
+  const expanded = await toggle.getAttribute('aria-expanded');
+  const controls = await toggle.getAttribute('aria-controls');
+  const locked = await page.evaluate(() => document.body.style.overflow);
+  const menuId = await page.locator('nav ul[data-open="true"]').first().getAttribute('id');
+  if (expanded !== 'true') throw new Error('aria-expanded not true when open (got ' + expanded + ')');
+  if (!controls || controls !== menuId) throw new Error(`aria-controls "${controls}" does not match menu id "${menuId}"`);
+  if (locked !== 'hidden') throw new Error('body scroll not locked (overflow=' + locked + ')');
+  const label = await page.getByRole('button', { name: /close navigation menu/i }).count();
+  if (!label) throw new Error('sr-only label did not switch to "close navigation menu"');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(600);
+  if (await page.locator('nav ul[data-open="true"]').count()) throw new Error('menu did not close on Escape');
+  const after = await page.evaluate(() => document.body.style.overflow);
+  if (after === 'hidden') throw new Error('body scroll still locked after close');
+  return `aria-expanded/controls ok, body locked then released (was ${before}), Escape closed`;
+});
+
+await test('8. disabled "Torrent Search" is inert and out of the tab order', D, async (page) => {
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const torrent = page.locator('a', { hasText: /^Torrent Search$/ }).first();
+  const info = await torrent.evaluate((el) => ({
+    tabIndex: el.tabIndex,
+    ariaDisabled: el.getAttribute('aria-disabled'),
+    pointerEvents: getComputedStyle(el).pointerEvents,
+    href: el.getAttribute('href'),
+  }));
+  if (info.tabIndex !== -1) throw new Error('still focusable, tabIndex=' + info.tabIndex);
+  if (info.ariaDisabled !== 'true') throw new Error('missing aria-disabled');
+  if (info.pointerEvents !== 'none') throw new Error('pointer events not disabled');
+  if (info.href !== '#') throw new Error('href changed to ' + info.href + ' (baseline link count depends on it)');
+  // Tabbing from the brand must skip it and land on Sign In.
+  await page.locator('nav a[href="/"]').first().focus();
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    const focused = await page.evaluate(() => {
+      const el = document.activeElement;
+      return el ? (el.textContent || '').trim().slice(0, 20) : null;
+    });
+    if (focused === 'Torrent Search') throw new Error('Tab focused the disabled link');
+    if (focused === 'Sign In') return 'inert, aria-disabled, href kept, Tab skips it (reached Sign In)';
+  }
+  return 'inert, aria-disabled, href kept, Tab never focused it';
+});
+
+await browser.close();
+
+let failed = 0;
+for (const r of results) {
+  const errs = r.consoleErrors.length ? ` | CONSOLE ERRORS(${r.consoleErrors.length}): ${r.consoleErrors.slice(0, 3).join(' ;; ')}` : '';
+  if (r.status === 'FAIL' || r.consoleErrors.length) failed++;
+  console.log(`${r.status === 'PASS' && !r.consoleErrors.length ? 'PASS' : 'FAIL'} ${r.name} -> ${r.detail}${errs}`);
+}
+console.log(`\n${results.length - failed}/${results.length} behaviour tests passed`);
