@@ -9,7 +9,7 @@ import {
   mapEpisodeDetails,
   mapSeasonDetails,
 } from "@/lib/tmdb/seasons";
-import type { RawEpisodeDetails, RawSeasonDetails } from "@/lib/tmdb/types.raw";
+import type { RawCastMember, RawEpisodeDetails, RawSeasonDetails } from "@/lib/tmdb/types.raw";
 
 const rawSeason = seasonFixture as unknown as RawSeasonDetails;
 const rawEpisode = episodeFixture as unknown as RawEpisodeDetails;
@@ -89,6 +89,24 @@ describe("mapEpisodeDetails", () => {
   it("tolerates a missing guest_stars array", () => {
     const { guest_stars: _g, ...raw } = rawEpisode;
     expect(mapEpisodeDetails(raw as RawEpisodeDetails).guestStars).toEqual([]);
+  });
+
+  it("sorts out-of-order guest stars by order (synthetic data, independent of the fixture's own ordering)", () => {
+    // The recorded fixture's guest_stars happen to already be ascending by order, which makes
+    // order-based assertions against it tautological (true whether or not mapEpisodeDetails
+    // actually sorts). Build a raw array whose order is deliberately scrambled so this test can
+    // only pass if the mapper sorts.
+    const outOfOrderGuestStars: RawCastMember[] = [
+      { id: 5, name: "Fifth", character: "E", profile_path: null, order: 5 },
+      { id: 1, name: "First", character: "A", profile_path: null, order: 1 },
+      { id: 3, name: "Third", character: "C", profile_path: null, order: 3 },
+    ];
+    const raw: RawEpisodeDetails = { ...rawEpisode, guest_stars: outOfOrderGuestStars };
+
+    const episode = mapEpisodeDetails(raw);
+
+    expect(episode.guestStars.map((g) => g.order)).toEqual([1, 3, 5]);
+    expect(episode.guestStars.map((g) => g.id)).toEqual([1, 3, 5]);
   });
 });
 
