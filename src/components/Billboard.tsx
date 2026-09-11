@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import type { MediaSummary } from "@/lib/types/common";
+import type { MediaSummary } from "@/lib/types";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";

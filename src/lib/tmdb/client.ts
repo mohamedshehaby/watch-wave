@@ -25,7 +25,7 @@ function apiKey() {
   return key;
 }
 
-export function buildUrl(path: string, params: Params = {}) {
+function buildUrl(path: string, params: Params = {}) {
   const url = new URL(`${baseUrl()}${path.startsWith("/") ? path : `/${path}`}`);
   url.searchParams.set("api_key", apiKey());
   url.searchParams.set("language", "en-US");

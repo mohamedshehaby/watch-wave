@@ -2,8 +2,7 @@ import { tmdbFetch } from "./client";
 import { genreNames, getTvGenreMap, type GenreMap } from "./genres";
 import { mapVideo } from "./videos";
 import type { RawPaginated, RawTvDetails, RawTvSummary, RawVideoList } from "./types.raw";
-import type { Paginated, Video } from "@/lib/types/common";
-import type { TvShowDetails, TvShowSummary } from "@/lib/types/series";
+import type { Paginated, TvShowDetails, TvShowSummary, Video } from "@/lib/types";
 
 export const TV_LISTS = {
   trending: "/trending/tv/day",

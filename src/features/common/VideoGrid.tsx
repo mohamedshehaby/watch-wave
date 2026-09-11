@@ -1,7 +1,7 @@
 import React from "react";
 import VideoItem from "@/features/common/VideoItem";
 import Heading from "@/components/Heading";
-import type { Video } from "@/lib/types/common";
+import type { Video } from "@/lib/types";
 
 const isPlayable = (v: Video) =>
   v.site === "YouTube" && (v.type === "Trailer" || v.type === "Teaser");

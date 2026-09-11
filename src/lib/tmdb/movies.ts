@@ -4,8 +4,7 @@ import type {
   RawMovieDetails, RawMovieSummary, RawPaginated, RawVideoList,
 } from "./types.raw";
 import { mapVideo } from "./videos";
-import type { Paginated, Video } from "@/lib/types/common";
-import type { MovieDetails, MovieSummary } from "@/lib/types/movie";
+import type { MovieDetails, MovieSummary, Paginated, Video } from "@/lib/types";
 
 export const MOVIE_LISTS = {
   trending: "/trending/movie/day",

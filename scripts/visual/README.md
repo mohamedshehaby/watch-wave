@@ -4,6 +4,15 @@ Playwright-based pixel/behavior regression harness for watch-wave. Captures full
 screenshots at three viewports (390/768/1440) for 8 pages, diffs them against a
 committed baseline, and runs scripted interaction/navigation checks in a real browser.
 
+The two detail pages (`/movies/[id]`, `/series/[id]`) are shot against fixed TMDB ids
+(`969681` for movies, `51025` for series), hardcoded as `MOVIE_DETAIL_ID` /
+`SERIES_DETAIL_ID` in `shoot.mjs`, rather than whatever a live "popular" list ranks
+first. This keeps the `movies-969681-*` / `series-51025-*` slugs — and thus the
+committed baseline filenames — stable across runs. If the fixed page ever stops
+returning HTTP 200 (e.g. TMDB removes the title), `shoot.mjs` falls back to the
+original click-through discovery from `/movies?list=popular` / `/series?list=popular`
+and logs which path it used.
+
 ## Setup
 
 ```bash

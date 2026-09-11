@@ -48,8 +48,10 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 
 ```
 DATABASE_URL, NEXTAUTH_SECRET, GITHUB_ID, GITHUB_SECRET,
-GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TMDB_API_KEY, TMBD_BASE_URL
+GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TMDB_API_KEY, TMBD_BASE_URL, TMBD_IMAGE_BASE_URL
 ```
+
+`TMBD_IMAGE_BASE_URL` is read by `src/lib/tmdb/images.ts` and exposed to client components through `next.config.js`'s `env` block, so its value is inlined at build time (changing it on Vercel needs a rebuild); when unset it silently falls back to `https://image.tmdb.org/t/p`.
 
 `TMBD_BASE_URL` is misspelled on purpose (matches `.env` and Vercel). Do not rename it. `NEXTAUTH_JWT_SECRET` exists in `.env` but is unused.
 
@@ -60,7 +62,6 @@ Dark mode only: `<html className="dark">`. `src/app/globals.css` pins HeroUI's d
 ## Known quirks (do not "fix" as a side effect of unrelated work)
 
 - `createAccount.ts` imports `signIn` from `next-auth/react` inside a server action.
-- `movies/page.tsx` and `series/page.tsx` use `// @ts-ignore` for the endpoint lookup.
 - `logging.fetches.fullUrl: true` prints TMDB URLs with the API key in dev logs.
 
 ## Git

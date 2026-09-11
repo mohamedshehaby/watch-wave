@@ -13,6 +13,12 @@ if (!outDir) {
 }
 fs.mkdirSync(outDir, { recursive: true });
 
+// Fixed TMDB ids for the two detail pages, so the baseline slugs
+// (movies-969681-*, series-51025-*) stay stable across runs instead of
+// depending on whatever a live "popular" list happens to rank first.
+const MOVIE_DETAIL_ID = 969681;
+const SERIES_DETAIL_ID = 51025;
+
 const VIEWPORTS = [
   { name: '390', width: 390, height: 844 },
   { name: '768', width: 768, height: 1024 },
@@ -69,6 +75,40 @@ async function discoverDetailHref(browser, listPath, hrefPrefix) {
     await context.close();
   }
   return href;
+}
+
+// Check whether a fixed detail path resolves (HTTP 200) so we can prefer it
+// over click-through discovery.
+async function checkFixedDetailPage(browser, detailPath) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  let ok = false;
+  try {
+    const resp = await page.goto(baseUrl + detailPath, { waitUntil: 'networkidle', timeout: 30000 });
+    ok = !!resp && resp.status() === 200;
+  } catch (e) {
+    ok = false;
+  } finally {
+    await context.close();
+  }
+  return ok;
+}
+
+// Resolve one detail page to shoot: prefer the fixed id (stable slug, matches
+// the committed baseline); fall back to click-through discovery from the
+// list page only if the fixed page doesn't return 200.
+async function resolveDetailPage(browser, { label, fixedPath, fixedSlug, listPath, hrefPrefix }) {
+  const fixedOk = await checkFixedDetailPage(browser, fixedPath);
+  if (fixedOk) {
+    console.log(`${label} detail page: using fixed path ${fixedPath}`);
+    return { slug: fixedSlug, path: fixedPath };
+  }
+
+  console.log(`${label} detail page: fixed path ${fixedPath} did not return 200, falling back to click-through discovery from ${listPath}`);
+  const href = await discoverDetailHref(browser, listPath, hrefPrefix);
+  if (!href) return null;
+  console.log(`${label} detail page: using discovered path ${href}`);
+  return { slug: slugify(href) || `${label}-detail`, path: href };
 }
 
 async function capturePage(browser, def, manifest) {
@@ -155,27 +195,41 @@ async function main() {
   const manifest = { baseUrl, capturedAt: new Date().toISOString(), pages: [] };
 
   try {
-    // Discover one movie detail and one series detail id from the popular lists.
-    const movieHref = await discoverDetailHref(browser, '/movies?list=popular', '/movies/');
-    const seriesHref = await discoverDetailHref(browser, '/series?list=popular', '/series/');
+    // Prefer fixed movie/series ids (stable slugs matching the committed
+    // baseline); fall back to click-through discovery from the popular
+    // lists only if a fixed page doesn't resolve.
+    const movieDetail = await resolveDetailPage(browser, {
+      label: 'movie',
+      fixedPath: `/movies/${MOVIE_DETAIL_ID}`,
+      fixedSlug: `movies-${MOVIE_DETAIL_ID}`,
+      listPath: '/movies?list=popular',
+      hrefPrefix: '/movies/',
+    });
+    const seriesDetail = await resolveDetailPage(browser, {
+      label: 'series',
+      fixedPath: `/series/${SERIES_DETAIL_ID}`,
+      fixedSlug: `series-${SERIES_DETAIL_ID}`,
+      listPath: '/series?list=popular',
+      hrefPrefix: '/series/',
+    });
 
     const pagesToShoot = [...STATIC_PAGES];
-    if (movieHref) {
-      pagesToShoot.push({ slug: slugify(movieHref) || 'movie-detail', path: movieHref });
+    if (movieDetail) {
+      pagesToShoot.push(movieDetail);
     } else {
       manifest.pages.push({
         slug: 'movie-detail',
-        requestedPath: '/movies?list=popular (discovery)',
-        error: 'Could not discover a movie detail href from /movies?list=popular',
+        requestedPath: `/movies/${MOVIE_DETAIL_ID} (fixed), /movies?list=popular (discovery fallback)`,
+        error: 'Could not resolve a movie detail page from the fixed id or discovery fallback',
       });
     }
-    if (seriesHref) {
-      pagesToShoot.push({ slug: slugify(seriesHref) || 'series-detail', path: seriesHref });
+    if (seriesDetail) {
+      pagesToShoot.push(seriesDetail);
     } else {
       manifest.pages.push({
         slug: 'series-detail',
-        requestedPath: '/series?list=popular (discovery)',
-        error: 'Could not discover a series detail href from /series?list=popular',
+        requestedPath: `/series/${SERIES_DETAIL_ID} (fixed), /series?list=popular (discovery fallback)`,
+        error: 'Could not resolve a series detail page from the fixed id or discovery fallback',
       });
     }
 

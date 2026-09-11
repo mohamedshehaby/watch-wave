@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import VideoGrid from "@/features/common/VideoGrid";
-import type { Video } from "@/lib/types/common";
+import type { Video } from "@/lib/types";
 
 vi.mock("@/features/common/VideoItem", () => ({
   default: ({ video }: { video: { name: string } }) => <div data-testid="video">{video.name}</div>,
