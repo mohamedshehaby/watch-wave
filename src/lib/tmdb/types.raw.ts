@@ -130,3 +130,32 @@ export interface RawCombinedCredits {
   id: number;
   cast: RawCombinedCredit[];
 }
+
+/** One entry of /tv/{id}/season/{n}.episodes, and the base of a single-episode response. */
+export interface RawEpisode {
+  id: number;
+  name: string;
+  overview: string;
+  episode_number: number;
+  season_number: number;
+  air_date: string | null;
+  runtime: number | null;
+  still_path: string | null;
+  vote_average: number;
+}
+
+/** GET /tv/{id}/season/{n}. Note: no episode_count field — derive it from episodes.length. */
+export interface RawSeasonDetails {
+  id: number;
+  name: string;
+  overview: string;
+  season_number: number;
+  air_date: string | null;
+  poster_path: string | null;
+  episodes: RawEpisode[];
+}
+
+/** GET /tv/{id}/season/{n}/episode/{e}. guest_stars share RawCastMember's shape plus extra fields we ignore. */
+export interface RawEpisodeDetails extends RawEpisode {
+  guest_stars: RawCastMember[];
+}

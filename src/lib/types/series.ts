@@ -1,4 +1,4 @@
-import { MediaSummary, ProductionCompany } from "./common";
+import { CastMember, MediaSummary, ProductionCompany } from "./common";
 
 export interface TvShowSummary extends MediaSummary {
   mediaType: "tv";
@@ -22,4 +22,24 @@ export interface TvShowDetails extends TvShowSummary {
   numberOfEpisodes: number;
   numberOfSeasons: number;
   tagline: string | null;
+}
+
+export interface Episode {
+  id: number;
+  name: string;
+  overview: string;
+  episodeNumber: number;
+  seasonNumber: number;
+  airDate: string | null;
+  runtime: number | null;
+  stillPath: string | null;
+  rating: number;
+}
+
+export interface SeasonDetails extends Season {
+  episodes: Episode[];
+}
+
+export interface EpisodeDetails extends Episode {
+  guestStars: CastMember[];
 }
