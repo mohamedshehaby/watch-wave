@@ -12,6 +12,33 @@ import { stillUrl } from "@/lib/tmdb/images";
 import { getEpisodeDetails, getSeasonDetails } from "@/lib/tmdb/seasons";
 import { getTvShowDetails } from "@/lib/tmdb/series";
 import { formatDate } from "@/lib/utils";
+import type { Episode } from "@/lib/types";
+
+export interface EpisodeNeighbours {
+  previous: number | null;
+  next: number | null;
+}
+
+/**
+ * Locates the previous/next episode by position in the season's own episode
+ * list rather than by arithmetic on episode numbers: a season's episodes are
+ * not always a contiguous 1..length run (e.g. [1, 2, 4, 5], with specials or
+ * gaps), so "number - 1" / "number + 1" can point at an episode that doesn't
+ * exist. If the current episode isn't found in the list at all, no
+ * neighbours are returned rather than guessed.
+ */
+export function findEpisodeNeighbours(
+  episodes: Pick<Episode, "episodeNumber">[],
+  currentEpisodeNumber: number,
+): EpisodeNeighbours {
+  const index = episodes.findIndex((e) => e.episodeNumber === currentEpisodeNumber);
+  if (index === -1) return { previous: null, next: null };
+
+  return {
+    previous: index > 0 ? episodes[index - 1].episodeNumber : null,
+    next: index < episodes.length - 1 ? episodes[index + 1].episodeNumber : null,
+  };
+}
 
 async function EpisodeView({
   seriesId,
@@ -40,9 +67,7 @@ async function EpisodeView({
 
   const src = stillUrl(episode.stillPath, "original");
   const airDate = formatDate(episode.airDate);
-  const last = seasonDetails.episodes.length;
-  const previous = number > 1 ? number - 1 : null;
-  const next = number < last ? number + 1 : null;
+  const { previous, next } = findEpisodeNeighbours(seasonDetails.episodes, number);
 
   return (
     <Container className="flex flex-col gap-12 pt-24 lg:pt-32">
@@ -55,11 +80,15 @@ async function EpisodeView({
       />
 
       <section className="flex flex-col gap-6">
-        {src && (
-          <div className="relative aspect-video w-full overflow-hidden rounded-[14px] bg-[#27272a] shadow-nextui-md">
+        <div className="relative aspect-video w-full overflow-hidden rounded-[14px] bg-[#27272a] shadow-nextui-md">
+          {src ? (
             <Image fill sizes="100vw" priority alt={episode.name} className="object-cover" src={src} />
-          </div>
-        )}
+          ) : (
+            <span className="flex h-full w-full items-center justify-center px-4 text-center text-xl font-semibold text-white/50">
+              {episode.name}
+            </span>
+          )}
+        </div>
 
         <div className="flex flex-col gap-4">
           <span className="text-sm text-white/50">
@@ -90,8 +119,11 @@ async function EpisodeView({
 
       <CastRow cast={episode.guestStars} title="Guest Stars" />
 
-      <nav className="flex items-center justify-between gap-4 border-t border-white/10 pt-6">
-        {previous ? (
+      <nav
+        aria-label="Episode navigation"
+        className="flex items-center justify-between gap-4 border-t border-white/10 pt-6"
+      >
+        {previous !== null ? (
           <Link
             href={paths.episode(seriesId, season, previous)}
             className="text-sm text-white/70 underline-offset-4 transition-colors hover:text-white hover:underline"
@@ -101,7 +133,7 @@ async function EpisodeView({
         ) : (
           <span />
         )}
-        {next ? (
+        {next !== null ? (
           <Link
             href={paths.episode(seriesId, season, next)}
             className="text-sm text-white/70 underline-offset-4 transition-colors hover:text-white hover:underline"

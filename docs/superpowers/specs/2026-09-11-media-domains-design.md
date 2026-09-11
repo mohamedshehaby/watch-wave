@@ -27,7 +27,7 @@ Each sub-project gets its own implementation plan, branch, and PR, and must pass
 | 1 | Domain split (foundation) | none | `lib/tmdb`, domain types, `features/movies`, `features/series`, `features/people` (empty shells), `features/common`, Vitest set up |
 | 2 | People | 1 | CastRow on both detail pages, `/people/[id]` |
 | 3 | Seasons and episodes | 1 | SeasonPicker, `/series/[id]/season/[n]`, `/series/[id]/season/[n]/episode/[e]` |
-| 4 | Detail enrichment | 1 | WatchProviders, Reviews, MovieFacts (runtime, budget, collection), genre chips |
+| 4 | Detail enrichment | 1 | WatchProviders, Reviews, MovieFacts (runtime, budget, collection), genre chips, episode videos |
 | 5 | Search | 1 | Navbar SearchBox, `/search` |
 | 6 | Genre browse | 1, 4 | `/movies/genre/[id]`, `/series/genre/[id]` |
 | 7 | Favorites | 1 | `Favorite` model, server actions, FavoriteButton, `/favorites` |

@@ -157,5 +157,5 @@ export interface RawSeasonDetails {
 
 /** GET /tv/{id}/season/{n}/episode/{e}. guest_stars share RawCastMember's shape plus extra fields we ignore. */
 export interface RawEpisodeDetails extends RawEpisode {
-  guest_stars: RawCastMember[];
+  guest_stars?: RawCastMember[];
 }

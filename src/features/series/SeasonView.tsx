@@ -47,6 +47,7 @@ async function SeasonView({
             <Image
               fill
               sizes="(min-width: 768px) 280px, 200px"
+              priority
               alt={season.name}
               className="object-cover"
               src={src}

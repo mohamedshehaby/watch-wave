@@ -1,10 +1,12 @@
 import Container from "@/components/Container";
-import ListSkeleton from "@/components/ListSkeleton";
+import EpisodeListSkeleton from "@/features/series/EpisodeListSkeleton";
+import SeasonHeroSkeleton from "@/features/series/SeasonHeroSkeleton";
 
 export default function Loading() {
   return (
     <Container className="flex flex-col gap-12 pt-24 lg:pt-32">
-      <ListSkeleton itemsNumber={4} />
+      <SeasonHeroSkeleton />
+      <EpisodeListSkeleton />
     </Container>
   );
 }

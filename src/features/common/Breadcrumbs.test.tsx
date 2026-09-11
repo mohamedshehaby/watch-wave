@@ -33,7 +33,7 @@ describe("Breadcrumbs", () => {
 
   it("exposes a navigation landmark", () => {
     render(<Breadcrumbs items={[{ label: "Series", href: "/series" }, { label: "Now" }]} />);
-    expect(screen.getByRole("navigation")).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeInTheDocument();
   });
 
   it("marks the current-page crumb with aria-current, and no other crumb", () => {

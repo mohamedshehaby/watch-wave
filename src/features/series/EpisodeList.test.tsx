@@ -56,7 +56,7 @@ describe("EpisodeList", () => {
   });
 
   it("omits missing facts instead of rendering placeholders", () => {
-    render(
+    const { container } = render(
       <EpisodeList
         seriesId={1399}
         episodes={[episode({ airDate: null, runtime: null, stillPath: null, overview: "" })]}
@@ -65,8 +65,10 @@ describe("EpisodeList", () => {
     expect(screen.queryByText("62 min")).not.toBeInTheDocument();
     expect(screen.queryByText("April 17, 2011")).not.toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    // Assert the overview paragraph is genuinely absent when empty
-    expect(screen.queryByText("Jon Arryn, the Hand of the King, is dead.")).not.toBeInTheDocument();
+    // With overview: "", asserting on the (empty) text alone would pass even if the
+    // `episode.overview &&` guard were removed, since an empty <p> renders no text
+    // either way -- assert the paragraph element itself is genuinely absent.
+    expect(container.querySelector("p")).not.toBeInTheDocument();
   });
 
   it("omits zero runtime instead of rendering a stray 0", () => {
@@ -82,10 +84,28 @@ describe("EpisodeList", () => {
     render(<EpisodeList seriesId={1399} episodes={[episode({ rating: 0 })]} />);
     // With rating: 0, the rating span with star should not render
     // The rating "0" should not appear in the document as a rating value
-    const text = document.body.textContent || "";
-    // Check that "0" followed by nothing (not "0 min" which is runtime) doesn't appear as a lone rating
     expect(screen.queryByText("0.0")).not.toBeInTheDocument();
-    // Verify the text content doesn't have the pattern of a zero rating display
-    expect(text).not.toMatch(/\n0$/m);
+  });
+
+  it("skips an episode numbered 0, since it has no page of its own", () => {
+    // Episode 0 is TMDB's convention for season-0 Specials entries; EpisodeView
+    // rejects that number with notFound(), so linking to it would 404.
+    const { container } = render(
+      <EpisodeList seriesId={1399} episodes={[episode({ episodeNumber: 0, name: "Prequel" })]} />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("keeps other episodes when one in the list is numbered 0", () => {
+    render(
+      <EpisodeList
+        seriesId={1399}
+        episodes={[episode({ episodeNumber: 0, name: "Prequel" }), episode({ id: 2 })]}
+      />,
+    );
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", "/series/1399/season/1/episode/1");
+    expect(screen.queryByText("Prequel")).not.toBeInTheDocument();
   });
 });

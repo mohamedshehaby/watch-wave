@@ -14,8 +14,10 @@ function SeasonPicker({
   seasons: Season[];
 }) {
   // Season 0 holds Specials; the spec keeps it out of the picker.
+  // A season with no episodes yet (e.g. an announced-but-unaired season) would
+  // link to a page with nothing to show, so it is filtered out too.
   const listed = seasons
-    .filter((s) => s.seasonNumber > 0)
+    .filter((s) => s.seasonNumber > 0 && s.episodeCount > 0)
     .sort((a, b) => a.seasonNumber - b.seasonNumber);
 
   if (listed.length === 0) return null;

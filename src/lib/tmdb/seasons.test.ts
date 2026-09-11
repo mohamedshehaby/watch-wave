@@ -9,7 +9,12 @@ import {
   mapEpisodeDetails,
   mapSeasonDetails,
 } from "@/lib/tmdb/seasons";
-import type { RawCastMember, RawEpisodeDetails, RawSeasonDetails } from "@/lib/tmdb/types.raw";
+import type {
+  RawCastMember,
+  RawEpisode,
+  RawEpisodeDetails,
+  RawSeasonDetails,
+} from "@/lib/tmdb/types.raw";
 
 const rawSeason = seasonFixture as unknown as RawSeasonDetails;
 const rawEpisode = episodeFixture as unknown as RawEpisodeDetails;
@@ -18,7 +23,10 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("mapEpisode", () => {
   it("maps snake_case fields onto the domain shape", () => {
-    const raw = rawSeason.episodes[0];
+    // Not episodes[0]: that entry has episode_number === season_number === 1,
+    // which would hide a bug that swaps the two fields. episodes[2] has
+    // episode_number 3 and season_number 1, so a swap is visible.
+    const raw = rawSeason.episodes[2];
     expect(mapEpisode(raw)).toEqual({
       id: raw.id,
       name: raw.name,
@@ -58,17 +66,41 @@ describe("mapSeasonDetails", () => {
     expect(rawSeason).not.toHaveProperty("episode_count");
     expect(mapSeasonDetails(rawSeason).episodeCount).toBe(rawSeason.episodes.length);
   });
+
+  it("sorts scrambled episodes by episode number (synthetic data, independent of the fixture's own ordering)", () => {
+    // The recorded fixture's episodes happen to already be ascending, which makes the
+    // ordering assertion above tautological (it would pass even if mapSeasonDetails
+    // never sorted). Build a raw episodes array whose order is deliberately scrambled
+    // so this test can only pass if the mapper actually sorts.
+    const scrambledEpisodes: RawEpisode[] = [
+      { ...rawSeason.episodes[0], id: 3, episode_number: 3 },
+      { ...rawSeason.episodes[0], id: 1, episode_number: 1 },
+      { ...rawSeason.episodes[0], id: 2, episode_number: 2 },
+    ];
+    const raw: RawSeasonDetails = { ...rawSeason, episodes: scrambledEpisodes };
+
+    const season = mapSeasonDetails(raw);
+
+    expect(season.episodes.map((e) => e.episodeNumber)).toEqual([1, 2, 3]);
+    expect(season.episodes.map((e) => e.id)).toEqual([1, 2, 3]);
+  });
 });
 
 describe("mapEpisodeDetails", () => {
   it("maps guest stars through the shared cast mapper and caps them", () => {
     const episode = mapEpisodeDetails(rawEpisode);
-    expect(GUEST_STAR_LIMIT).toBe(12);
-    expect(episode.guestStars.length).toBeLessThanOrEqual(GUEST_STAR_LIMIT);
-    expect(episode.guestStars.length).toBeGreaterThan(0);
+    // The fixture is known to carry guest_stars; guest_stars is optional on the raw
+    // type only to model TMDB responses that omit it entirely (covered below).
+    expect(rawEpisode.guest_stars).toBeDefined();
+    const rawGuestStars = rawEpisode.guest_stars ?? [];
+    // The fixture carries 21 guest stars, well over GUEST_STAR_LIMIT (12): assert
+    // the exact post-cap length, since toBeLessThanOrEqual would also be satisfied
+    // by a no-op slice that let all 21 through.
+    expect(rawGuestStars.length).toBeGreaterThan(GUEST_STAR_LIMIT);
+    expect(episode.guestStars).toHaveLength(GUEST_STAR_LIMIT);
 
     // guestStars[0] is the LOWEST-order guest star, which need not be guest_stars[0].
-    const first = [...rawEpisode.guest_stars].sort((a, b) => a.order - b.order)[0];
+    const first = [...rawGuestStars].sort((a, b) => a.order - b.order)[0];
     expect(episode.guestStars[0]).toEqual({
       id: first.id,
       name: first.name,
@@ -87,8 +119,10 @@ describe("mapEpisodeDetails", () => {
   });
 
   it("tolerates a missing guest_stars array", () => {
+    // guest_stars is optional on RawEpisodeDetails, so this needs no cast to reach
+    // the fallback branch -- omitting it is already a valid RawEpisodeDetails.
     const { guest_stars: _g, ...raw } = rawEpisode;
-    expect(mapEpisodeDetails(raw as RawEpisodeDetails).guestStars).toEqual([]);
+    expect(mapEpisodeDetails(raw).guestStars).toEqual([]);
   });
 
   it("sorts out-of-order guest stars by order (synthetic data, independent of the fixture's own ordering)", () => {
@@ -122,8 +156,10 @@ describe("getters", () => {
   it("getEpisodeDetails hits /tv/:id/season/:n/episode/:e and accepts string ids", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => rawEpisode });
     vi.stubGlobal("fetch", fetchMock);
-    const episode = await getEpisodeDetails("1399", "1", "1");
-    expect(String(fetchMock.mock.calls[0][0])).toContain("/tv/1399/season/1/episode/1");
+    // Distinct season/episode values pin argument order: "1", "1", "1" would pass
+    // even if the season and episode arguments were swapped in the URL builder.
+    const episode = await getEpisodeDetails("1399", "2", "5");
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/tv/1399/season/2/episode/5");
     expect(episode.episodeNumber).toBe(rawEpisode.episode_number);
   });
 });

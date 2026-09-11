@@ -232,12 +232,17 @@ await test('12. episode page shows guest stars and walks next/previous', D, asyn
   if (await page.locator('a[href$="/episode/0"]').count() !== 0) {
     throw new Error('episode 1 must not link to a previous episode');
   }
+  const episode1H1 = (await page.locator('h1').first().textContent())?.trim();
   await page.locator('a[href$="/season/1/episode/2"]').first().click();
   await page.waitForURL('**/season/1/episode/2');
-  const h1 = await page.locator('h1').first().textContent();
+  const h1 = (await page.locator('h1').first().textContent())?.trim();
+  // Pin the route param actually driving the render: a page that ignored it and
+  // always rendered episode 1 would otherwise pass this check silently.
+  if (!h1) throw new Error('episode 2 page has no h1');
+  if (h1 === episode1H1) throw new Error(`episode 2 page rendered episode 1's title: "${h1}"`);
   await page.locator('a[href$="/season/1/episode/1"]').first().click();
   await page.waitForURL('**/season/1/episode/1');
-  return `guests=${guests}; next -> "${h1?.trim()}"; previous -> back to episode 1`;
+  return `guests=${guests}; next -> "${h1}"; previous -> back to episode 1`;
 });
 
 await browser.close();

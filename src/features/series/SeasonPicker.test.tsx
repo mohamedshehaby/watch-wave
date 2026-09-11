@@ -32,6 +32,16 @@ describe("SeasonPicker", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("omits a season with no episodes and renders nothing if it was the only season", () => {
+    const { container } = render(
+      <SeasonPicker
+        seriesId={1399}
+        seasons={[season({ seasonNumber: 6, name: "Season 6", episodeCount: 0 })]}
+      />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("renders one link per season with episode count and year, sorted ascending", () => {
     render(
       <SeasonPicker
