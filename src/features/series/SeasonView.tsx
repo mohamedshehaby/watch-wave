@@ -1,0 +1,85 @@
+import React from "react";
+import Image from "next/image";
+import { notFound } from "next/navigation";
+import Container from "@/components/Container";
+import Breadcrumbs from "@/features/common/Breadcrumbs";
+import EpisodeList from "@/features/series/EpisodeList";
+import { paths } from "@/app/paths";
+import { TmdbError } from "@/lib/tmdb/client";
+import { posterUrl } from "@/lib/tmdb/images";
+import { getSeasonDetails } from "@/lib/tmdb/seasons";
+import { getTvShowDetails } from "@/lib/tmdb/series";
+import { formatDate } from "@/lib/utils";
+
+async function SeasonView({
+  seriesId,
+  seasonNumber,
+}: {
+  seriesId: string;
+  seasonNumber: string;
+}) {
+  const parsed = Number(seasonNumber);
+  if (!Number.isInteger(parsed) || parsed < 0) notFound();
+
+  const [show, season] = await Promise.all([
+    getTvShowDetails(seriesId),
+    getSeasonDetails(seriesId, parsed),
+  ]).catch((e: unknown) => {
+    if (e instanceof TmdbError && e.status === 404) notFound();
+    throw e;
+  });
+
+  const src = posterUrl(season.posterPath, "w342");
+  const airDate = formatDate(season.airDate);
+
+  return (
+    <Container className="flex flex-col gap-12 pt-24 lg:pt-32">
+      <Breadcrumbs
+        items={[
+          { label: show.title, href: paths.seriesDetails(seriesId) },
+          { label: season.name },
+        ]}
+      />
+
+      <section className="flex flex-col gap-8 md:flex-row">
+        <div className="relative aspect-[2/3] w-[200px] shrink-0 overflow-hidden rounded-[14px] bg-[#27272a] shadow-nextui-md md:w-[280px]">
+          {src ? (
+            <Image
+              fill
+              sizes="(min-width: 768px) 280px, 200px"
+              alt={season.name}
+              className="object-cover"
+              src={src}
+            />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center px-4 text-center text-xl font-semibold text-white/50">
+              {season.name}
+            </span>
+          )}
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-5">
+          <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">
+            {season.name}
+          </h1>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/60">
+            <span>{show.title}</span>
+            {airDate && <span>{airDate}</span>}
+            <span>
+              {season.episodeCount === 1 ? "1 episode" : `${season.episodeCount} episodes`}
+            </span>
+          </div>
+          {season.overview && (
+            <p className="whitespace-pre-line text-sm leading-relaxed text-white/80 lg:text-base">
+              {season.overview}
+            </p>
+          )}
+        </div>
+      </section>
+
+      <EpisodeList seriesId={seriesId} episodes={season.episodes} />
+    </Container>
+  );
+}
+
+export default SeasonView;
