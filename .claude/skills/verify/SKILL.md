@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Run the full verification sequence for watch-wave (lint, type check, production build). Use before declaring a change done or opening a PR; there are no tests in this repo, so this is the only automated check.
+description: Run the full verification sequence for watch-wave (lint, type check, production build). Use before declaring a change done or opening a PR; this runs unit tests and the build.
 ---
 
 Run these in order from the repo root. Stop at the first failure and report it.
@@ -8,6 +8,7 @@ Run these in order from the repo root. Stop at the first failure and report it.
 ```bash
 npm run lint
 npx tsc --noEmit
+npm test -- --run
 npm run build
 ```
 

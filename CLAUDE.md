@@ -10,11 +10,15 @@ npm run dev            # next dev (Turbopack is the default in Next 16)
 npm run build          # production build (also the closest thing to a test run)
 npm run lint           # eslint . (flat config in eslint.config.mjs; no prettier)
 npx tsc --noEmit       # type check (not wired into any script)
+npm test -- --run      # vitest, one-shot
+npm run visual:shoot -- <outDir> [baseUrl]              # Playwright: screenshot every page into outDir
+npm run visual:diff -- <baseline> <candidate> <report>  # pixel-diff two screenshot sets, write an HTML report
+npm run visual:behavior -- [baseUrl]                    # Playwright: click-through behavior checks, no pixels
 npx prisma db push     # sync schema to MongoDB (no migrations dir; Mongo uses push)
 npx prisma studio
 ```
 
-No tests, no CI. Verify changes with lint + tsc + build. Deployed on Vercel.
+Tests: Vitest for mappers, paths and components; Playwright harness in `scripts/visual/` for pages. Re-baseline only for intentional visual changes. Deployed on Vercel.
 
 ## Stack
 
@@ -28,15 +32,15 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 
 - `src/app/` routes: `/`, `/movies?list=`, `/movies/[id]`, `/series?list=`, `/series/[id]`, `/auth`, `/profiles`, `/api/auth/[...nextauth]`.
 - `src/app/paths.ts` builds all internal hrefs. Use `paths.*()`, not string literals.
-- `src/features/{auth,media,mediaDetails,profiles}` feature modules; `src/components/` shared UI; `src/lib/{queries,auth,actions,db,types}`.
+- `src/features/{auth,common,media,movies,series,profiles}` feature modules; `src/components/` shared UI; `src/lib/{tmdb,types,queries,auth,actions,db}`.
+- `src/lib/tmdb/` (`client.ts`, `images.ts`, `genres.ts`, `movies.ts`, `series.ts`; raw types stay inside).
 - No middleware. Route protection is per-page via `getCurrentUser()` in `src/lib/queries/apiAuth.ts` (server action, React `cache`d, redirects to `/auth`); the client hook `useCurrentUser` holds the loading state until hydration to avoid a React #418 mismatch on `/profiles`.
 - HeroUI `Link` has no router: `src/providers/AriaRouterProvider.tsx` wires `RouterProvider` to `router.push`. Remove it and every HeroUI link becomes a full page load.
 - Navbar and Pagination are hand-built (HeroUI v3 has neither); the dropdown backdrop blur is `DropdownBackdrop.tsx`.
 
 ## Data flow
 
-- TMDB fetched only in Server Components via `fetcher()` in `src/lib/queries/fetchClient.ts` (24h `revalidate`). `apiMovies.ts` / `apiSeries.ts` map raw TMDB responses to `src/lib/types` and resolve genre ids to names (extra genre-list fetch per call, sliced to 3).
-- Valid `?list=` values come from `moviesEndpoints` / `seriesEndpoints` in `src/lib/queries/apiEndPoints.ts`; unknown list -> `notFound()`.
+- TMDB is fetched only in Server Components via `tmdbFetch()` in `src/lib/tmdb/client.ts` (24h `revalidate`, throws `TmdbError`; views map 404 to `notFound()`). Mappers are pure and unit-tested against `src/lib/tmdb/__fixtures__`. List kinds are `MOVIE_LISTS` / `TV_LISTS`; unknown `?list=` → `notFound()`.
 - Home page is `force-dynamic`.
 - React Query global `staleTime` is 10s; `useCurrentUser` uses `Infinity`.
 
@@ -47,7 +51,7 @@ DATABASE_URL, NEXTAUTH_SECRET, GITHUB_ID, GITHUB_SECRET,
 GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TMDB_API_KEY, TMBD_BASE_URL
 ```
 
-`TMBD_BASE_URL` is misspelled on purpose (matches `.env` and Vercel). Do not rename it. `NEXTAUTH_JWT_SECRET` and `TMBD_IMAGE_BASE_URL` exist in `.env` but are unused; image URLs are hardcoded to `https://image.tmdb.org/t/p/...` in `MediaCard.tsx` and `Billboard.tsx`.
+`TMBD_BASE_URL` is misspelled on purpose (matches `.env` and Vercel). Do not rename it. `NEXTAUTH_JWT_SECRET` exists in `.env` but is unused.
 
 ## Styling
 
@@ -55,7 +59,6 @@ Dark mode only: `<html className="dark">`. `src/app/globals.css` pins HeroUI's d
 
 ## Known quirks (do not "fix" as a side effect of unrelated work)
 
-- `fetcher()` builds `?&key=value` and callers already append `?language=...`, producing double `?` URLs that TMDB tolerates.
 - `createAccount.ts` imports `signIn` from `next-auth/react` inside a server action.
 - `movies/page.tsx` and `series/page.tsx` use `// @ts-ignore` for the endpoint lookup.
 - `logging.fetches.fullUrl: true` prints TMDB URLs with the API key in dev logs.
