@@ -1,0 +1,32 @@
+"use client";
+import React from "react";
+import { Breadcrumbs as HeroBreadcrumbs } from "@heroui/react";
+
+export interface Crumb {
+  label: string;
+  href?: string;
+}
+
+function Breadcrumbs({ items }: { items: Crumb[] }) {
+  if (items.length === 0) return null;
+
+  return (
+    <nav aria-label="Breadcrumb">
+      <HeroBreadcrumbs className="text-sm text-white/60">
+        {items.map((item, index) => {
+          const isLast = index === items.length - 1;
+          return (
+            <HeroBreadcrumbs.Item
+              key={`${item.label}-${item.href ?? "current"}`}
+              href={item.href}
+            >
+              {isLast ? () => <span className="text-white/90">{item.label}</span> : item.label}
+            </HeroBreadcrumbs.Item>
+          );
+        })}
+      </HeroBreadcrumbs>
+    </nav>
+  );
+}
+
+export default Breadcrumbs;
