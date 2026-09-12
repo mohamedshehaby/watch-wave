@@ -1,7 +1,8 @@
 import { tmdbFetch } from "./client";
 import { genreNames, getTvGenreMap, type GenreMap } from "./genres";
 import { mapVideo } from "./videos";
-import type { RawPaginated, RawTvDetails, RawTvSummary, RawVideoList } from "./types.raw";
+import type { RawPaginated, RawTvDetailsWithCredits, RawTvSummary, RawVideoList } from "./types.raw";
+import { CREATOR_JOB } from "@/lib/types";
 import type { Paginated, TvShowDetails, TvShowSummary, Video } from "@/lib/types";
 
 export const TV_LISTS = {
@@ -32,7 +33,7 @@ export function mapTvShowSummary(raw: RawTvSummary, genres: GenreMap): TvShowSum
   };
 }
 
-export function mapTvShowDetails(raw: RawTvDetails): TvShowDetails {
+export function mapTvShowDetails(raw: RawTvDetailsWithCredits): TvShowDetails {
   return {
     mediaType: "tv",
     id: raw.id,
@@ -55,6 +56,13 @@ export function mapTvShowDetails(raw: RawTvDetails): TvShowDetails {
     numberOfEpisodes: raw.number_of_episodes,
     numberOfSeasons: raw.number_of_seasons,
     tagline: raw.tagline,
+    // TMDB sends created_by without a `job`; CREATOR_JOB supplies one so a
+    // series' creators and a movie's crew share the CrewMember type and the
+    // same KeyCrew grouping.
+    creators: raw.created_by.map((c) => ({
+      id: c.id, name: c.name, job: CREATOR_JOB, profilePath: c.profile_path,
+    })),
+    networks: raw.networks.map((n) => ({ id: n.id, name: n.name, logoPath: n.logo_path })),
   };
 }
 
@@ -76,7 +84,7 @@ export async function getTvShows(kind: TvListKind, page = 1): Promise<Paginated<
 }
 
 export async function getTvShowDetails(id: string | number): Promise<TvShowDetails> {
-  return mapTvShowDetails(await tmdbFetch<RawTvDetails>(`/tv/${id}`));
+  return mapTvShowDetails(await tmdbFetch<RawTvDetailsWithCredits>(`/tv/${id}`));
 }
 
 export async function getTvShowVideos(id: string | number): Promise<Video[]> {

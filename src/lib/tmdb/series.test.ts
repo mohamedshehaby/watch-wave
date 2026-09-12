@@ -1,15 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import popular from "./__fixtures__/tv-popular.json";
 import details from "./__fixtures__/tv-details-51025.json";
+import gotDetails from "./__fixtures__/tv-details-1399.json";
 import genresFixture from "./__fixtures__/genres-tv.json";
 import {
   getTvShowDetails, getTvShows, isTvListKind, mapTvShowDetails, mapTvShowSummary, TV_LISTS,
 } from "@/lib/tmdb/series";
-import type { RawPaginated, RawTvDetails, RawTvSummary } from "@/lib/tmdb/types.raw";
+import { CREATOR_JOB } from "@/lib/types";
+import type { RawPaginated, RawTvDetailsWithCredits, RawTvSummary } from "@/lib/tmdb/types.raw";
 
 const genreMap = new Map<number, string>(genresFixture.genres.map((g) => [g.id, g.name]));
 const rawList = popular as RawPaginated<RawTvSummary>;
-const rawDetails = details as RawTvDetails;
+const rawDetails = details as unknown as RawTvDetailsWithCredits;
+const rawGot = gotDetails as unknown as RawTvDetailsWithCredits;
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -41,6 +44,29 @@ describe("mapTvShowDetails", () => {
       airDate: rawDetails.seasons[0].air_date,
       posterPath: rawDetails.seasons[0].poster_path,
     });
+  });
+});
+
+describe("mapTvShowDetails creators and networks", () => {
+  it("maps created_by to CrewMember rows with the synthetic Creator job", () => {
+    const show = mapTvShowDetails(rawGot);
+    expect(show.creators).toEqual(
+      rawGot.created_by.map((c) => ({
+        id: c.id, name: c.name, job: CREATOR_JOB, profilePath: c.profile_path,
+      })),
+    );
+    expect(show.creators.map((c) => c.name)).toEqual(["David Benioff", "D. B. Weiss"]);
+  });
+
+  it("maps networks to id/name/logoPath", () => {
+    const show = mapTvShowDetails(rawGot);
+    expect(show.networks).toEqual([{ id: 49, name: "HBO", logoPath: rawGot.networks[0].logo_path }]);
+  });
+
+  it("returns an empty creators list for a show TMDB credits to nobody", () => {
+    const show = mapTvShowDetails(rawDetails);
+    expect(show.creators).toEqual([]);
+    expect(show.networks).toHaveLength(rawDetails.networks.length);
   });
 });
 
