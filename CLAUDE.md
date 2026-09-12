@@ -30,9 +30,9 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 
 ## Layout
 
-- `src/app/` routes: `/`, `/movies?list=`, `/movies/[id]`, `/movies/genre/[id]`, `/series?list=`, `/series/[id]`, `/series/[id]/season/[seasonNumber]`, `/series/[id]/season/[seasonNumber]/episode/[episodeNumber]`, `/series/genre/[id]`, `/people/[id]`, `/search`, `/auth`, `/profiles`, `/api/auth/[...nextauth]`.
+- `src/app/` routes: `/`, `/movies?list=`, `/movies/[id]`, `/movies/genre/[id]`, `/series?list=`, `/series/[id]`, `/series/[id]/season/[seasonNumber]`, `/series/[id]/season/[seasonNumber]/episode/[episodeNumber]`, `/series/genre/[id]`, `/people/[id]`, `/search`, `/favorites`, `/auth`, `/profiles`, `/api/auth/[...nextauth]`.
 - `src/app/paths.ts` builds all internal hrefs. Use `paths.*()`, not string literals.
-- `src/features/{auth,common,media,movies,people,search,series,profiles}` feature modules; `src/components/` shared UI; `src/lib/{tmdb,types,queries,auth,actions,db}`.
+- `src/features/{auth,common,favorites,media,movies,people,search,series,profiles}` feature modules; `src/components/` shared UI; `src/lib/{tmdb,types,queries,auth,actions,db}`.
 - `src/lib/tmdb/` (`client.ts`, `images.ts`, `genres.ts`, `discover.ts`, `videos.ts`, `credits.ts`, `movies.ts`, `series.ts`, `seasons.ts`, `people.ts`, `providers.ts`, `reviews.ts`, `collections.ts`, `search.ts`; raw types stay inside).
 - No middleware. Route protection is per-page via `getCurrentUser()` in `src/lib/queries/apiAuth.ts` (server action, React `cache`d, redirects to `/auth`); the client hook `useCurrentUser` holds the loading state until hydration to avoid a React #418 mismatch on `/profiles`.
 - HeroUI `Link` has no router: `src/providers/AriaRouterProvider.tsx` wires `RouterProvider` to `router.push`. Remove it and every HeroUI link becomes a full page load.
@@ -44,6 +44,7 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 
 - TMDB is fetched only in Server Components via `tmdbFetch()` in `src/lib/tmdb/client.ts` (24h `revalidate`, throws `TmdbError`; views map 404 to `notFound()`). Mappers are pure and unit-tested against `src/lib/tmdb/__fixtures__`. List kinds are `MOVIE_LISTS` / `TV_LISTS`; unknown `?list=` → `notFound()`. Optional sections (cast, filmography, videos, similar) catch their own errors, `console.warn`, and render nothing; required data (details, person) maps TMDB 404 to `notFound()` and lets other errors reach the route's `error.tsx` (pattern: `src/app/people/[id]/error.tsx`). Movie and series detail pages also render watch providers (`PROVIDER_REGION = "US"` only), the first page of reviews (capped at 5 in the UI), and, for movies with a `belongs_to_collection`, a `#collection` grid — all three follow the same optional-section catch/`console.warn`/empty-render pattern, each behind its own `Suspense`. Season and episode pages treat show, season and episode as required data, fetched together with `Promise.all`; `SeasonPicker` reads the season list already present on `TvShowDetails` and never lists season 0.
 - Genre pages resolve the browsed genre id against the full genre catalogue (`getMovieGenres`/`getTvGenres`) before calling `discoverMovies`/`discoverTvShows`; an id absent from that catalogue maps to `notFound()`, the same as an unknown `?list=` kind. `GenreChips` re-resolves a detail page's already-fetched genre *names* back to ids via the same catalogue, since `MediaSummary.genres` stores names, not ids, and degrades to plain unlinked chips if that catalogue fetch fails.
+- `/favorites` requires a session: `FavoritesView` calls `getCurrentUser()` (`src/lib/queries/apiAuth.ts`) and redirects to `/auth` when signed out; `src/lib/actions/favorites.ts` (`toggleFavorite`, `getFavorites`, `getFavoriteKeys`) reads the NextAuth session server-side on every call and treats a missing session as `{ error: "unauthenticated" }` for the mutation or an empty result for the reads, rather than throwing. `/favorites` is `force-dynamic` (personalized per request).
 - Home page is `force-dynamic`.
 - React Query global `staleTime` is 10s; `useCurrentUser` uses `Infinity`.
 - `/search` (`force-dynamic`) has no optional sections — `searchMulti` is the route's only fetch, and anything but a blank query reaching `error.tsx` on failure; a blank `q` renders a prompt state, not `notFound()`. TMDB's `/search/multi` paginates across movie/tv/person together, so the per-kind counts `SearchTabs` shows are only ever counts for the current page.
@@ -58,6 +59,38 @@ GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TMDB_API_KEY, TMBD_BASE_URL, TMBD_IMAGE_
 `TMBD_IMAGE_BASE_URL` is read by `src/lib/tmdb/images.ts` and exposed to client components through `next.config.js`'s `env` block, so its value is inlined at build time (changing it on Vercel needs a rebuild); when unset it silently falls back to `https://image.tmdb.org/t/p`.
 
 `TMBD_BASE_URL` is misspelled on purpose (matches `.env` and Vercel). Do not rename it. `NEXTAUTH_JWT_SECRET` exists in `.env` but is unused.
+
+## Pending: Favorites DB migration
+
+`prisma/schema.prisma` already has the `Favorite` model (added in commit `baa82b0`) and `npx prisma generate` has been run, so the generated Prisma client's types are correct. **`npx prisma db push` has NOT been run against the live database** — the MongoDB Atlas cluster in `.env`'s `DATABASE_URL` was unreachable (DNS NXDOMAIN) when this feature was built. Until `db push` runs, the live database still has the old shape: `User.favoriteIds` and the `Movie` collection still exist there, and the `Favorite` collection and its `@@unique([userId, mediaType, tmdbId])` index do not — so `toggleFavorite` will fail at the driver, and until the unique index exists, its non-atomic find-then-create/delete could in principle write duplicate rows under a rapid double-click.
+
+Before running `db push`, in this order:
+
+1. Fix `DATABASE_URL` so it points to a reachable cluster.
+2. Re-run the emptiness check below (`db push` will drop `favoriteIds`; make sure nothing depends on it first):
+   ```bash
+   node -e '
+   const { PrismaClient } = require("@prisma/client");
+   const db = new PrismaClient();
+   (async () => {
+     const nonEmpty = await db.user.findMany({ where: { favoriteIds: { isEmpty: false } } });
+     if (nonEmpty.length > 0) {
+       console.error(
+         "STOP: favoriteIds is non-empty for " + nonEmpty.length + " user(s): " +
+         nonEmpty.map((u) => u.id).join(", "),
+       );
+       process.exitCode = 1;
+     } else {
+       console.log("favoriteIds is empty for all users, safe to drop");
+     }
+     await db.$disconnect();
+   })();
+   '
+   ```
+   If this prints STOP, do not proceed — investigate before dropping the field.
+3. Only then: `npx prisma db push`.
+
+Remove this section once `db push` has been run against the live database.
 
 ## Styling
 

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { paths } from "@/app/paths";
 import { backdropUrl } from "@/lib/tmdb/images";
 import type { MediaSummary } from "@/lib/types";
+import FavoriteButton from "@/features/favorites/FavoriteButton";
 
 export function mediaHref(media: Pick<MediaSummary, "mediaType" | "id">) {
   return media.mediaType === "movie"
@@ -14,7 +15,7 @@ export function mediaHref(media: Pick<MediaSummary, "mediaType" | "id">) {
     : paths.seriesDetails(media.id);
 }
 
-function MediaCard({ media }: { media: MediaSummary }) {
+function MediaCard({ media, initialIsFavorite }: { media: MediaSummary; initialIsFavorite?: boolean }) {
   const router = useRouter();
   const src = backdropUrl(media.backdropPath, "w500");
 
@@ -22,8 +23,20 @@ function MediaCard({ media }: { media: MediaSummary }) {
     <div onClick={() => router.push(mediaHref(media))}>
       <Card
         key={`${media.title}`}
-        className=" group h-[300px]  cursor-pointer gap-0 overflow-hidden rounded-[14px] p-0 text-foreground shadow-nextui-md"
+        className="group relative h-[300px] cursor-pointer gap-0 overflow-hidden rounded-[14px] p-0 text-foreground shadow-nextui-md"
       >
+        {initialIsFavorite !== undefined && (
+          <div className="absolute right-2 top-2 z-20" onClick={(e) => e.stopPropagation()}>
+            <FavoriteButton
+              mediaType={media.mediaType}
+              tmdbId={media.id}
+              title={media.title}
+              posterPath={media.posterPath}
+              initialIsFavorite={initialIsFavorite}
+              size="sm"
+            />
+          </div>
+        )}
         <div className="w-full h-full relative">
           {src && (
             <Image

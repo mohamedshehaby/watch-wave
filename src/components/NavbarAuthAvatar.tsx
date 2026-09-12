@@ -4,6 +4,7 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { Avatar, Dropdown, Link, Spinner } from "@heroui/react";
 import { paths } from "@/app/paths";
 import { signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import DropdownBackdrop from "@/components/DropdownBackdrop";
 
 const FALLBACK_AVATAR = "https://i.pravatar.cc/150?u=a042581f4e29026704d";
@@ -28,6 +29,7 @@ function initialsOf(name: string) {
 function NavbarAuthAvatar() {
   const { user, isLoading } = useCurrentUser();
   const [isOpen, setIsOpen] = React.useState(false);
+  const router = useRouter();
 
   if (isLoading) {
     return <Spinner />;
@@ -66,10 +68,13 @@ function NavbarAuthAvatar() {
           aria-label="Profile Actions"
           className="gap-0.5 p-1"
           onAction={(key) => {
-            if (key !== "logout") return;
-            void signOut({
-              callbackUrl: paths.home(),
-            });
+            if (key === "logout") {
+              void signOut({ callbackUrl: paths.home() });
+              return;
+            }
+            if (key === "favorites") {
+              router.push(paths.favorites());
+            }
           }}
         >
           <Dropdown.Item
@@ -81,6 +86,14 @@ function NavbarAuthAvatar() {
               <p className="font-semibold">Signed in as</p>
               <p className="font-semibold">{user?.email}</p>
             </div>
+          </Dropdown.Item>
+
+          <Dropdown.Item
+            className="gap-2 rounded-[8px] px-2 py-1.5"
+            id="favorites"
+            textValue="Favorites"
+          >
+            <span>Favorites</span>
           </Dropdown.Item>
 
           <Dropdown.Item

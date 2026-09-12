@@ -35,6 +35,7 @@ const STATIC_PAGES = [
   { slug: 'search-matrix', path: '/search?q=matrix' },
   { slug: 'auth', path: '/auth' },
   { slug: 'profiles', path: '/profiles' },
+  { slug: 'favorites-signed-out', path: '/favorites' },
 ];
 
 function slugify(url) {

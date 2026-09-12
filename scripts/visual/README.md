@@ -1,7 +1,7 @@
 # Visual regression harness
 
 Playwright-based pixel/behavior regression harness for watch-wave. Captures full-page
-screenshots at three viewports (390/768/1440) for 15 pages, diffs them against a
+screenshots at three viewports (390/768/1440) for 16 pages, diffs them against a
 committed baseline, and runs scripted interaction/navigation checks in a real browser.
 
 The two detail pages (`/movies/[id]`, `/series/[id]`) are shot against fixed TMDB ids
@@ -41,6 +41,11 @@ detail pages above, this does **not** pin a fixed resource. `/search/multi` is
 a live ranking endpoint: TMDB can change which movies/series/people match
 "matrix" and in what order at any time, independent of any code change here.
 See "Live data drift" below.
+
+`/favorites` (slug `favorites-signed-out`) is shot signed-out: the harness has no
+authenticated session, so the page redirects server-side to `/auth` and the
+screenshot looks identical to the `auth` page — the redirect itself is confirmed via
+the manifest's `finalUrl` field rather than the pixels.
 
 ## Setup
 
@@ -86,7 +91,7 @@ run `npx playwright install chromium` once.
    npm run visual:behavior -- http://localhost:3100
    ```
 
-   This runs `behavior.mjs` (18 interaction checks: nav dropdown, mobile menu,
+   This runs `behavior.mjs` (20 interaction checks: nav dropdown, mobile menu,
    pagination, video dialog, auth validation/toggle, focus/tab order, a cast card
    client-side navigation from a movie page to `/people/[id]`, the person page's
    filmography expand/navigate, a season picker client-side navigation to
@@ -95,9 +100,17 @@ run `npx playwright install chromium` once.
    its genre page, genre page pagination advancing to page=2 with a different
    first card, watch providers rendering plus expanding a review, the "Part of"
    collection link scrolling to the collection grid, the navbar search box's
-   client-side navigation to `/search` with tabs/cards, and the People tab's
-   pagination) followed by `spa-nav.mjs` (5 checks that internal links navigate
-   client-side, without a full document reload).
+   client-side navigation to `/search` with tabs/cards, the People tab's
+   pagination, the signed-out favorite heart opening the auth modal without
+   navigating, and the favorite heart's initial unpressed state/aria-label)
+   followed by `spa-nav.mjs` (5 checks that internal links navigate client-side,
+   without a full document reload).
+
+   Note: `npm run visual:behavior` chains `behavior.mjs && spa-nav.mjs` in one npm
+   script, so a `--` arg after it is appended by npm to the end of that whole
+   chained command line and only reaches `spa-nav.mjs`, not `behavior.mjs`.
+   Against a non-default port, run `node scripts/visual/behavior.mjs <baseUrl>`
+   directly instead (as done for this run, against `http://localhost:3104`).
 
 5. When done, kill the server: `kill $(lsof -ti:3100)`.
 
@@ -152,6 +165,8 @@ drawer (390px) of every page. `search-matrix-*` was added as a new baseline
 (previously absent). Confirmed via the diff PNGs that no page's change extends
 beyond the navbar/mobile-menu region before re-baselining.
 
+2026-09-12 — Favorites heart button: movies-969681 and series-51025 (and movies-634649, if present) re-baselined for the new FavoriteButton overlay in the billboard's top-right corner. favorites-signed-out added as a new baseline (redirects to /auth with no session in the harness). home, movies-popular, movies-top_rated, series-popular and movies-genre-28 also failed in the same run, unrelated to the heart-button change; read every *.diff.png before re-baselining and confirmed the diff was confined to card content (different posters/titles/ratings, including a one-image-count shift on series-popular reported under "Manifest differences") with no change to layout, chrome, or the nav bar — re-baselined in this commit per the live-data-drift rule (movies-genre-28 wasn't previously named in the rule's page list above; it's driven by the same kind of live `discoverMovies` ranking as the other list pages, so it's added to that list now too).
+
 ## Live data drift
 
 Several pages render TMDB list/ranking endpoints server-side on every request, with
@@ -171,6 +186,9 @@ independent of any code change:
   live across movie/tv/person together; the fixed query keeps the slug stable,
   but which titles/people match and in what order can drift the same way a
   `?list=` page can.
+- **The genre pages** (`/movies/genre/[id]`, `/series/genre/[id]`) — `discoverMovies`/
+  `discoverTvShows` sort by a live ranking too, so the grid's contents can drift the
+  same way a `?list=` page's can.
 
 When a FAIL shows up on one of these pages, **read the `*.diff.png`** before doing
 anything:

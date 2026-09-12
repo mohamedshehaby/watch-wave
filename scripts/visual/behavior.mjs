@@ -354,6 +354,30 @@ await test('18. People tab filters to PersonCards; pagination keeps q and tab', 
   return `People tab -> ${personLinks} PersonCards; pagination kept "${url.search}"`;
 });
 
+await test('19. favorite heart while signed out opens the auth modal without navigating', D, async (page) => {
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const heart = page.getByRole('button', { name: 'Add to favorites' }).first();
+  const urlBefore = page.url();
+  await heart.click();
+  await page.waitForTimeout(600);
+  const dialogCount = await page.locator('[role="dialog"]').count();
+  if (!dialogCount) throw new Error('auth modal did not open');
+  if (page.url() !== urlBefore) throw new Error(`navigated away to ${page.url()}`);
+  return `modal opened (role=dialog x${dialogCount}), stayed on ${page.url()}`;
+});
+
+await test('20. favorite heart starts unpressed with the correct aria-label', D, async (page) => {
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const hearts = page.locator('button[aria-label="Add to favorites"]');
+  const count = await hearts.count();
+  if (count < 1) throw new Error('no favorite button found');
+  const pressed = await hearts.first().getAttribute('aria-pressed');
+  if (pressed !== 'false') throw new Error(`aria-pressed was "${pressed}", expected "false"`);
+  return `${count} favorite button(s), aria-pressed="false", aria-label="Add to favorites"`;
+});
+
 await browser.close();
 
 let failed = 0;
