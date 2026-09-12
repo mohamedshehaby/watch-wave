@@ -5,6 +5,7 @@ import BillboardSkeleton from "@/components/BillboardSkeleton";
 import { Suspense } from "react";
 import MediaGrid from "@/features/media/MediaGrid";
 import Slider from "@/components/Slider";
+import RecentlyViewed from "@/features/media/RecentlyViewed";
 import { getMovies, type MovieListKind } from "@/lib/tmdb/movies";
 import { getTvShows, type TvListKind } from "@/lib/tmdb/series";
 
@@ -29,6 +30,8 @@ export default async function HomePage() {
       </Suspense>
 
       <Container className="flex flex-col gap-12">
+        <RecentlyViewed />
+
         {movieRows.map((row) => (
           <Suspense key={row.kind} fallback={<ListSkeleton />}>
             <MediaGrid

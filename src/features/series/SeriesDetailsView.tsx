@@ -19,6 +19,7 @@ import WatchProviders from "@/features/common/WatchProviders";
 import Reviews from "@/features/common/Reviews";
 import { getTvShowProviders } from "@/lib/tmdb/providers";
 import { getTvShowReviews } from "@/lib/tmdb/reviews";
+import RecordRecentlyViewed from "@/features/media/RecordRecentlyViewed";
 
 async function SeriesVideos({ id }: { id: string }) {
   return <VideoGrid videos={await getTvShowVideos(id)} />;
@@ -63,6 +64,7 @@ async function SeriesDetailsView({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-8 ">
+      <RecordRecentlyViewed media={show} />
       <div className="relative">
         <Billboard media={show} className="h-[80dvh] " />
         <DetailFavoriteButton

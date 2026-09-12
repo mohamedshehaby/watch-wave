@@ -1,21 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
-
-const subscribeToNothing = () => () => {};
-
-/**
- * False during SSR and on the first client render, true afterwards. React reads
- * `getServerSnapshot` for both the prerender and the hydrating render, so the
- * two can never disagree.
- */
-function useIsHydrated() {
-  return useSyncExternalStore(
-    subscribeToNothing,
-    () => true,
-    () => false,
-  );
-}
+import { useIsHydrated } from "@/hooks/useIsHydrated";
 
 export function useCurrentUser() {
   const isHydrated = useIsHydrated();

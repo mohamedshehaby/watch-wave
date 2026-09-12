@@ -20,6 +20,7 @@ import Reviews from "@/features/common/Reviews";
 import { getMovieProviders } from "@/lib/tmdb/providers";
 import { getMovieReviews } from "@/lib/tmdb/reviews";
 import { getCollection } from "@/lib/tmdb/collections";
+import RecordRecentlyViewed from "@/features/media/RecordRecentlyViewed";
 
 async function MovieVideos({ id }: { id: string }) {
   return <VideoGrid videos={await getMovieVideos(id)} />;
@@ -73,6 +74,7 @@ async function MovieDetailsView({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-8 ">
+      <RecordRecentlyViewed media={movie} />
       <div className="relative">
         <Billboard media={movie} className="h-[80dvh] " />
         <DetailFavoriteButton
