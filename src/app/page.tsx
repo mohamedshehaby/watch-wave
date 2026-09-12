@@ -1,6 +1,7 @@
 import Container from "@/components/Container";
 import { paths } from "@/app/paths";
 import ListSkeleton from "@/components/ListSkeleton";
+import BillboardSkeleton from "@/components/BillboardSkeleton";
 import { Suspense } from "react";
 import MediaGrid from "@/features/media/MediaGrid";
 import Slider from "@/components/Slider";
@@ -23,7 +24,9 @@ const seriesRows: { title: string; kind: TvListKind }[] = [
 export default async function HomePage() {
   return (
     <>
-      <Slider fetchItems={() => getMovies("trending")} />
+      <Suspense fallback={<BillboardSkeleton />}>
+        <Slider fetchItems={() => getMovies("trending")} />
+      </Suspense>
 
       <Container className="flex flex-col gap-12">
         {movieRows.map((row) => (
