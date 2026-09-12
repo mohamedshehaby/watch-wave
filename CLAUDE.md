@@ -30,13 +30,14 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 
 ## Layout
 
-- `src/app/` routes: `/`, `/movies?list=`, `/movies/[id]`, `/movies/genre/[id]`, `/series?list=`, `/series/[id]`, `/series/[id]/season/[seasonNumber]`, `/series/[id]/season/[seasonNumber]/episode/[episodeNumber]`, `/series/genre/[id]`, `/people/[id]`, `/search`, `/favorites`, `/auth`, `/profiles`, `/api/auth/[...nextauth]`.
+- `src/app/` routes: `/`, `/trending?type=&window=&page=`, `/movies?list=`, `/movies/[id]`, `/movies/genre/[id]?page&sort&year&rating&lang`, `/series?list=`, `/series/[id]`, `/series/[id]/season/[seasonNumber]`, `/series/[id]/season/[seasonNumber]/episode/[episodeNumber]`, `/series/genre/[id]?page&sort&year&rating&lang&status`, `/people/[id]`, `/search`, `/favorites`, `/auth`, `/profiles`, `/api/auth/[...nextauth]`.
 - `src/app/paths.ts` builds all internal hrefs. Use `paths.*()`, not string literals.
 - `src/features/{auth,common,favorites,media,movies,people,search,series,profiles}` feature modules; `src/components/` shared UI; `src/lib/{tmdb,types,queries,auth,actions,db}`.
-- `src/lib/tmdb/` (`client.ts`, `images.ts`, `genres.ts`, `discover.ts`, `videos.ts`, `credits.ts`, `movies.ts`, `series.ts`, `seasons.ts`, `people.ts`, `providers.ts`, `reviews.ts`, `collections.ts`, `search.ts`; raw types stay inside).
+- `src/lib/tmdb/` (`client.ts`, `images.ts`, `genres.ts`, `discover.ts`, `videos.ts`, `credits.ts`, `movies.ts`, `series.ts`, `seasons.ts`, `people.ts`, `providers.ts`, `reviews.ts`, `collections.ts`, `search.ts`, `trending.ts`, `recommendations.ts`; raw types stay inside).
 - No middleware. Route protection is per-page via `getCurrentUser()` in `src/lib/queries/apiAuth.ts` (server action, React `cache`d, redirects to `/auth`); the client hook `useCurrentUser` holds the loading state until hydration to avoid a React #418 mismatch on `/profiles`.
 - HeroUI `Link` has no router: `src/providers/AriaRouterProvider.tsx` wires `RouterProvider` to `router.push`. Remove it and every HeroUI link becomes a full page load.
 - Navbar and Pagination are hand-built (HeroUI v3 has neither); the dropdown backdrop blur is `DropdownBackdrop.tsx`.
+- `features/media/DiscoverFilters.tsx` and `features/media/TrendingToggle.tsx` are URL-driven client components: they hold no state, render HeroUI `Select`/`Tabs`, and push a href built by `paths.*`. `DiscoverFilters` exports the pure `nextDiscoverHref` so the URL contract is unit-tested without driving a popover in jsdom; its per-filter wrapper `div`s carry `data-filter="sort|year|rating|lang|status"`, which the Playwright behavior checks select on.
 - `Heading` only implements `as="h2"`; `h1` and `h3`–`h6` render empty elements and drop their children, so page titles use a raw `<h1>` (see `PersonHero.tsx`, `SeasonView.tsx`).
 - The Navbar's `SearchBox` is mounted in two places — a `hidden sm:flex` slot next to the avatar, and a full-width row inside the mobile menu — both instances of the same component with different `id`s.
 
@@ -48,6 +49,11 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 - Home page is `force-dynamic`.
 - React Query global `staleTime` is 10s; `useCurrentUser` uses `Infinity`.
 - `/search` (`force-dynamic`) has no optional sections — `searchMulti` is the route's only fetch, and anything but a blank query reaching `error.tsx` on failure; a blank `q` renders a prompt state, not `notFound()`. TMDB's `/search/multi` paginates across movie/tv/person together, so the per-kind counts `SearchTabs` shows are only ever counts for the current page.
+- `/trending` reads `?type=movie|tv|person&window=day|week&page=`; an unknown `type`/`window` silently falls back to `movie`/`day` (never `notFound()`), while the list itself is required data (TMDB 404 → `notFound()`). `getTrendingMedia`/`getTrendingPeople` live in `src/lib/tmdb/trending.ts`; `getMovies("trending")`/`getTvShows("trending")` are unrelated and still hit `/trending/{movie,tv}/day` for the home Slider and the `?list=trending` pages.
+- The home page's "Trending This Week" row (`features/media/TrendingRow.tsx`) is an optional section: it catches, `console.warn`s and renders nothing, so a TMDB outage cannot blank the home page.
+- Genre pages parse their filters with `parseDiscoverQuery` (`src/lib/discoverQuery.ts`, a zod `safeParse` per field): an invalid `sort`/`year`/`rating`/`lang`/`status` value is dropped and the default is used — only an unknown genre *id* still `notFound()`s. `src/lib/tmdb/discover.ts`'s `discoverParams` is the single place `DiscoverQuery` becomes TMDB params; `sort=rating` and `minRating` both want a `vote_count.gte`, and the larger (200) wins. `language` maps to `with_original_language`, never to `language` (which `tmdbFetch` pins to `en-US`).
+- Both detail pages end with `RelatedSection` (`features/media/RelatedSection.tsx`), which `Promise.allSettled`s "similar" and "recommendations" and hands both to the client `RelatedTabs`. Each side is optional: if one fails or is empty the other renders as a plain titled grid with no tabs, and if both are empty the section renders nothing.
+- `Pagination` rebuilds the next URL from `URLSearchParams`, so every other query param (`list`, `q`, `tab`, and all the discover filters) survives a page change, and the highlighted page number is read from the URL rather than component state.
 
 ## Env vars
 
