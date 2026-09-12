@@ -1,7 +1,33 @@
+import {
+  DEFAULT_DISCOVER_QUERY,
+  type DiscoverQuery,
+  type TrendingType,
+  type TrendingWindow,
+} from "@/lib/types";
+
 type Id = string | number;
 
 const withPage = (base: string, page?: number) =>
   page && page > 1 ? `${base}${base.includes("?") ? "&" : "?"}page=${page}` : base;
+
+/**
+ * Serialises a DiscoverQuery in a fixed key order (sort, year, rating, lang,
+ * status, page) so hrefs are stable and testable. The default sort and page 1
+ * are omitted, which is what makes the filter row's "Reset" produce the bare
+ * `/movies/genre/28`.
+ */
+const discoverQuery = (query?: DiscoverQuery) => {
+  const params = new URLSearchParams();
+  if (query?.sort && query.sort !== DEFAULT_DISCOVER_QUERY.sort) params.set("sort", query.sort);
+  if (query?.year) params.set("year", String(query.year));
+  if (query?.minRating) params.set("rating", String(query.minRating));
+  if (query?.language) params.set("lang", query.language);
+  if (query?.status) params.set("status", query.status);
+  if (query?.page && query.page > 1) params.set("page", String(query.page));
+  return params.toString();
+};
+
+const withQuery = (base: string, search: string) => (search ? `${base}?${search}` : base);
 
 export const paths = {
   home: () => "/",
@@ -19,8 +45,15 @@ export const paths = {
   person: (id: Id) => `/people/${id}`,
   search: (query: string, page?: number) =>
     withPage(`/search?q=${encodeURIComponent(query)}`, page),
-  movieGenre: (genreId: Id, page?: number) =>
-    withPage(`/movies/genre/${genreId}`, page),
-  seriesGenre: (genreId: Id, page?: number) =>
-    withPage(`/series/genre/${genreId}`, page),
+  movieGenre: (genreId: Id, query?: DiscoverQuery) =>
+    withQuery(`/movies/genre/${genreId}`, discoverQuery(query)),
+  seriesGenre: (genreId: Id, query?: DiscoverQuery) =>
+    withQuery(`/series/genre/${genreId}`, discoverQuery(query)),
+  trending: (query?: { type?: TrendingType; window?: TrendingWindow; page?: number }) => {
+    const params = new URLSearchParams();
+    if (query?.type) params.set("type", query.type);
+    if (query?.window) params.set("window", query.window);
+    if (query?.page && query.page > 1) params.set("page", String(query.page));
+    return withQuery("/trending", params.toString());
+  },
 };
