@@ -238,6 +238,8 @@ async function main() {
       slug: 'series-1399-season-1-episode-1',
       path: '/series/1399/season/1/episode/1',
     });
+    pagesToShoot.push({ slug: 'movies-genre-28', path: '/movies/genre/28' });
+    pagesToShoot.push({ slug: 'series-genre-18', path: '/series/genre/18' });
 
     for (const def of pagesToShoot) {
       await capturePage(browser, def, manifest);

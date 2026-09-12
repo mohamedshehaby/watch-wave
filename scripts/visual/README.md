@@ -1,7 +1,7 @@
 # Visual regression harness
 
 Playwright-based pixel/behavior regression harness for watch-wave. Captures full-page
-screenshots at three viewports (390/768/1440) for 11 pages, diffs them against a
+screenshots at three viewports (390/768/1440) for 13 pages, diffs them against a
 committed baseline, and runs scripted interaction/navigation checks in a real browser.
 
 The two detail pages (`/movies/[id]`, `/series/[id]`) are shot against fixed TMDB ids
@@ -24,6 +24,12 @@ Paradise Hotel) used for the series detail page: Paradise Hotel has 48-episode
 seasons, which makes for an unreasonably long season page screenshot, and its
 episodes carry no guest stars, so it can't exercise the Guest Stars row that
 the episode page renders.
+
+The two genre pages (`/movies/genre/[id]`, `/series/genre/[id]`) are shot against the
+shared brief's fixed genre ids — `28` (Action) for movies, `18` (Drama) for series —
+hardcoded in `shoot.mjs` as the `movies-genre-28` / `series-genre-18` slugs, so the
+baseline filenames stay stable regardless of which genres TMDB might otherwise rank
+first.
 
 ## Setup
 
@@ -69,13 +75,15 @@ run `npx playwright install chromium` once.
    npm run visual:behavior -- http://localhost:3100
    ```
 
-   This runs `behavior.mjs` (12 interaction checks: nav dropdown, mobile menu,
+   This runs `behavior.mjs` (18 interaction checks: nav dropdown, mobile menu,
    pagination, video dialog, auth validation/toggle, focus/tab order, a cast card
    client-side navigation from a movie page to `/people/[id]`, the person page's
    filmography expand/navigate, a season picker client-side navigation to
-   `/series/[id]/season/[n]`, and an episode page's guest stars row plus
-   next/previous navigation) followed by `spa-nav.mjs` (5 checks that internal
-   links navigate client-side, without a full document reload).
+   `/series/[id]/season/[n]`, an episode page's guest stars row plus
+   next/previous navigation, a genre chip on a movie page navigating client-side to
+   its genre page, and genre page pagination advancing to page=2 with a different
+   first card) followed by `spa-nav.mjs` (5 checks that internal links navigate
+   client-side, without a full document reload).
 
 5. When done, kill the server: `kill $(lsof -ti:3100)`.
 
@@ -115,6 +123,8 @@ back byte-identical to the existing baseline. `people-287-*` was added as a new
 baseline (previously absent).
 
 2026-09-11 — Seasons section: series-51025 re-baselined for the SeasonPicker added above the Cast row.
+
+2026-09-12 — Genre chips: movies-969681 and series-51025 re-baselined for the genre chip row added above the rest of each detail page's content.
 
 ## Live data drift
 
