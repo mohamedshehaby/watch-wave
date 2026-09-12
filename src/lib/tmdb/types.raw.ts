@@ -49,6 +49,7 @@ export interface RawMovieDetails extends Omit<RawMovieSummary, "genre_ids"> {
   production_companies: RawProductionCompany[];
   runtime: number | null;
   tagline: string | null;
+  belongs_to_collection?: { id: number; name: string } | null;
 }
 
 export interface RawSeason {
@@ -206,4 +207,14 @@ export interface RawReviewList {
   results: RawReview[];
   total_pages: number;
   total_results: number;
+}
+
+/** GET /collection/{id}. `parts` share RawMovieSummary's shape (title, poster_path, etc.); extra fields TMDB includes there are ignored. */
+export interface RawCollection {
+  id: number;
+  name: string;
+  overview: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  parts: RawMovieSummary[];
 }

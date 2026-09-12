@@ -1,3 +1,5 @@
+import type { MovieSummary } from "./movie";
+
 export interface WatchProvider {
   id: number;
   name: string;
@@ -20,4 +22,13 @@ export interface Review {
   content: string;
   createdAt: string;
   url: string;
+}
+
+export interface Collection {
+  id: number;
+  name: string;
+  overview: string;
+  posterPath: string | null;
+  backdropPath: string | null;
+  parts: MovieSummary[];
 }

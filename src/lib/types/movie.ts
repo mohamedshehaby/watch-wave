@@ -10,4 +10,5 @@ export interface MovieDetails extends MovieSummary {
   productionCompanies: ProductionCompany[];
   runtime: number | null;
   tagline: string | null;
+  collection: { id: number; name: string } | null;
 }

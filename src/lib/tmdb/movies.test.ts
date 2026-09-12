@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import popular from "./__fixtures__/movie-popular.json";
 import details from "./__fixtures__/movie-details-969681.json";
+import detailsWithCollection from "./__fixtures__/movie-details-634649.json";
 import genresFixture from "./__fixtures__/genres-movie.json";
 import {
   getMovieDetails, getMovies, isMovieListKind, mapMovieDetails, mapMovieSummary, MOVIE_LISTS,
@@ -50,6 +51,22 @@ describe("mapMovieDetails", () => {
       logoPath: rawDetails.production_companies[0].logo_path,
     });
     expect(movie.runtime).toBe(rawDetails.runtime);
+  });
+
+  it("maps a present belongs_to_collection to a lightweight id/name ref", () => {
+    const rawWithCollection = detailsWithCollection as RawMovieDetails;
+    expect(rawWithCollection.belongs_to_collection?.id).toBe(531241);
+    expect(mapMovieDetails(rawWithCollection).collection).toEqual({
+      id: 531241,
+      name: rawWithCollection.belongs_to_collection?.name,
+    });
+  });
+});
+
+describe("mapMovieDetails collection edge case", () => {
+  it("maps a missing belongs_to_collection to null", () => {
+    const raw: RawMovieDetails = { ...rawDetails, belongs_to_collection: null };
+    expect(mapMovieDetails(raw).collection).toBeNull();
   });
 });
 
