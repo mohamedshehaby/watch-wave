@@ -1,0 +1,68 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildMetadata, DEFAULT_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/metadata";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("buildMetadata", () => {
+  it("suffixes the title with the site name", () => {
+    expect(buildMetadata({ title: "Spider-Man" }).title).toBe("Spider-Man | Watch Wave");
+    expect(SITE_NAME).toBe("Watch Wave");
+  });
+
+  it("falls back to the default description when none is given or it is blank", () => {
+    expect(buildMetadata({ title: "X" }).description).toBe(DEFAULT_DESCRIPTION);
+    expect(buildMetadata({ title: "X", description: "" }).description).toBe(DEFAULT_DESCRIPTION);
+    expect(buildMetadata({ title: "X", description: "   " }).description).toBe(DEFAULT_DESCRIPTION);
+    expect(buildMetadata({ title: "X", description: null }).description).toBe(DEFAULT_DESCRIPTION);
+  });
+
+  it("uses the given description when it has content", () => {
+    expect(buildMetadata({ title: "X", description: "An overview." }).description).toBe(
+      "An overview.",
+    );
+  });
+
+  it("builds a w780 openGraph image from a TMDB backdrop path", () => {
+    const meta = buildMetadata({ title: "X", image: "/back.jpg" });
+    expect(meta.openGraph?.images).toEqual([
+      { url: "https://image.tmdb.org/t/p/w780/back.jpg" },
+    ]);
+    expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
+  });
+
+  it("omits openGraph images and downgrades the twitter card when there is no backdrop", () => {
+    const meta = buildMetadata({ title: "X", image: null });
+    expect(meta.openGraph?.images).toBeUndefined();
+    expect(meta.twitter).toMatchObject({ card: "summary" });
+  });
+
+  it("repeats the title and description into openGraph and twitter", () => {
+    const meta = buildMetadata({ title: "X", description: "D" });
+    expect(meta.openGraph).toMatchObject({
+      title: "X | Watch Wave",
+      description: "D",
+      siteName: "Watch Wave",
+      type: "website",
+    });
+    expect(meta.twitter).toMatchObject({ title: "X | Watch Wave", description: "D" });
+  });
+});
+
+describe("siteUrl", () => {
+  it("falls back to localhost when NEXT_PUBLIC_SITE_URL is unset", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    expect(siteUrl()).toBe("http://localhost:3000");
+  });
+
+  it("uses NEXT_PUBLIC_SITE_URL when set", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch-wave.example");
+    expect(siteUrl()).toBe("https://watch-wave.example");
+  });
+
+  it("strips a trailing slash so callers can always concatenate a path", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch-wave.example/");
+    expect(siteUrl()).toBe("https://watch-wave.example");
+  });
+});

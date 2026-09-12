@@ -1,8 +1,22 @@
+import type { Metadata } from "next";
 import Container from "@/components/Container";
 import SearchView from "@/features/search/SearchView";
+import { buildMetadata } from "@/lib/metadata";
 import { parsePage } from "@/lib/params";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}): Promise<Metadata> {
+  const { q } = await searchParams;
+  const query = (q ?? "").trim();
+  return buildMetadata({
+    title: query ? `Search results for “${query}”` : "Search",
+  });
+}
 
 export default async function SearchPage({
   searchParams,
