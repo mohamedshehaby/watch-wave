@@ -13,11 +13,14 @@ import { RECENT_DISPLAY, type RecentItem } from "@/lib/types";
  * the pixel baseline for a fresh browser context (the visual harness always
  * runs in one) byte-identical to before this row existed.
  *
- * The list is read via a lazy `useState` initializer rather than an effect:
- * it only ever needs to run once per mount, and setting state from an effect
- * body is flagged by `react-hooks/set-state-in-effect` (see the same pattern
- * in `SearchBox.tsx`). On the server `readRecent()` short-circuits to `[]`
- * (no `window`), and `isHydrated` alone keeps that render's output at `null`.
+ * The list is read via a lazy `useState` initializer — it only ever needs to
+ * run once per mount — rather than a mount-only effect that calls `setState`,
+ * which `react-hooks/set-state-in-effect` flags. (`SearchBox.tsx` hits the
+ * same rule but fixes it differently, adjusting state during the render body
+ * on every render rather than seeding it once at mount; both are legitimate,
+ * rule-satisfying techniques, not the same fix.) On the server `readRecent()`
+ * short-circuits to `[]` (no `window`), and `isHydrated` alone keeps that
+ * render's output at `null`.
  */
 function RecentlyViewed() {
   const isHydrated = useIsHydrated();

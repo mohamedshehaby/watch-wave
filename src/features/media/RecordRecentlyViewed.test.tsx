@@ -32,6 +32,19 @@ describe("RecordRecentlyViewed", () => {
     expect(readRecent()[0].viewedAt).toBe(first);
   });
 
+  it("records the new media when the key changes on re-render", () => {
+    window.localStorage.clear();
+    const { rerender } = render(<RecordRecentlyViewed media={media({ id: 7, title: "First" })} />);
+    expect(readRecent().map((r) => r.id)).toEqual([7]);
+    // A genuinely new page view (different mediaType:id) must record the new
+    // media, not a stale value captured before the ref-update effect ran.
+    // This guards the effect declaration order: the deps-less ref-update
+    // effect must run before the keyed record effect within the same commit.
+    rerender(<RecordRecentlyViewed media={media({ id: 42, title: "Second" })} />);
+    expect(readRecent().map((r) => r.id)).toEqual([42, 7]);
+    expect(readRecent()[0].title).toBe("Second");
+  });
+
   it("never throws when storage is unavailable", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("quota", "QuotaExceededError");
