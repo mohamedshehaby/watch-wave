@@ -13,7 +13,7 @@ export { KIND_ORDER, type HitCounts };
 
 export const KNOWN_FOR_LIMIT = 3;
 
-function mapKnownFor(raw: RawKnownFor[] | undefined): string[] {
+export function mapKnownFor(raw: RawKnownFor[] | undefined): string[] {
   return (raw ?? [])
     .map((k) => (k.media_type === "movie" ? k.title : k.name))
     .filter((t): t is string => Boolean(t))

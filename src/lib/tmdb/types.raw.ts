@@ -251,3 +251,63 @@ export interface RawSearchMultiResult {
   known_for_department?: string | null;
   known_for?: RawKnownFor[];
 }
+
+// --- B: search palette and people ---
+
+/**
+ * One entry of /person/popular.results. This is the same person shape
+ * /search/multi returns, minus `media_type` — the endpoint is person-only, so
+ * TMDB does not tag the rows.
+ */
+export interface RawPersonSummary {
+  id: number;
+  name: string;
+  profile_path: string | null;
+  known_for_department?: string | null;
+  known_for?: RawKnownFor[];
+}
+
+/** One entry of /{movie,tv}/{id}/credits.crew. */
+export interface RawCrewMember {
+  id: number;
+  name: string;
+  job: string;
+  department: string;
+  credit_id: string;
+  profile_path: string | null;
+}
+
+/**
+ * /movie/{id}/credits including the `crew` array that `RawCredits` omits.
+ * Declared as an extension rather than a field added to `RawCredits` so the
+ * existing cast-only consumers (and the parallel sub-project branches) keep
+ * compiling against the narrower shape untouched.
+ */
+export interface RawCreditsWithCrew extends RawCredits {
+  crew: RawCrewMember[];
+}
+
+/** One entry of /tv/{id}.created_by. TMDB sends no `job` here — the mapper
+ * supplies the literal CREATOR_JOB so creators and movie crew share one type. */
+export interface RawCreatedBy {
+  id: number;
+  credit_id: string;
+  name: string;
+  gender: number | null;
+  profile_path: string | null;
+}
+
+/** One entry of /tv/{id}.networks. */
+export interface RawNetwork {
+  id: number;
+  name: string;
+  logo_path: string | null;
+  origin_country: string;
+}
+
+/** /tv/{id} plus the two arrays this sub-project starts mapping. Same
+ * extension-not-mutation reasoning as RawCreditsWithCrew. */
+export interface RawTvDetailsWithCredits extends RawTvDetails {
+  created_by: RawCreatedBy[];
+  networks: RawNetwork[];
+}
