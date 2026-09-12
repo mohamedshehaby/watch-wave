@@ -121,31 +121,6 @@
       "httpStatus": 200
     },
     {
-      "slug": "movies-969681",
-      "requestedPath": "/movies/969681",
-      "finalUrl": "http://localhost:3100/movies/969681",
-      "title": "Watch Wave",
-      "imgCount": 100,
-      "linkCount": 23,
-      "headings": [
-        "Cast",
-        "Trailers",
-        "Similar Movies"
-      ],
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 404 ()",
-        "Failed to load resource: the server responded with a status of 404 ()",
-        "Failed to load resource: the server responded with a status of 404 ()"
-      ],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
       "slug": "people-287",
       "requestedPath": "/people/287",
       "finalUrl": "http://localhost:3100/people/287",
@@ -156,27 +131,6 @@
         "Brad Pitt",
         "Movies (112)",
         "Series (41)"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
-      "slug": "series-51025",
-      "requestedPath": "/series/51025",
-      "finalUrl": "http://localhost:3100/series/51025",
-      "title": "Watch Wave",
-      "imgCount": 21,
-      "linkCount": 25,
-      "headings": [
-        "Seasons",
-        "Trailers",
-        "Similar Tv Shows"
       ],
       "consoleErrors": [],
       "styles": {
@@ -217,6 +171,90 @@
       "headings": [
         "Winter Is Coming",
         "Guest Stars"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "movies-969681",
+      "requestedPath": "/movies/969681",
+      "finalUrl": "http://localhost:3102/movies/969681",
+      "title": "Watch Wave",
+      "imgCount": 100,
+      "linkCount": 26,
+      "headings": [
+        "Cast",
+        "Trailers",
+        "Similar Movies"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()"
+      ],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "series-51025",
+      "requestedPath": "/series/51025",
+      "finalUrl": "http://localhost:3102/series/51025",
+      "title": "Watch Wave",
+      "imgCount": 20,
+      "linkCount": 25,
+      "headings": [
+        "Seasons",
+        "Trailers",
+        "Similar Tv Shows"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "movies-genre-28",
+      "requestedPath": "/movies/genre/28",
+      "finalUrl": "http://localhost:3102/movies/genre/28",
+      "title": "Watch Wave",
+      "imgCount": 20,
+      "linkCount": 3,
+      "headings": [
+        "Action Movies"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "series-genre-18",
+      "requestedPath": "/series/genre/18",
+      "finalUrl": "http://localhost:3102/series/genre/18",
+      "title": "Watch Wave",
+      "imgCount": 20,
+      "linkCount": 3,
+      "headings": [
+        "Drama Series"
       ],
       "consoleErrors": [],
       "styles": {

@@ -245,6 +245,38 @@ await test('12. episode page shows guest stars and walks next/previous', D, asyn
   return `guests=${guests}; next -> "${h1}"; previous -> back to episode 1`;
 });
 
+await test('17. genre chip on a movie page navigates client-side to its genre page', D, async (page) => {
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const chip = page.locator('a[href^="/movies/genre/"]').first();
+  const href = await chip.getAttribute('href');
+  const label = (await chip.textContent())?.trim();
+  await page.evaluate(() => { window.__marker = 'alive'; });
+  await chip.click();
+  await page.waitForURL(`**${href}`);
+  const marker = await page.evaluate(() => window.__marker);
+  const h1 = (await page.locator('h1').first().textContent())?.trim();
+  if (marker !== 'alive' || !h1) throw new Error(`marker=${marker} h1=${h1}`);
+  if (!label || !h1.includes(label)) throw new Error(`h1="${h1}" does not contain chip text "${label}"`);
+  return `-> ${href} h1="${h1}" client-side`;
+});
+
+await test('18. genre page pagination advances to page=2 with a different first card', D, async (page) => {
+  await page.goto(base + '/movies/genre/28', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const firstBefore = (await page.locator('h4.truncate').first().textContent())?.trim();
+  const next = page.getByRole('button', { name: /next page button/i });
+  if (!(await next.count())) throw new Error('no next control');
+  await next.first().click();
+  await page.waitForURL(/\/movies\/genre\/28.*[?&]page=2/, { timeout: 15000 });
+  await page.waitForTimeout(1200);
+  const firstAfter = (await page.locator('h4.truncate').first().textContent())?.trim();
+  if (!firstAfter || firstAfter === firstBefore) {
+    throw new Error(`first card unchanged after paging: "${firstBefore}"`);
+  }
+  return `page=1 "${firstBefore}" -> page=2 "${firstAfter}" url=${new URL(page.url()).pathname}${new URL(page.url()).search}`;
+});
+
 await browser.close();
 
 let failed = 0;
