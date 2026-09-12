@@ -159,3 +159,25 @@ export interface RawSeasonDetails {
 export interface RawEpisodeDetails extends RawEpisode {
   guest_stars?: RawCastMember[];
 }
+
+// --- detail-enrichment ---
+
+export interface RawWatchProvider {
+  provider_id: number;
+  provider_name: string;
+  logo_path: string | null;
+  display_priority: number;
+}
+
+/** One region entry of /{movie|tv}/{id}/watch/providers.results, e.g. results.US. */
+export interface RawWatchProviderRegion {
+  link: string;
+  flatrate?: RawWatchProvider[];
+  rent?: RawWatchProvider[];
+  buy?: RawWatchProvider[];
+}
+
+export interface RawWatchProviderResponse {
+  id: number;
+  results: Record<string, RawWatchProviderRegion>;
+}
