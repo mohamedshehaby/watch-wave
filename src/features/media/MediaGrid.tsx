@@ -11,17 +11,18 @@ interface MediaGridProps {
   fetchItems: () => Promise<Paginated<MediaSummary>>;
   displayCount?: number;
   showPagination?: boolean;
+  hideTitle?: boolean;
 }
 
 async function MediaGrid({
-  title, href, fetchItems, displayCount = 4, showPagination = false,
+  title, href, fetchItems, displayCount = 4, showPagination = false, hideTitle = false,
 }: MediaGridProps) {
   const { items, totalPages } = await fetchItems();
 
   return (
     <div className="flex gap-4 flex-col">
       <div className="flex justify-between items-center">
-        <Heading as="h2">{title}</Heading>
+        {!hideTitle && <Heading as="h2">{title}</Heading>}
         {href && (
           <Link href={href} underline={"hover"}>
             See All

@@ -1,0 +1,46 @@
+import { describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import MediaGrid from "@/features/media/MediaGrid";
+import type { MediaSummary, Paginated } from "@/lib/types";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/image", () => ({
+  // eslint-disable-next-line @next/next/no-img-element
+  default: (props: Record<string, unknown>) => <img alt={String(props.alt)} src={String(props.src)} />,
+}));
+
+const item: MediaSummary = {
+  mediaType: "movie", id: 42, title: "Test Movie", overview: "", posterPath: null,
+  backdropPath: "/back.jpg", releaseDate: "2024-05-01", rating: 7.456, genres: ["Action", "Drama"],
+};
+
+const page: Paginated<MediaSummary> = { items: [item], page: 1, totalPages: 3, totalResults: 3 };
+
+describe("MediaGrid", () => {
+  it("renders the title as a heading and the See All link when hideTitle is not set", async () => {
+    render(
+      await MediaGrid({
+        title: "Action Movies",
+        href: "/movies/genre/28",
+        fetchItems: () => Promise.resolve(page),
+      }),
+    );
+    expect(screen.getByRole("heading", { name: "Action Movies" })).toBeInTheDocument();
+    expect(screen.getByText("See All")).toBeInTheDocument();
+  });
+
+  it("omits the title heading but keeps the See All link when hideTitle is true", async () => {
+    render(
+      await MediaGrid({
+        title: "Action Movies",
+        href: "/movies/genre/28",
+        hideTitle: true,
+        fetchItems: () => Promise.resolve(page),
+      }),
+    );
+    expect(screen.queryByRole("heading", { name: "Action Movies" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Action Movies")).not.toBeInTheDocument();
+    expect(screen.getByText("See All")).toBeInTheDocument();
+  });
+});
