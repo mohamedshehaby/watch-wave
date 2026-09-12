@@ -26,8 +26,11 @@ episodes carry no guest stars, so it can't exercise the Guest Stars row that
 the episode page renders.
 
 The search page (`/search?q=matrix`, slug `search-matrix`) is shot with a fixed
-query so the results (movies, series and people matching "matrix") stay stable
-across runs, the same way the detail pages above pin a fixed TMDB id.
+query so the slug/baseline filename stays stable across runs — but unlike the
+detail pages above, this does **not** pin a fixed resource. `/search/multi` is
+a live ranking endpoint: TMDB can change which movies/series/people match
+"matrix" and in what order at any time, independent of any code change here.
+See "Live data drift" below.
 
 ## Setup
 
@@ -145,6 +148,10 @@ independent of any code change:
   but is not guaranteed static either.
 - **"Similar"/related rows on detail pages** (`/movies/[id]`, `/series/[id]`) — the
   recommended/similar items TMDB returns for a given title can change over time.
+- **Search** (`/search?q=matrix`, slug `search-matrix`) — `/search/multi` ranks
+  live across movie/tv/person together; the fixed query keeps the slug stable,
+  but which titles/people match and in what order can drift the same way a
+  `?list=` page can.
 
 When a FAIL shows up on one of these pages, **read the `*.diff.png`** before doing
 anything:
