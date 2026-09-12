@@ -99,13 +99,13 @@ await test('4. video item opens a dialog with an iframe; Escape closes it', D, a
 await test('5. auth validation messages render for bad email/password', D, async (page) => {
   await page.goto(base + '/auth', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1500);
-  await page.evaluate(() => { document.querySelector('form').noValidate = true; });
-  const inputs = page.locator('form input');
+  await page.evaluate(() => { document.querySelector('form:not([role="search"])').noValidate = true; });
+  const inputs = page.locator('form:not([role="search"]) input');
   await inputs.nth(0).fill('bad');
   await inputs.nth(1).fill('x');
-  await page.locator('form button[type="submit"]').click();
+  await page.locator('form:not([role="search"]) button[type="submit"]').click();
   await page.waitForTimeout(1200);
-  const body = await page.locator('form').innerText();
+  const body = await page.locator('form:not([role="search"])').innerText();
   const wantEmail = 'Email must be a valid email address';
   const wantPassword = 'Password must be at least 8 characters long';
   const missing = [wantEmail, wantPassword].filter((t) => !body.includes(t));
@@ -118,11 +118,11 @@ await test('6. auth toggles between Sign in and Create account forms', D, async 
   await page.waitForTimeout(1500);
   const heading = page.locator('h2').first();
   if ((await heading.innerText()).trim() !== 'Sign in') throw new Error('initial heading is not "Sign in"');
-  if ((await page.locator('form input').count()) !== 2) throw new Error('login form should have 2 inputs');
+  if ((await page.locator('form:not([role="search"]) input').count()) !== 2) throw new Error('login form should have 2 inputs');
   await page.getByRole('button', { name: /^Create account$/ }).click();
   await page.waitForTimeout(700);
   if ((await heading.innerText()).trim() !== 'Create account') throw new Error('heading did not switch to "Create account"');
-  if ((await page.locator('form input').count()) !== 3) throw new Error('create form should have 3 inputs');
+  if ((await page.locator('form:not([role="search"]) input').count()) !== 3) throw new Error('create form should have 3 inputs');
   await page.getByRole('button', { name: /^Sign in$/ }).click();
   await page.waitForTimeout(700);
   if ((await heading.innerText()).trim() !== 'Sign in') throw new Error('heading did not switch back to "Sign in"');
@@ -313,6 +313,45 @@ await test('16. Part of collection link scrolls to a collection grid with at lea
   });
   if (!inView) throw new Error('#collection was not scrolled into view after clicking the link');
   return `scrolled to #collection with ${cards} cards`;
+});
+
+await test('17. navbar search box navigates to /search client-side with tabs and cards', D, async (page) => {
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1000);
+  const input = page.locator('#search-desktop');
+  await page.evaluate(() => { window.__marker = 'alive'; });
+  await input.fill('matrix');
+  await input.press('Enter');
+  await page.waitForURL('**/search?q=matrix');
+  await page.waitForTimeout(800);
+  const marker = await page.evaluate(() => window.__marker);
+  if (marker !== 'alive') throw new Error('full page load, marker=' + marker);
+  const tabCount = await page.getByRole('tab').count();
+  // MediaCard (movie/series results) navigates via onClick+router.push, not a
+  // real <a href> (same pattern shoot.mjs already works around); PersonCard
+  // does use <a href="/people/...">. Match both so this check reflects real
+  // result cards regardless of which tab is active by default.
+  const cardLinks = await page.locator('a[href^="/movies/"], a[href^="/series/"], a[href^="/people/"], h4.truncate').count();
+  if (tabCount < 1) throw new Error('no tabs rendered on /search');
+  if (cardLinks < 1) throw new Error('no result cards rendered on /search');
+  return `-> /search?q=matrix tabs=${tabCount} cards=${cardLinks} client-side`;
+});
+
+await test('18. People tab filters to PersonCards; pagination keeps q and tab', D, async (page) => {
+  await page.goto(base + '/search?q=matrix', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1000);
+  await page.getByRole('tab', { name: /^People/ }).click();
+  await page.waitForURL((u) => u.search.includes('tab=person'));
+  const personLinks = await page.locator('a[href^="/people/"]').count();
+  if (personLinks < 1) throw new Error('no PersonCards after selecting the People tab');
+  const next = page.getByRole('button', { name: /next page button/i });
+  await next.click();
+  await page.waitForTimeout(500);
+  const url = new URL(page.url());
+  if (!url.search.includes('q=matrix') || !url.search.includes('tab=person')) {
+    throw new Error('pagination dropped q or tab: ' + url.search);
+  }
+  return `People tab -> ${personLinks} PersonCards; pagination kept "${url.search}"`;
 });
 
 await browser.close();

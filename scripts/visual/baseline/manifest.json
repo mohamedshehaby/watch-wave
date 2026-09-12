@@ -1,182 +1,11 @@
 {
-  "baseUrl": "http://localhost:3100",
-  "capturedAt": "2026-09-10T17:29:27.178Z",
+  "baseUrl": "http://localhost:3103",
+  "capturedAt": "2026-09-12T01:30:40.641Z",
   "pages": [
-    {
-      "slug": "auth",
-      "requestedPath": "/auth",
-      "finalUrl": "http://localhost:3100/auth",
-      "title": "Watch Wave",
-      "imgCount": 0,
-      "linkCount": 3,
-      "headings": [
-        "Sign in"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "rgb(24, 24, 27)",
-        "navBackgroundColor": "rgba(0, 0, 0, 0.7)",
-        "primaryButtonColor": "rgb(229, 9, 20)"
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
-      "slug": "profiles",
-      "requestedPath": "/profiles",
-      "finalUrl": "http://localhost:3100/profiles",
-      "title": "Watch Wave",
-      "imgCount": 2,
-      "linkCount": 3,
-      "headings": [
-        "Who is watching?"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "rgb(24, 24, 27)",
-        "navBackgroundColor": "rgba(0, 0, 0, 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
-      "slug": "people-287",
-      "requestedPath": "/people/287",
-      "finalUrl": "http://localhost:3100/people/287",
-      "title": "Watch Wave",
-      "imgCount": 15,
-      "linkCount": 3,
-      "headings": [
-        "Brad Pitt",
-        "Movies (112)",
-        "Series (41)"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
-      "slug": "series-1399-season-1",
-      "requestedPath": "/series/1399/season/1",
-      "finalUrl": "http://localhost:3100/series/1399/season/1",
-      "title": "Watch Wave",
-      "imgCount": 11,
-      "linkCount": 14,
-      "headings": [
-        "Season 1",
-        "Episodes"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
-      "slug": "series-1399-season-1-episode-1",
-      "requestedPath": "/series/1399/season/1/episode/1",
-      "finalUrl": "http://localhost:3100/series/1399/season/1/episode/1",
-      "title": "Watch Wave",
-      "imgCount": 13,
-      "linkCount": 18,
-      "headings": [
-        "Winter Is Coming",
-        "Guest Stars"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
-      "slug": "movies-969681",
-      "requestedPath": "/movies/969681",
-      "finalUrl": "http://localhost:3100/movies/969681",
-      "title": "Watch Wave",
-      "imgCount": 105,
-      "linkCount": 27,
-      "headings": [
-        "Cast",
-        "Trailers",
-        "Reviews",
-        "Similar Movies",
-        "Spider-Man (MCU) Collection"
-      ],
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 404 ()",
-        "Failed to load resource: the server responded with a status of 404 ()",
-        "Failed to load resource: the server responded with a status of 404 ()"
-      ],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
-      "slug": "series-51025",
-      "requestedPath": "/series/51025",
-      "finalUrl": "http://localhost:3100/series/51025",
-      "title": "Watch Wave",
-      "imgCount": 20,
-      "linkCount": 25,
-      "headings": [
-        "Seasons",
-        "Trailers",
-        "Similar Tv Shows"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
-      "slug": "movies-634649",
-      "requestedPath": "/movies/634649",
-      "finalUrl": "http://localhost:3100/movies/634649",
-      "title": "Watch Wave",
-      "imgCount": 63,
-      "linkCount": 30,
-      "headings": [
-        "Cast",
-        "Trailers",
-        "Where to watch",
-        "Reviews",
-        "Similar Movies",
-        "Spider-Man (MCU) Collection"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
     {
       "slug": "home",
       "requestedPath": "/",
-      "finalUrl": "http://localhost:3100/",
+      "finalUrl": "http://localhost:3103/",
       "title": "Watch Wave",
       "imgCount": 40,
       "linkCount": 8,
@@ -199,7 +28,7 @@
     {
       "slug": "movies-popular",
       "requestedPath": "/movies?list=popular",
-      "finalUrl": "http://localhost:3100/movies?list=popular",
+      "finalUrl": "http://localhost:3103/movies?list=popular",
       "title": "Watch Wave",
       "imgCount": 20,
       "linkCount": 3,
@@ -218,7 +47,7 @@
     {
       "slug": "movies-top_rated",
       "requestedPath": "/movies?list=top_rated",
-      "finalUrl": "http://localhost:3100/movies?list=top_rated",
+      "finalUrl": "http://localhost:3103/movies?list=top_rated",
       "title": "Watch Wave",
       "imgCount": 20,
       "linkCount": 3,
@@ -237,9 +66,9 @@
     {
       "slug": "series-popular",
       "requestedPath": "/series?list=popular",
-      "finalUrl": "http://localhost:3100/series?list=popular",
+      "finalUrl": "http://localhost:3103/series?list=popular",
       "title": "Watch Wave",
-      "imgCount": 20,
+      "imgCount": 19,
       "linkCount": 3,
       "headings": [
         "Popular"
@@ -254,14 +83,14 @@
       "httpStatus": 200
     },
     {
-      "slug": "movies-genre-28",
-      "requestedPath": "/movies/genre/28",
-      "finalUrl": "http://localhost:3100/movies/genre/28",
+      "slug": "search-matrix",
+      "requestedPath": "/search?q=matrix",
+      "finalUrl": "http://localhost:3103/search?q=matrix",
       "title": "Watch Wave",
-      "imgCount": 20,
+      "imgCount": 10,
       "linkCount": 3,
       "headings": [
-        "Action Movies"
+        "Search results for “matrix”"
       ],
       "consoleErrors": [],
       "styles": {
@@ -273,14 +102,140 @@
       "httpStatus": 200
     },
     {
-      "slug": "series-genre-18",
-      "requestedPath": "/series/genre/18",
-      "finalUrl": "http://localhost:3100/series/genre/18",
+      "slug": "auth",
+      "requestedPath": "/auth",
+      "finalUrl": "http://localhost:3103/auth",
       "title": "Watch Wave",
-      "imgCount": 20,
+      "imgCount": 0,
       "linkCount": 3,
       "headings": [
-        "Drama Series"
+        "Sign in"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": "rgb(229, 9, 20)"
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "profiles",
+      "requestedPath": "/profiles",
+      "finalUrl": "http://localhost:3103/profiles",
+      "title": "Watch Wave",
+      "imgCount": 2,
+      "linkCount": 3,
+      "headings": [
+        "Who is watching?"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "movies-969681",
+      "requestedPath": "/movies/969681",
+      "finalUrl": "http://localhost:3103/movies/969681",
+      "title": "Watch Wave",
+      "imgCount": 100,
+      "linkCount": 23,
+      "headings": [
+        "Cast",
+        "Trailers",
+        "Similar Movies"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()"
+      ],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "series-51025",
+      "requestedPath": "/series/51025",
+      "finalUrl": "http://localhost:3103/series/51025",
+      "title": "Watch Wave",
+      "imgCount": 20,
+      "linkCount": 24,
+      "headings": [
+        "Seasons",
+        "Trailers",
+        "Similar Tv Shows"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "people-287",
+      "requestedPath": "/people/287",
+      "finalUrl": "http://localhost:3103/people/287",
+      "title": "Watch Wave",
+      "imgCount": 15,
+      "linkCount": 3,
+      "headings": [
+        "Brad Pitt",
+        "Movies (112)",
+        "Series (41)"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "series-1399-season-1",
+      "requestedPath": "/series/1399/season/1",
+      "finalUrl": "http://localhost:3103/series/1399/season/1",
+      "title": "Watch Wave",
+      "imgCount": 11,
+      "linkCount": 14,
+      "headings": [
+        "Season 1",
+        "Episodes"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "series-1399-season-1-episode-1",
+      "requestedPath": "/series/1399/season/1/episode/1",
+      "finalUrl": "http://localhost:3103/series/1399/season/1/episode/1",
+      "title": "Watch Wave",
+      "imgCount": 13,
+      "linkCount": 18,
+      "headings": [
+        "Winter Is Coming",
+        "Guest Stars"
       ],
       "consoleErrors": [],
       "styles": {

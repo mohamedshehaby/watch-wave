@@ -3,3 +3,4 @@ export * from "./movie";
 export * from "./series";
 export * from "./person";
 export * from "./enrichment";
+export * from "./search";

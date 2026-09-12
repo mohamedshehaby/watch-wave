@@ -1,7 +1,7 @@
 # Visual regression harness
 
 Playwright-based pixel/behavior regression harness for watch-wave. Captures full-page
-screenshots at three viewports (390/768/1440) for 14 pages, diffs them against a
+screenshots at three viewports (390/768/1440) for 15 pages, diffs them against a
 committed baseline, and runs scripted interaction/navigation checks in a real browser.
 
 The two detail pages (`/movies/[id]`, `/series/[id]`) are shot against fixed TMDB ids
@@ -34,6 +34,13 @@ shared brief's fixed genre ids — `28` (Action) for movies, `18` (Drama) for se
 hardcoded in `shoot.mjs` as the `movies-genre-28` / `series-genre-18` slugs, so the
 baseline filenames stay stable regardless of which genres TMDB might otherwise rank
 first.
+
+The search page (`/search?q=matrix`, slug `search-matrix`) is shot with a fixed
+query so the slug/baseline filename stays stable across runs — but unlike the
+detail pages above, this does **not** pin a fixed resource. `/search/multi` is
+a live ranking endpoint: TMDB can change which movies/series/people match
+"matrix" and in what order at any time, independent of any code change here.
+See "Live data drift" below.
 
 ## Setup
 
@@ -79,17 +86,18 @@ run `npx playwright install chromium` once.
    npm run visual:behavior -- http://localhost:3100
    ```
 
-   This runs `behavior.mjs` (16 interaction checks: nav dropdown, mobile menu,
+   This runs `behavior.mjs` (18 interaction checks: nav dropdown, mobile menu,
    pagination, video dialog, auth validation/toggle, focus/tab order, a cast card
    client-side navigation from a movie page to `/people/[id]`, the person page's
    filmography expand/navigate, a season picker client-side navigation to
    `/series/[id]/season/[n]`, an episode page's guest stars row plus
    next/previous navigation, a genre chip on a movie page navigating client-side to
    its genre page, genre page pagination advancing to page=2 with a different
-   first card, watch providers rendering plus expanding a review, and the "Part of"
-   collection link scrolling to the collection grid) followed by `spa-nav.mjs`
-   (5 checks that internal links navigate client-side, without a full document
-   reload).
+   first card, watch providers rendering plus expanding a review, the "Part of"
+   collection link scrolling to the collection grid, the navbar search box's
+   client-side navigation to `/search` with tabs/cards, and the People tab's
+   pagination) followed by `spa-nav.mjs` (5 checks that internal links navigate
+   client-side, without a full document reload).
 
 5. When done, kill the server: `kill $(lsof -ti:3100)`.
 
@@ -136,6 +144,14 @@ baseline (previously absent).
 
 2026-09-12 — Live TMDB ranking drift: home, movies-popular, movies-top_rated and series-popular also failed in the same run above, unrelated to the detail-enrichment code change. Read every *.diff.png before re-baselining: in each case the diff was confined to card content — different posters/titles/ratings appearing in the grid (e.g. a single "Top rated" card, several "Popular" cards) — with no change to layout, spacing, card chrome, the nav bar or pagination. Re-baselined in the same commit per the live-data-drift rule above; code unchanged.
 
+2026-09-12 — Search box in the navbar: every existing page's baseline (11 slugs
+x 3 viewports = 33 images) was re-baselined in the same PR that added the
+navbar SearchBox, since the box is mounted once in the root layout's Navbar
+and therefore changes the top-right region (desktop) and the mobile menu
+drawer (390px) of every page. `search-matrix-*` was added as a new baseline
+(previously absent). Confirmed via the diff PNGs that no page's change extends
+beyond the navbar/mobile-menu region before re-baselining.
+
 ## Live data drift
 
 Several pages render TMDB list/ranking endpoints server-side on every request, with
@@ -151,6 +167,10 @@ independent of any code change:
   but is not guaranteed static either.
 - **"Similar"/related rows on detail pages** (`/movies/[id]`, `/series/[id]`) — the
   recommended/similar items TMDB returns for a given title can change over time.
+- **Search** (`/search?q=matrix`, slug `search-matrix`) — `/search/multi` ranks
+  live across movie/tv/person together; the fixed query keeps the slug stable,
+  but which titles/people match and in what order can drift the same way a
+  `?list=` page can.
 
 When a FAIL shows up on one of these pages, **read the `*.diff.png`** before doing
 anything:

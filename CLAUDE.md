@@ -30,14 +30,15 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 
 ## Layout
 
-- `src/app/` routes: `/`, `/movies?list=`, `/movies/[id]`, `/movies/genre/[id]`, `/series?list=`, `/series/[id]`, `/series/[id]/season/[seasonNumber]`, `/series/[id]/season/[seasonNumber]/episode/[episodeNumber]`, `/series/genre/[id]`, `/people/[id]`, `/auth`, `/profiles`, `/api/auth/[...nextauth]`.
+- `src/app/` routes: `/`, `/movies?list=`, `/movies/[id]`, `/movies/genre/[id]`, `/series?list=`, `/series/[id]`, `/series/[id]/season/[seasonNumber]`, `/series/[id]/season/[seasonNumber]/episode/[episodeNumber]`, `/series/genre/[id]`, `/people/[id]`, `/search`, `/auth`, `/profiles`, `/api/auth/[...nextauth]`.
 - `src/app/paths.ts` builds all internal hrefs. Use `paths.*()`, not string literals.
-- `src/features/{auth,common,media,movies,people,series,profiles}` feature modules; `src/components/` shared UI; `src/lib/{tmdb,types,queries,auth,actions,db}`.
-- `src/lib/tmdb/` (`client.ts`, `images.ts`, `genres.ts`, `discover.ts`, `videos.ts`, `credits.ts`, `movies.ts`, `series.ts`, `seasons.ts`, `people.ts`, `providers.ts`, `reviews.ts`, `collections.ts`; raw types stay inside).
+- `src/features/{auth,common,media,movies,people,search,series,profiles}` feature modules; `src/components/` shared UI; `src/lib/{tmdb,types,queries,auth,actions,db}`.
+- `src/lib/tmdb/` (`client.ts`, `images.ts`, `genres.ts`, `discover.ts`, `videos.ts`, `credits.ts`, `movies.ts`, `series.ts`, `seasons.ts`, `people.ts`, `providers.ts`, `reviews.ts`, `collections.ts`, `search.ts`; raw types stay inside).
 - No middleware. Route protection is per-page via `getCurrentUser()` in `src/lib/queries/apiAuth.ts` (server action, React `cache`d, redirects to `/auth`); the client hook `useCurrentUser` holds the loading state until hydration to avoid a React #418 mismatch on `/profiles`.
 - HeroUI `Link` has no router: `src/providers/AriaRouterProvider.tsx` wires `RouterProvider` to `router.push`. Remove it and every HeroUI link becomes a full page load.
 - Navbar and Pagination are hand-built (HeroUI v3 has neither); the dropdown backdrop blur is `DropdownBackdrop.tsx`.
 - `Heading` only implements `as="h2"`; `h1` and `h3`–`h6` render empty elements and drop their children, so page titles use a raw `<h1>` (see `PersonHero.tsx`, `SeasonView.tsx`).
+- The Navbar's `SearchBox` is mounted in two places — a `hidden sm:flex` slot next to the avatar, and a full-width row inside the mobile menu — both instances of the same component with different `id`s.
 
 ## Data flow
 
@@ -45,6 +46,7 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 - Genre pages resolve the browsed genre id against the full genre catalogue (`getMovieGenres`/`getTvGenres`) before calling `discoverMovies`/`discoverTvShows`; an id absent from that catalogue maps to `notFound()`, the same as an unknown `?list=` kind. `GenreChips` re-resolves a detail page's already-fetched genre *names* back to ids via the same catalogue, since `MediaSummary.genres` stores names, not ids, and degrades to plain unlinked chips if that catalogue fetch fails.
 - Home page is `force-dynamic`.
 - React Query global `staleTime` is 10s; `useCurrentUser` uses `Infinity`.
+- `/search` (`force-dynamic`) has no optional sections — `searchMulti` is the route's only fetch, and anything but a blank query reaching `error.tsx` on failure; a blank `q` renders a prompt state, not `notFound()`. TMDB's `/search/multi` paginates across movie/tv/person together, so the per-kind counts `SearchTabs` shows are only ever counts for the current page.
 
 ## Env vars
 
