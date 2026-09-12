@@ -99,13 +99,13 @@ await test('4. video item opens a dialog with an iframe; Escape closes it', D, a
 await test('5. auth validation messages render for bad email/password', D, async (page) => {
   await page.goto(base + '/auth', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1500);
-  await page.evaluate(() => { document.querySelector('form').noValidate = true; });
-  const inputs = page.locator('form input');
+  await page.evaluate(() => { document.querySelector('form:not([role="search"])').noValidate = true; });
+  const inputs = page.locator('form:not([role="search"]) input');
   await inputs.nth(0).fill('bad');
   await inputs.nth(1).fill('x');
-  await page.locator('form button[type="submit"]').click();
+  await page.locator('form:not([role="search"]) button[type="submit"]').click();
   await page.waitForTimeout(1200);
-  const body = await page.locator('form').innerText();
+  const body = await page.locator('form:not([role="search"])').innerText();
   const wantEmail = 'Email must be a valid email address';
   const wantPassword = 'Password must be at least 8 characters long';
   const missing = [wantEmail, wantPassword].filter((t) => !body.includes(t));
@@ -118,11 +118,11 @@ await test('6. auth toggles between Sign in and Create account forms', D, async 
   await page.waitForTimeout(1500);
   const heading = page.locator('h2').first();
   if ((await heading.innerText()).trim() !== 'Sign in') throw new Error('initial heading is not "Sign in"');
-  if ((await page.locator('form input').count()) !== 2) throw new Error('login form should have 2 inputs');
+  if ((await page.locator('form:not([role="search"]) input').count()) !== 2) throw new Error('login form should have 2 inputs');
   await page.getByRole('button', { name: /^Create account$/ }).click();
   await page.waitForTimeout(700);
   if ((await heading.innerText()).trim() !== 'Create account') throw new Error('heading did not switch to "Create account"');
-  if ((await page.locator('form input').count()) !== 3) throw new Error('create form should have 3 inputs');
+  if ((await page.locator('form:not([role="search"]) input').count()) !== 3) throw new Error('create form should have 3 inputs');
   await page.getByRole('button', { name: /^Sign in$/ }).click();
   await page.waitForTimeout(700);
   if ((await heading.innerText()).trim() !== 'Sign in') throw new Error('heading did not switch back to "Sign in"');
