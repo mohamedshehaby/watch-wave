@@ -23,4 +23,5 @@ export const paths = {
     withPage(`/movies/genre/${genreId}`, page),
   seriesGenre: (genreId: Id, page?: number) =>
     withPage(`/series/genre/${genreId}`, page),
+  people: (page?: number) => withPage("/people", page),
 };

@@ -43,6 +43,12 @@ function NavbarLinks() {
       <NavbarDropdown title="Tv Shows" menuItems={SERIES_MENU_ITEMS} />
 
       <li className="box-border list-none text-base whitespace-nowrap">
+        <Link className={NAV_LINK_CLASSES} href={paths.people()}>
+          People
+        </Link>
+      </li>
+
+      <li className="box-border list-none text-base whitespace-nowrap">
         <Badge.Anchor>
           {/* Not a HeroUI Link: `isDisabled` there drops the href (which would
               change the link count the baseline was captured with) and the

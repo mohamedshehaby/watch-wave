@@ -34,4 +34,10 @@ describe("paths", () => {
     expect(paths.profiles()).toBe("/profiles");
     expect(paths.favorites()).toBe("/favorites");
   });
+
+  it("builds the popular people route with an optional page", () => {
+    expect(paths.people()).toBe("/people");
+    expect(paths.people(1)).toBe("/people");
+    expect(paths.people(4)).toBe("/people?page=4");
+  });
 });
