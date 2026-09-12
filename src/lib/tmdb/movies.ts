@@ -55,7 +55,7 @@ export function mapMovieDetails(raw: RawMovieDetails): MovieDetails {
   };
 }
 
-function toPage(raw: RawPaginated<RawMovieSummary>, genres: GenreMap): Paginated<MovieSummary> {
+export function toPage(raw: RawPaginated<RawMovieSummary>, genres: GenreMap): Paginated<MovieSummary> {
   return {
     items: raw.results.map((r) => mapMovieSummary(r, genres)),
     page: raw.page,

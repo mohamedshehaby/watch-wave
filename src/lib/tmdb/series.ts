@@ -58,7 +58,7 @@ export function mapTvShowDetails(raw: RawTvDetails): TvShowDetails {
   };
 }
 
-function toPage(raw: RawPaginated<RawTvSummary>, genres: GenreMap): Paginated<TvShowSummary> {
+export function toPage(raw: RawPaginated<RawTvSummary>, genres: GenreMap): Paginated<TvShowSummary> {
   return {
     items: raw.results.map((r) => mapTvShowSummary(r, genres)),
     page: raw.page,
