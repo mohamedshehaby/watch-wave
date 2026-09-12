@@ -5,6 +5,7 @@ import { Badge, Link } from "@heroui/react";
 import { paths } from "@/app/paths";
 import NavbarAuthAvatar from "@/components/NavbarAuthAvatar";
 import NavbarDropdown from "@/components/NavbarDropdown";
+import SearchBox from "@/features/search/SearchBox";
 
 const MOVIE_MENU_ITEMS = [
   "trending",
@@ -121,11 +122,9 @@ function Navbar() {
         </ul>
 
         <div className="flex h-full flex-1 basis-0 flex-row flex-nowrap items-center justify-end gap-4">
-          {/*  <Input*/}
-          {/*    className="max-w-full sm:max-w-[10rem] h-10"*/}
-          {/*    placeholder="Type to search..."*/}
-          {/*    type="search"*/}
-          {/*  />*/}
+          <div className="hidden sm:flex">
+            <SearchBox id="search-desktop" />
+          </div>
 
           <NavbarAuthAvatar />
         </div>
@@ -138,6 +137,9 @@ function Navbar() {
           data-open={isMenuOpen}
           id={MOBILE_MENU_ID}
         >
+          <li className="box-border list-none py-2">
+            <SearchBox id="search-mobile" className="w-full" />
+          </li>
           <NavbarLinks />
         </ul>
       )}
