@@ -38,6 +38,12 @@ function NavbarLinks() {
         </Link>
       </li>
 
+      <li className="box-border list-none text-base whitespace-nowrap">
+        <Link className={NAV_LINK_CLASSES} href={paths.trending()}>
+          Trending
+        </Link>
+      </li>
+
       <NavbarDropdown title="Movies" menuItems={MOVIE_MENU_ITEMS} />
       <NavbarDropdown title="Tv Shows" menuItems={SERIES_MENU_ITEMS} />
 
