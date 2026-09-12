@@ -650,7 +650,7 @@ git commit -m "feat(tmdb): key crew (director/writers) from movie credits"
 
 **Files:**
 - Create: `src/lib/tmdb/__fixtures__/tv-details-1399.json`
-- Modify: `src/lib/types/series.ts`, `src/lib/tmdb/series.ts`, `src/lib/tmdb/series.test.ts`
+- Modify: `src/lib/types/series.ts`, `src/lib/tmdb/series.ts`, `src/lib/tmdb/series.test.ts`, `src/features/series/SeriesFacts.test.tsx`
 
 **Interfaces:**
 - Consumes: `CREATOR_JOB`, `CrewMember`, `Network` (`@/lib/types`), `RawTvDetailsWithCredits` (`./types.raw`) — Task 1.
@@ -828,6 +828,20 @@ export async function getTvShowDetails(id: string | number): Promise<TvShowDetai
 }
 ```
 
+- [ ] **Step 5b: Fix the one existing test that builds a `TvShowDetails` literal by hand**
+
+`src/features/series/SeriesFacts.test.tsx` has a `show()` helper whose return type is annotated `TvShowDetails` and whose base object literal lists every field explicitly. Adding two required fields to the interface makes that literal fail `tsc` with "Property 'creators' is missing". Add the two empty arrays to the base object (they are irrelevant to what `SeriesFacts` renders, and `...over` still lets a future test set them):
+
+```tsx
+  numberOfSeasons: 2,
+  tagline: null,
+  creators: [],
+  networks: [],
+  ...over,
+```
+
+(The anchor is the existing `tagline: null,` line immediately before `...over,` in that helper — insert the two new lines between them. Do not change anything else in the file.)
+
 - [ ] **Step 6: Run tests, lint, tsc; commit**
 
 Run: `npm test -- --run && npm run lint && npx tsc --noEmit`
@@ -835,7 +849,7 @@ Run: `npm test -- --run && npm run lint && npx tsc --noEmit`
 
 ```bash
 git add src/lib/types/series.ts src/lib/tmdb/series.ts src/lib/tmdb/series.test.ts \
-  src/lib/tmdb/__fixtures__/tv-details-1399.json
+  src/features/series/SeriesFacts.test.tsx src/lib/tmdb/__fixtures__/tv-details-1399.json
 git commit -m "feat(tmdb): map series created_by and networks onto TvShowDetails"
 ```
 

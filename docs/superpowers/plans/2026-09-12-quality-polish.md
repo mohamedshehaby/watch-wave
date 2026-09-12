@@ -72,7 +72,7 @@ Two further builds were run in a throwaway copy of the tree to isolate the cause
 | `src/lib/metadata.ts`, `metadata.test.ts` | `buildMetadata`, `siteUrl`, `SITE_NAME`, `DEFAULT_DESCRIPTION` | 3 |
 | 9 existing `page.tsx` files | `generateMetadata` export | 3 |
 | `src/app/sitemap.ts`, `sitemap.test.ts`, `src/app/robots.ts`, `robots.test.ts` | `sitemap.xml`, `robots.txt` | 4 |
-| `src/features/media/MediaCard.tsx`, `MediaCard.test.tsx` | card becomes a `next/link` `Link` | 5 |
+| `src/features/media/MediaCard.tsx`, `MediaCard.test.tsx` | card gains a sibling overlay `next/link` `Link` (not a wrapper) | 5 |
 | `src/lib/types/recent.ts`, `src/lib/types/index.ts` | `RecentItem`, `RECENT_KEY`, `RECENT_MAX`, `RECENT_DISPLAY` | 6 |
 | `src/lib/recent.ts`, `recent.test.ts` | `pickSummary`, `mergeRecent`, `readRecent`, `recordRecent` | 6 |
 | `src/hooks/useIsHydrated.ts`, `src/hooks/useCurrentUser.ts` | extract the shared hydration hook | 7 |
@@ -1370,14 +1370,16 @@ EOF
 
 ### Task 5: `MediaCard` becomes a real link
 
-Today the card is a `<div onClick={() => router.push(...)}>`. That breaks middle-click, Cmd-click, "Copy link address", keyboard activation and every crawler. This task swaps the wrapper for a `next/link` `Link` while keeping every class and the hover behaviour byte-identical.
+Today the card is a `<div onClick={() => router.push(...)}>`. That breaks middle-click, Cmd-click, "Copy link address", keyboard activation and every crawler. Wrapping the whole card in a `next/link` `Link` would fix all of that, but `FavoriteButton` renders a real `<button>`, and that button sits inside the card — nesting a `<button>` inside the rendered `<a>` is invalid HTML and a nested-interactive accessibility hazard (a screen reader, and the browser's own hit-testing, can't cleanly resolve a control inside another control).
+
+This task uses a sibling-overlay pattern instead: the outer element stays a plain, non-interactive `<div>` (no `onClick`, no router), and a new absolutely-positioned `<Link>` is added *inside* the `Card`, as a sibling of the favorites overlay and the footer, covering the card and carrying the accessible name via `aria-label`. The favorites `<button>` is never a descendant of the anchor, so there is no nested-interactive markup. Every existing class on the `Card`, image and footer is kept byte-identical, so the pixel baseline does not move, and the `group`/`group-hover` hover effect keeps working because the overlay anchor is still a descendant of the `Card` that carries `group`.
 
 **Files:**
 - Modify: `src/features/media/MediaCard.tsx`, `src/features/media/MediaCard.test.tsx`
 
 **Interfaces:**
 - Consumes: `mediaHref` (unchanged, still exported from this file — `Billboard.tsx` imports it).
-- Produces: unchanged props (`{ media: MediaSummary; initialIsFavorite?: boolean }`); the rendered root is now an `<a href>`.
+- Produces: unchanged props (`{ media: MediaSummary; initialIsFavorite?: boolean }`); the rendered root is still a plain `<div>` — it now contains a sibling `<a href>` overlay (accessible name = `media.title`) rather than wrapping the whole tree in one.
 
 - [ ] **Step 1: Rewrite the test**
 
@@ -1386,7 +1388,7 @@ Replace the whole of `src/features/media/MediaCard.test.tsx` with:
 ```tsx
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import MediaCard from "@/features/media/MediaCard";
 import type { MediaSummary } from "@/lib/types";
@@ -1415,16 +1417,19 @@ describe("MediaCard", () => {
     expect(screen.getByRole("img")).toHaveAttribute("src", "https://image.tmdb.org/t/p/w500/back.jpg");
   });
 
-  it("is a real anchor pointing at the movie route for movies", () => {
+  it("has an overlay anchor pointing at the movie route for movies, named by the title", () => {
     renderWithQuery(<MediaCard media={base} />);
-    // A real <a href> is what makes middle-click, Cmd-click, "copy link
-    // address" and crawlers work; the old div+router.push did none of those.
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/movies/42");
+    // The card's <a> is a sibling overlay, not a wrapper around the whole
+    // tree — that's what makes middle-click, Cmd-click, "copy link address"
+    // and crawlers work without nesting FavoriteButton's <button> inside it.
+    // aria-label carries the accessible name, since the visible title text
+    // lives in the footer, outside this anchor.
+    expect(screen.getByRole("link", { name: "Test Movie" })).toHaveAttribute("href", "/movies/42");
   });
 
-  it("is a real anchor pointing at the series route for tv", () => {
+  it("has an overlay anchor pointing at the series route for tv", () => {
     renderWithQuery(<MediaCard media={{ ...base, mediaType: "tv", id: 7 }} />);
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/series/7");
+    expect(screen.getByRole("link", { name: "Test Movie" })).toHaveAttribute("href", "/series/7");
   });
 
   it("renders no favorite overlay when initialIsFavorite is omitted", () => {
@@ -1437,14 +1442,20 @@ describe("MediaCard", () => {
     expect(screen.getByRole("button", { name: "Remove from favorites" })).toBeInTheDocument();
   });
 
-  it("cancels navigation when the favorite overlay is clicked", () => {
+  it("keeps the favorite button out of the card's anchor, and clicking it does not navigate", () => {
     renderWithQuery(<MediaCard media={base} initialIsFavorite />);
-    const heart = screen.getByRole("button", { name: "Remove from favorites" });
-    const click = createEvent.click(heart, { bubbles: true, cancelable: true });
-    fireEvent(heart, click);
-    // preventDefault stops the surrounding <a> from navigating; without it,
-    // hearting a card would also open the detail page.
-    expect(click.defaultPrevented).toBe(true);
+    const link = screen.getByRole("link", { name: "Test Movie" });
+    const button = screen.getByRole("button", { name: "Remove from favorites" });
+    // A <button> inside an <a> is invalid HTML and a nested-interactive
+    // a11y hazard — the two must be siblings under the Card, not
+    // ancestor/descendant.
+    expect(link).not.toContainElement(button);
+    const handleLinkClick = vi.fn();
+    link.addEventListener("click", handleLinkClick);
+    fireEvent.click(button);
+    // The button is a sibling of the anchor, not a descendant, so the click
+    // never bubbles into it — no preventDefault/stopPropagation is needed.
+    expect(handleLinkClick).not.toHaveBeenCalled();
   });
 });
 ```
@@ -1454,11 +1465,13 @@ describe("MediaCard", () => {
 ```bash
 npm test -- --run src/features/media/MediaCard.test.tsx
 ```
-Expected: FAIL — `Unable to find an accessible element with the role "link"` on the two anchor tests, and `expected false to be true` on the overlay test.
+Expected: FAIL — `Unable to find an accessible element with the role "link"` on every test that calls `screen.getByRole("link", ...)` (the two anchor tests and the containment/no-navigate test): the current implementation is a `<div onClick={() => router.push(...)}>` with no `<a>` anywhere in the tree.
 
 - [ ] **Step 3: Rewrite `MediaCard.tsx`**
 
-Only the wrapper element, the imports and the overlay's click handler change. Every className below is copied verbatim from the current file.
+The wrapper element, the imports and the favorites overlay's click handler change; the new overlay `<Link>` is inserted as its own sibling inside `Card`. Every other className below is copied verbatim from the current file.
+
+The current classNames put the favorites overlay at `z-20` and `Card.Footer` at `z-10`; the `<Image>` itself carries `z-0`. The new overlay anchor cannot reuse `z-10` — that would tie it with `Card.Footer`, and a tie is broken by DOM order, which risks the footer winning the tie and swallowing clicks on the title/year/genre text instead of letting them reach the anchor (in the old tree, those clicks bubbled all the way up to the outer div's `onClick`, so the whole card — footer included — was clickable). The overlay anchor therefore uses `z-[15]`: above both the image and the footer, below the favorites overlay's `z-20` so the heart button still wins clicks in its own corner.
 
 ```tsx
 "use client";
@@ -1482,24 +1495,17 @@ function MediaCard({ media, initialIsFavorite }: { media: MediaSummary; initialI
   const src = backdropUrl(media.backdropPath, "w500");
 
   return (
-    // `block` reproduces the <div> this replaced. As a grid item an <a> is
-    // blockified anyway, but MediaCard is also rendered outside grids, and an
-    // explicit block keeps every call site pixel-identical.
-    <Link href={mediaHref(media)} className="block">
+    // A plain <div>, not a <Link>: the favorites overlay below renders a
+    // real <button>, and a <button> inside an <a> is invalid HTML and a
+    // nested-interactive a11y hazard. The overlay anchor further down
+    // carries all navigation instead.
+    <div>
       <Card
         key={`${media.title}`}
         className="group relative h-[300px] cursor-pointer gap-0 overflow-hidden rounded-[14px] p-0 text-foreground shadow-nextui-md"
       >
         {initialIsFavorite !== undefined && (
-          <div
-            className="absolute right-2 top-2 z-20"
-            onClick={(e) => {
-              // preventDefault cancels the surrounding <a>'s navigation;
-              // stopPropagation keeps the click off any outer handler.
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-          >
+          <div className="absolute right-2 top-2 z-20">
             <FavoriteButton
               mediaType={media.mediaType}
               tmdbId={media.id}
@@ -1510,6 +1516,21 @@ function MediaCard({ media, initialIsFavorite }: { media: MediaSummary; initialI
             />
           </div>
         )}
+        {/*
+          The card's real link: an overlay covering the whole Card so any
+          click not absorbed by the favorites button (z-20, above this)
+          navigates. z-[15] sits above both the image (z-0) and the footer
+          (z-10) — plain z-10 would tie with the footer and could swallow
+          clicks on the title/genre text depending on DOM order — while
+          staying below the favorites overlay's z-20. aria-label carries the
+          accessible name, since the visible title text lives in the footer,
+          outside this anchor.
+        */}
+        <Link
+          href={mediaHref(media)}
+          aria-label={media.title}
+          className="absolute inset-0 z-[15]"
+        />
         <div className="w-full h-full relative">
           {src && (
             <Image
@@ -1548,12 +1569,14 @@ function MediaCard({ media, initialIsFavorite }: { media: MediaSummary; initialI
           </div>
         </Card.Footer>
       </Card>
-    </Link>
+    </div>
   );
 }
 
 export default MediaCard;
 ```
+
+The favorites overlay div also drops its old `onClick={(e) => e.stopPropagation()}`. In the previous tree that call stopped a heart click from bubbling up to the outer `<div onClick={() => router.push(...)}>`. That outer handler no longer exists, and the new overlay anchor is a **sibling** of the favorites div inside `Card`, not an **ancestor** of it — event bubbling only walks the ancestor chain (`button` → its wrapping `div` → `Card` → the outer `div`), which never passes through a sibling. So a click on the heart button has no path left by which it could reach the anchor's navigation, and nothing in the new tree relies on `stopPropagation` any more; it is removed rather than kept as dead code.
 
 Note what deliberately did **not** change: the `"use client"` directive stays (dropping it would move the server/client boundary for every caller, which is out of scope for a quality pass), and `mediaHref` is still exported here because `src/components/Billboard.tsx` imports it.
 
@@ -1585,13 +1608,19 @@ Expected: all clean; test count 210 (one net new test).
 ```bash
 git add src/features/media/MediaCard.tsx src/features/media/MediaCard.test.tsx
 git commit -m "$(cat <<'EOF'
-feat: make MediaCard a real next/link anchor
+feat: give MediaCard a sibling overlay anchor instead of wrapping it in Link
 
-The outer div onClick={router.push} became <Link href={mediaHref(media)}
-className="block">, restoring middle-click, Cmd-click, "copy link address",
-keyboard activation and crawlability. The favorites overlay calls
-preventDefault() and stopPropagation() so hearting a card no longer opens it.
-Every className is unchanged.
+The outer div onClick={router.push} became a plain, non-interactive <div>
+containing a new sibling <Link href={mediaHref(media)} aria-label={media.title}
+className="absolute inset-0 z-[15]" />, restoring middle-click, Cmd-click,
+"copy link address", keyboard activation and crawlability without nesting
+FavoriteButton's <button> inside an <a> (invalid HTML, a nested-interactive
+a11y hazard). The anchor sits above the image (z-0) and footer (z-10) but
+below the favorites overlay (z-20), so the heart button still wins clicks in
+its own corner. The favorites overlay's stopPropagation is dropped: it only
+ever guarded against the old outer div's onClick, which no longer exists, and
+the new anchor is a sibling of the favorites div, not an ancestor, so a heart
+click has no path left to reach it. Every className is unchanged.
 
 Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01AD6nJZ5jyyKxERyuf8wxNF
@@ -2664,6 +2693,9 @@ await test('33. notFound() returns a real HTTP 404 on every required-data route'
     '/people/0',
     '/movies?list=bogus',
     '/movies/genre/999999',
+    '/series/genre/999999',
+    '/series/1399/season/99',
+    '/series/1399/season/1/episode/999',
   ];
   const bad = [];
   for (const path of cases) {
@@ -2690,17 +2722,28 @@ await test('34. valid pages still return 200 after the 404 fix', D, async (page)
 await test('35. MediaCard is a real anchor whose href matches the page it opens', D, async (page) => {
   await page.goto(base + '/movies?list=popular', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1500);
-  // The card title <h4> now sits inside the card's own <a href>; before this
+  // The card's <a> is a sibling overlay covering the Card, not a wrapper
+  // around the <h4> title — nesting FavoriteButton's <button> inside the
+  // <a> would be invalid HTML, so the anchor carries its accessible name via
+  // aria-label instead of containing the visible title text. Before this
   // change the card was a <div onClick={router.push}> with no href at all.
-  const anchor = page.locator('a[href^="/movies/"]:has(h4.truncate)').first();
+  const anchor = page.locator('a[href^="/movies/"]').first();
   if (!(await anchor.count())) throw new Error('no MediaCard anchor found on /movies?list=popular');
   const href = await anchor.getAttribute('href');
+  const label = await anchor.getAttribute('aria-label');
   if (!/^\/movies\/\d+$/.test(href || '')) throw new Error(`unexpected card href: ${href}`);
+  if (!label) throw new Error('MediaCard overlay anchor is missing its aria-label');
+  const titleMatch = await page.locator('h4.truncate', { hasText: label }).count();
+  if (!titleMatch) throw new Error(`no h4.truncate matches overlay aria-label "${label}"`);
   await anchor.click();
   await page.waitForURL((u) => u.pathname === href, { timeout: 15000 });
   const heading = await page.locator('h1, p.font-bold').first().count();
   if (!heading) throw new Error(`card href ${href} did not open a detail page`);
-  return `card anchor ${href} navigates to its own href`;
+  // Middle-click, Cmd/Ctrl-click and Enter-to-activate are native <a>
+  // browser behavior, not app code — asserting the element really is an
+  // <a> with an href (above) is what guarantees they work; this check does
+  // not simulate them directly.
+  return `card anchor ${href} navigates to its own href, aria-label="${label}"`;
 });
 
 await test('36. share button copies the page URL to the clipboard', D, async () => {
@@ -2785,7 +2828,7 @@ cat scripts/visual/out/report/report.md
 **Read every `*.diff.png` in `scripts/visual/out/report/` before re-baselining anything.** Three categories of change are expected from this sub-project, and nothing else is:
 
 1. **`movies-969681`, `series-51025`, `movies-634649`** — the new `ShareButton` appears immediately left of the favorites heart in the billboard's top-right corner. This is D's own intentional change; re-baseline after confirming the diff is confined to that corner.
-2. **Manifest `linkCount` on every page that renders cards** — `shoot.mjs` records `linkCount: page.locator('a[href]').count()`, and every `MediaCard` is now an anchor, so this number rises on `home`, both genre pages, every `?list=` page, `search-matrix` and both detail pages. This shows under "Manifest differences", **not** as a pixel diff. It is the intended effect of Task 5.
+2. **Manifest `linkCount` on every page that renders cards** — `shoot.mjs` records `linkCount: page.locator('a[href]').count()`, and every `MediaCard` now contains a sibling overlay anchor, so this number rises on `home`, both genre pages, every `?list=` page, `search-matrix` and both detail pages. This shows under "Manifest differences", **not** as a pixel diff. It is the intended effect of Task 5.
 3. **Live TMDB ranking drift** on `home`, `movies-popular`, `movies-top_rated`, `series-popular`, `movies-genre-28`, `series-genre-18` and `search-matrix` — different posters/titles/ratings in the grid, per the README's existing "Live data drift" rule.
 
 Anything else — a layout shift, a spacing change, card chrome moving, a `Recently Viewed` row appearing in a shot — is a regression. In particular, **`home` must not show a "Recently Viewed" row**: `shoot.mjs` creates a fresh browser context per page, so localStorage is empty and the row renders nothing. If it appears, `RecentlyViewed`'s empty-state guard is broken.
@@ -2801,12 +2844,12 @@ kill $(lsof -ti:3105)
 In the "Running" section, update the behavior-check sentence: change `This runs behavior.mjs (20 interaction checks: …` to `25 interaction checks` and append to the parenthesised list, before the closing `)`:
 
 ```
-, HTTP 404 status on /movies/0, /series/0, /people/0, an unknown ?list= and an
-unknown genre id, HTTP 200 on the matching valid pages, a MediaCard anchor's
-href matching the page it opens, the share button copying the page URL to the
-clipboard (in a context granted clipboard-read/clipboard-write), and the
-Recently Viewed row being absent in a fresh context and present after one
-detail-page visit
+, HTTP 404 status on /movies/0, /series/0, /people/0, an unknown ?list=, an
+unknown movie and series genre id, and an unknown season/episode, HTTP 200 on
+the matching valid pages, a MediaCard anchor's href matching the page it
+opens, the share button copying the page URL to the clipboard (in a context
+granted clipboard-read/clipboard-write), and the Recently Viewed row being
+absent in a fresh context and present after one detail-page visit
 ```
 
 Append to the "Re-baselining" log, after the last dated entry:
@@ -2869,9 +2912,11 @@ git add scripts/visual/behavior.mjs scripts/visual/README.md scripts/visual/base
 git commit -m "$(cat <<'EOF'
 test: add behavior checks 33-37 and re-baseline for the ShareButton
 
-33/34 assert the HTTP status from page.goto's response on the five 404 cases
+33/34 assert the HTTP status from page.goto's response on the eight 404 cases
+(including an unknown season, an unknown episode and an unknown series genre)
 and the matching valid pages — a direct regression guard for the streamed-200
-bug. 35 asserts a MediaCard is an anchor whose href matches the page it opens.
+bug. 35 asserts a MediaCard's overlay anchor has an href matching the page it
+opens and an aria-label matching its own visible title.
 36 runs in a context granted clipboard permissions and checks the copied URL.
 37 checks Recently Viewed is absent in a fresh context and present after a visit.
 
@@ -2916,7 +2961,7 @@ In the **Layout** section, append these bullets:
 - `src/lib/params.ts` is the only place `?page=` and numeric route segments are parsed: `parsePage(raw)` clamps to >= 1 (lenient — a page number only ever reaches TMDB as a number) and `parseId(raw)` is strict `/^\d+$/`, returning `null` for callers to map to `notFound()`. Never re-inline either one.
 - `src/lib/metadata.ts` is the only place page metadata is built. `buildMetadata({ title, description?, image? })` produces the `"<Name> | Watch Wave"` title, the description fallback and the `w780` openGraph/twitter image; `image` is a TMDB **backdrop path**, not a URL. Every page's `generateMetadata` funnels through it and **must not throw** — catch the TMDB call and return `buildMetadata({ title: "<generic>" })` on failure, so the page body is still what calls `notFound()`. `siteUrl()` (same file) reads `NEXT_PUBLIC_SITE_URL`, falling back to `http://localhost:3000`, and is used by `app/sitemap.ts` and `app/robots.ts`.
 - `app/sitemap.ts` lists the static routes, every `?list=` kind and every genre page for both media types, degrading to the static routes if the genre catalogue fetch fails. `app/robots.ts` disallows `/api/`, `/auth`, `/profiles`, `/favorites`.
-- `MediaCard` is a `next/link` `Link`, not a `div onClick`. The favorites overlay calls `e.preventDefault(); e.stopPropagation()` so hearting a card does not open it. `mediaHref(media)` is still exported from `MediaCard.tsx` — `Billboard.tsx` imports it.
+- `MediaCard`'s outer element is a plain, non-interactive `<div>`; the card's real link is a sibling, absolutely-positioned `next/link` `Link` inside the `Card` (`aria-label={media.title}`, `z-[15]`, above the image and footer, below the favorites overlay's `z-20`). The favorites `<button>` is never nested inside that anchor — a `<button>` inside an `<a>` is invalid HTML and a nested-interactive a11y hazard — so the overlay div no longer needs `preventDefault`/`stopPropagation`. `mediaHref(media)` is still exported from `MediaCard.tsx` — `Billboard.tsx` imports it.
 - `useIsHydrated()` lives in `src/hooks/useIsHydrated.ts` and is shared by `useCurrentUser` and `RecentlyViewed`. Any client component whose first render depends on a browser-only value must gate on it, or React #418 follows.
 ```
 
@@ -3008,14 +3053,14 @@ EOF
 | §3.3 base URL from `NEXT_PUBLIC_SITE_URL`, fallback `http://localhost:3000` | 3 (`siteUrl`), 4 |
 | §3.4 hero holds `DetailFavoriteButton` then `ShareButton` | 8 |
 | §3.4 `RecordRecentlyViewed` mounted as the first child of each detail view, renders nothing | 7 |
-| §3.5 `MediaCard` → `next/link` `Link`, every class kept, overlay `preventDefault`/`stopPropagation`, harness link counts updated | 5, 9 |
-| §3.5 HTTP 404 for `/movies/0`, `/series/0`, `/people/0`, unknown `?list=`, unknown genre, unknown season/episode | 2 (verified), 9 (checks 33–34) |
+| §3.5 `MediaCard` → sibling overlay `next/link` `Link` (not a wrapper, so the favorites `<button>` is never nested in the `<a>`), every class kept, harness link counts updated | 5, 9 |
+| §3.5 HTTP 404 for `/movies/0`, `/series/0`, `/people/0`, unknown `?list=`, unknown movie/series genre, unknown season/episode | 2 (verified), 9 (checks 33–34) |
 | §3.5 `src/lib/params.ts` `parsePage` + `parseId`, used by every list/genre/search page | 1 |
 | §3.5 `generateMetadata` on movie, series, season, episode, person, genre, search + list pages; `"<Name> \| Watch Wave"`; description = overview or fixed sentence; `openGraph.images` = backdrop `w780`; 404 returns default metadata, never throws | 3 |
 | §3.5 `RecentlyViewed` — `ww:recent:v1`, max 12, newest first, deduped, `MediaGrid`-styled home row, nothing until hydrated, nothing when empty, try/catch everywhere | 6, 7 |
 | §3.5 `ShareButton` — `navigator.share`, clipboard fallback, toast, `aria-label="Share"` | 8 |
 | §5 Vitest: `params.test.ts`, share fallback, recently-viewed read/write | 1, 6, 7, 8 |
-| §5 Behavior: MediaCard is an anchor; 404 status; share copies with clipboard permission granted | 9 (checks 33–37) |
+| §5 Behavior: MediaCard's overlay is an anchor; 404 status (incl. unknown season/episode); share copies with clipboard permission granted | 9 (checks 33–37) |
 | §5 client chunks must not contain `TMDB_API_KEY` | 9 step 7 |
 | §6 `CLAUDE.md` and `scripts/visual/README.md` updates | 9, 10 |
 
