@@ -51,3 +51,36 @@ describe("discoverTvShows", () => {
     expect(page.totalPages).toBe(rawTv.total_pages);
   });
 });
+
+// --- C: temporary until A merges ---
+// Sub-project A owns the real filtered discover (spec §3.2: sort/year/minRating/
+// language/status). C only needs the keywordId/networkId params its keyword and
+// network views pass. ON MERGE: take A's version of discover.ts and
+// discover.test.ts wholesale and DELETE this block; A's own tests cover these
+// params, and KeywordView/NetworkView already call A's documented signature.
+describe("C: keyword and network discover params", () => {
+  it("sends with_keywords for discoverMovies", async () => {
+    const fetchMock = stubSequence([genresMovie, rawMovies]);
+    await discoverMovies({ keywordId: 9715, page: 2 });
+    const calls = fetchMock.mock.calls.map((c) => String(c[0]));
+    expect(calls.some((u) => u.includes("/discover/movie") && u.includes("with_keywords=9715"))).toBe(true);
+    expect(calls.some((u) => u.includes("page=2"))).toBe(true);
+    expect(calls.some((u) => u.includes("with_genres="))).toBe(false);
+  });
+
+  it("sends with_keywords for discoverTvShows", async () => {
+    const fetchMock = stubSequence([genresTv, rawTv]);
+    await discoverTvShows({ keywordId: 9715 });
+    expect(
+      fetchMock.mock.calls.some((c) => String(c[0]).includes("with_keywords=9715")),
+    ).toBe(true);
+  });
+
+  it("sends with_networks for discoverTvShows", async () => {
+    const fetchMock = stubSequence([genresTv, rawTv]);
+    const page = await discoverTvShows({ networkId: 213 });
+    expect(fetchMock.mock.calls.some((c) => String(c[0]).includes("with_networks=213"))).toBe(true);
+    expect(page.items[0].mediaType).toBe("tv");
+  });
+});
+// --- end C temporary ---
