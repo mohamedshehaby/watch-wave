@@ -245,6 +245,45 @@ await test('12. episode page shows guest stars and walks next/previous', D, asyn
   return `guests=${guests}; next -> "${h1}"; previous -> back to episode 1`;
 });
 
+await test('15. navbar search box navigates to /search client-side with tabs and cards', D, async (page) => {
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1000);
+  const input = page.locator('#search-desktop');
+  await page.evaluate(() => { window.__marker = 'alive'; });
+  await input.fill('matrix');
+  await input.press('Enter');
+  await page.waitForURL('**/search?q=matrix');
+  await page.waitForTimeout(800);
+  const marker = await page.evaluate(() => window.__marker);
+  if (marker !== 'alive') throw new Error('full page load, marker=' + marker);
+  const tabCount = await page.getByRole('tab').count();
+  // MediaCard (movie/series results) navigates via onClick+router.push, not a
+  // real <a href> (same pattern shoot.mjs already works around); PersonCard
+  // does use <a href="/people/...">. Match both so this check reflects real
+  // result cards regardless of which tab is active by default.
+  const cardLinks = await page.locator('a[href^="/movies/"], a[href^="/series/"], a[href^="/people/"], h4.truncate').count();
+  if (tabCount < 1) throw new Error('no tabs rendered on /search');
+  if (cardLinks < 1) throw new Error('no result cards rendered on /search');
+  return `-> /search?q=matrix tabs=${tabCount} cards=${cardLinks} client-side`;
+});
+
+await test('16. People tab filters to PersonCards; pagination keeps q and tab', D, async (page) => {
+  await page.goto(base + '/search?q=matrix', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1000);
+  await page.getByRole('tab', { name: /^People/ }).click();
+  await page.waitForURL((u) => u.search.includes('tab=person'));
+  const personLinks = await page.locator('a[href^="/people/"]').count();
+  if (personLinks < 1) throw new Error('no PersonCards after selecting the People tab');
+  const next = page.getByRole('button', { name: /next page button/i });
+  await next.click();
+  await page.waitForTimeout(500);
+  const url = new URL(page.url());
+  if (!url.search.includes('q=matrix') || !url.search.includes('tab=person')) {
+    throw new Error('pagination dropped q or tab: ' + url.search);
+  }
+  return `People tab -> ${personLinks} PersonCards; pagination kept "${url.search}"`;
+});
+
 await browser.close();
 
 let failed = 0;

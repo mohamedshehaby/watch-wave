@@ -1,7 +1,7 @@
 # Visual regression harness
 
 Playwright-based pixel/behavior regression harness for watch-wave. Captures full-page
-screenshots at three viewports (390/768/1440) for 11 pages, diffs them against a
+screenshots at three viewports (390/768/1440) for 12 pages, diffs them against a
 committed baseline, and runs scripted interaction/navigation checks in a real browser.
 
 The two detail pages (`/movies/[id]`, `/series/[id]`) are shot against fixed TMDB ids
@@ -24,6 +24,10 @@ Paradise Hotel) used for the series detail page: Paradise Hotel has 48-episode
 seasons, which makes for an unreasonably long season page screenshot, and its
 episodes carry no guest stars, so it can't exercise the Guest Stars row that
 the episode page renders.
+
+The search page (`/search?q=matrix`, slug `search-matrix`) is shot with a fixed
+query so the results (movies, series and people matching "matrix") stay stable
+across runs, the same way the detail pages above pin a fixed TMDB id.
 
 ## Setup
 
@@ -69,13 +73,15 @@ run `npx playwright install chromium` once.
    npm run visual:behavior -- http://localhost:3100
    ```
 
-   This runs `behavior.mjs` (12 interaction checks: nav dropdown, mobile menu,
+   This runs `behavior.mjs` (interaction checks: nav dropdown, mobile menu,
    pagination, video dialog, auth validation/toggle, focus/tab order, a cast card
    client-side navigation from a movie page to `/people/[id]`, the person page's
    filmography expand/navigate, a season picker client-side navigation to
-   `/series/[id]/season/[n]`, and an episode page's guest stars row plus
-   next/previous navigation) followed by `spa-nav.mjs` (5 checks that internal
-   links navigate client-side, without a full document reload).
+   `/series/[id]/season/[n]`, an episode page's guest stars row plus
+   next/previous navigation, and the navbar search box's client-side navigation
+   to `/search` with tabs/cards and the People tab's pagination) followed by
+   `spa-nav.mjs` (5 checks that internal links navigate client-side, without a
+   full document reload).
 
 5. When done, kill the server: `kill $(lsof -ti:3100)`.
 
@@ -115,6 +121,14 @@ back byte-identical to the existing baseline. `people-287-*` was added as a new
 baseline (previously absent).
 
 2026-09-11 — Seasons section: series-51025 re-baselined for the SeasonPicker added above the Cast row.
+
+2026-09-12 — Search box in the navbar: every existing page's baseline (11 slugs
+x 3 viewports = 33 images) was re-baselined in the same PR that added the
+navbar SearchBox, since the box is mounted once in the root layout's Navbar
+and therefore changes the top-right region (desktop) and the mobile menu
+drawer (390px) of every page. `search-matrix-*` was added as a new baseline
+(previously absent). Confirmed via the diff PNGs that no page's change extends
+beyond the navbar/mobile-menu region before re-baselining.
 
 ## Live data drift
 
