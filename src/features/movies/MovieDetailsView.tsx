@@ -6,10 +6,11 @@ import ListSkeleton from "@/components/ListSkeleton";
 import MediaGrid from "@/features/media/MediaGrid";
 import GenreChips from "@/features/common/GenreChips";
 import VideoGrid from "@/features/common/VideoGrid";
+import KeyCrew from "@/features/common/KeyCrew";
 import CastRow from "@/features/people/CastRow";
 import CastRowSkeleton from "@/features/people/CastRowSkeleton";
 import { getMovieDetails, getMovieVideos, getSimilarMovies } from "@/lib/tmdb/movies";
-import { getMovieCast } from "@/lib/tmdb/credits";
+import { getMovieCast, getMovieKeyCrew } from "@/lib/tmdb/credits";
 import { TmdbError } from "@/lib/tmdb/client";
 import DetailFavoriteButton from "@/features/favorites/DetailFavoriteButton";
 import { getFavoriteKeys } from "@/lib/actions/favorites";
@@ -31,6 +32,14 @@ async function MovieCast({ id }: { id: string }) {
     return [];
   });
   return <CastRow cast={cast} />;
+}
+
+async function MovieKeyCrew({ id }: { id: string }) {
+  const crew = await getMovieKeyCrew(id).catch((e: unknown) => {
+    console.warn(`key crew unavailable for movie ${id}`, e);
+    return [];
+  });
+  return <KeyCrew crew={crew} />;
 }
 
 async function MovieProviders({ id }: { id: string }) {
@@ -88,6 +97,10 @@ async function MovieDetailsView({ id }: { id: string }) {
         <GenreChips mediaType="movie" names={movie.genres} />
 
         <MovieFacts movie={movie} />
+
+        <Suspense fallback={null}>
+          <MovieKeyCrew id={id} />
+        </Suspense>
 
         <Suspense fallback={<CastRowSkeleton />}>
           <MovieCast id={id} />

@@ -6,6 +6,7 @@ import ListSkeleton from "@/components/ListSkeleton";
 import MediaGrid from "@/features/media/MediaGrid";
 import GenreChips from "@/features/common/GenreChips";
 import VideoGrid from "@/features/common/VideoGrid";
+import KeyCrew from "@/features/common/KeyCrew";
 import CastRow from "@/features/people/CastRow";
 import CastRowSkeleton from "@/features/people/CastRowSkeleton";
 import SeasonPicker from "@/features/series/SeasonPicker";
@@ -78,6 +79,8 @@ async function SeriesDetailsView({ id }: { id: string }) {
         <GenreChips mediaType="tv" names={show.genres} />
 
         <SeriesFacts show={show} />
+
+        <KeyCrew crew={show.creators} />
 
         <SeasonPicker seriesId={id} seasons={show.seasons} />
 
