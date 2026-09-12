@@ -1,0 +1,110 @@
+import { tmdbFetch } from "./client";
+import { genreNames, getMovieGenreMap, getTvGenreMap, type GenreMap } from "./genres";
+import type { RawKnownFor, RawPaginated, RawSearchMultiResult } from "./types.raw";
+import type { Paginated, SearchHit } from "@/lib/types";
+
+export const KNOWN_FOR_LIMIT = 3;
+
+export const KIND_ORDER: SearchHit["kind"][] = ["movie", "tv", "person"];
+
+export interface HitCounts {
+  movie: number;
+  tv: number;
+  person: number;
+}
+
+function mapKnownFor(raw: RawKnownFor[] | undefined): string[] {
+  return (raw ?? [])
+    .map((k) => (k.media_type === "movie" ? k.title : k.name))
+    .filter((t): t is string => Boolean(t))
+    .slice(0, KNOWN_FOR_LIMIT);
+}
+
+/** Maps one /search/multi result to a SearchHit, or null for a media_type
+ * this app doesn't render (TMDB's multi search can only return movie, tv or
+ * person today, but the raw shape leaves the field as a bare string so a
+ * future TMDB addition degrades to "dropped" instead of a runtime crash). */
+export function mapSearchHit(
+  raw: RawSearchMultiResult,
+  movieGenres: GenreMap,
+  tvGenres: GenreMap,
+): SearchHit | null {
+  if (raw.media_type === "movie") {
+    return {
+      kind: "movie",
+      mediaType: "movie",
+      id: raw.id,
+      title: raw.title ?? "",
+      overview: raw.overview ?? "",
+      posterPath: raw.poster_path ?? null,
+      backdropPath: raw.backdrop_path ?? null,
+      releaseDate: raw.release_date ?? "",
+      rating: raw.vote_average ?? 0,
+      genres: genreNames(raw.genre_ids ?? [], movieGenres),
+    };
+  }
+
+  if (raw.media_type === "tv") {
+    return {
+      kind: "tv",
+      mediaType: "tv",
+      id: raw.id,
+      title: raw.name ?? "",
+      overview: raw.overview ?? "",
+      posterPath: raw.poster_path ?? null,
+      backdropPath: raw.backdrop_path ?? null,
+      releaseDate: raw.first_air_date ?? "",
+      rating: raw.vote_average ?? 0,
+      genres: genreNames(raw.genre_ids ?? [], tvGenres),
+    };
+  }
+
+  if (raw.media_type === "person") {
+    return {
+      kind: "person",
+      id: raw.id,
+      name: raw.name ?? "",
+      profilePath: raw.profile_path ?? null,
+      knownForDepartment: raw.known_for_department ?? null,
+      knownFor: mapKnownFor(raw.known_for),
+    };
+  }
+
+  return null;
+}
+
+/** Counts hits by kind, e.g. to label search tabs "Movies (4 on this page)". */
+export function countByKind(hits: SearchHit[]): HitCounts {
+  const counts: HitCounts = { movie: 0, tv: 0, person: 0 };
+  for (const hit of hits) counts[hit.kind] += 1;
+  return counts;
+}
+
+/** The kind a tab strip should default to when `?tab=` is absent or unknown:
+ * the first kind in KIND_ORDER that has at least one hit on this page. */
+export function firstNonEmptyKind(counts: HitCounts): SearchHit["kind"] {
+  return KIND_ORDER.find((kind) => counts[kind] > 0) ?? "movie";
+}
+
+export async function searchMulti(query: string, page = 1): Promise<Paginated<SearchHit>> {
+  const [movieGenres, tvGenres, raw] = await Promise.all([
+    getMovieGenreMap(),
+    getTvGenreMap(),
+    tmdbFetch<RawPaginated<RawSearchMultiResult>>("/search/multi", {
+      query,
+      page,
+      include_adult: "false",
+    }),
+  ]);
+
+  const items = raw.results
+    .map((r) => mapSearchHit(r, movieGenres, tvGenres))
+    .filter((h): h is SearchHit => h !== null);
+
+  return {
+    items,
+    page: raw.page,
+    totalPages: raw.total_pages,
+    totalResults: raw.total_results,
+  };
+}

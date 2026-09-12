@@ -159,3 +159,36 @@ export interface RawSeasonDetails {
 export interface RawEpisodeDetails extends RawEpisode {
   guest_stars?: RawCastMember[];
 }
+
+// --- search ---
+
+/** One entry of /search/multi.results.known_for (person hits only). */
+export interface RawKnownFor {
+  media_type: "movie" | "tv";
+  title?: string;
+  name?: string;
+}
+
+/**
+ * One entry of /search/multi.results. TMDB merges movie, tv and person shapes
+ * into a single object distinguished by media_type; every field beyond id and
+ * media_type is therefore optional here, even ones a given kind always sends,
+ * because a differently-typed sibling entry in the same results array never
+ * sends it. mapSearchHit narrows per media_type and drops anything else.
+ */
+export interface RawSearchMultiResult {
+  id: number;
+  media_type: string;
+  title?: string;
+  name?: string;
+  overview?: string;
+  poster_path?: string | null;
+  backdrop_path?: string | null;
+  release_date?: string;
+  first_air_date?: string;
+  vote_average?: number;
+  genre_ids?: number[];
+  profile_path?: string | null;
+  known_for_department?: string | null;
+  known_for?: RawKnownFor[];
+}
