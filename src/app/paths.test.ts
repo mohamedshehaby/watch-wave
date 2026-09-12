@@ -28,6 +28,18 @@ describe("paths", () => {
     expect(paths.seriesGenre(18)).toBe("/series/genre/18");
   });
 
+  it("builds keyword and network routes", () => {
+    expect(paths.keyword(9715)).toBe("/keywords/9715");
+    // "movie" is the route's default type, so it is left out of the canonical URL.
+    expect(paths.keyword(9715, { type: "movie" })).toBe("/keywords/9715");
+    expect(paths.keyword(9715, { type: "tv" })).toBe("/keywords/9715?type=tv");
+    expect(paths.keyword(9715, { type: "tv", page: 2 })).toBe("/keywords/9715?type=tv&page=2");
+    expect(paths.keyword(9715, { page: 3 })).toBe("/keywords/9715?page=3");
+    expect(paths.keyword("9715")).toBe("/keywords/9715");
+    expect(paths.network(213)).toBe("/networks/213");
+    expect(paths.network(213, 2)).toBe("/networks/213?page=2");
+  });
+
   it("builds static routes", () => {
     expect(paths.home()).toBe("/");
     expect(paths.auth()).toBe("/auth");

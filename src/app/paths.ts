@@ -23,4 +23,12 @@ export const paths = {
     withPage(`/movies/genre/${genreId}`, page),
   seriesGenre: (genreId: Id, page?: number) =>
     withPage(`/series/genre/${genreId}`, page),
+  // `type` is omitted when it is the route's default ("movie") so the canonical
+  // keyword URL stays /keywords/<id>.
+  keyword: (id: Id, opts: { type?: "movie" | "tv"; page?: number } = {}) =>
+    withPage(
+      opts.type === "tv" ? `/keywords/${id}?type=tv` : `/keywords/${id}`,
+      opts.page,
+    ),
+  network: (id: Id, page?: number) => withPage(`/networks/${id}`, page),
 };
