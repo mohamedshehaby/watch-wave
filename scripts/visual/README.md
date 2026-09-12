@@ -1,7 +1,7 @@
 # Visual regression harness
 
 Playwright-based pixel/behavior regression harness for watch-wave. Captures full-page
-screenshots at three viewports (390/768/1440) for 11 pages, diffs them against a
+screenshots at three viewports (390/768/1440) for 12 pages, diffs them against a
 committed baseline, and runs scripted interaction/navigation checks in a real browser.
 
 The two detail pages (`/movies/[id]`, `/series/[id]`) are shot against fixed TMDB ids
@@ -16,6 +16,10 @@ and logs which path it used.
 The person detail page (`/people/[id]`) is shot against a fixed TMDB person id
 (`287`, slug `people-287`) for the same reason — a stable, committed baseline
 filename independent of any list ranking.
+
+`/movies/634649` (slug `movies-634649`) is shot fixed, like the other detail pages,
+specifically to exercise Watch Providers and the collection "Part of" link: the
+`MOVIE_DETAIL_ID` baseline (`969681`) has no US watch-providers data.
 
 The season (`/series/[id]/season/[n]`) and episode
 (`/series/[id]/season/[n]/episode/[e]`) pages are shot against Game of Thrones
@@ -69,13 +73,15 @@ run `npx playwright install chromium` once.
    npm run visual:behavior -- http://localhost:3100
    ```
 
-   This runs `behavior.mjs` (12 interaction checks: nav dropdown, mobile menu,
+   This runs `behavior.mjs` (14 interaction checks: nav dropdown, mobile menu,
    pagination, video dialog, auth validation/toggle, focus/tab order, a cast card
    client-side navigation from a movie page to `/people/[id]`, the person page's
    filmography expand/navigate, a season picker client-side navigation to
-   `/series/[id]/season/[n]`, and an episode page's guest stars row plus
-   next/previous navigation) followed by `spa-nav.mjs` (5 checks that internal
-   links navigate client-side, without a full document reload).
+   `/series/[id]/season/[n]`, an episode page's guest stars row plus
+   next/previous navigation, watch providers rendering plus expanding a review,
+   and the "Part of" collection link scrolling to the collection grid) followed by
+   `spa-nav.mjs` (5 checks that internal links navigate client-side, without a full
+   document reload).
 
 5. When done, kill the server: `kill $(lsof -ti:3100)`.
 
@@ -115,6 +121,10 @@ back byte-identical to the existing baseline. `people-287-*` was added as a new
 baseline (previously absent).
 
 2026-09-11 — Seasons section: series-51025 re-baselined for the SeasonPicker added above the Cast row.
+
+2026-09-12 — Detail enrichment: movies-969681 re-baselined for the new Facts block, Reviews section (12 real reviews) and Collection grid (Spider-Man (MCU) Collection); series-51025 re-baselined for the new Facts block only (no US watch providers or reviews for that title). movies-634649 added as a new baseline to cover Watch Providers and the "Part of" collection link.
+
+2026-09-12 — Live TMDB ranking drift: home, movies-popular, movies-top_rated and series-popular also failed in the same run above, unrelated to the detail-enrichment code change. Read every *.diff.png before re-baselining: in each case the diff was confined to card content — different posters/titles/ratings appearing in the grid (e.g. a single "Top rated" card, several "Popular" cards) — with no change to layout, spacing, card chrome, the nav bar or pagination. Re-baselined in the same commit per the live-data-drift rule above; code unchanged.
 
 ## Live data drift
 

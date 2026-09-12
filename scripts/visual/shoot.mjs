@@ -238,6 +238,7 @@ async function main() {
       slug: 'series-1399-season-1-episode-1',
       path: '/series/1399/season/1/episode/1',
     });
+    pagesToShoot.push({ slug: 'movies-634649', path: '/movies/634649' });
 
     for (const def of pagesToShoot) {
       await capturePage(browser, def, manifest);
