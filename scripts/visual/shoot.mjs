@@ -29,6 +29,7 @@ const DISABLE_ANIM_CSS = '*{animation:none!important;transition:none!important;}
 
 const STATIC_PAGES = [
   { slug: 'home', path: '/' },
+  { slug: 'trending', path: '/trending' },
   { slug: 'movies-popular', path: '/movies?list=popular' },
   { slug: 'movies-top_rated', path: '/movies?list=top_rated' },
   { slug: 'series-popular', path: '/series?list=popular' },

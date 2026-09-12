@@ -1,7 +1,7 @@
 # Visual regression harness
 
 Playwright-based pixel/behavior regression harness for watch-wave. Captures full-page
-screenshots at three viewports (390/768/1440) for 16 pages, diffs them against a
+screenshots at three viewports (390/768/1440) for 17 pages, diffs them against a
 committed baseline, and runs scripted interaction/navigation checks in a real browser.
 
 The two detail pages (`/movies/[id]`, `/series/[id]`) are shot against fixed TMDB ids
@@ -34,6 +34,11 @@ shared brief's fixed genre ids — `28` (Action) for movies, `18` (Drama) for se
 hardcoded in `shoot.mjs` as the `movies-genre-28` / `series-genre-18` slugs, so the
 baseline filenames stay stable regardless of which genres TMDB might otherwise rank
 first.
+
+`/trending` (slug `trending`) is shot with no query string, i.e. the default
+movie/day view. Like the `?list=` pages it is a live TMDB ranking — see "Live
+data drift" — and its two tab strips (type and window) are exercised by
+behavior check 21 rather than by extra screenshots.
 
 The search page (`/search?q=matrix`, slug `search-matrix`) is shot with a fixed
 query so the slug/baseline filename stays stable across runs — but unlike the
@@ -91,7 +96,7 @@ run `npx playwright install chromium` once.
    npm run visual:behavior -- http://localhost:3100
    ```
 
-   This runs `behavior.mjs` (20 interaction checks: nav dropdown, mobile menu,
+   This runs `behavior.mjs` (24 interaction checks: nav dropdown, mobile menu,
    pagination, video dialog, auth validation/toggle, focus/tab order, a cast card
    client-side navigation from a movie page to `/people/[id]`, the person page's
    filmography expand/navigate, a season picker client-side navigation to
@@ -102,7 +107,10 @@ run `npx playwright install chromium` once.
    collection link scrolling to the collection grid, the navbar search box's
    client-side navigation to `/search` with tabs/cards, the People tab's
    pagination, the signed-out favorite heart opening the auth modal without
-   navigating, and the favorite heart's initial unpressed state/aria-label)
+   navigating, the favorite heart's initial unpressed state/aria-label, the
+   `/trending` type/window tabs, the genre page's sort filter resetting the page
+   and changing the grid, the detail page's Similar/Recommended tab switch, and
+   pagination preserving other query params without duplicating `page`)
    followed by `spa-nav.mjs` (5 checks that internal links navigate client-side,
    without a full document reload).
 
@@ -167,6 +175,24 @@ beyond the navbar/mobile-menu region before re-baselining.
 
 2026-09-12 — Favorites heart button: movies-969681 and series-51025 (and movies-634649, if present) re-baselined for the new FavoriteButton overlay in the billboard's top-right corner. favorites-signed-out added as a new baseline (redirects to /auth with no session in the harness). home, movies-popular, movies-top_rated, series-popular and movies-genre-28 also failed in the same run, unrelated to the heart-button change; read every *.diff.png before re-baselining and confirmed the diff was confined to card content (different posters/titles/ratings, including a one-image-count shift on series-popular reported under "Manifest differences") with no change to layout, chrome, or the nav bar — re-baselined in this commit per the live-data-drift rule (movies-genre-28 wasn't previously named in the rule's page list above; it's driven by the same kind of live `discoverMovies` ranking as the other list pages, so it's added to that list now too).
 
+2026-09-12 — Discovery (sub-project A): `trending` added as a new baseline.
+`home` re-baselined for the new "Trending This Week" row; `movies-genre-28` and
+`series-genre-18` for the new DiscoverFilters row; `movies-969681`,
+`series-51025` and `movies-634649` for the Similar grid becoming a
+Similar/Recommended tab strip (on `series-51025` TMDB returned no similar titles
+but did return recommendations, so that page's heading changed from "Similar Tv
+Shows" to "Recommended Tv Shows" and it renders as a single titled grid rather
+than a tab strip). Every remaining slug was re-baselined at 768 and 1440 only,
+for the new "Trending" link in the navbar link row (390 is unaffected: that row
+is `hidden sm:flex`) — the same whole-baseline refresh the navbar SearchBox
+required earlier on 2026-09-12. Separately, `movies-popular`, `movies-top_rated`,
+`search-matrix` and `series-popular` were re-baselined at all three viewports
+including 390: those four also drifted on live TMDB ranking in this run,
+unrelated to any code change here. All diff PNGs were read first; in every drift
+case the diff was confined to card artwork/titles with layout, spacing, card
+chrome, headings and pagination unchanged. After re-baselining, the report is
+51/51 PASS.
+
 ## Live data drift
 
 Several pages render TMDB list/ranking endpoints server-side on every request, with
@@ -176,12 +202,17 @@ independent of any code change:
 
 - **Home** (`/`) — the billboard and the "Now Playing", "Upcoming", "On The Air
   Series", "Popular Series", "Airing Today Series" rows.
+- **Trending** (`/trending`, slug `trending`) — `/trending/{all,movie,tv,person}/{day,week}`
+  is a live ranking by definition; both the type and the window change what it returns.
 - **Any `?list=` page** driven by a live ranking: `?list=popular`, `?list=trending`,
   `?list=now_playing`, `?list=upcoming` (movies), `?list=on_the_air`,
   `?list=airing_today` (series). `top_rated` reorders far more slowly in practice
   but is not guaranteed static either.
 - **"Similar"/related rows on detail pages** (`/movies/[id]`, `/series/[id]`) — the
   recommended/similar items TMDB returns for a given title can change over time.
+  This row is now a Similar/Recommended tab strip whose default (and screenshotted)
+  panel is Similar; when TMDB returns only one of the two lists it renders as a
+  single titled grid instead, so which heading appears can itself drift.
 - **Search** (`/search?q=matrix`, slug `search-matrix`) — `/search/multi` ranks
   live across movie/tv/person together; the fixed query keeps the slug stable,
   but which titles/people match and in what order can drift the same way a
