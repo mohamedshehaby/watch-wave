@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, initials, listTitle } from "@/lib/utils";
+import { formatDate, formatRuntime, initials, listTitle } from "@/lib/utils";
 
 describe("listTitle", () => {
   it("turns a snake_case list kind into a title with a lowercase second word", () => {
@@ -29,5 +29,23 @@ describe("initials", () => {
   });
   it("falls back to a placeholder for blank input", () => {
     expect(initials("  ")).toBe("?");
+  });
+});
+
+describe("formatRuntime", () => {
+  it("formats hours and minutes", () => {
+    expect(formatRuntime(139)).toBe("2h 19m");
+  });
+  it("omits the hours when under 60 minutes", () => {
+    expect(formatRuntime(45)).toBe("45m");
+  });
+  it("omits the minutes when they are exactly zero", () => {
+    expect(formatRuntime(120)).toBe("2h");
+  });
+  it("returns null for null, undefined, zero or negative input", () => {
+    expect(formatRuntime(null)).toBeNull();
+    expect(formatRuntime(undefined)).toBeNull();
+    expect(formatRuntime(0)).toBeNull();
+    expect(formatRuntime(-5)).toBeNull();
   });
 });

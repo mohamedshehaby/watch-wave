@@ -34,6 +34,16 @@ export function formatDate(iso: string | null | undefined): string | null {
   });
 }
 
+/** 139 -> "2h 19m"; 45 -> "45m"; 120 -> "2h"; null/undefined/<=0 -> null. */
+export function formatRuntime(minutes: number | null | undefined): string | null {
+  if (!minutes || minutes <= 0) return null;
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (hours === 0) return `${mins}m`;
+  if (mins === 0) return `${hours}h`;
+  return `${hours}h ${mins}m`;
+}
+
 /** First letter of the first two words, uppercased. */
 export function initials(name: string): string {
   const result = name
