@@ -309,6 +309,25 @@
       },
       "error": null,
       "httpStatus": 200
+    },
+    {
+      "slug": "favorites-signed-out",
+      "requestedPath": "/favorites",
+      "finalUrl": "http://localhost:3100/auth",
+      "title": "Watch Wave",
+      "imgCount": 0,
+      "linkCount": 3,
+      "headings": [
+        "Sign in"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": "rgb(229, 9, 20)"
+      },
+      "error": null,
+      "httpStatus": 200
     }
   ]
 }
