@@ -58,6 +58,38 @@ GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TMDB_API_KEY, TMBD_BASE_URL, TMBD_IMAGE_
 
 `TMBD_BASE_URL` is misspelled on purpose (matches `.env` and Vercel). Do not rename it. `NEXTAUTH_JWT_SECRET` exists in `.env` but is unused.
 
+## Pending: Favorites DB migration
+
+`prisma/schema.prisma` already has the `Favorite` model (added in commit `baa82b0`) and `npx prisma generate` has been run, so the generated Prisma client's types are correct. **`npx prisma db push` has NOT been run against the live database** — the MongoDB Atlas cluster in `.env`'s `DATABASE_URL` was unreachable (DNS NXDOMAIN) when this feature was built. Until `db push` runs, the live database still has the old shape: `User.favoriteIds` and the `Movie` collection still exist there, and the `Favorite` collection and its `@@unique([userId, mediaType, tmdbId])` index do not — so `toggleFavorite` will fail at the driver, and until the unique index exists, its non-atomic find-then-create/delete could in principle write duplicate rows under a rapid double-click.
+
+Before running `db push`, in this order:
+
+1. Fix `DATABASE_URL` so it points to a reachable cluster.
+2. Re-run the emptiness check below (`db push` will drop `favoriteIds`; make sure nothing depends on it first):
+   ```bash
+   node -e '
+   const { PrismaClient } = require("@prisma/client");
+   const db = new PrismaClient();
+   (async () => {
+     const nonEmpty = await db.user.findMany({ where: { favoriteIds: { isEmpty: false } } });
+     if (nonEmpty.length > 0) {
+       console.error(
+         "STOP: favoriteIds is non-empty for " + nonEmpty.length + " user(s): " +
+         nonEmpty.map((u) => u.id).join(", "),
+       );
+       process.exitCode = 1;
+     } else {
+       console.log("favoriteIds is empty for all users, safe to drop");
+     }
+     await db.$disconnect();
+   })();
+   '
+   ```
+   If this prints STOP, do not proceed — investigate before dropping the field.
+3. Only then: `npx prisma db push`.
+
+Remove this section once `db push` has been run against the live database.
+
 ## Styling
 
 Dark mode only: `<html className="dark">`. `src/app/globals.css` pins HeroUI's dark tokens (`--surface`, `--field-*`, `--default`, `--accent` = `#e50914`, `--backdrop`) to the values the old NextUI theme produced; change those and the whole app shifts. Body `bg-zinc-900`. `images.unoptimized: true` in `next.config.js`.

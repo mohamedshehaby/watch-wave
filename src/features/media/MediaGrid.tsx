@@ -12,6 +12,9 @@ interface MediaGridProps {
   displayCount?: number;
   showPagination?: boolean;
   hideTitle?: boolean;
+  // Intentionally unconsumed by any current call site: infrastructure for a future
+  // page that wants personalized per-card favorite state. Not wired into today's
+  // ?list=/browse pages so they stay non-personalized and ISR-cacheable.
   favoriteKeys?: Set<string>;
 }
 
