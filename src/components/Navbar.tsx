@@ -6,6 +6,7 @@ import { paths } from "@/app/paths";
 import NavbarAuthAvatar from "@/components/NavbarAuthAvatar";
 import NavbarDropdown from "@/components/NavbarDropdown";
 import SearchBox from "@/features/search/SearchBox";
+import CommandPalette from "@/features/search/CommandPalette";
 
 const MOVIE_MENU_ITEMS = [
   "trending",
@@ -122,8 +123,9 @@ function Navbar() {
         </ul>
 
         <div className="flex h-full flex-1 basis-0 flex-row flex-nowrap items-center justify-end gap-4">
-          <div className="hidden sm:flex">
+          <div className="hidden items-center gap-2 sm:flex">
             <SearchBox id="search-desktop" />
+            <CommandPalette />
           </div>
 
           <NavbarAuthAvatar />
