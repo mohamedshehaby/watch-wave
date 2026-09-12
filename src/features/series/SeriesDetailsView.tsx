@@ -4,6 +4,7 @@ import Billboard from "@/components/Billboard";
 import Container from "@/components/Container";
 import ListSkeleton from "@/components/ListSkeleton";
 import MediaGrid from "@/features/media/MediaGrid";
+import GenreChips from "@/features/common/GenreChips";
 import VideoGrid from "@/features/common/VideoGrid";
 import CastRow from "@/features/people/CastRow";
 import CastRowSkeleton from "@/features/people/CastRowSkeleton";
@@ -35,6 +36,8 @@ async function SeriesDetailsView({ id }: { id: string }) {
       <Billboard media={show} className="h-[80dvh] " />
 
       <Container className="flex flex-col gap-4 lg:gap-12 ">
+        <GenreChips mediaType="tv" names={show.genres} />
+
         <SeasonPicker seriesId={id} seasons={show.seasons} />
 
         <Suspense fallback={<CastRowSkeleton />}>

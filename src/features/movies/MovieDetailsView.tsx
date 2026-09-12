@@ -4,6 +4,7 @@ import Billboard from "@/components/Billboard";
 import Container from "@/components/Container";
 import ListSkeleton from "@/components/ListSkeleton";
 import MediaGrid from "@/features/media/MediaGrid";
+import GenreChips from "@/features/common/GenreChips";
 import VideoGrid from "@/features/common/VideoGrid";
 import CastRow from "@/features/people/CastRow";
 import CastRowSkeleton from "@/features/people/CastRowSkeleton";
@@ -34,6 +35,8 @@ async function MovieDetailsView({ id }: { id: string }) {
       <Billboard media={movie} className="h-[80dvh] " />
 
       <Container className="flex flex-col gap-4 lg:gap-12">
+        <GenreChips mediaType="movie" names={movie.genres} />
+
         <Suspense fallback={<CastRowSkeleton />}>
           <MovieCast id={id} />
         </Suspense>
