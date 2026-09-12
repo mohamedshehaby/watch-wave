@@ -181,3 +181,29 @@ export interface RawWatchProviderResponse {
   id: number;
   results: Record<string, RawWatchProviderRegion>;
 }
+
+export interface RawReviewAuthorDetails {
+  name: string;
+  username: string;
+  avatar_path: string | null;
+  rating: number | null;
+}
+
+/** One entry of /{movie|tv}/{id}/reviews.results. */
+export interface RawReview {
+  id: string;
+  author: string;
+  author_details: RawReviewAuthorDetails;
+  content: string;
+  created_at: string;
+  updated_at: string;
+  url: string;
+}
+
+export interface RawReviewList {
+  id: number;
+  page: number;
+  results: RawReview[];
+  total_pages: number;
+  total_results: number;
+}

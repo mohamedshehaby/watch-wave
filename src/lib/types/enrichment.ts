@@ -11,3 +11,13 @@ export interface WatchProviders {
   rent: WatchProvider[];
   buy: WatchProvider[];
 }
+
+export interface Review {
+  id: string;
+  author: string;
+  avatarPath: string | null;
+  rating: number | null;
+  content: string;
+  createdAt: string;
+  url: string;
+}
