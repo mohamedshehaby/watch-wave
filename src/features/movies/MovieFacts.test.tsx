@@ -35,4 +35,27 @@ describe("MovieFacts", () => {
     render(<MovieFacts movie={movie({ collection: null })} />);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
+
+  it("renders the certification slot inside the facts row and the links slot at the end", () => {
+    render(
+      <MovieFacts
+        movie={movie({})}
+        certification={<span data-slot="certification">PG-13</span>}
+        links={<span data-slot="links">links</span>}
+      />,
+    );
+    expect(screen.getByText("PG-13")).toBeInTheDocument();
+    expect(screen.getByText("links")).toBeInTheDocument();
+  });
+
+  it("still renders when only the slots have content", () => {
+    const { container } = render(
+      <MovieFacts
+        movie={movie({ runtime: null, releaseDate: "", tagline: null, collection: null })}
+        certification={<span>PG-13</span>}
+      />,
+    );
+    expect(container).not.toBeEmptyDOMElement();
+    expect(screen.getByText("PG-13")).toBeInTheDocument();
+  });
 });

@@ -19,6 +19,14 @@ import WatchProviders from "@/features/common/WatchProviders";
 import Reviews from "@/features/common/Reviews";
 import { getTvShowProviders } from "@/lib/tmdb/providers";
 import { getTvShowReviews } from "@/lib/tmdb/reviews";
+import CertificationBadge from "@/features/common/CertificationBadge";
+import ExternalLinks from "@/features/common/ExternalLinks";
+import ImageGallery from "@/features/common/ImageGallery";
+import KeywordChips from "@/features/common/KeywordChips";
+import { getTvContentRating } from "@/lib/tmdb/certifications";
+import { getTvExternalIds } from "@/lib/tmdb/externalIds";
+import { getTvImages } from "@/lib/tmdb/gallery";
+import { getTvKeywords } from "@/lib/tmdb/keywords";
 
 async function SeriesVideos({ id }: { id: string }) {
   return <VideoGrid videos={await getTvShowVideos(id)} />;
@@ -46,6 +54,39 @@ async function SeriesReviews({ id }: { id: string }) {
     return [];
   });
   return <Reviews reviews={reviews} />;
+}
+
+async function SeriesCertification({ id }: { id: string }) {
+  const certification = await getTvContentRating(id).catch((e: unknown) => {
+    console.warn(`content rating unavailable for tv ${id}`, e);
+    return { rating: null, releaseDate: null };
+  });
+  return <CertificationBadge certification={certification} />;
+}
+
+async function SeriesLinks({ id, name, homepage }: { id: string; name: string; homepage: string | null }) {
+  const links = await getTvExternalIds(id, homepage).catch((e: unknown) => {
+    console.warn(`external links unavailable for tv ${id}`, e);
+    return null;
+  });
+  if (!links) return null;
+  return <ExternalLinks links={links} name={name} />;
+}
+
+async function SeriesGallery({ id, title }: { id: string; title: string }) {
+  const images = await getTvImages(id).catch((e: unknown) => {
+    console.warn(`images unavailable for tv ${id}`, e);
+    return { backdrops: [], posters: [] };
+  });
+  return <ImageGallery images={images.backdrops} title={title} />;
+}
+
+async function SeriesKeywords({ id }: { id: string }) {
+  const keywords = await getTvKeywords(id).catch((e: unknown) => {
+    console.warn(`keywords unavailable for tv ${id}`, e);
+    return [];
+  });
+  return <KeywordChips keywords={keywords} mediaType="tv" />;
 }
 
 async function SeriesDetailsView({ id }: { id: string }) {
@@ -77,7 +118,19 @@ async function SeriesDetailsView({ id }: { id: string }) {
       <Container className="flex flex-col gap-4 lg:gap-12 ">
         <GenreChips mediaType="tv" names={show.genres} />
 
-        <SeriesFacts show={show} />
+        <SeriesFacts
+          show={show}
+          certification={
+            <Suspense fallback={null}>
+              <SeriesCertification id={id} />
+            </Suspense>
+          }
+          links={
+            <Suspense fallback={null}>
+              <SeriesLinks id={id} name={show.title} homepage={show.homepage} />
+            </Suspense>
+          }
+        />
 
         <SeasonPicker seriesId={id} seasons={show.seasons} />
 
@@ -90,6 +143,10 @@ async function SeriesDetailsView({ id }: { id: string }) {
         </Suspense>
 
         <Suspense fallback={null}>
+          <SeriesGallery id={id} title={show.title} />
+        </Suspense>
+
+        <Suspense fallback={null}>
           <SeriesProviders id={id} />
         </Suspense>
 
@@ -99,6 +156,10 @@ async function SeriesDetailsView({ id }: { id: string }) {
 
         <Suspense fallback={<ListSkeleton />}>
           <MediaGrid fetchItems={() => getSimilarTvShows(id)} title="Similar Tv Shows" />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <SeriesKeywords id={id} />
         </Suspense>
       </Container>
     </div>

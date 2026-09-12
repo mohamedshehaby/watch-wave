@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,8 +6,10 @@ import { FaStar } from "react-icons/fa6";
 import Container from "@/components/Container";
 import Breadcrumbs from "@/features/common/Breadcrumbs";
 import CastRow from "@/features/people/CastRow";
+import ImageGallery from "@/features/common/ImageGallery";
 import { paths } from "@/app/paths";
 import { TmdbError } from "@/lib/tmdb/client";
+import { getEpisodeImages } from "@/lib/tmdb/gallery";
 import { stillUrl } from "@/lib/tmdb/images";
 import { getEpisodeDetails, getSeasonDetails } from "@/lib/tmdb/seasons";
 import { getTvShowDetails } from "@/lib/tmdb/series";
@@ -42,6 +44,24 @@ export function findEpisodeNeighbours(
     previous: index > 0 ? navigable[index - 1].episodeNumber : null,
     next: index < navigable.length - 1 ? navigable[index + 1].episodeNumber : null,
   };
+}
+
+async function EpisodeStills({
+  seriesId,
+  seasonNumber,
+  episodeNumber,
+  title,
+}: {
+  seriesId: string;
+  seasonNumber: number;
+  episodeNumber: number;
+  title: string;
+}) {
+  const stills = await getEpisodeImages(seriesId, seasonNumber, episodeNumber).catch((e: unknown) => {
+    console.warn(`stills unavailable for ${seriesId} s${seasonNumber}e${episodeNumber}`, e);
+    return [];
+  });
+  return <ImageGallery images={stills} title={title} heading="Stills" />;
 }
 
 async function EpisodeView({
@@ -122,6 +142,15 @@ async function EpisodeView({
       </section>
 
       <CastRow cast={episode.guestStars} title="Guest Stars" />
+
+      <Suspense fallback={null}>
+        <EpisodeStills
+          seriesId={seriesId}
+          seasonNumber={season}
+          episodeNumber={number}
+          title={episode.name}
+        />
+      </Suspense>
 
       <nav
         aria-label="Episode navigation"

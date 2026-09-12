@@ -2,18 +2,31 @@ import React from "react";
 import { formatDate, formatRuntime } from "@/lib/utils";
 import type { MovieDetails } from "@/lib/types";
 
-function MovieFacts({ movie }: { movie: MovieDetails }) {
+function MovieFacts({
+  movie,
+  certification,
+  links,
+}: {
+  movie: MovieDetails;
+  /** Filled by MovieDetailsView with a <Suspense>-wrapped <CertificationBadge>. */
+  certification?: React.ReactNode;
+  /** Filled by MovieDetailsView with a <Suspense>-wrapped <ExternalLinks>. */
+  links?: React.ReactNode;
+}) {
   const release = formatDate(movie.releaseDate);
   const runtime = formatRuntime(movie.runtime);
 
-  if (!release && !runtime && !movie.tagline && !movie.collection) return null;
+  if (!release && !runtime && !movie.tagline && !movie.collection && !certification && !links) {
+    return null;
+  }
 
   return (
     <section className="flex flex-col gap-2">
-      {(release || runtime) && (
+      {(release || runtime || certification) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/60">
           {release && <span>{release}</span>}
           {runtime && <span>{runtime}</span>}
+          {certification}
         </div>
       )}
       {movie.tagline && <p className="italic text-white/50">{movie.tagline}</p>}
@@ -25,6 +38,7 @@ function MovieFacts({ movie }: { movie: MovieDetails }) {
           Part of {movie.collection.name}
         </a>
       )}
+      {links}
     </section>
   );
 }
