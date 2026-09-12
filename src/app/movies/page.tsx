@@ -5,6 +5,7 @@ import ListSkeleton from "@/components/ListSkeleton";
 import MediaGrid from "@/features/media/MediaGrid";
 import { getMovies, isMovieListKind } from "@/lib/tmdb/movies";
 import { listTitle } from "@/lib/utils";
+import { parsePage } from "@/lib/params";
 
 async function MoviesPage({
   searchParams,
@@ -12,7 +13,7 @@ async function MoviesPage({
   searchParams: Promise<{ page?: string; list?: string }>;
 }) {
   const { page: pageParam, list } = await searchParams;
-  const page = pageParam ? parseInt(pageParam) : 1;
+  const page = parsePage(pageParam);
 
   if (!list || !isMovieListKind(list)) notFound();
 

@@ -5,6 +5,7 @@ import ListSkeleton from "@/components/ListSkeleton";
 import MediaGrid from "@/features/media/MediaGrid";
 import { getTvShows, isTvListKind } from "@/lib/tmdb/series";
 import { listTitle } from "@/lib/utils";
+import { parsePage } from "@/lib/params";
 
 async function SeriesPage({
   searchParams,
@@ -12,7 +13,7 @@ async function SeriesPage({
   searchParams: Promise<{ page?: string; list?: string }>;
 }) {
   const { page: pageParam, list } = await searchParams;
-  const page = pageParam ? parseInt(pageParam) : 1;
+  const page = parsePage(pageParam);
 
   if (!list || !isTvListKind(list)) notFound();
 

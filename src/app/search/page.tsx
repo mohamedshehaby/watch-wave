@@ -1,5 +1,6 @@
 import Container from "@/components/Container";
 import SearchView from "@/features/search/SearchView";
+import { parsePage } from "@/lib/params";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export default async function SearchPage({
 }) {
   const { q, page: pageParam, tab } = await searchParams;
   const query = (q ?? "").trim();
-  const page = pageParam ? parseInt(pageParam) : 1;
+  const page = parsePage(pageParam);
 
   return (
     <Container className="flex flex-col gap-12 pt-24 lg:pt-32">
