@@ -2,8 +2,7 @@
 import React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Tabs } from "@heroui/react";
-import { KIND_ORDER, type HitCounts } from "@/lib/tmdb/search";
-import type { SearchHit } from "@/lib/types";
+import { KIND_ORDER, type HitCounts, type SearchHit } from "@/lib/types";
 
 const TAB_LABEL: Record<SearchHit["kind"], string> = {
   movie: "Movies",

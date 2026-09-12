@@ -1,17 +1,17 @@
 import { tmdbFetch } from "./client";
 import { genreNames, getMovieGenreMap, getTvGenreMap, type GenreMap } from "./genres";
 import type { RawKnownFor, RawPaginated, RawSearchMultiResult } from "./types.raw";
-import type { Paginated, SearchHit } from "@/lib/types";
+import { KIND_ORDER, type HitCounts, type Paginated, type SearchHit } from "@/lib/types";
+
+// Re-exported so existing consumers of this module keep working: these are
+// pure client-safe values (no TMDB client code), so they live in
+// `@/lib/types/search` rather than being defined in this server-only module
+// — see `src/features/search/SearchTabs.tsx`, which is a "use client"
+// component and must not pull `tmdbFetch`/`TMDB_API_KEY` into the browser
+// bundle by importing from this file.
+export { KIND_ORDER, type HitCounts };
 
 export const KNOWN_FOR_LIMIT = 3;
-
-export const KIND_ORDER: SearchHit["kind"][] = ["movie", "tv", "person"];
-
-export interface HitCounts {
-  movie: number;
-  tv: number;
-  person: number;
-}
 
 function mapKnownFor(raw: RawKnownFor[] | undefined): string[] {
   return (raw ?? [])
