@@ -35,6 +35,11 @@ hardcoded in `shoot.mjs` as the `movies-genre-28` / `series-genre-18` slugs, so 
 baseline filenames stay stable regardless of which genres TMDB might otherwise rank
 first.
 
+`/favorites` (slug `favorites-signed-out`) is shot signed-out: the harness has no
+authenticated session, so the page redirects server-side to `/auth` and the
+screenshot looks identical to the `auth` page — the redirect itself is confirmed via
+the manifest's `finalUrl` field rather than the pixels.
+
 ## Setup
 
 ```bash
@@ -79,17 +84,24 @@ run `npx playwright install chromium` once.
    npm run visual:behavior -- http://localhost:3100
    ```
 
-   This runs `behavior.mjs` (16 interaction checks: nav dropdown, mobile menu,
+   This runs `behavior.mjs` (18 interaction checks: nav dropdown, mobile menu,
    pagination, video dialog, auth validation/toggle, focus/tab order, a cast card
    client-side navigation from a movie page to `/people/[id]`, the person page's
    filmography expand/navigate, a season picker client-side navigation to
    `/series/[id]/season/[n]`, an episode page's guest stars row plus
    next/previous navigation, a genre chip on a movie page navigating client-side to
    its genre page, genre page pagination advancing to page=2 with a different
-   first card, watch providers rendering plus expanding a review, and the "Part of"
-   collection link scrolling to the collection grid) followed by `spa-nav.mjs`
-   (5 checks that internal links navigate client-side, without a full document
-   reload).
+   first card, watch providers rendering plus expanding a review, the "Part of"
+   collection link scrolling to the collection grid, the signed-out favorite heart
+   opening the auth modal without navigating, and the favorite heart's initial
+   unpressed state/aria-label) followed by `spa-nav.mjs` (5 checks that internal
+   links navigate client-side, without a full document reload).
+
+   Note: `npm run visual:behavior` chains `behavior.mjs && spa-nav.mjs` in one npm
+   script, so a `--` arg after it is appended by npm to the end of that whole
+   chained command line and only reaches `spa-nav.mjs`, not `behavior.mjs`.
+   Against a non-default port, run `node scripts/visual/behavior.mjs <baseUrl>`
+   directly instead (as done for this run, against `http://localhost:3104`).
 
 5. When done, kill the server: `kill $(lsof -ti:3100)`.
 
@@ -136,6 +148,8 @@ baseline (previously absent).
 
 2026-09-12 — Live TMDB ranking drift: home, movies-popular, movies-top_rated and series-popular also failed in the same run above, unrelated to the detail-enrichment code change. Read every *.diff.png before re-baselining: in each case the diff was confined to card content — different posters/titles/ratings appearing in the grid (e.g. a single "Top rated" card, several "Popular" cards) — with no change to layout, spacing, card chrome, the nav bar or pagination. Re-baselined in the same commit per the live-data-drift rule above; code unchanged.
 
+2026-09-12 — Favorites heart button: movies-969681 and series-51025 (and movies-634649, if present) re-baselined for the new FavoriteButton overlay in the billboard's top-right corner. favorites-signed-out added as a new baseline (redirects to /auth with no session in the harness). home, movies-popular, movies-top_rated, series-popular and movies-genre-28 also failed in the same run, unrelated to the heart-button change; read every *.diff.png before re-baselining and confirmed the diff was confined to card content (different posters/titles/ratings, including a one-image-count shift on series-popular reported under "Manifest differences") with no change to layout, chrome, or the nav bar — re-baselined in this commit per the live-data-drift rule (movies-genre-28 wasn't previously named in the rule's page list above; it's driven by the same kind of live `discoverMovies` ranking as the other list pages, so it's added to that list now too).
+
 ## Live data drift
 
 Several pages render TMDB list/ranking endpoints server-side on every request, with
@@ -151,6 +165,9 @@ independent of any code change:
   but is not guaranteed static either.
 - **"Similar"/related rows on detail pages** (`/movies/[id]`, `/series/[id]`) — the
   recommended/similar items TMDB returns for a given title can change over time.
+- **The genre pages** (`/movies/genre/[id]`, `/series/genre/[id]`) — `discoverMovies`/
+  `discoverTvShows` sort by a live ranking too, so the grid's contents can drift the
+  same way a `?list=` page's can.
 
 When a FAIL shows up on one of these pages, **read the `*.diff.png`** before doing
 anything:

@@ -34,6 +34,7 @@ const STATIC_PAGES = [
   { slug: 'series-popular', path: '/series?list=popular' },
   { slug: 'auth', path: '/auth' },
   { slug: 'profiles', path: '/profiles' },
+  { slug: 'favorites-signed-out', path: '/favorites' },
 ];
 
 function slugify(url) {

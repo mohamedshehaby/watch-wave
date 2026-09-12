@@ -102,9 +102,127 @@
       "httpStatus": 200
     },
     {
+      "slug": "series-genre-18",
+      "requestedPath": "/series/genre/18",
+      "finalUrl": "http://localhost:3100/series/genre/18",
+      "title": "Watch Wave",
+      "imgCount": 20,
+      "linkCount": 3,
+      "headings": [
+        "Drama Series"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "home",
+      "requestedPath": "/",
+      "finalUrl": "http://localhost:3104/",
+      "title": "Watch Wave",
+      "imgCount": 40,
+      "linkCount": 8,
+      "headings": [
+        "Now Playing Movies",
+        "Upcoming Movies",
+        "On The Air Series",
+        "Popular Series",
+        "Airing Today Series"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "movies-popular",
+      "requestedPath": "/movies?list=popular",
+      "finalUrl": "http://localhost:3104/movies?list=popular",
+      "title": "Watch Wave",
+      "imgCount": 20,
+      "linkCount": 3,
+      "headings": [
+        "Popular"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "movies-top_rated",
+      "requestedPath": "/movies?list=top_rated",
+      "finalUrl": "http://localhost:3104/movies?list=top_rated",
+      "title": "Watch Wave",
+      "imgCount": 20,
+      "linkCount": 3,
+      "headings": [
+        "Top rated"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "series-popular",
+      "requestedPath": "/series?list=popular",
+      "finalUrl": "http://localhost:3104/series?list=popular",
+      "title": "Watch Wave",
+      "imgCount": 19,
+      "linkCount": 3,
+      "headings": [
+        "Popular"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "favorites-signed-out",
+      "requestedPath": "/favorites",
+      "finalUrl": "http://localhost:3104/auth",
+      "title": "Watch Wave",
+      "imgCount": 0,
+      "linkCount": 3,
+      "headings": [
+        "Sign in"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": "rgb(229, 9, 20)"
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
       "slug": "movies-969681",
       "requestedPath": "/movies/969681",
-      "finalUrl": "http://localhost:3100/movies/969681",
+      "finalUrl": "http://localhost:3104/movies/969681",
       "title": "Watch Wave",
       "imgCount": 105,
       "linkCount": 27,
@@ -131,7 +249,7 @@
     {
       "slug": "series-51025",
       "requestedPath": "/series/51025",
-      "finalUrl": "http://localhost:3100/series/51025",
+      "finalUrl": "http://localhost:3104/series/51025",
       "title": "Watch Wave",
       "imgCount": 20,
       "linkCount": 25,
@@ -150,113 +268,9 @@
       "httpStatus": 200
     },
     {
-      "slug": "movies-634649",
-      "requestedPath": "/movies/634649",
-      "finalUrl": "http://localhost:3100/movies/634649",
-      "title": "Watch Wave",
-      "imgCount": 63,
-      "linkCount": 30,
-      "headings": [
-        "Cast",
-        "Trailers",
-        "Where to watch",
-        "Reviews",
-        "Similar Movies",
-        "Spider-Man (MCU) Collection"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
-      "slug": "home",
-      "requestedPath": "/",
-      "finalUrl": "http://localhost:3100/",
-      "title": "Watch Wave",
-      "imgCount": 40,
-      "linkCount": 8,
-      "headings": [
-        "Now Playing Movies",
-        "Upcoming Movies",
-        "On The Air Series",
-        "Popular Series",
-        "Airing Today Series"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
-      "slug": "movies-popular",
-      "requestedPath": "/movies?list=popular",
-      "finalUrl": "http://localhost:3100/movies?list=popular",
-      "title": "Watch Wave",
-      "imgCount": 20,
-      "linkCount": 3,
-      "headings": [
-        "Popular"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
-      "slug": "movies-top_rated",
-      "requestedPath": "/movies?list=top_rated",
-      "finalUrl": "http://localhost:3100/movies?list=top_rated",
-      "title": "Watch Wave",
-      "imgCount": 20,
-      "linkCount": 3,
-      "headings": [
-        "Top rated"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
-      "slug": "series-popular",
-      "requestedPath": "/series?list=popular",
-      "finalUrl": "http://localhost:3100/series?list=popular",
-      "title": "Watch Wave",
-      "imgCount": 20,
-      "linkCount": 3,
-      "headings": [
-        "Popular"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
       "slug": "movies-genre-28",
       "requestedPath": "/movies/genre/28",
-      "finalUrl": "http://localhost:3100/movies/genre/28",
+      "finalUrl": "http://localhost:3104/movies/genre/28",
       "title": "Watch Wave",
       "imgCount": 20,
       "linkCount": 3,
@@ -273,14 +287,19 @@
       "httpStatus": 200
     },
     {
-      "slug": "series-genre-18",
-      "requestedPath": "/series/genre/18",
-      "finalUrl": "http://localhost:3100/series/genre/18",
+      "slug": "movies-634649",
+      "requestedPath": "/movies/634649",
+      "finalUrl": "http://localhost:3104/movies/634649",
       "title": "Watch Wave",
-      "imgCount": 20,
-      "linkCount": 3,
+      "imgCount": 63,
+      "linkCount": 30,
       "headings": [
-        "Drama Series"
+        "Cast",
+        "Trailers",
+        "Where to watch",
+        "Reviews",
+        "Similar Movies",
+        "Spider-Man (MCU) Collection"
       ],
       "consoleErrors": [],
       "styles": {
