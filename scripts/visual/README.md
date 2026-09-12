@@ -1,7 +1,7 @@
 # Visual regression harness
 
 Playwright-based pixel/behavior regression harness for watch-wave. Captures full-page
-screenshots at three viewports (390/768/1440) for 16 pages, diffs them against a
+screenshots at three viewports (390/768/1440) for 18 pages, diffs them against a
 committed baseline, and runs scripted interaction/navigation checks in a real browser.
 
 The two detail pages (`/movies/[id]`, `/series/[id]`) are shot against fixed TMDB ids
@@ -34,6 +34,12 @@ shared brief's fixed genre ids — `28` (Action) for movies, `18` (Drama) for se
 hardcoded in `shoot.mjs` as the `movies-genre-28` / `series-genre-18` slugs, so the
 baseline filenames stay stable regardless of which genres TMDB might otherwise rank
 first.
+
+The keyword page (`/keywords/9715`, slug `keywords-9715`) and the network page
+(`/networks/213`, slug `networks-213`) are shot against the shared brief's fixed
+ids — keyword 9715 is "superhero", network 213 is Netflix — so the baseline
+filenames stay stable. Both are grid pages driven by `/discover`, so their card
+content drifts the same way a `?list=` page's does; see "Live data drift".
 
 The search page (`/search?q=matrix`, slug `search-matrix`) is shot with a fixed
 query so the slug/baseline filename stays stable across runs — but unlike the
@@ -91,10 +97,10 @@ run `npx playwright install chromium` once.
    npm run visual:behavior -- http://localhost:3100
    ```
 
-   This runs `behavior.mjs` (20 interaction checks: nav dropdown, mobile menu,
-   pagination, video dialog, auth validation/toggle, focus/tab order, a cast card
-   client-side navigation from a movie page to `/people/[id]`, the person page's
-   filmography expand/navigate, a season picker client-side navigation to
+   This runs `behavior.mjs` (24 interaction checks in this worktree: nav dropdown,
+   mobile menu, pagination, video dialog, auth validation/toggle, focus/tab order, a
+   cast card client-side navigation from a movie page to `/people/[id]`, the person
+   page's filmography expand/navigate, a season picker client-side navigation to
    `/series/[id]/season/[n]`, an episode page's guest stars row plus
    next/previous navigation, a genre chip on a movie page navigating client-side to
    its genre page, genre page pagination advancing to page=2 with a different
@@ -102,9 +108,14 @@ run `npx playwright install chromium` once.
    collection link scrolling to the collection grid, the navbar search box's
    client-side navigation to `/search` with tabs/cards, the People tab's
    pagination, the signed-out favorite heart opening the auth modal without
-   navigating, and the favorite heart's initial unpressed state/aria-label)
-   followed by `spa-nav.mjs` (5 checks that internal links navigate client-side,
-   without a full document reload).
+   navigating, the favorite heart's initial unpressed state/aria-label, a keyword
+   chip navigating client-side to its keyword page, keyword-page pagination, the
+   image lightbox opening/stepping/closing, and the network page's header and grid.
+   Checks are numbered 1-20 plus 29-32 in this worktree; the shared brief reserves
+   21-24 and 25-28 for two sibling sub-projects, so the running total on the
+   integration branch will be higher once those merge) followed by `spa-nav.mjs`
+   (5 checks that internal links navigate client-side, without a full document
+   reload).
 
    Note: `npm run visual:behavior` chains `behavior.mjs && spa-nav.mjs` in one npm
    script, so a `--` arg after it is appended by npm to the end of that whole
@@ -167,6 +178,30 @@ beyond the navbar/mobile-menu region before re-baselining.
 
 2026-09-12 — Favorites heart button: movies-969681 and series-51025 (and movies-634649, if present) re-baselined for the new FavoriteButton overlay in the billboard's top-right corner. favorites-signed-out added as a new baseline (redirects to /auth with no session in the harness). home, movies-popular, movies-top_rated, series-popular and movies-genre-28 also failed in the same run, unrelated to the heart-button change; read every *.diff.png before re-baselining and confirmed the diff was confined to card content (different posters/titles/ratings, including a one-image-count shift on series-popular reported under "Manifest differences") with no change to layout, chrome, or the nav bar — re-baselined in this commit per the live-data-drift rule (movies-genre-28 wasn't previously named in the rule's page list above; it's driven by the same kind of live `discoverMovies` ranking as the other list pages, so it's added to that list now too).
 
+2026-09-12 — Detail depth: movies-969681, movies-634649, people-287 and
+series-1399-season-1-episode-1 re-baselined for the sections this sub-project adds — a US
+certification chip and an external-links row inside the facts block, an Images row between
+Trailers and Watch Providers (a Stills row in the same spot on the episode page), and a Keywords
+chip row after the Similar grid on the two movie pages. keywords-9715 and networks-213 added as
+new baselines (populated "superhero" / Netflix grids, confirmed by reading the screenshots).
+
+series-51025 was **not** re-baselined and still fails against the pre-existing baseline. Reading
+its diff showed the certification chip (`NR`) and an IMDb-only external-links row rendering
+correctly (as expected — no keyword row since TMDB returns no keywords for this title, no network
+row since sub-project B's `networks` mapping had not merged into this worktree), but the expected
+Images row does not render at all, even though `GET /tv/51025/images` genuinely returns 5
+backdrops. Root cause: `tmdbFetch` (`src/lib/tmdb/client.ts`) unconditionally appends
+`language=en-US` to every TMDB request; TMDB's `/images` endpoints treat an explicit `language`
+param as an image-language *filter* (excluding null/other-language-tagged images) rather than a
+preference, and Paradise Hotel's backdrops carry no `en` language tag. Confirmed by querying TMDB
+directly with and without `language=en-US`: 5 backdrops without it, 0 with it. This is a
+pre-existing bug in `client.ts` (present before this sub-project, and affecting any non-English
+title's `/images` calls generally, not something introduced by the new gallery feature) and is
+out of scope for this visual-harness task to fix. Per this file's re-baselining rule, an
+unexplained/incorrect diff is left failing rather than re-baselined: series-51025 needs a
+follow-up fix to `client.ts`'s image-fetching (or a dedicated `getTvImages`/`getMovieImages`
+request that omits `language`) before it can be re-baselined.
+
 ## Live data drift
 
 Several pages render TMDB list/ranking endpoints server-side on every request, with
@@ -189,6 +224,9 @@ independent of any code change:
 - **The genre pages** (`/movies/genre/[id]`, `/series/genre/[id]`) — `discoverMovies`/
   `discoverTvShows` sort by a live ranking too, so the grid's contents can drift the
   same way a `?list=` page's can.
+- **The keyword and network pages** (`/keywords/9715`, `/networks/213`) — also
+  `discover`-backed grids, so their card content can drift the same way a `?list=`
+  or genre page's can.
 
 When a FAIL shows up on one of these pages, **read the `*.diff.png`** before doing
 anything:

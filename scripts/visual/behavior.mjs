@@ -378,6 +378,77 @@ await test('20. favorite heart starts unpressed with the correct aria-label', D,
   return `${count} favorite button(s), aria-pressed="false", aria-label="Add to favorites"`;
 });
 
+await test('29. keyword chip on a movie page navigates client-side to its keyword page', D, async (page) => {
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const chip = page.locator('a[href^="/keywords/"]').first();
+  if (!(await chip.count())) throw new Error('no keyword chips rendered on /movies/969681');
+  const href = await chip.getAttribute('href');
+  const label = (await chip.textContent())?.trim();
+  await page.evaluate(() => { window.__marker = 'alive'; });
+  await chip.click();
+  await page.waitForURL(`**${href}`);
+  const marker = await page.evaluate(() => window.__marker);
+  const h1 = (await page.locator('h1').first().textContent())?.trim();
+  if (marker !== 'alive') throw new Error('full document reload, not client-side navigation');
+  if (!label || !h1 || !h1.toLowerCase().includes(label.toLowerCase())) {
+    throw new Error(`h1="${h1}" does not contain chip text "${label}"`);
+  }
+  return `-> ${href} h1="${h1}" client-side`;
+});
+
+await test('30. keyword page pagination advances to page=2 with a different first card', D, async (page) => {
+  await page.goto(base + '/keywords/9715', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const firstBefore = (await page.locator('h4.truncate').first().textContent())?.trim();
+  if (!firstBefore) throw new Error('no cards rendered on /keywords/9715');
+  const next = page.getByRole('button', { name: /next page button/i });
+  if (!(await next.count())) throw new Error('no next control');
+  await next.first().click();
+  await page.waitForURL(/\/keywords\/9715.*[?&]page=2/, { timeout: 15000 });
+  await page.waitForTimeout(1200);
+  const firstAfter = (await page.locator('h4.truncate').first().textContent())?.trim();
+  if (!firstAfter || firstAfter === firstBefore) {
+    throw new Error(`first card unchanged after paging: "${firstBefore}"`);
+  }
+  return `page=1 "${firstBefore}" -> page=2 "${firstAfter}"`;
+});
+
+await test('31. gallery thumbnail opens the lightbox; ArrowRight steps; Escape closes', D, async (page) => {
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const thumb = page.getByRole('button', { name: /^Open image 1 of \d+$/ });
+  if (!(await thumb.count())) throw new Error('no gallery thumbnails rendered on /movies/969681');
+  await thumb.first().click();
+  const dialog = page.locator('[role="dialog"]').first();
+  await dialog.waitFor({ state: 'visible', timeout: 5000 });
+  const counter = page.locator('[role="dialog"] span').filter({ hasText: /^\d+ \/ \d+$/ }).first();
+  const before = (await counter.textContent())?.trim();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(400);
+  const after = (await counter.textContent())?.trim();
+  if (!before || !after || before === after) {
+    throw new Error(`ArrowRight did not advance the counter: "${before}" -> "${after}"`);
+  }
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(600);
+  if ((await page.locator('[role="dialog"]').count()) && (await dialog.isVisible())) {
+    throw new Error('lightbox did not close on Escape');
+  }
+  return `lightbox ${before} -> ${after}, closed on Escape`;
+});
+
+await test('32. network page renders its header and a populated series grid', D, async (page) => {
+  await page.goto(base + '/networks/213', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const h1 = (await page.locator('h1').first().textContent())?.trim();
+  if (!h1 || !/netflix/i.test(h1)) throw new Error(`unexpected h1: "${h1}"`);
+  const cards = await page.locator('h4.truncate').count();
+  if (cards < 1) throw new Error('no series cards rendered on /networks/213');
+  const logo = await page.locator('h1').first().locator('xpath=preceding-sibling::img').count();
+  return `h1="${h1}" cards=${cards} logo=${logo}`;
+});
+
 await browser.close();
 
 let failed = 0;

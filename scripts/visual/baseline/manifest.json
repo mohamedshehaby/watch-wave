@@ -140,33 +140,6 @@
       "httpStatus": 200
     },
     {
-      "slug": "movies-969681",
-      "requestedPath": "/movies/969681",
-      "finalUrl": "http://localhost:3100/movies/969681",
-      "title": "Watch Wave",
-      "imgCount": 105,
-      "linkCount": 27,
-      "headings": [
-        "Cast",
-        "Trailers",
-        "Reviews",
-        "Similar Movies",
-        "Spider-Man (MCU) Collection"
-      ],
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 404 ()",
-        "Failed to load resource: the server responded with a status of 404 ()",
-        "Failed to load resource: the server responded with a status of 404 ()"
-      ],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
       "slug": "series-51025",
       "requestedPath": "/series/51025",
       "finalUrl": "http://localhost:3100/series/51025",
@@ -188,27 +161,6 @@
       "httpStatus": 200
     },
     {
-      "slug": "people-287",
-      "requestedPath": "/people/287",
-      "finalUrl": "http://localhost:3100/people/287",
-      "title": "Watch Wave",
-      "imgCount": 15,
-      "linkCount": 3,
-      "headings": [
-        "Brad Pitt",
-        "Movies (112)",
-        "Series (41)"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
       "slug": "series-1399-season-1",
       "requestedPath": "/series/1399/season/1",
       "finalUrl": "http://localhost:3100/series/1399/season/1",
@@ -218,26 +170,6 @@
       "headings": [
         "Season 1",
         "Episodes"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
-      "slug": "series-1399-season-1-episode-1",
-      "requestedPath": "/series/1399/season/1/episode/1",
-      "finalUrl": "http://localhost:3100/series/1399/season/1/episode/1",
-      "title": "Watch Wave",
-      "imgCount": 13,
-      "linkCount": 18,
-      "headings": [
-        "Winter Is Coming",
-        "Guest Stars"
       ],
       "consoleErrors": [],
       "styles": {
@@ -287,30 +219,6 @@
       "httpStatus": 200
     },
     {
-      "slug": "movies-634649",
-      "requestedPath": "/movies/634649",
-      "finalUrl": "http://localhost:3100/movies/634649",
-      "title": "Watch Wave",
-      "imgCount": 63,
-      "linkCount": 30,
-      "headings": [
-        "Cast",
-        "Trailers",
-        "Where to watch",
-        "Reviews",
-        "Similar Movies",
-        "Spider-Man (MCU) Collection"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
       "slug": "favorites-signed-out",
       "requestedPath": "/favorites",
       "finalUrl": "http://localhost:3100/auth",
@@ -325,6 +233,141 @@
         "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
         "navBackgroundColor": "oklab(0 0 0 / 0.7)",
         "primaryButtonColor": "rgb(229, 9, 20)"
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "movies-969681",
+      "requestedPath": "/movies/969681",
+      "finalUrl": "http://localhost:3103/movies/969681",
+      "title": "Watch Wave",
+      "imgCount": 113,
+      "linkCount": 51,
+      "headings": [
+        "Cast",
+        "Trailers",
+        "Images",
+        "Reviews",
+        "Similar Movies",
+        "Keywords",
+        "Spider-Man (MCU) Collection"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Failed to load resource: the server responded with a status of 404 ()"
+      ],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "people-287",
+      "requestedPath": "/people/287",
+      "finalUrl": "http://localhost:3103/people/287",
+      "title": "Watch Wave",
+      "imgCount": 15,
+      "linkCount": 4,
+      "headings": [
+        "Brad Pitt",
+        "Movies (112)",
+        "Series (41)"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "series-1399-season-1-episode-1",
+      "requestedPath": "/series/1399/season/1/episode/1",
+      "finalUrl": "http://localhost:3103/series/1399/season/1/episode/1",
+      "title": "Watch Wave",
+      "imgCount": 14,
+      "linkCount": 18,
+      "headings": [
+        "Winter Is Coming",
+        "Guest Stars",
+        "Stills"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "movies-634649",
+      "requestedPath": "/movies/634649",
+      "finalUrl": "http://localhost:3103/movies/634649",
+      "title": "Watch Wave",
+      "imgCount": 74,
+      "linkCount": 60,
+      "headings": [
+        "Cast",
+        "Trailers",
+        "Images",
+        "Where to watch",
+        "Reviews",
+        "Similar Movies",
+        "Keywords",
+        "Spider-Man (MCU) Collection"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "keywords-9715",
+      "requestedPath": "/keywords/9715",
+      "finalUrl": "http://localhost:3103/keywords/9715",
+      "title": "Watch Wave",
+      "imgCount": 20,
+      "linkCount": 3,
+      "headings": [
+        "superhero Movies"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "networks-213",
+      "requestedPath": "/networks/213",
+      "finalUrl": "http://localhost:3103/networks/213",
+      "title": "Watch Wave",
+      "imgCount": 21,
+      "linkCount": 3,
+      "headings": [
+        "Netflix Series"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
       },
       "error": null,
       "httpStatus": 200
