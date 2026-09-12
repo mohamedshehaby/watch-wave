@@ -24,16 +24,16 @@ Tests: Vitest for mappers, paths and components; Playwright harness in `scripts/
 
 Next.js 16 App Router, React 19, TypeScript 5.9 (strict, `@/*` -> `./src/*`), npm, Prisma 6 + MongoDB, NextAuth v4 (JWT strategy, Google/GitHub/credentials), TanStack React Query 5, Zod 4 + react-hook-form, Swiper 14.
 
-**UI library:** HeroUI v3 (`@heroui/react` + `@heroui/styles`) on Tailwind 4. When touching UI, use the `heroui-react` skill and the heroui-react MCP tools; never write HeroUI v3 API from memory.
+**UI library:** HeroUI v3 (`@heroui/react` + `@heroui/styles`) on Tailwind 4. When touching UI, use the `heroui-react` skill and the heroui-react MCP tools; never write HeroUI v3 API from memory. The image lightbox (`features/common/Lightbox.tsx`) uses HeroUI v3's controlled `Modal.Backdrop isOpen/onOpenChange` form with no `<Modal>` wrapper, the same shape `VideoItem.tsx` uses; its RTL test stubs `@heroui/react` because React Aria's overlay needs `matchMedia`/`ResizeObserver`, which jsdom lacks — the real overlay is covered by the behavior harness.
 
 Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no MongoDB support), ESLint 9 (eslint-config-next 16 plugins crash on ESLint 10), TypeScript 5.x (typescript-eslint refuses TS 7 and tsgo cannot resolve `swiper/css` imports).
 
 ## Layout
 
-- `src/app/` routes: `/`, `/movies?list=`, `/movies/[id]`, `/movies/genre/[id]`, `/series?list=`, `/series/[id]`, `/series/[id]/season/[seasonNumber]`, `/series/[id]/season/[seasonNumber]/episode/[episodeNumber]`, `/series/genre/[id]`, `/people/[id]`, `/search`, `/favorites`, `/auth`, `/profiles`, `/api/auth/[...nextauth]`.
+- `src/app/` routes: `/`, `/movies?list=`, `/movies/[id]`, `/movies/genre/[id]`, `/series?list=`, `/series/[id]`, `/series/[id]/season/[seasonNumber]`, `/series/[id]/season/[seasonNumber]/episode/[episodeNumber]`, `/series/genre/[id]`, `/people/[id]`, `/search`, `/keywords/[id]?type=&page=`, `/networks/[id]?page=`, `/favorites`, `/auth`, `/profiles`, `/api/auth/[...nextauth]`.
 - `src/app/paths.ts` builds all internal hrefs. Use `paths.*()`, not string literals.
 - `src/features/{auth,common,favorites,media,movies,people,search,series,profiles}` feature modules; `src/components/` shared UI; `src/lib/{tmdb,types,queries,auth,actions,db}`.
-- `src/lib/tmdb/` (`client.ts`, `images.ts`, `genres.ts`, `discover.ts`, `videos.ts`, `credits.ts`, `movies.ts`, `series.ts`, `seasons.ts`, `people.ts`, `providers.ts`, `reviews.ts`, `collections.ts`, `search.ts`; raw types stay inside).
+- `src/lib/tmdb/` (`client.ts`, `images.ts`, `genres.ts`, `discover.ts`, `videos.ts`, `credits.ts`, `movies.ts`, `series.ts`, `seasons.ts`, `people.ts`, `providers.ts`, `reviews.ts`, `collections.ts`, `search.ts`, `keywords.ts`, `externalIds.ts`, `gallery.ts`, `networks.ts`, `certifications.ts`; raw types stay inside).
 - No middleware. Route protection is per-page via `getCurrentUser()` in `src/lib/queries/apiAuth.ts` (server action, React `cache`d, redirects to `/auth`); the client hook `useCurrentUser` holds the loading state until hydration to avoid a React #418 mismatch on `/profiles`.
 - HeroUI `Link` has no router: `src/providers/AriaRouterProvider.tsx` wires `RouterProvider` to `router.push`. Remove it and every HeroUI link becomes a full page load.
 - Navbar and Pagination are hand-built (HeroUI v3 has neither); the dropdown backdrop blur is `DropdownBackdrop.tsx`.
@@ -48,6 +48,9 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 - Home page is `force-dynamic`.
 - React Query global `staleTime` is 10s; `useCurrentUser` uses `Infinity`.
 - `/search` (`force-dynamic`) has no optional sections — `searchMulti` is the route's only fetch, and anything but a blank query reaching `error.tsx` on failure; a blank `q` renders a prompt state, not `notFound()`. TMDB's `/search/multi` paginates across movie/tv/person together, so the per-kind counts `SearchTabs` shows are only ever counts for the current page.
+- Detail pages carry five more optional sections, each with its own `Suspense` and its own catch/`console.warn`/empty render: keywords (`getMovieKeywords`/`getTvKeywords`, chips linking to `/keywords/[id]`), external links (`externalIds.ts` maps TMDB's bare handles to full URLs in the mapper, so components never build a service URL; an `nm`-prefixed IMDb id links to `/name/`, anything else to `/title/`), images (`gallery.ts`, `GALLERY_LIMIT = 12` per list, sorted by `vote_count` desc; episodes return a flat `stills` list), and the US certification (`certifications.ts`, `CERTIFICATION_REGION = "US"`, movies prefer release type 3 = theatrical). `lib/tmdb/images.ts` stays client-safe — all server-side image fetching lives in `gallery.ts`.
+- `MovieFacts`/`SeriesFacts`/`PersonHero` stay synchronous and take optional `ReactNode` slots (`certification`, `links`) that the detail views fill with `Suspense`-wrapped async components, so the badge and link rows stream without blocking the page while still rendering inside the facts block.
+- `/keywords/[id]` and `/networks/[id]` follow `GenreGridView`: the keyword (`getKeyword`) and network (`getNetwork`) headers are required data — a TMDB 404 maps to `notFound()` — while the grid comes from `discoverMovies({ keywordId })` / `discoverTvShows({ keywordId | networkId })` inside `MediaGrid`'s own `Suspense`. `/keywords/[id]` defaults to `type=movie`; an unknown `type` falls back to it rather than 404ing.
 
 ## Env vars
 
