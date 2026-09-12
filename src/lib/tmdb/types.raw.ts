@@ -49,6 +49,7 @@ export interface RawMovieDetails extends Omit<RawMovieSummary, "genre_ids"> {
   production_companies: RawProductionCompany[];
   runtime: number | null;
   tagline: string | null;
+  belongs_to_collection?: { id: number; name: string } | null;
 }
 
 export interface RawSeason {
@@ -158,4 +159,62 @@ export interface RawSeasonDetails {
 /** GET /tv/{id}/season/{n}/episode/{e}. guest_stars share RawCastMember's shape plus extra fields we ignore. */
 export interface RawEpisodeDetails extends RawEpisode {
   guest_stars?: RawCastMember[];
+}
+
+// --- detail-enrichment ---
+
+export interface RawWatchProvider {
+  provider_id: number;
+  provider_name: string;
+  logo_path: string | null;
+  display_priority: number;
+}
+
+/** One region entry of /{movie|tv}/{id}/watch/providers.results, e.g. results.US. */
+export interface RawWatchProviderRegion {
+  link: string;
+  flatrate?: RawWatchProvider[];
+  rent?: RawWatchProvider[];
+  buy?: RawWatchProvider[];
+}
+
+export interface RawWatchProviderResponse {
+  id: number;
+  results: Record<string, RawWatchProviderRegion>;
+}
+
+export interface RawReviewAuthorDetails {
+  name: string;
+  username: string;
+  avatar_path: string | null;
+  rating: number | null;
+}
+
+/** One entry of /{movie|tv}/{id}/reviews.results. */
+export interface RawReview {
+  id: string;
+  author: string;
+  author_details: RawReviewAuthorDetails;
+  content: string;
+  created_at: string;
+  updated_at: string;
+  url: string;
+}
+
+export interface RawReviewList {
+  id: number;
+  page: number;
+  results: RawReview[];
+  total_pages: number;
+  total_results: number;
+}
+
+/** GET /collection/{id}. `parts` share RawMovieSummary's shape (title, poster_path, etc.); extra fields TMDB includes there are ignored. */
+export interface RawCollection {
+  id: number;
+  name: string;
+  overview: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  parts: RawMovieSummary[];
 }

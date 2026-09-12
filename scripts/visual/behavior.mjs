@@ -245,7 +245,7 @@ await test('12. episode page shows guest stars and walks next/previous', D, asyn
   return `guests=${guests}; next -> "${h1}"; previous -> back to episode 1`;
 });
 
-await test('17. genre chip on a movie page navigates client-side to its genre page', D, async (page) => {
+await test('13. genre chip on a movie page navigates client-side to its genre page', D, async (page) => {
   await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1500);
   const chip = page.locator('a[href^="/movies/genre/"]').first();
@@ -261,7 +261,7 @@ await test('17. genre chip on a movie page navigates client-side to its genre pa
   return `-> ${href} h1="${h1}" client-side`;
 });
 
-await test('18. genre page pagination advances to page=2 with a different first card', D, async (page) => {
+await test('14. genre page pagination advances to page=2 with a different first card', D, async (page) => {
   await page.goto(base + '/movies/genre/28', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1500);
   const firstBefore = (await page.locator('h4.truncate').first().textContent())?.trim();
@@ -275,6 +275,44 @@ await test('18. genre page pagination advances to page=2 with a different first 
     throw new Error(`first card unchanged after paging: "${firstBefore}"`);
   }
   return `page=1 "${firstBefore}" -> page=2 "${firstAfter}" url=${new URL(page.url()).pathname}${new URL(page.url()).search}`;
+});
+
+await test('15. watch providers render when available, and a review can be expanded', D, async (page) => {
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  const providersSection = page.locator('section').filter({ hasText: 'Where to watch' });
+  const hasProviders = await providersSection.count();
+  if (hasProviders > 0) {
+    const logos = await providersSection.locator('img').count();
+    if (logos < 1) throw new Error('Where to watch section has no provider logos');
+  }
+  const toggle = page.getByRole('button', { name: 'Read more' }).first();
+  const hasReviews = await toggle.count();
+  let reviewResult = 'no reviews to expand';
+  if (hasReviews > 0) {
+    await toggle.click();
+    const collapsed = await page.getByRole('button', { name: 'Show less' }).count();
+    if (collapsed < 1) throw new Error('Read more did not turn into Show less');
+    reviewResult = 'expanded a review';
+  }
+  return `providers section present=${hasProviders > 0}; ${reviewResult}`;
+});
+
+await test('16. Part of collection link scrolls to a collection grid with at least 2 cards', D, async (page) => {
+  await page.goto(base + '/movies/634649', { waitUntil: 'networkidle' });
+  const link = page.getByRole('link', { name: /^Part of / });
+  if (!(await link.count())) throw new Error('no "Part of" collection link on /movies/634649');
+  await link.first().click();
+  await page.waitForTimeout(600);
+  const target = page.locator('#collection');
+  if (!(await target.count())) throw new Error('no #collection section on the page');
+  const cards = await target.locator('h4.truncate').count();
+  if (cards < 2) throw new Error(`collection grid has fewer than 2 cards (${cards})`);
+  const inView = await target.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return r.top >= -10 && r.top <= window.innerHeight;
+  });
+  if (!inView) throw new Error('#collection was not scrolled into view after clicking the link');
+  return `scrolled to #collection with ${cards} cards`;
 });
 
 await browser.close();

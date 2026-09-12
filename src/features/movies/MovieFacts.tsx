@@ -1,0 +1,32 @@
+import React from "react";
+import { formatDate, formatRuntime } from "@/lib/utils";
+import type { MovieDetails } from "@/lib/types";
+
+function MovieFacts({ movie }: { movie: MovieDetails }) {
+  const release = formatDate(movie.releaseDate);
+  const runtime = formatRuntime(movie.runtime);
+
+  if (!release && !runtime && !movie.tagline && !movie.collection) return null;
+
+  return (
+    <section className="flex flex-col gap-2">
+      {(release || runtime) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/60">
+          {release && <span>{release}</span>}
+          {runtime && <span>{runtime}</span>}
+        </div>
+      )}
+      {movie.tagline && <p className="italic text-white/50">{movie.tagline}</p>}
+      {movie.collection && (
+        <a
+          href="#collection"
+          className="w-fit text-sm text-white/60 underline-offset-4 transition-colors hover:text-white/90 hover:underline"
+        >
+          Part of {movie.collection.name}
+        </a>
+      )}
+    </section>
+  );
+}
+
+export default MovieFacts;

@@ -11,6 +11,13 @@ import CastRowSkeleton from "@/features/people/CastRowSkeleton";
 import { getMovieDetails, getMovieVideos, getSimilarMovies } from "@/lib/tmdb/movies";
 import { getMovieCast } from "@/lib/tmdb/credits";
 import { TmdbError } from "@/lib/tmdb/client";
+import MovieFacts from "@/features/movies/MovieFacts";
+import CollectionGrid from "@/features/movies/CollectionGrid";
+import WatchProviders from "@/features/common/WatchProviders";
+import Reviews from "@/features/common/Reviews";
+import { getMovieProviders } from "@/lib/tmdb/providers";
+import { getMovieReviews } from "@/lib/tmdb/reviews";
+import { getCollection } from "@/lib/tmdb/collections";
 
 async function MovieVideos({ id }: { id: string }) {
   return <VideoGrid videos={await getMovieVideos(id)} />;
@@ -22,6 +29,31 @@ async function MovieCast({ id }: { id: string }) {
     return [];
   });
   return <CastRow cast={cast} />;
+}
+
+async function MovieProviders({ id }: { id: string }) {
+  const providers = await getMovieProviders(id).catch((e: unknown) => {
+    console.warn(`watch providers unavailable for movie ${id}`, e);
+    return { link: null, flatrate: [], rent: [], buy: [] };
+  });
+  return <WatchProviders providers={providers} />;
+}
+
+async function MovieReviews({ id }: { id: string }) {
+  const reviews = await getMovieReviews(id).catch((e: unknown) => {
+    console.warn(`reviews unavailable for movie ${id}`, e);
+    return [];
+  });
+  return <Reviews reviews={reviews} />;
+}
+
+async function MovieCollection({ collectionId }: { collectionId: number }) {
+  const collection = await getCollection(collectionId).catch((e: unknown) => {
+    console.warn(`collection unavailable for ${collectionId}`, e);
+    return null;
+  });
+  if (!collection) return null;
+  return <CollectionGrid collection={collection} />;
 }
 
 async function MovieDetailsView({ id }: { id: string }) {
@@ -37,6 +69,8 @@ async function MovieDetailsView({ id }: { id: string }) {
       <Container className="flex flex-col gap-4 lg:gap-12">
         <GenreChips mediaType="movie" names={movie.genres} />
 
+        <MovieFacts movie={movie} />
+
         <Suspense fallback={<CastRowSkeleton />}>
           <MovieCast id={id} />
         </Suspense>
@@ -45,9 +79,23 @@ async function MovieDetailsView({ id }: { id: string }) {
           <MovieVideos id={id} />
         </Suspense>
 
+        <Suspense fallback={null}>
+          <MovieProviders id={id} />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <MovieReviews id={id} />
+        </Suspense>
+
         <Suspense fallback={<ListSkeleton />}>
           <MediaGrid fetchItems={() => getSimilarMovies(id)} title="Similar Movies" />
         </Suspense>
+
+        {movie.collection && (
+          <Suspense fallback={null}>
+            <MovieCollection collectionId={movie.collection.id} />
+          </Suspense>
+        )}
       </Container>
     </div>
   );

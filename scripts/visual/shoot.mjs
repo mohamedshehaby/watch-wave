@@ -240,6 +240,7 @@ async function main() {
     });
     pagesToShoot.push({ slug: 'movies-genre-28', path: '/movies/genre/28' });
     pagesToShoot.push({ slug: 'series-genre-18', path: '/series/genre/18' });
+    pagesToShoot.push({ slug: 'movies-634649', path: '/movies/634649' });
 
     for (const def of pagesToShoot) {
       await capturePage(browser, def, manifest);

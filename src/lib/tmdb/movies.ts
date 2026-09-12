@@ -52,6 +52,9 @@ export function mapMovieDetails(raw: RawMovieDetails): MovieDetails {
     })),
     runtime: raw.runtime,
     tagline: raw.tagline,
+    collection: raw.belongs_to_collection
+      ? { id: raw.belongs_to_collection.id, name: raw.belongs_to_collection.name }
+      : null,
   };
 }
 

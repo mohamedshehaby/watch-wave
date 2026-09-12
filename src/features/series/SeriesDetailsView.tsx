@@ -12,6 +12,11 @@ import SeasonPicker from "@/features/series/SeasonPicker";
 import { getSimilarTvShows, getTvShowDetails, getTvShowVideos } from "@/lib/tmdb/series";
 import { getTvShowCast } from "@/lib/tmdb/credits";
 import { TmdbError } from "@/lib/tmdb/client";
+import SeriesFacts from "@/features/series/SeriesFacts";
+import WatchProviders from "@/features/common/WatchProviders";
+import Reviews from "@/features/common/Reviews";
+import { getTvShowProviders } from "@/lib/tmdb/providers";
+import { getTvShowReviews } from "@/lib/tmdb/reviews";
 
 async function SeriesVideos({ id }: { id: string }) {
   return <VideoGrid videos={await getTvShowVideos(id)} />;
@@ -23,6 +28,22 @@ async function SeriesCast({ id }: { id: string }) {
     return [];
   });
   return <CastRow cast={cast} />;
+}
+
+async function SeriesProviders({ id }: { id: string }) {
+  const providers = await getTvShowProviders(id).catch((e: unknown) => {
+    console.warn(`watch providers unavailable for tv ${id}`, e);
+    return { link: null, flatrate: [], rent: [], buy: [] };
+  });
+  return <WatchProviders providers={providers} />;
+}
+
+async function SeriesReviews({ id }: { id: string }) {
+  const reviews = await getTvShowReviews(id).catch((e: unknown) => {
+    console.warn(`reviews unavailable for tv ${id}`, e);
+    return [];
+  });
+  return <Reviews reviews={reviews} />;
 }
 
 async function SeriesDetailsView({ id }: { id: string }) {
@@ -38,6 +59,8 @@ async function SeriesDetailsView({ id }: { id: string }) {
       <Container className="flex flex-col gap-4 lg:gap-12 ">
         <GenreChips mediaType="tv" names={show.genres} />
 
+        <SeriesFacts show={show} />
+
         <SeasonPicker seriesId={id} seasons={show.seasons} />
 
         <Suspense fallback={<CastRowSkeleton />}>
@@ -46,6 +69,14 @@ async function SeriesDetailsView({ id }: { id: string }) {
 
         <Suspense fallback={<ListSkeleton itemsNumber={4} />}>
           <SeriesVideos id={id} />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <SeriesProviders id={id} />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <SeriesReviews id={id} />
         </Suspense>
 
         <Suspense fallback={<ListSkeleton />}>
