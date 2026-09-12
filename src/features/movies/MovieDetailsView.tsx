@@ -12,6 +12,7 @@ import { getMovieDetails, getMovieVideos, getSimilarMovies } from "@/lib/tmdb/mo
 import { getMovieCast } from "@/lib/tmdb/credits";
 import { TmdbError } from "@/lib/tmdb/client";
 import DetailFavoriteButton from "@/features/favorites/DetailFavoriteButton";
+import ShareButton from "@/features/common/ShareButton";
 import { getFavoriteKeys } from "@/lib/actions/favorites";
 import MovieFacts from "@/features/movies/MovieFacts";
 import CollectionGrid from "@/features/movies/CollectionGrid";
@@ -84,6 +85,9 @@ async function MovieDetailsView({ id }: { id: string }) {
           posterPath={movie.posterPath}
           initialIsFavorite={favoriteKeys.has(`movie:${movie.id}`)}
         />
+        <div className="absolute right-[4.25rem] top-4 z-20 md:right-[5.25rem] md:top-8">
+          <ShareButton title={movie.title} />
+        </div>
       </div>
 
       <Container className="flex flex-col gap-4 lg:gap-12">

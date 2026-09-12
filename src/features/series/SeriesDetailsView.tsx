@@ -13,6 +13,7 @@ import { getSimilarTvShows, getTvShowDetails, getTvShowVideos } from "@/lib/tmdb
 import { getTvShowCast } from "@/lib/tmdb/credits";
 import { TmdbError } from "@/lib/tmdb/client";
 import DetailFavoriteButton from "@/features/favorites/DetailFavoriteButton";
+import ShareButton from "@/features/common/ShareButton";
 import { getFavoriteKeys } from "@/lib/actions/favorites";
 import SeriesFacts from "@/features/series/SeriesFacts";
 import WatchProviders from "@/features/common/WatchProviders";
@@ -74,6 +75,9 @@ async function SeriesDetailsView({ id }: { id: string }) {
           posterPath={show.posterPath}
           initialIsFavorite={favoriteKeys.has(`tv:${show.id}`)}
         />
+        <div className="absolute right-[4.25rem] top-4 z-20 md:right-[5.25rem] md:top-8">
+          <ShareButton title={show.title} />
+        </div>
       </div>
 
       <Container className="flex flex-col gap-4 lg:gap-12 ">
