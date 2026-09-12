@@ -12,10 +12,11 @@ interface MediaGridProps {
   displayCount?: number;
   showPagination?: boolean;
   hideTitle?: boolean;
+  favoriteKeys?: Set<string>;
 }
 
 async function MediaGrid({
-  title, href, fetchItems, displayCount = 4, showPagination = false, hideTitle = false,
+  title, href, fetchItems, displayCount = 4, showPagination = false, hideTitle = false, favoriteKeys,
 }: MediaGridProps) {
   const { items, totalPages } = await fetchItems();
 
@@ -32,7 +33,11 @@ async function MediaGrid({
 
       <div className="grid grid-cols-1 sm:grid-cols-2  lg:grid-cols-4 gap-x-4 gap-y-4 ">
         {items.slice(0, displayCount).map((media, index) => (
-          <MediaCard media={media} key={`${media.title}-${index}`} />
+          <MediaCard
+            media={media}
+            key={`${media.title}-${index}`}
+            initialIsFavorite={favoriteKeys?.has(`${media.mediaType}:${media.id}`)}
+          />
         ))}
       </div>
 

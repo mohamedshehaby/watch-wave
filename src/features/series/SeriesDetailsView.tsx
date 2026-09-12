@@ -12,6 +12,8 @@ import SeasonPicker from "@/features/series/SeasonPicker";
 import { getSimilarTvShows, getTvShowDetails, getTvShowVideos } from "@/lib/tmdb/series";
 import { getTvShowCast } from "@/lib/tmdb/credits";
 import { TmdbError } from "@/lib/tmdb/client";
+import DetailFavoriteButton from "@/features/favorites/DetailFavoriteButton";
+import { getFavoriteKeys } from "@/lib/actions/favorites";
 import SeriesFacts from "@/features/series/SeriesFacts";
 import WatchProviders from "@/features/common/WatchProviders";
 import Reviews from "@/features/common/Reviews";
@@ -52,9 +54,25 @@ async function SeriesDetailsView({ id }: { id: string }) {
     throw e;
   });
 
+  const favoriteKeys = new Set(
+    await getFavoriteKeys().catch((e: unknown) => {
+      console.warn(`favorite keys unavailable for tv ${id}`, e);
+      return [];
+    }),
+  );
+
   return (
     <div className="flex flex-col gap-8 ">
-      <Billboard media={show} className="h-[80dvh] " />
+      <div className="relative">
+        <Billboard media={show} className="h-[80dvh] " />
+        <DetailFavoriteButton
+          mediaType="tv"
+          tmdbId={show.id}
+          title={show.title}
+          posterPath={show.posterPath}
+          initialIsFavorite={favoriteKeys.has(`tv:${show.id}`)}
+        />
+      </div>
 
       <Container className="flex flex-col gap-4 lg:gap-12 ">
         <GenreChips mediaType="tv" names={show.genres} />

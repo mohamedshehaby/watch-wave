@@ -11,6 +11,8 @@ import CastRowSkeleton from "@/features/people/CastRowSkeleton";
 import { getMovieDetails, getMovieVideos, getSimilarMovies } from "@/lib/tmdb/movies";
 import { getMovieCast } from "@/lib/tmdb/credits";
 import { TmdbError } from "@/lib/tmdb/client";
+import DetailFavoriteButton from "@/features/favorites/DetailFavoriteButton";
+import { getFavoriteKeys } from "@/lib/actions/favorites";
 import MovieFacts from "@/features/movies/MovieFacts";
 import CollectionGrid from "@/features/movies/CollectionGrid";
 import WatchProviders from "@/features/common/WatchProviders";
@@ -62,9 +64,25 @@ async function MovieDetailsView({ id }: { id: string }) {
     throw e;
   });
 
+  const favoriteKeys = new Set(
+    await getFavoriteKeys().catch((e: unknown) => {
+      console.warn(`favorite keys unavailable for movie ${id}`, e);
+      return [];
+    }),
+  );
+
   return (
     <div className="flex flex-col gap-8 ">
-      <Billboard media={movie} className="h-[80dvh] " />
+      <div className="relative">
+        <Billboard media={movie} className="h-[80dvh] " />
+        <DetailFavoriteButton
+          mediaType="movie"
+          tmdbId={movie.id}
+          title={movie.title}
+          posterPath={movie.posterPath}
+          initialIsFavorite={favoriteKeys.has(`movie:${movie.id}`)}
+        />
+      </div>
 
       <Container className="flex flex-col gap-4 lg:gap-12">
         <GenreChips mediaType="movie" names={movie.genres} />
