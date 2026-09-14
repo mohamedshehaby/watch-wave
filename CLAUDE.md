@@ -30,15 +30,15 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 
 ## Layout
 
-- `src/app/` routes: `/`, `/movies?list=`, `/movies/[id]`, `/movies/genre/[id]`, `/series?list=`, `/series/[id]`, `/series/[id]/season/[seasonNumber]`, `/series/[id]/season/[seasonNumber]/episode/[episodeNumber]`, `/series/genre/[id]`, `/people/[id]`, `/search`, `/favorites`, `/auth`, `/profiles`, `/api/auth/[...nextauth]`.
+- `src/app/` routes: `/`, `/movies?list=`, `/movies/[id]`, `/movies/genre/[id]`, `/series?list=`, `/series/[id]`, `/series/[id]/season/[seasonNumber]`, `/series/[id]/season/[seasonNumber]/episode/[episodeNumber]`, `/series/genre/[id]`, `/people/[id]`, `/people`, `/search`, `/favorites`, `/auth`, `/profiles`, `/api/auth/[...nextauth]`, `/api/search`.
 - `src/app/paths.ts` builds all internal hrefs. Use `paths.*()`, not string literals.
 - `src/features/{auth,common,favorites,media,movies,people,search,series,profiles}` feature modules; `src/components/` shared UI; `src/lib/{tmdb,types,queries,auth,actions,db}`.
-- `src/lib/tmdb/` (`client.ts`, `images.ts`, `genres.ts`, `discover.ts`, `videos.ts`, `credits.ts`, `movies.ts`, `series.ts`, `seasons.ts`, `people.ts`, `providers.ts`, `reviews.ts`, `collections.ts`, `search.ts`; raw types stay inside).
+- `src/lib/tmdb/` (`client.ts`, `images.ts`, `genres.ts`, `discover.ts`, `videos.ts`, `credits.ts`, `movies.ts`, `series.ts`, `seasons.ts`, `people.ts`, `providers.ts`, `reviews.ts`, `collections.ts`, `search.ts`; raw types stay inside). `credits.ts` now also maps the `crew` array (`getMovieKeyCrew`), `people.ts` also serves `/person/popular` (`getPopularPeople`), and `series.ts` maps `created_by`/`networks`.
 - No middleware. Route protection is per-page via `getCurrentUser()` in `src/lib/queries/apiAuth.ts` (server action, React `cache`d, redirects to `/auth`); the client hook `useCurrentUser` holds the loading state until hydration to avoid a React #418 mismatch on `/profiles`.
 - HeroUI `Link` has no router: `src/providers/AriaRouterProvider.tsx` wires `RouterProvider` to `router.push`. Remove it and every HeroUI link becomes a full page load.
 - Navbar and Pagination are hand-built (HeroUI v3 has neither); the dropdown backdrop blur is `DropdownBackdrop.tsx`.
 - `Heading` only implements `as="h2"`; `h1` and `h3`–`h6` render empty elements and drop their children, so page titles use a raw `<h1>` (see `PersonHero.tsx`, `SeasonView.tsx`).
-- The Navbar's `SearchBox` is mounted in two places — a `hidden sm:flex` slot next to the avatar, and a full-width row inside the mobile menu — both instances of the same component with different `id`s.
+- The Navbar's `SearchBox` is mounted in two places — a `hidden sm:flex` slot next to the avatar, and a full-width row inside the mobile menu — both instances of the same component with different `id`s. The Navbar also carries a "People" link (between the Tv Shows dropdown and the disabled Torrent Search entry, rendered in both the desktop bar and the mobile menu by the shared `NavbarLinks`) and, beside the desktop `SearchBox`, a `hidden md:flex` ⌘K button that opens `CommandPalette`.
 
 ## Data flow
 
@@ -48,6 +48,8 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 - Home page is `force-dynamic`.
 - React Query global `staleTime` is 10s; `useCurrentUser` uses `Infinity`.
 - `/search` (`force-dynamic`) has no optional sections — `searchMulti` is the route's only fetch, and anything but a blank query reaching `error.tsx` on failure; a blank `q` renders a prompt state, not `notFound()`. TMDB's `/search/multi` paginates across movie/tv/person together, so the per-kind counts `SearchTabs` shows are only ever counts for the current page.
+- `/api/search?q=&page=` is the only Route Handler that touches TMDB: it runs `searchMulti` server-side and answers `Paginated<SearchHit>` with `Cache-Control: public, s-maxage=60`; a blank `q` is an empty page with HTTP 200 (not an error, not a 404), `q` is trimmed and truncated at 100 characters, a `TmdbError` becomes 502 `{ error: "upstream" }` and anything else 500 `{ error: "internal" }`, both `no-store`. `CommandPalette` (Ctrl/Cmd+K, or the ⌘K button beside the navbar search box) is the only client-side consumer — it debounces 250 ms, fetches through TanStack `useQuery` with a 60 s `staleTime`, shows at most 8 hits plus a "Search all results" row, and renders "Search is unavailable" for any non-OK response. `KeyCrew` (under `MovieFacts`/`SeriesFacts` on both detail pages) is an optional section: movies fetch it with `getMovieKeyCrew` and catch/`console.warn`/render nothing, while series read the already-fetched `TvShowDetails.creators`, so a show TMDB credits to nobody (e.g. `51025`) renders no crew row at all.
+- `/people` is required data — `getPopularPeople` is its only fetch, `/person/popular` has no 404 case, so the page never calls `notFound()` and any failure reaches `app/people/error.tsx`.
 
 ## Env vars
 
