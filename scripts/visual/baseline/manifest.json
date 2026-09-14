@@ -1,14 +1,14 @@
 {
-  "baseUrl": "http://localhost:3100",
-  "capturedAt": "2026-09-12T03:26:25.602Z",
+  "baseUrl": "http://localhost:3102",
+  "capturedAt": "2026-09-12T12:52:32.413Z",
   "pages": [
     {
       "slug": "home",
       "requestedPath": "/",
-      "finalUrl": "http://localhost:3100/",
+      "finalUrl": "http://localhost:3102/",
       "title": "Watch Wave",
       "imgCount": 40,
-      "linkCount": 8,
+      "linkCount": 9,
       "headings": [
         "Now Playing Movies",
         "Upcoming Movies",
@@ -28,10 +28,10 @@
     {
       "slug": "movies-popular",
       "requestedPath": "/movies?list=popular",
-      "finalUrl": "http://localhost:3100/movies?list=popular",
+      "finalUrl": "http://localhost:3102/movies?list=popular",
       "title": "Watch Wave",
       "imgCount": 20,
-      "linkCount": 3,
+      "linkCount": 4,
       "headings": [
         "Popular"
       ],
@@ -47,10 +47,10 @@
     {
       "slug": "movies-top_rated",
       "requestedPath": "/movies?list=top_rated",
-      "finalUrl": "http://localhost:3100/movies?list=top_rated",
+      "finalUrl": "http://localhost:3102/movies?list=top_rated",
       "title": "Watch Wave",
       "imgCount": 20,
-      "linkCount": 3,
+      "linkCount": 4,
       "headings": [
         "Top rated"
       ],
@@ -66,10 +66,10 @@
     {
       "slug": "series-popular",
       "requestedPath": "/series?list=popular",
-      "finalUrl": "http://localhost:3100/series?list=popular",
+      "finalUrl": "http://localhost:3102/series?list=popular",
       "title": "Watch Wave",
-      "imgCount": 20,
-      "linkCount": 3,
+      "imgCount": 19,
+      "linkCount": 4,
       "headings": [
         "Popular"
       ],
@@ -85,10 +85,10 @@
     {
       "slug": "search-matrix",
       "requestedPath": "/search?q=matrix",
-      "finalUrl": "http://localhost:3100/search?q=matrix",
+      "finalUrl": "http://localhost:3102/search?q=matrix",
       "title": "Watch Wave",
       "imgCount": 10,
-      "linkCount": 3,
+      "linkCount": 4,
       "headings": [
         "Search results for “matrix”"
       ],
@@ -102,12 +102,31 @@
       "httpStatus": 200
     },
     {
+      "slug": "people",
+      "requestedPath": "/people",
+      "finalUrl": "http://localhost:3102/people",
+      "title": "Watch Wave",
+      "imgCount": 20,
+      "linkCount": 24,
+      "headings": [
+        "Popular People"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
       "slug": "auth",
       "requestedPath": "/auth",
-      "finalUrl": "http://localhost:3100/auth",
+      "finalUrl": "http://localhost:3102/auth",
       "title": "Watch Wave",
       "imgCount": 0,
-      "linkCount": 3,
+      "linkCount": 4,
       "headings": [
         "Sign in"
       ],
@@ -123,10 +142,10 @@
     {
       "slug": "profiles",
       "requestedPath": "/profiles",
-      "finalUrl": "http://localhost:3100/profiles",
+      "finalUrl": "http://localhost:3102/profiles",
       "title": "Watch Wave",
       "imgCount": 2,
-      "linkCount": 3,
+      "linkCount": 4,
       "headings": [
         "Who is watching?"
       ],
@@ -140,12 +159,31 @@
       "httpStatus": 200
     },
     {
+      "slug": "favorites-signed-out",
+      "requestedPath": "/favorites",
+      "finalUrl": "http://localhost:3102/auth",
+      "title": "Watch Wave",
+      "imgCount": 0,
+      "linkCount": 4,
+      "headings": [
+        "Sign in"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": "rgb(229, 9, 20)"
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
       "slug": "movies-969681",
       "requestedPath": "/movies/969681",
-      "finalUrl": "http://localhost:3100/movies/969681",
+      "finalUrl": "http://localhost:3102/movies/969681",
       "title": "Watch Wave",
       "imgCount": 105,
-      "linkCount": 27,
+      "linkCount": 31,
       "headings": [
         "Cast",
         "Trailers",
@@ -169,10 +207,10 @@
     {
       "slug": "series-51025",
       "requestedPath": "/series/51025",
-      "finalUrl": "http://localhost:3100/series/51025",
+      "finalUrl": "http://localhost:3102/series/51025",
       "title": "Watch Wave",
       "imgCount": 20,
-      "linkCount": 25,
+      "linkCount": 26,
       "headings": [
         "Seasons",
         "Trailers",
@@ -190,10 +228,10 @@
     {
       "slug": "people-287",
       "requestedPath": "/people/287",
-      "finalUrl": "http://localhost:3100/people/287",
+      "finalUrl": "http://localhost:3102/people/287",
       "title": "Watch Wave",
       "imgCount": 15,
-      "linkCount": 3,
+      "linkCount": 4,
       "headings": [
         "Brad Pitt",
         "Movies (112)",
@@ -211,10 +249,10 @@
     {
       "slug": "series-1399-season-1",
       "requestedPath": "/series/1399/season/1",
-      "finalUrl": "http://localhost:3100/series/1399/season/1",
+      "finalUrl": "http://localhost:3102/series/1399/season/1",
       "title": "Watch Wave",
       "imgCount": 11,
-      "linkCount": 14,
+      "linkCount": 15,
       "headings": [
         "Season 1",
         "Episodes"
@@ -231,10 +269,10 @@
     {
       "slug": "series-1399-season-1-episode-1",
       "requestedPath": "/series/1399/season/1/episode/1",
-      "finalUrl": "http://localhost:3100/series/1399/season/1/episode/1",
+      "finalUrl": "http://localhost:3102/series/1399/season/1/episode/1",
       "title": "Watch Wave",
       "imgCount": 13,
-      "linkCount": 18,
+      "linkCount": 19,
       "headings": [
         "Winter Is Coming",
         "Guest Stars"
@@ -251,10 +289,10 @@
     {
       "slug": "movies-genre-28",
       "requestedPath": "/movies/genre/28",
-      "finalUrl": "http://localhost:3100/movies/genre/28",
+      "finalUrl": "http://localhost:3102/movies/genre/28",
       "title": "Watch Wave",
       "imgCount": 20,
-      "linkCount": 3,
+      "linkCount": 4,
       "headings": [
         "Action Movies"
       ],
@@ -270,10 +308,10 @@
     {
       "slug": "series-genre-18",
       "requestedPath": "/series/genre/18",
-      "finalUrl": "http://localhost:3100/series/genre/18",
+      "finalUrl": "http://localhost:3102/series/genre/18",
       "title": "Watch Wave",
       "imgCount": 20,
-      "linkCount": 3,
+      "linkCount": 4,
       "headings": [
         "Drama Series"
       ],
@@ -289,10 +327,10 @@
     {
       "slug": "movies-634649",
       "requestedPath": "/movies/634649",
-      "finalUrl": "http://localhost:3100/movies/634649",
+      "finalUrl": "http://localhost:3102/movies/634649",
       "title": "Watch Wave",
-      "imgCount": 63,
-      "linkCount": 30,
+      "imgCount": 62,
+      "linkCount": 34,
       "headings": [
         "Cast",
         "Trailers",
@@ -306,25 +344,6 @@
         "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
         "navBackgroundColor": "oklab(0 0 0 / 0.7)",
         "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
-      "slug": "favorites-signed-out",
-      "requestedPath": "/favorites",
-      "finalUrl": "http://localhost:3100/auth",
-      "title": "Watch Wave",
-      "imgCount": 0,
-      "linkCount": 3,
-      "headings": [
-        "Sign in"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": "rgb(229, 9, 20)"
       },
       "error": null,
       "httpStatus": 200

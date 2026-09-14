@@ -378,6 +378,86 @@ await test('20. favorite heart starts unpressed with the correct aria-label', D,
   return `${count} favorite button(s), aria-pressed="false", aria-label="Add to favorites"`;
 });
 
+await test('25. Cmd/Ctrl+K opens the palette and Enter navigates client-side to a result', D, async (page) => {
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { window.__marker = 'alive'; });
+  await page.keyboard.press('ControlOrMeta+KeyK');
+  const input = page.locator('#command-palette-input');
+  await input.waitFor({ state: 'visible', timeout: 5000 });
+  await input.fill('matrix');
+  await page.waitForSelector('[role="option"]', { timeout: 10000 });
+  const optionCount = await page.locator('[role="option"]').count();
+  if (optionCount < 2) throw new Error('palette showed ' + optionCount + ' rows, expected hits + the search-all row');
+  const lastRow = await page.locator('[role="option"]').last().innerText();
+  if (!/Search all results for/.test(lastRow)) throw new Error('last row was not the search-all row: ' + lastRow);
+  await input.press('Enter');
+  await page.waitForURL((u) => /^\/(movies|series|people)\/\d+$/.test(u.pathname), { timeout: 10000 });
+  const marker = await page.evaluate(() => window.__marker);
+  if (marker !== 'alive') throw new Error('full page load, marker=' + marker);
+  return `palette rows=${optionCount} -> ${new URL(page.url()).pathname} client-side`;
+});
+
+await test('26. palette arrow keys move the highlighted row and Escape closes it', D, async (page) => {
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('ControlOrMeta+KeyK');
+  const input = page.locator('#command-palette-input');
+  await input.waitFor({ state: 'visible', timeout: 5000 });
+  await input.fill('matrix');
+  await page.waitForSelector('[role="option"]', { timeout: 10000 });
+  const options = page.locator('[role="option"]');
+  if (await options.nth(0).getAttribute('aria-selected') !== 'true')
+    throw new Error('first row was not selected by default');
+  await input.press('ArrowDown');
+  await page.waitForTimeout(200);
+  if (await options.nth(1).getAttribute('aria-selected') !== 'true')
+    throw new Error('ArrowDown did not move the highlight to the second row');
+  if (await options.nth(0).getAttribute('aria-selected') !== 'false')
+    throw new Error('the first row stayed selected after ArrowDown');
+  const urlBefore = page.url();
+  await input.press('Escape');
+  await page.waitForTimeout(500);
+  if (await page.locator('#command-palette-input').count())
+    throw new Error('palette still mounted after Escape');
+  if (page.url() !== urlBefore) throw new Error('Escape navigated away to ' + page.url());
+  return `ArrowDown moved the highlight; Escape closed and stayed on ${page.url()}`;
+});
+
+await test('27. navbar People link opens /people and its pagination advances to page=2', D, async (page) => {
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { window.__marker = 'alive'; });
+  await page.getByRole('link', { name: /^People$/ }).first().click();
+  await page.waitForURL('**/people');
+  if (await page.evaluate(() => window.__marker) !== 'alive') throw new Error('People link did a full page load');
+  await page.waitForTimeout(1000);
+  const firstBefore = await page.locator('a[href^="/people/"]').first().getAttribute('href');
+  const cardCount = await page.locator('a[href^="/people/"]').count();
+  if (cardCount < 2) throw new Error('only ' + cardCount + ' person cards on /people');
+  await page.getByRole('button', { name: /next page button/i }).click();
+  await page.waitForURL((u) => u.search.includes('page=2'), { timeout: 10000 });
+  await page.waitForTimeout(1200);
+  const firstAfter = await page.locator('a[href^="/people/"]').first().getAttribute('href');
+  if (firstBefore === firstAfter) throw new Error('page=2 shows the same first person: ' + firstAfter);
+  return `/people cards=${cardCount}, page 1 first=${firstBefore} -> page 2 first=${firstAfter}`;
+});
+
+await test('28. KeyCrew "Directed by" on a movie page navigates client-side to the person page', D, async (page) => {
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const label = page.getByText('Directed by', { exact: true });
+  if (!(await label.count())) throw new Error('no "Directed by" label on the movie page');
+  const director = label.locator('xpath=following-sibling::span[1]').getByRole('link').first();
+  const href = await director.getAttribute('href');
+  if (!/^\/people\/\d+$/.test(String(href))) throw new Error('director link href was ' + href);
+  await page.evaluate(() => { window.__marker = 'alive'; });
+  await director.click();
+  await page.waitForURL('**' + href, { timeout: 10000 });
+  if (await page.evaluate(() => window.__marker) !== 'alive') throw new Error('full page load');
+  return `Directed by -> ${href} client-side`;
+});
+
 await browser.close();
 
 let failed = 0;

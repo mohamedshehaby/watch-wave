@@ -1,7 +1,7 @@
 # Visual regression harness
 
 Playwright-based pixel/behavior regression harness for watch-wave. Captures full-page
-screenshots at three viewports (390/768/1440) for 16 pages, diffs them against a
+screenshots at three viewports (390/768/1440) for 17 pages, diffs them against a
 committed baseline, and runs scripted interaction/navigation checks in a real browser.
 
 The two detail pages (`/movies/[id]`, `/series/[id]`) are shot against fixed TMDB ids
@@ -16,6 +16,11 @@ and logs which path it used.
 The person detail page (`/people/[id]`) is shot against a fixed TMDB person id
 (`287`, slug `people-287`) for the same reason — a stable, committed baseline
 filename independent of any list ranking.
+
+The `/people` page (slug `people`) — the popular-people grid — is shot like the
+other list pages (`movies-popular`, `series-popular`, etc.): no fixed resource to
+pin, so it's subject to the same live-ranking drift described in "Live data
+drift" below.
 
 `/movies/634649` (slug `movies-634649`) is shot fixed, like the other detail pages,
 specifically to exercise Watch Providers and the collection "Part of" link: the
@@ -91,7 +96,7 @@ run `npx playwright install chromium` once.
    npm run visual:behavior -- http://localhost:3100
    ```
 
-   This runs `behavior.mjs` (20 interaction checks: nav dropdown, mobile menu,
+   This runs `behavior.mjs` (checks 1–20: nav dropdown, mobile menu,
    pagination, video dialog, auth validation/toggle, focus/tab order, a cast card
    client-side navigation from a movie page to `/people/[id]`, the person page's
    filmography expand/navigate, a season picker client-side navigation to
@@ -102,9 +107,15 @@ run `npx playwright install chromium` once.
    collection link scrolling to the collection grid, the navbar search box's
    client-side navigation to `/search` with tabs/cards, the People tab's
    pagination, the signed-out favorite heart opening the auth modal without
-   navigating, and the favorite heart's initial unpressed state/aria-label)
-   followed by `spa-nav.mjs` (5 checks that internal links navigate client-side,
-   without a full document reload).
+   navigating, and the favorite heart's initial unpressed state/aria-label;
+   checks 21–24 are reserved for a sibling sub-project and only appear once that
+   branch merges; checks 25–28: Cmd/Ctrl+K opening the command palette and Enter
+   navigating client-side to a result, the palette's arrow-key highlight movement
+   and Escape closing it, the navbar "People" link opening `/people` with its
+   pagination advancing to page=2, and KeyCrew's "Directed by" link on a movie
+   page navigating client-side to the person page) followed by `spa-nav.mjs`
+   (5 checks that internal links navigate client-side, without a full document
+   reload).
 
    Note: `npm run visual:behavior` chains `behavior.mjs && spa-nav.mjs` in one npm
    script, so a `--` arg after it is appended by npm to the end of that whole
@@ -167,6 +178,31 @@ beyond the navbar/mobile-menu region before re-baselining.
 
 2026-09-12 — Favorites heart button: movies-969681 and series-51025 (and movies-634649, if present) re-baselined for the new FavoriteButton overlay in the billboard's top-right corner. favorites-signed-out added as a new baseline (redirects to /auth with no session in the harness). home, movies-popular, movies-top_rated, series-popular and movies-genre-28 also failed in the same run, unrelated to the heart-button change; read every *.diff.png before re-baselining and confirmed the diff was confined to card content (different posters/titles/ratings, including a one-image-count shift on series-popular reported under "Manifest differences") with no change to layout, chrome, or the nav bar — re-baselined in this commit per the live-data-drift rule (movies-genre-28 wasn't previously named in the rule's page list above; it's driven by the same kind of live `discoverMovies` ranking as the other list pages, so it's added to that list now too).
 
+2026-09-12 — Search palette and people: every existing slug's 768 and 1440
+baselines were re-baselined because the navbar (root layout) gained a "People"
+link and a ⌘K palette trigger; `movies-969681` and `movies-634649` were also
+re-baselined at 390 for the new KeyCrew row under MovieFacts. `series-51025`
+was NOT re-baselined at 390: TMDB reports an empty `created_by` for Paradise
+Hotel, so KeyCrew renders nothing there and a 390 diff on that slug would be a
+regression. `people-*` was added as a new baseline. Confirmed via the diff PNGs
+that no page changed outside the navbar strip and (on movie pages) the crew row
+before re-baselining.
+
+In the same run, seven slugs also failed at 390 — `home`, `movies-popular`,
+`movies-top_rated`, `series-popular`, `search-matrix`, `movies-genre-28` and
+`series-genre-18` — which the navbar/KeyCrew changes above do not explain (the
+navbar's changed elements are hidden below `sm`/`md`, and none of these slugs
+render KeyCrew). The baseline was captured at 2026-09-12T03:26:25Z and the
+candidate at 2026-09-12T12:52:32Z, ~9.5 hours apart. Direct pixel/content
+inspection (not just the diff PNGs) confirmed this is TMDB live-list-data
+drift, not a code-driven change: e.g. `movies-popular`'s "Popular" grid gained
+a new "Drawn Together" entry not present in the baseline, "Moana"'s rating
+moved 6.9 -> 7.0, and cards reordered — matching ratings/positions changing
+on their own, with no layout, chrome, or navbar difference beyond what's
+already accounted for above. Re-baselined in this commit per the live-data-drift
+rule; code unchanged for these seven slugs beyond the navbar addition they
+already share with every other page.
+
 ## Live data drift
 
 Several pages render TMDB list/ranking endpoints server-side on every request, with
@@ -180,6 +216,7 @@ independent of any code change:
   `?list=now_playing`, `?list=upcoming` (movies), `?list=on_the_air`,
   `?list=airing_today` (series). `top_rated` reorders far more slowly in practice
   but is not guaranteed static either.
+- **`/people`** — the popular-people grid, same as any live-ranked `?list=` page.
 - **"Similar"/related rows on detail pages** (`/movies/[id]`, `/series/[id]`) — the
   recommended/similar items TMDB returns for a given title can change over time.
 - **Search** (`/search?q=matrix`, slug `search-matrix`) — `/search/multi` ranks
