@@ -1,13 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import personFixture from "./__fixtures__/person-287.json";
 import creditsFixture from "./__fixtures__/person-287-combined-credits.json";
+import popularFixture from "./__fixtures__/person-popular-1.json";
 import movieGenres from "./__fixtures__/genres-movie.json";
 import tvGenres from "./__fixtures__/genres-tv.json";
-import { getPerson, getPersonFilmography, mapFilmography, mapPerson } from "@/lib/tmdb/people";
-import type { RawCombinedCredit, RawCombinedCredits, RawPerson } from "@/lib/tmdb/types.raw";
+import {
+  getPerson, getPersonFilmography, getPopularPeople, mapFilmography, mapPerson, mapPersonSummary,
+} from "@/lib/tmdb/people";
+import type {
+  RawCombinedCredit, RawCombinedCredits, RawPaginated, RawPerson, RawPersonSummary,
+} from "@/lib/tmdb/types.raw";
 
 const rawPerson = personFixture as RawPerson;
 const rawCredits = creditsFixture as RawCombinedCredits;
+const rawPopular = popularFixture as unknown as RawPaginated<RawPersonSummary>;
 const movieMap = new Map<number, string>(movieGenres.genres.map((g) => [g.id, g.name]));
 const tvMap = new Map<number, string>(tvGenres.genres.map((g) => [g.id, g.name]));
 
@@ -93,5 +99,73 @@ describe("getters", () => {
     expect(fm.movies.length + fm.series.length).toBe(
       new Set(rawCredits.cast.map((c) => `${c.media_type}-${c.id}`)).size,
     );
+  });
+});
+
+describe("mapPersonSummary", () => {
+  it("maps a recorded /person/popular entry to a PersonSummary", () => {
+    const raw = rawPopular.results[0];
+    expect(mapPersonSummary(raw)).toEqual({
+      id: raw.id,
+      name: raw.name,
+      profilePath: raw.profile_path,
+      knownForDepartment: raw.known_for_department ?? null,
+      knownFor: (raw.known_for ?? [])
+        .map((k) => (k.media_type === "movie" ? k.title : k.name))
+        .filter((t): t is string => Boolean(t))
+        .slice(0, 3),
+    });
+  });
+
+  it("defaults a missing photo, department and known-for list", () => {
+    expect(mapPersonSummary({ id: 1, name: "Nobody", profile_path: null })).toEqual({
+      id: 1,
+      name: "Nobody",
+      profilePath: null,
+      knownForDepartment: null,
+      knownFor: [],
+    });
+  });
+
+  it("caps known-for at three titles and uses name for tv entries", () => {
+    expect(
+      mapPersonSummary({
+        id: 2,
+        name: "Busy Person",
+        profile_path: "/p.jpg",
+        known_for_department: "Acting",
+        known_for: [
+          { media_type: "movie", title: "One" },
+          { media_type: "tv", name: "Two" },
+          { media_type: "movie", title: "Three" },
+          { media_type: "movie", title: "Four" },
+        ],
+      }).knownFor,
+    ).toEqual(["One", "Two", "Three"]);
+  });
+});
+
+describe("getPopularPeople", () => {
+  it("fetches /person/popular and returns a Paginated<PersonSummary>", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => rawPopular });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const page = await getPopularPeople(2);
+
+    const url = String(fetchMock.mock.calls[0][0]);
+    expect(url).toContain("/person/popular");
+    expect(url).toContain("page=2");
+    expect(page.items).toHaveLength(rawPopular.results.length);
+    expect(page.items[0]).toEqual(mapPersonSummary(rawPopular.results[0]));
+    expect(page.page).toBe(rawPopular.page);
+    expect(page.totalPages).toBe(rawPopular.total_pages);
+    expect(page.totalResults).toBe(rawPopular.total_results);
+  });
+
+  it("defaults to page 1", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => rawPopular });
+    vi.stubGlobal("fetch", fetchMock);
+    await getPopularPeople();
+    expect(String(fetchMock.mock.calls[0][0])).toContain("page=1");
   });
 });

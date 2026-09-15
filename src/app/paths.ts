@@ -56,4 +56,5 @@ export const paths = {
     if (query?.page && query.page > 1) params.set("page", String(query.page));
     return withQuery("/trending", params.toString());
   },
+  people: (page?: number) => withPage("/people", page),
 };

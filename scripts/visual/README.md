@@ -22,6 +22,11 @@ The person detail page (`/people/[id]`) is shot against a fixed TMDB person id
 (`287`, slug `people-287`) for the same reason — a stable, committed baseline
 filename independent of any list ranking.
 
+The `/people` page (slug `people`) — the popular-people grid — is shot like the
+other list pages (`movies-popular`, `series-popular`, etc.): no fixed resource to
+pin, so it's subject to the same live-ranking drift described in "Live data
+drift" below.
+
 `/movies/634649` (slug `movies-634649`) is shot fixed, like the other detail pages,
 specifically to exercise Watch Providers and the collection "Part of" link: the
 `MOVIE_DETAIL_ID` baseline (`969681`) has no US watch-providers data.
@@ -101,7 +106,7 @@ run `npx playwright install chromium` once.
    npm run visual:behavior -- http://localhost:3100
    ```
 
-   This runs `behavior.mjs` (29 interaction checks: nav dropdown, mobile menu,
+   This runs `behavior.mjs` (33 interaction checks: nav dropdown, mobile menu,
    pagination, video dialog, auth validation/toggle, focus/tab order, a cast card
    client-side navigation from a movie page to `/people/[id]`, the person page's
    filmography expand/navigate, a season picker client-side navigation to
@@ -121,7 +126,12 @@ run `npx playwright install chromium` once.
    the matching valid pages, a MediaCard anchor's href matching the page it
    opens, the share button copying the page URL to the clipboard (in a context
    granted clipboard-read/clipboard-write), and the Recently Viewed row being
-   absent in a fresh context and present after one detail-page visit)
+   absent in a fresh context and present after one detail-page visit; checks
+   25–28: Cmd/Ctrl+K opening the command palette and Enter navigating
+   client-side to a result, the palette's arrow-key highlight movement and Escape
+   closing it, the navbar "People" link opening `/people` with its pagination
+   advancing to page=2, and KeyCrew's "Directed by" link on a movie page
+   navigating client-side to the person page)
    followed by `spa-nav.mjs` (5 checks that internal links navigate client-side,
    without a full document reload).
 
@@ -220,6 +230,31 @@ fresh browser context per page, localStorage is empty, and RecentlyViewed render
 nothing when empty and nothing before hydration. A row appearing in a shot is a
 regression in that guard, not drift.
 
+2026-09-12 — Search palette and people: every existing slug's 768 and 1440
+baselines were re-baselined because the navbar (root layout) gained a "People"
+link and a ⌘K palette trigger; `movies-969681` and `movies-634649` were also
+re-baselined at 390 for the new KeyCrew row under MovieFacts. `series-51025`
+was NOT re-baselined at 390: TMDB reports an empty `created_by` for Paradise
+Hotel, so KeyCrew renders nothing there and a 390 diff on that slug would be a
+regression. `people-*` was added as a new baseline. Confirmed via the diff PNGs
+that no page changed outside the navbar strip and (on movie pages) the crew row
+before re-baselining.
+
+In the same run, seven slugs also failed at 390 — `home`, `movies-popular`,
+`movies-top_rated`, `series-popular`, `search-matrix`, `movies-genre-28` and
+`series-genre-18` — which the navbar/KeyCrew changes above do not explain (the
+navbar's changed elements are hidden below `sm`/`md`, and none of these slugs
+render KeyCrew). The baseline was captured at 2026-09-12T03:26:25Z and the
+candidate at 2026-09-12T12:52:32Z, ~9.5 hours apart. Direct pixel/content
+inspection (not just the diff PNGs) confirmed this is TMDB live-list-data
+drift, not a code-driven change: e.g. `movies-popular`'s "Popular" grid gained
+a new "Drawn Together" entry not present in the baseline, "Moana"'s rating
+moved 6.9 -> 7.0, and cards reordered — matching ratings/positions changing
+on their own, with no layout, chrome, or navbar difference beyond what's
+already accounted for above. Re-baselined in this commit per the live-data-drift
+rule; code unchanged for these seven slugs beyond the navbar addition they
+already share with every other page.
+
 ## Live data drift
 
 Several pages render TMDB list/ranking endpoints server-side on every request, with
@@ -235,6 +270,7 @@ independent of any code change:
   `?list=now_playing`, `?list=upcoming` (movies), `?list=on_the_air`,
   `?list=airing_today` (series). `top_rated` reorders far more slowly in practice
   but is not guaranteed static either.
+- **`/people`** — the popular-people grid, same as any live-ranked `?list=` page.
 - **"Similar"/related rows on detail pages** (`/movies/[id]`, `/series/[id]`) — the
   recommended/similar items TMDB returns for a given title can change over time.
   This row is now a Similar/Recommended tab strip whose default (and screenshotted)

@@ -34,6 +34,7 @@ const STATIC_PAGES = [
   { slug: 'movies-top_rated', path: '/movies?list=top_rated' },
   { slug: 'series-popular', path: '/series?list=popular' },
   { slug: 'search-matrix', path: '/search?q=matrix' },
+  { slug: 'people', path: '/people' },
   { slug: 'auth', path: '/auth' },
   { slug: 'profiles', path: '/profiles' },
   { slug: 'favorites-signed-out', path: '/favorites' },
