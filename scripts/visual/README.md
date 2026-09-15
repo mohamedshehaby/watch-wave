@@ -13,6 +13,11 @@ returning HTTP 200 (e.g. TMDB removes the title), `shoot.mjs` falls back to the
 original click-through discovery from `/movies?list=popular` / `/series?list=popular`
 and logs which path it used.
 
+As of sub-project D, `MediaCard` renders a real `<a href>`, so `shoot.mjs`'s
+`discoverDetailHref` now resolves a detail page through its preferred
+`a[href^="/movies/"]` path rather than the `h4.truncate` click-through fallback.
+The fallback is kept for the case where a list page returns no cards at all.
+
 The person detail page (`/people/[id]`) is shot against a fixed TMDB person id
 (`287`, slug `people-287`) for the same reason — a stable, committed baseline
 filename independent of any list ranking.
@@ -91,7 +96,7 @@ run `npx playwright install chromium` once.
    npm run visual:behavior -- http://localhost:3100
    ```
 
-   This runs `behavior.mjs` (20 interaction checks: nav dropdown, mobile menu,
+   This runs `behavior.mjs` (25 interaction checks: nav dropdown, mobile menu,
    pagination, video dialog, auth validation/toggle, focus/tab order, a cast card
    client-side navigation from a movie page to `/people/[id]`, the person page's
    filmography expand/navigate, a season picker client-side navigation to
@@ -102,7 +107,13 @@ run `npx playwright install chromium` once.
    collection link scrolling to the collection grid, the navbar search box's
    client-side navigation to `/search` with tabs/cards, the People tab's
    pagination, the signed-out favorite heart opening the auth modal without
-   navigating, and the favorite heart's initial unpressed state/aria-label)
+   navigating, and the favorite heart's initial unpressed state/aria-label, HTTP
+   404 status on /movies/0, /series/0, /people/0, an unknown ?list=, an
+   unknown movie and series genre id, and an unknown season/episode, HTTP 200 on
+   the matching valid pages, a MediaCard anchor's href matching the page it
+   opens, the share button copying the page URL to the clipboard (in a context
+   granted clipboard-read/clipboard-write), and the Recently Viewed row being
+   absent in a fresh context and present after one detail-page visit)
    followed by `spa-nav.mjs` (5 checks that internal links navigate client-side,
    without a full document reload).
 
@@ -166,6 +177,22 @@ drawer (390px) of every page. `search-matrix-*` was added as a new baseline
 beyond the navbar/mobile-menu region before re-baselining.
 
 2026-09-12 — Favorites heart button: movies-969681 and series-51025 (and movies-634649, if present) re-baselined for the new FavoriteButton overlay in the billboard's top-right corner. favorites-signed-out added as a new baseline (redirects to /auth with no session in the harness). home, movies-popular, movies-top_rated, series-popular and movies-genre-28 also failed in the same run, unrelated to the heart-button change; read every *.diff.png before re-baselining and confirmed the diff was confined to card content (different posters/titles/ratings, including a one-image-count shift on series-popular reported under "Manifest differences") with no change to layout, chrome, or the nav bar — re-baselined in this commit per the live-data-drift rule (movies-genre-28 wasn't previously named in the rule's page list above; it's driven by the same kind of live `discoverMovies` ranking as the other list pages, so it's added to that list now too).
+
+2026-09-12 — Quality and polish (sub-project D): movies-969681, series-51025 and
+movies-634649 re-baselined for the new ShareButton, which sits immediately left of
+the favorites heart in the billboard's top-right corner. No new slugs: D ships no
+new page.
+
+Expect a manifest-only `linkCount` rise on every page that renders cards (home,
+both genre pages, every ?list= page, search-matrix, both detail pages). MediaCard
+is now a real `<a href>` rather than a `<div onClick={router.push}>`, so
+`a[href]` counts more elements on those pages. This is intentional and shows under
+"Manifest differences", not as a pixel diff.
+
+`home` must NOT show a "Recently Viewed" row in any screenshot: shoot.mjs uses a
+fresh browser context per page, localStorage is empty, and RecentlyViewed renders
+nothing when empty and nothing before hydration. A row appearing in a shot is a
+regression in that guard, not drift.
 
 ## Live data drift
 

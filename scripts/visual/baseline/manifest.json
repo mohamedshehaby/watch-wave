@@ -142,10 +142,10 @@
     {
       "slug": "movies-969681",
       "requestedPath": "/movies/969681",
-      "finalUrl": "http://localhost:3100/movies/969681",
-      "title": "Watch Wave",
+      "finalUrl": "http://localhost:3104/movies/969681",
+      "title": "Spider-Man: Brand New Day | Watch Wave",
       "imgCount": 105,
-      "linkCount": 27,
+      "linkCount": 35,
       "headings": [
         "Cast",
         "Trailers",
@@ -169,8 +169,8 @@
     {
       "slug": "series-51025",
       "requestedPath": "/series/51025",
-      "finalUrl": "http://localhost:3100/series/51025",
-      "title": "Watch Wave",
+      "finalUrl": "http://localhost:3104/series/51025",
+      "title": "Paradise Hotel | Watch Wave",
       "imgCount": 20,
       "linkCount": 25,
       "headings": [
@@ -289,10 +289,10 @@
     {
       "slug": "movies-634649",
       "requestedPath": "/movies/634649",
-      "finalUrl": "http://localhost:3100/movies/634649",
-      "title": "Watch Wave",
-      "imgCount": 63,
-      "linkCount": 30,
+      "finalUrl": "http://localhost:3104/movies/634649",
+      "title": "Spider-Man: No Way Home | Watch Wave",
+      "imgCount": 62,
+      "linkCount": 38,
       "headings": [
         "Cast",
         "Trailers",

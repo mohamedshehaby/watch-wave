@@ -204,7 +204,14 @@ await test('10. person page filmography shows counts, expands, and cards navigat
   await toggle.click();
   const after = await page.locator('h4.truncate').count();
   if (after <= before) throw new Error(`expand failed ${before} -> ${after}`);
-  await page.locator('h4.truncate').first().click();
+  // MediaCard (task 5, sub-project D) now covers the whole card with a
+  // sibling overlay <a>, so the h4 title itself is no longer clickable —
+  // the overlay intercepts the pointer event first. Click through the
+  // overlay by its accessible name (aria-label = the card's title) instead
+  // of the h4 directly; this is the same idiom check 35 uses.
+  const firstTitle = await page.locator('h4.truncate').first().textContent();
+  if (!firstTitle) throw new Error('first filmography card has no title text');
+  await page.getByRole('link', { name: firstTitle }).first().click();
   await page.waitForURL(/\/(movies|series)\/\d+$/);
   return `${heading}; cards ${before} -> ${after}; navigated to ${new URL(page.url()).pathname}`;
 });
@@ -376,6 +383,120 @@ await test('20. favorite heart starts unpressed with the correct aria-label', D,
   const pressed = await hearts.first().getAttribute('aria-pressed');
   if (pressed !== 'false') throw new Error(`aria-pressed was "${pressed}", expected "false"`);
   return `${count} favorite button(s), aria-pressed="false", aria-label="Add to favorites"`;
+});
+
+await test('33. notFound() returns a real HTTP 404 on every required-data route', D, async (page) => {
+  // Regression guard for the streamed-200 bug: a loading.tsx at any segment
+  // wraps it in a Suspense boundary, and Next flushes the status as soon as
+  // the fallback is emitted — before the page body can throw. Any future
+  // loading.tsx added above a notFound() re-breaks this check.
+  const cases = [
+    '/movies/0',
+    '/series/0',
+    '/people/0',
+    '/movies?list=bogus',
+    '/movies/genre/999999',
+    '/series/genre/999999',
+    '/series/1399/season/99',
+    '/series/1399/season/1/episode/999',
+  ];
+  const bad = [];
+  for (const path of cases) {
+    const response = await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+    const status = response ? response.status() : 0;
+    if (status !== 404) bad.push(`${path} -> ${status}`);
+  }
+  if (bad.length) throw new Error('expected 404, got: ' + bad.join(', '));
+  return `404 on all ${cases.length}: ${cases.join(', ')}`;
+});
+
+await test('34. valid pages still return 200 after the 404 fix', D, async (page) => {
+  const cases = ['/', '/movies/969681', '/series/51025', '/people/287', '/movies/genre/28'];
+  const bad = [];
+  for (const path of cases) {
+    const response = await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+    const status = response ? response.status() : 0;
+    if (status !== 200) bad.push(`${path} -> ${status}`);
+  }
+  if (bad.length) throw new Error('expected 200, got: ' + bad.join(', '));
+  return `200 on all ${cases.length}`;
+});
+
+await test('35. MediaCard is a real anchor whose href matches the page it opens', D, async (page) => {
+  await page.goto(base + '/movies?list=popular', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  // The card's <a> is a sibling overlay covering the Card, not a wrapper
+  // around the <h4> title — nesting FavoriteButton's <button> inside the
+  // <a> would be invalid HTML, so the anchor carries its accessible name via
+  // aria-label instead of containing the visible title text. Before this
+  // change the card was a <div onClick={router.push}> with no href at all.
+  const anchor = page.locator('a[href^="/movies/"]').first();
+  if (!(await anchor.count())) throw new Error('no MediaCard anchor found on /movies?list=popular');
+  const href = await anchor.getAttribute('href');
+  const label = await anchor.getAttribute('aria-label');
+  if (!/^\/movies\/\d+$/.test(href || '')) throw new Error(`unexpected card href: ${href}`);
+  if (!label) throw new Error('MediaCard overlay anchor is missing its aria-label');
+  const titleMatch = await page.locator('h4.truncate', { hasText: label }).count();
+  if (!titleMatch) throw new Error(`no h4.truncate matches overlay aria-label "${label}"`);
+  await anchor.click();
+  await page.waitForURL((u) => u.pathname === href, { timeout: 15000 });
+  const heading = await page.locator('h1, p.font-bold').first().count();
+  if (!heading) throw new Error(`card href ${href} did not open a detail page`);
+  // Middle-click, Cmd/Ctrl-click and Enter-to-activate are native <a>
+  // browser behavior, not app code — asserting the element really is an
+  // <a> with an href (above) is what guarantees they work; this check does
+  // not simulate them directly.
+  return `card anchor ${href} navigates to its own href, aria-label="${label}"`;
+});
+
+await test('36. share button copies the page URL to the clipboard', D, async () => {
+  // Needs its own context: clipboard-write is a per-context permission and
+  // the shared `test` helper does not grant it.
+  const context = await browser.newContext({
+    viewport: D,
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+    await page.waitForTimeout(1500);
+    const share = page.getByRole('button', { name: 'Share' });
+    if (!(await share.count())) throw new Error('no Share button on the movie detail page');
+    await share.first().click();
+    await page.waitForTimeout(800);
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    if (!copied.endsWith('/movies/969681')) {
+      throw new Error(`clipboard held "${copied}", expected it to end with /movies/969681`);
+    }
+    const toast = await page.getByText('Link copied').count();
+    return `clipboard="${copied}" toast=${toast}`;
+  } finally {
+    await context.close();
+  }
+});
+
+await test('37. Recently Viewed appears on home only after visiting a detail page', D, async (page) => {
+  const row = () => page.getByRole('heading', { name: 'Recently Viewed' });
+
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  // A fresh context has an empty localStorage, so the row must be absent —
+  // this is what keeps the pixel baseline for `home` unchanged.
+  if (await row().count()) throw new Error('Recently Viewed rendered in a fresh context');
+
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const stored = await page.evaluate(() => localStorage.getItem('ww:recent:v1'));
+  if (!stored || !stored.includes('969681')) {
+    throw new Error(`ww:recent:v1 did not record the visit: ${stored}`);
+  }
+
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  if (!(await row().count())) throw new Error('Recently Viewed missing after visiting a movie');
+  const cards = await page.locator('a[href="/movies/969681"]').count();
+  if (!cards) throw new Error('Recently Viewed row does not link back to the visited movie');
+  return `absent when empty, present with ${cards} card(s) after one visit`;
 });
 
 await browser.close();
