@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Container from "@/components/Container";
 import TrendingView from "@/features/media/TrendingView";
 import {
@@ -6,13 +7,13 @@ import {
   isTrendingType,
   isTrendingWindow,
 } from "@/lib/types";
+import { buildMetadata } from "@/lib/metadata";
+import { parsePage } from "@/lib/params";
 
-/** Clamps to >= 1; a missing, non-numeric or out-of-range value falls back to 1.
- * D replaces this with @/lib/params. */
-function parsePage(raw: string | undefined): number {
-  const parsed = Number(raw ?? "1");
-  return Number.isFinite(parsed) ? Math.max(1, Math.floor(parsed)) : 1;
-}
+export const metadata: Metadata = buildMetadata({
+  title: "Trending",
+  description: "Movies, series and people trending today and this week.",
+});
 
 export default async function TrendingPage({
   searchParams,

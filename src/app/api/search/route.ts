@@ -1,4 +1,5 @@
 import { TmdbError } from "@/lib/tmdb/client";
+import { parsePage } from "@/lib/params";
 import { searchMulti } from "@/lib/tmdb/search";
 
 /** Longest query forwarded to TMDB. Anything past this is a paste accident or
@@ -9,13 +10,6 @@ const CACHED = { "Cache-Control": "public, s-maxage=60" };
 const UNCACHED = { "Cache-Control": "no-store" };
 
 const EMPTY_PAGE = { items: [], page: 1, totalPages: 0, totalResults: 0 };
-
-/** Clamps to >= 1; a missing, non-numeric or out-of-range value falls back to 1.
- * Sub-project D replaces this with `parsePage` from `@/lib/params`. */
-function parsePage(raw: string | null): number {
-  const parsed = Number(raw ?? "1");
-  return Number.isFinite(parsed) ? Math.max(1, Math.floor(parsed)) : 1;
-}
 
 /**
  * The command palette's data source. Runs `searchMulti` server-side so the
@@ -31,7 +25,7 @@ function parsePage(raw: string | null): number {
 export async function GET(request: Request): Promise<Response> {
   const { searchParams } = new URL(request.url);
   const query = (searchParams.get("q") ?? "").trim().slice(0, MAX_QUERY_LENGTH);
-  const page = parsePage(searchParams.get("page"));
+  const page = parsePage(searchParams.get("page") ?? undefined);
 
   if (!query) return Response.json(EMPTY_PAGE, { headers: CACHED });
 

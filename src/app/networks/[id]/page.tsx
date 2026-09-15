@@ -1,10 +1,28 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import NetworkView from "@/features/series/NetworkView";
+import { buildMetadata, SITE_NAME } from "@/lib/metadata";
+import { parseId, parsePage } from "@/lib/params";
+import { getNetwork } from "@/lib/tmdb/networks";
 
-/** Clamps to >= 1; a missing, non-numeric or out-of-range value falls back to 1. D replaces this with `@/lib/params`. */
-function parsePage(raw: string | undefined): number {
-  const parsed = Number(raw ?? "1");
-  return Number.isFinite(parsed) ? Math.max(1, Math.floor(parsed)) : 1;
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const networkId = parseId(id);
+  if (networkId === null) return buildMetadata({ title: "Network" });
+
+  // Never throw from metadata: an unknown network still lets the page body
+  // call notFound().
+  const network = await getNetwork(networkId).catch(() => null);
+  if (!network) return buildMetadata({ title: "Network" });
+
+  return buildMetadata({
+    title: `${network.name} Series`,
+    description: `Series on ${network.name}, browsable on ${SITE_NAME}.`,
+  });
 }
 
 export default async function NetworkPage({
@@ -17,9 +35,8 @@ export default async function NetworkPage({
   const { id } = await params;
   const { page } = await searchParams;
 
-  // Validate the raw string first: Number() accepts full JS numeric-literal
-  // syntax, so "1e1" would otherwise pass as 10 and resolve the wrong network.
-  if (!/^\d+$/.test(id)) notFound();
+  const networkId = parseId(id);
+  if (networkId === null) notFound();
 
-  return <NetworkView networkId={Number(id)} page={parsePage(page)} />;
+  return <NetworkView networkId={networkId} page={parsePage(page)} />;
 }
