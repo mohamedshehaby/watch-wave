@@ -12,6 +12,7 @@ describe("CertificationBadge", () => {
     render(<CertificationBadge certification={{ rating: "PG-13", releaseDate: null }} />);
     expect(screen.getByText("PG-13")).toBeInTheDocument();
     expect(screen.getByTitle("US certification")).toBeInTheDocument();
+    expect(screen.getByTitle("US certification")).toHaveAttribute("aria-label", "US certification");
   });
 
   it("adds the US release date to the title when the mapper found one", () => {

@@ -33,12 +33,23 @@ export function mapMediaImages(raw: RawImageList): MediaImages {
   return { backdrops: topImages(raw.backdrops), posters: topImages(raw.posters) };
 }
 
+/**
+ * TMDB's `/images` endpoints treat `client.ts`'s default `language=en-US` as a hard
+ * content filter, not a preference — it drops every image that isn't tagged `en` or
+ * untagged, gutting the gallery for non-English titles. Adding this alongside it
+ * widens the filter back out to English-tagged plus untagged images, without
+ * touching the shared default itself.
+ */
+const IMAGE_LANGUAGE_PARAMS = { include_image_language: "en,null" };
+
 export async function getMovieImages(id: string | number): Promise<MediaImages> {
-  return mapMediaImages(await tmdbFetch<RawImageList>(`/movie/${id}/images`));
+  return mapMediaImages(
+    await tmdbFetch<RawImageList>(`/movie/${id}/images`, IMAGE_LANGUAGE_PARAMS),
+  );
 }
 
 export async function getTvImages(id: string | number): Promise<MediaImages> {
-  return mapMediaImages(await tmdbFetch<RawImageList>(`/tv/${id}/images`));
+  return mapMediaImages(await tmdbFetch<RawImageList>(`/tv/${id}/images`, IMAGE_LANGUAGE_PARAMS));
 }
 
 /** Episodes have a single `stills` list, so this returns a flat ImageInfo[] rather than MediaImages. */
@@ -49,6 +60,7 @@ export async function getEpisodeImages(
 ): Promise<ImageInfo[]> {
   const raw = await tmdbFetch<RawEpisodeImageList>(
     `/tv/${seriesId}/season/${seasonNumber}/episode/${episodeNumber}/images`,
+    IMAGE_LANGUAGE_PARAMS,
   );
   return topImages(raw.stills);
 }

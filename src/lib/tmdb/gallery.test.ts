@@ -77,11 +77,17 @@ describe("mapMediaImages", () => {
   });
 });
 
+// TMDB's /images endpoints filter by `language` rather than merely preferring it, so
+// every getter below must widen the filter with `include_image_language=en,null`
+// (URLSearchParams encodes the comma as %2C) alongside client.ts's default language.
+const INCLUDE_IMAGE_LANGUAGE_PARAM = "include_image_language=en%2Cnull";
+
 describe("the getters", () => {
   it("fetch /movie/{id}/images", async () => {
     const fetchMock = stubJson(rawMovieImages);
     const images = await getMovieImages(969681);
     expect(String(fetchMock.mock.calls[0][0])).toContain("/movie/969681/images");
+    expect(String(fetchMock.mock.calls[0][0])).toContain(INCLUDE_IMAGE_LANGUAGE_PARAM);
     expect(images.backdrops.length).toBeGreaterThan(0);
   });
 
@@ -89,12 +95,14 @@ describe("the getters", () => {
     const fetchMock = stubJson(rawTvImages);
     await getTvImages(51025);
     expect(String(fetchMock.mock.calls[0][0])).toContain("/tv/51025/images");
+    expect(String(fetchMock.mock.calls[0][0])).toContain(INCLUDE_IMAGE_LANGUAGE_PARAM);
   });
 
   it("fetch an episode's stills and return them as a flat, capped list", async () => {
     const fetchMock = stubJson(rawEpisodeImages);
     const stills = await getEpisodeImages(1399, 1, 1);
     expect(String(fetchMock.mock.calls[0][0])).toContain("/tv/1399/season/1/episode/1/images");
+    expect(String(fetchMock.mock.calls[0][0])).toContain(INCLUDE_IMAGE_LANGUAGE_PARAM);
     expect(stills.length).toBe(Math.min(rawEpisodeImages.stills.length, GALLERY_LIMIT));
     expect(stills[0].path).toBe(
       [...rawEpisodeImages.stills].sort((a, b) => b.vote_count - a.vote_count)[0].file_path,

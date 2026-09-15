@@ -15,7 +15,7 @@ function CertificationBadge({ certification }: { certification: Certification })
   return (
     // HeroUI v3's Chip documents only children/className/color/variant/size, so the
     // tooltip text lives on a wrapping span rather than being passed to the Chip.
-    <span title={title} className="inline-flex">
+    <span title={title} aria-label={title} className="inline-flex">
       <Chip size="sm" variant="secondary">
         {rating}
       </Chip>
