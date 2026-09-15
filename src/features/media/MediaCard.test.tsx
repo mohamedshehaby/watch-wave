@@ -9,8 +9,6 @@ function renderWithQuery(ui: ReactElement) {
   return render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 }
 
-const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: (props: Record<string, unknown>) => <img alt={String(props.alt)} src={String(props.src)} />,
@@ -31,16 +29,19 @@ describe("MediaCard", () => {
     expect(screen.getByRole("img")).toHaveAttribute("src", "https://image.tmdb.org/t/p/w500/back.jpg");
   });
 
-  it("navigates to the movie route for movies", () => {
+  it("has an overlay anchor pointing at the movie route for movies, named by the title", () => {
     renderWithQuery(<MediaCard media={base} />);
-    fireEvent.click(screen.getByText("Test Movie"));
-    expect(push).toHaveBeenCalledWith("/movies/42");
+    // The card's <a> is a sibling overlay, not a wrapper around the whole
+    // tree — that's what makes middle-click, Cmd-click, "copy link address"
+    // and crawlers work without nesting FavoriteButton's <button> inside it.
+    // aria-label carries the accessible name, since the visible title text
+    // lives in the footer, outside this anchor.
+    expect(screen.getByRole("link", { name: "Test Movie" })).toHaveAttribute("href", "/movies/42");
   });
 
-  it("navigates to the series route for tv", () => {
+  it("has an overlay anchor pointing at the series route for tv", () => {
     renderWithQuery(<MediaCard media={{ ...base, mediaType: "tv", id: 7 }} />);
-    fireEvent.click(screen.getByText("Test Movie"));
-    expect(push).toHaveBeenCalledWith("/series/7");
+    expect(screen.getByRole("link", { name: "Test Movie" })).toHaveAttribute("href", "/series/7");
   });
 
   it("renders no favorite overlay when initialIsFavorite is omitted", () => {
@@ -51,5 +52,21 @@ describe("MediaCard", () => {
   it("renders the favorite overlay reflecting initialIsFavorite when provided", () => {
     renderWithQuery(<MediaCard media={base} initialIsFavorite />);
     expect(screen.getByRole("button", { name: "Remove from favorites" })).toBeInTheDocument();
+  });
+
+  it("keeps the favorite button out of the card's anchor, and clicking it does not navigate", () => {
+    renderWithQuery(<MediaCard media={base} initialIsFavorite />);
+    const link = screen.getByRole("link", { name: "Test Movie" });
+    const button = screen.getByRole("button", { name: "Remove from favorites" });
+    // A <button> inside an <a> is invalid HTML and a nested-interactive
+    // a11y hazard — the two must be siblings under the Card, not
+    // ancestor/descendant.
+    expect(link).not.toContainElement(button);
+    const handleLinkClick = vi.fn();
+    link.addEventListener("click", handleLinkClick);
+    fireEvent.click(button);
+    // The button is a sibling of the anchor, not a descendant, so the click
+    // never bubbles into it — no preventDefault/stopPropagation is needed.
+    expect(handleLinkClick).not.toHaveBeenCalled();
   });
 });

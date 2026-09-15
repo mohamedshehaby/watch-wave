@@ -1,0 +1,26 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import robots from "@/app/robots";
+
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch-wave.example");
+});
+
+describe("robots", () => {
+  it("allows everything except the private and API routes", () => {
+    const rule = robots().rules;
+    expect(rule).toEqual({
+      userAgent: "*",
+      allow: "/",
+      disallow: ["/api/", "/auth", "/profiles", "/favorites"],
+    });
+  });
+
+  it("points at the sitemap on the configured origin", () => {
+    expect(robots().sitemap).toBe("https://watch-wave.example/sitemap.xml");
+  });
+
+  it("falls back to localhost when NEXT_PUBLIC_SITE_URL is unset", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    expect(robots().sitemap).toBe("http://localhost:3000/sitemap.xml");
+  });
+});

@@ -39,6 +39,11 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 - Navbar and Pagination are hand-built (HeroUI v3 has neither); the dropdown backdrop blur is `DropdownBackdrop.tsx`.
 - `Heading` only implements `as="h2"`; `h1` and `h3`–`h6` render empty elements and drop their children, so page titles use a raw `<h1>` (see `PersonHero.tsx`, `SeasonView.tsx`).
 - The Navbar's `SearchBox` is mounted in two places — a `hidden sm:flex` slot next to the avatar, and a full-width row inside the mobile menu — both instances of the same component with different `id`s.
+- `src/lib/params.ts` is the only place `?page=` and numeric route segments are parsed: `parsePage(raw)` clamps to >= 1 (lenient — a page number only ever reaches TMDB as a number) and `parseId(raw)` is strict `/^\d+$/`, returning `null` for callers to map to `notFound()`. Never re-inline either one.
+- `src/lib/metadata.ts` is the only place page metadata is built. `buildMetadata({ title, description?, image? })` produces the `"<Name> | Watch Wave"` title, the description fallback and the `w780` openGraph/twitter image; `image` is a TMDB **backdrop path**, not a URL. Every page's `generateMetadata` funnels through it and **must not throw** — catch the TMDB call and return `buildMetadata({ title: "<generic>" })` on failure, so the page body is still what calls `notFound()`. `siteUrl()` (same file) reads `NEXT_PUBLIC_SITE_URL`, falling back to `http://localhost:3000`, and is used by `app/sitemap.ts` and `app/robots.ts`.
+- `app/sitemap.ts` lists the static routes, every `?list=` kind and every genre page for both media types, degrading to the static routes if the genre catalogue fetch fails. `app/robots.ts` disallows `/api/`, `/auth`, `/profiles`, `/favorites`.
+- `MediaCard`'s outer element is a plain, non-interactive `<div>`; the card's real link is a sibling, absolutely-positioned `next/link` `Link` inside the `Card` (`aria-label={media.title}`, `z-[15]`, above the image and footer, below the favorites overlay's `z-20`). The favorites `<button>` is never nested inside that anchor — a `<button>` inside an `<a>` is invalid HTML and a nested-interactive a11y hazard — so the overlay div no longer needs `preventDefault`/`stopPropagation`. `mediaHref(media)` is still exported from `MediaCard.tsx` — `Billboard.tsx` imports it.
+- `useIsHydrated()` lives in `src/hooks/useIsHydrated.ts` and is shared by `useCurrentUser` and `RecentlyViewed`. Any client component whose first render depends on a browser-only value must gate on it, or React #418 follows.
 
 ## Data flow
 
@@ -48,6 +53,29 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 - Home page is `force-dynamic`.
 - React Query global `staleTime` is 10s; `useCurrentUser` uses `Infinity`.
 - `/search` (`force-dynamic`) has no optional sections — `searchMulti` is the route's only fetch, and anything but a blank query reaching `error.tsx` on failure; a blank `q` renders a prompt state, not `notFound()`. TMDB's `/search/multi` paginates across movie/tv/person together, so the per-kind counts `SearchTabs` shows are only ever counts for the current page.
+- "Recently viewed" is client-only and never touches the server: `src/lib/recent.ts` holds the pure storage rules (key `ww:recent:v1`, max 12, dedupe by `mediaType:id`, newest first, corrupt entries filtered out, every access in a try/catch), `RecordRecentlyViewed` (renders null) writes on mount in both detail views, and `RecentlyViewed` renders the newest `RECENT_DISPLAY` (4) as a home-page row — nothing until hydrated, nothing when empty, so a fresh browser context (what the pixel harness uses) is unchanged.
+- `ShareButton` (detail heroes, immediately left of the favorites heart) uses `navigator.share` where available and `navigator.clipboard.writeText` + a HeroUI `toast` otherwise. A dismissed share sheet (`AbortError`) is a decision, not a failure, and does not fall through to the clipboard. HeroUI v3 **does** ship `Toast`; `<Toast.Provider />` is mounted once in `src/providers/providers.tsx`.
+
+## `loading.tsx` and HTTP 404 (do not undo)
+
+A `loading.tsx` at **any** segment wraps that segment in a Suspense boundary, and
+Next flushes the response head — status included — as soon as the outermost
+boundary emits its fallback, before the page body can throw. `notFound()` then
+degrades to a client-side swap of the not-found UI under an already-sent `200`.
+
+**Rule: no route whose required data can call `notFound()` may have a
+`loading.tsx` at its segment or any ancestor** — which includes the root
+`src/app/loading.tsx`, now deleted. Only `/search` and `/favorites` have one,
+because neither can 404. A `<Suspense>` *inside* a page or view is fine as long
+as the required data was awaited before it; that is how `/movies?list=`,
+`/series?list=`, `GenreGridView` and the home page's rows keep their skeletons.
+
+Detail, season, episode and person pages have no skeleton by design: the page
+*is* its required data, so a skeleton could only be shown by streaming a 200
+first. Next keeps the previous page on screen during the wait.
+
+Behavior checks 33 and 34 in `scripts/visual/behavior.mjs` assert the status
+codes. Adding a `loading.tsx` to a 404-capable route will fail them.
 
 ## Env vars
 
@@ -57,6 +85,8 @@ GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TMDB_API_KEY, TMBD_BASE_URL, TMBD_IMAGE_
 ```
 
 `TMBD_IMAGE_BASE_URL` is read by `src/lib/tmdb/images.ts` and exposed to client components through `next.config.js`'s `env` block, so its value is inlined at build time (changing it on Vercel needs a rebuild); when unset it silently falls back to `https://image.tmdb.org/t/p`.
+
+`NEXT_PUBLIC_SITE_URL` is optional and used only by `app/sitemap.ts` and `app/robots.ts`; when unset both fall back to `http://localhost:3000`. Unlike `TMBD_IMAGE_BASE_URL` it is **not** in `next.config.js`'s `env` block, so it is read at request time and changing it on Vercel does not need a rebuild.
 
 `TMBD_BASE_URL` is misspelled on purpose (matches `.env` and Vercel). Do not rename it. `NEXTAUTH_JWT_SECRET` exists in `.env` but is unused.
 

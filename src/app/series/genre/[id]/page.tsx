@@ -1,10 +1,27 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import GenreGridView from "@/features/media/GenreGridView";
+import { buildMetadata, SITE_NAME } from "@/lib/metadata";
+import { parseId, parsePage } from "@/lib/params";
+import { getTvGenres } from "@/lib/tmdb/genres";
 
-/** Clamps to >= 1; a missing, non-numeric or out-of-range value falls back to 1. */
-function parsePage(raw: string | undefined): number {
-  const parsed = Number(raw ?? "1");
-  return Number.isFinite(parsed) ? Math.max(1, Math.floor(parsed)) : 1;
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const genreId = parseId(id);
+  if (genreId === null) return buildMetadata({ title: "Series by genre" });
+
+  const genres = await getTvGenres().catch(() => []);
+  const genre = genres.find((g) => g.id === genreId);
+  if (!genre) return buildMetadata({ title: "Series by genre" });
+
+  return buildMetadata({
+    title: `${genre.name} Series`,
+    description: `Browse ${genre.name.toLowerCase()} series on ${SITE_NAME}.`,
+  });
 }
 
 export default async function SeriesGenrePage({
@@ -17,7 +34,8 @@ export default async function SeriesGenrePage({
   const { id } = await params;
   const { page } = await searchParams;
 
-  if (!/^\d+$/.test(id)) notFound();
+  const genreId = parseId(id);
+  if (genreId === null) notFound();
 
-  return <GenreGridView mediaType="tv" genreId={Number(id)} page={parsePage(page)} />;
+  return <GenreGridView mediaType="tv" genreId={genreId} page={parsePage(page)} />;
 }
