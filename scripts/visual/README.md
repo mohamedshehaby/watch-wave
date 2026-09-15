@@ -342,3 +342,15 @@ resource (a specific movie/series id) or a slower-moving ranking should come bac
 byte-identical or near-identical. If those are clean but a live-ranked list page
 isn't, and the diff itself only shows different cards/ratings, that's strong
 evidence for drift rather than a code-caused regression.
+
+2026-09-15 — Discovery & Polish integration: after merging sub-projects D, A, B and
+C into `program/discovery-polish`, every slug was re-baselined once from a single
+production build. The four branches each re-baselined against their own starting
+point, so the combined navbar (Trending, People, ⌘K) and the combined detail pages
+(key crew, certification, links, networks, images, related tabs, keywords, share
+button) had never been captured together. `series-51025` now renders its Images row
+and network logos, fixing the entry above. The desktop navbar hides the disabled
+Torrent Search entry and the ⌘K button below `lg`, because at 768px the row pushed
+the search box down to its icon and clipped Sign In. List, search, trending and
+genre pages also carry live TMDB ranking drift. Diff PNGs for the navbar strip and
+the detail pages were read before re-baselining. Result: 60/60 PASS.

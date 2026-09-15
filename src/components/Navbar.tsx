@@ -30,7 +30,7 @@ const NAV_LINK_CLASSES =
   "relative inline-flex items-center rounded-none text-base font-normal text-foreground no-underline transition-opacity hover:no-underline hover:opacity-80";
 
 /** The brand + section links, shared by the desktop bar and the mobile menu. */
-function NavbarLinks() {
+function NavbarLinks({ inMenu = false }: { inMenu?: boolean }) {
   return (
     <>
       <li className="flex shrink grow-0 basis-0 box-border list-none flex-row flex-nowrap items-center justify-start bg-transparent text-base whitespace-nowrap no-underline">
@@ -54,7 +54,12 @@ function NavbarLinks() {
         </Link>
       </li>
 
-      <li className="box-border list-none text-base whitespace-nowrap">
+      {/* Hidden from the desktop bar below lg: with Trending and People added, the
+          row no longer fits beside the search box at tablet widths. The mobile
+          menu always shows it. */}
+      <li
+        className={`box-border list-none text-base whitespace-nowrap ${inMenu ? "" : "hidden lg:list-item"}`}
+      >
         <Badge.Anchor>
           {/* Not a HeroUI Link: `isDisabled` there drops the href (which would
               change the link count the baseline was captured with) and the
@@ -154,7 +159,7 @@ function Navbar() {
           <li className="box-border list-none py-2">
             <SearchBox id="search-mobile" className="w-full" />
           </li>
-          <NavbarLinks />
+          <NavbarLinks inMenu />
         </ul>
       )}
     </nav>

@@ -38,7 +38,7 @@ function CommandPalette() {
         aria-label="Open search palette"
         aria-keyshortcuts="Meta+K Control+K"
         onClick={() => setIsOpen(true)}
-        className="hidden h-10 items-center rounded-[8px] border border-white/15 px-2 text-white/60 transition-colors hover:border-white/30 hover:text-white/90 md:flex"
+        className="hidden h-10 items-center rounded-[8px] border border-white/15 px-2 text-white/60 transition-colors hover:border-white/30 hover:text-white/90 lg:flex"
       >
         <Kbd variant="light">
           <Kbd.Abbr keyValue="command" />
