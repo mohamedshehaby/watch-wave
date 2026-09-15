@@ -3,13 +3,13 @@ import { notFound } from "next/navigation";
 import Billboard from "@/components/Billboard";
 import Container from "@/components/Container";
 import ListSkeleton from "@/components/ListSkeleton";
-import MediaGrid from "@/features/media/MediaGrid";
+import RelatedSection from "@/features/media/RelatedSection";
 import GenreChips from "@/features/common/GenreChips";
 import VideoGrid from "@/features/common/VideoGrid";
 import CastRow from "@/features/people/CastRow";
 import CastRowSkeleton from "@/features/people/CastRowSkeleton";
 import SeasonPicker from "@/features/series/SeasonPicker";
-import { getSimilarTvShows, getTvShowDetails, getTvShowVideos } from "@/lib/tmdb/series";
+import { getTvShowDetails, getTvShowVideos } from "@/lib/tmdb/series";
 import { getTvShowCast } from "@/lib/tmdb/credits";
 import { TmdbError } from "@/lib/tmdb/client";
 import DetailFavoriteButton from "@/features/favorites/DetailFavoriteButton";
@@ -104,7 +104,7 @@ async function SeriesDetailsView({ id }: { id: string }) {
         </Suspense>
 
         <Suspense fallback={<ListSkeleton />}>
-          <MediaGrid fetchItems={() => getSimilarTvShows(id)} title="Similar Tv Shows" />
+          <RelatedSection mediaType="tv" id={id} />
         </Suspense>
       </Container>
     </div>

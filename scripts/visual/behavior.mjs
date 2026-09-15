@@ -385,6 +385,73 @@ await test('20. favorite heart starts unpressed with the correct aria-label', D,
   return `${count} favorite button(s), aria-pressed="false", aria-label="Add to favorites"`;
 });
 
+await test('21. /trending type and window tabs drive the URL and swap the grid', D, async (page) => {
+  await page.goto(base + '/trending', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const cardsBefore = await page.locator('h4.truncate').count();
+  if (cardsBefore < 1) throw new Error('no cards on the default /trending view');
+  await page.getByRole('tab', { name: 'This week' }).click();
+  await page.waitForURL((u) => u.searchParams.get('window') === 'week', { timeout: 15000 });
+  await page.waitForTimeout(1200);
+  await page.getByRole('tab', { name: 'People' }).click();
+  await page.waitForURL((u) => u.searchParams.get('type') === 'person', { timeout: 15000 });
+  await page.waitForTimeout(1500);
+  const personLinks = await page.locator('a[href^="/people/"]').count();
+  if (personLinks < 1) throw new Error('no PersonCards after selecting the People tab');
+  return `movies=${cardsBefore} cards -> people=${personLinks} cards, url=${new URL(page.url()).search}`;
+});
+
+await test('22. genre page sort filter pushes sort= , resets page and changes the grid', D, async (page) => {
+  await page.goto(base + '/movies/genre/28?page=3', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(2000);
+  const firstBefore = await page.locator('h4.truncate').first().textContent();
+  await page.locator('[data-filter="sort"] button').first().click();
+  await page.waitForTimeout(500);
+  await page.getByRole('option', { name: 'Newest first' }).click();
+  await page.waitForURL((u) => u.searchParams.get('sort') === 'newest', { timeout: 15000 });
+  await page.waitForTimeout(2000);
+  const url = new URL(page.url());
+  if (url.searchParams.get('page')) throw new Error('page was not reset: ' + url.search);
+  const firstAfter = await page.locator('h4.truncate').first().textContent();
+  if (firstAfter === firstBefore) throw new Error('grid did not change after sorting by newest');
+  const reset = page.getByRole('link', { name: 'Reset filters' });
+  if (!(await reset.count())) throw new Error('Reset filters link did not appear');
+  return `sort=newest, page reset, first card "${firstBefore}" -> "${firstAfter}"`;
+});
+
+await test('23. RelatedTabs on a movie page switch Similar -> Recommended', D, async (page) => {
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(2500);
+  const similar = page.getByRole('tab', { name: 'Similar' });
+  if (!(await similar.count())) throw new Error('no Similar tab on the movie page');
+  const before = await page.getByRole('tabpanel').first().textContent();
+  await page.getByRole('tab', { name: 'Recommended' }).click();
+  await page.waitForTimeout(1000);
+  const selected = await page.getByRole('tab', { name: 'Recommended' }).getAttribute('aria-selected');
+  if (selected !== 'true') throw new Error('Recommended tab did not become selected');
+  const after = await page.getByRole('tabpanel').first().textContent();
+  if (after === before) throw new Error('tab panel content did not change');
+  return 'Similar -> Recommended swapped the grid';
+});
+
+await test('24. pagination preserves other query params and never duplicates page', D, async (page) => {
+  await page.goto(base + '/movies/genre/28?sort=newest', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(2000);
+  const next = page.getByRole('button', { name: /next page button/i }).first();
+  await next.click();
+  await page.waitForURL((u) => u.searchParams.get('page') === '2', { timeout: 15000 });
+  const first = new URL(page.url());
+  if (first.searchParams.get('sort') !== 'newest') throw new Error('lost sort: ' + first.search);
+  await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: /next page button/i }).first().click();
+  await page.waitForURL((u) => u.searchParams.get('page') === '3', { timeout: 15000 });
+  const second = new URL(page.url());
+  if (second.searchParams.getAll('page').length !== 1)
+    throw new Error('duplicate page param: ' + second.search);
+  if (second.searchParams.get('sort') !== 'newest') throw new Error('lost sort: ' + second.search);
+  return `page 1 -> 2 -> 3 keeping "${second.search}"`;
+});
+
 await test('33. notFound() returns a real HTTP 404 on every required-data route', D, async (page) => {
   // Regression guard for the streamed-200 bug: a loading.tsx at any segment
   // wraps it in a Suspense boundary, and Next flushes the status as soon as

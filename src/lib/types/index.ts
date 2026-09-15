@@ -5,3 +5,5 @@ export * from "./person";
 export * from "./enrichment";
 export * from "./search";
 export * from "./recent";
+export * from "./discover";
+export * from "./trending";

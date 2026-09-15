@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import Billboard from "@/components/Billboard";
 import Container from "@/components/Container";
 import ListSkeleton from "@/components/ListSkeleton";
-import MediaGrid from "@/features/media/MediaGrid";
+import RelatedSection from "@/features/media/RelatedSection";
 import GenreChips from "@/features/common/GenreChips";
 import VideoGrid from "@/features/common/VideoGrid";
 import CastRow from "@/features/people/CastRow";
 import CastRowSkeleton from "@/features/people/CastRowSkeleton";
-import { getMovieDetails, getMovieVideos, getSimilarMovies } from "@/lib/tmdb/movies";
+import { getMovieDetails, getMovieVideos } from "@/lib/tmdb/movies";
 import { getMovieCast } from "@/lib/tmdb/credits";
 import { TmdbError } from "@/lib/tmdb/client";
 import DetailFavoriteButton from "@/features/favorites/DetailFavoriteButton";
@@ -112,7 +112,7 @@ async function MovieDetailsView({ id }: { id: string }) {
         </Suspense>
 
         <Suspense fallback={<ListSkeleton />}>
-          <MediaGrid fetchItems={() => getSimilarMovies(id)} title="Similar Movies" />
+          <RelatedSection mediaType="movie" id={id} />
         </Suspense>
 
         {movie.collection && (

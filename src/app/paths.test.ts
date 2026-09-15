@@ -24,8 +24,29 @@ describe("paths", () => {
     expect(paths.search("star wars")).toBe("/search?q=star%20wars");
     expect(paths.search("x", 3)).toBe("/search?q=x&page=3");
     expect(paths.movieGenre(28)).toBe("/movies/genre/28");
-    expect(paths.movieGenre(28, 2)).toBe("/movies/genre/28?page=2");
+    expect(paths.movieGenre(28, { page: 2 })).toBe("/movies/genre/28?page=2");
     expect(paths.seriesGenre(18)).toBe("/series/genre/18");
+  });
+
+  it("builds genre routes with discover filters in a fixed key order", () => {
+    expect(
+      paths.movieGenre(28, { sort: "newest", year: 1999, minRating: 7, language: "ja", page: 2 }),
+    ).toBe("/movies/genre/28?sort=newest&year=1999&rating=7&lang=ja&page=2");
+    expect(paths.seriesGenre(18, { sort: "rating", status: "ended" })).toBe(
+      "/series/genre/18?sort=rating&status=ended",
+    );
+    // The default sort and page 1 are omitted so a reset produces a clean URL.
+    expect(paths.movieGenre(28, { sort: "popularity", page: 1 })).toBe("/movies/genre/28");
+  });
+
+  it("builds the trending route", () => {
+    expect(paths.trending()).toBe("/trending");
+    expect(paths.trending({ type: "movie", window: "week" })).toBe(
+      "/trending?type=movie&window=week",
+    );
+    expect(paths.trending({ type: "person" })).toBe("/trending?type=person");
+    expect(paths.trending({ window: "week", page: 3 })).toBe("/trending?window=week&page=3");
+    expect(paths.trending({ page: 1 })).toBe("/trending");
   });
 
   it("builds static routes", () => {

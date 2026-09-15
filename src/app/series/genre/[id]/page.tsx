@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import GenreGridView from "@/features/media/GenreGridView";
 import { buildMetadata, SITE_NAME } from "@/lib/metadata";
-import { parseId, parsePage } from "@/lib/params";
+import { parseId } from "@/lib/params";
+import { parseDiscoverQuery } from "@/lib/discoverQuery";
 import { getTvGenres } from "@/lib/tmdb/genres";
 
 export async function generateMetadata({
@@ -29,13 +30,13 @@ export default async function SeriesGenrePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
-  const { page } = await searchParams;
+  const query = parseDiscoverQuery(await searchParams, "tv");
 
   const genreId = parseId(id);
   if (genreId === null) notFound();
 
-  return <GenreGridView mediaType="tv" genreId={genreId} page={parsePage(page)} />;
+  return <GenreGridView mediaType="tv" genreId={genreId} query={query} />;
 }

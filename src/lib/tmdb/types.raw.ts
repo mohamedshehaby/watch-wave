@@ -251,3 +251,19 @@ export interface RawSearchMultiResult {
   known_for_department?: string | null;
   known_for?: RawKnownFor[];
 }
+
+// --- A: discovery ---
+
+/**
+ * One entry of /trending/person/{window}.results. Same person fields
+ * /search/multi returns, minus the media/person union — trending person
+ * pages only ever contain people, so the fields are typed as optional only
+ * where TMDB genuinely omits them.
+ */
+export interface RawTrendingPerson {
+  id: number;
+  name: string;
+  profile_path?: string | null;
+  known_for_department?: string | null;
+  known_for?: RawKnownFor[];
+}
