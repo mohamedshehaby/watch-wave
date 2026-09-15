@@ -20,18 +20,23 @@ function storageKey(media: Pick<MediaSummary, "mediaType" | "id">): string {
  * Whitelists the nine MediaSummary fields. Detail pages hold a MovieDetails /
  * TvShowDetails, which carry a lot more; storing those would bloat the key
  * and pin a shape this module does not own.
+ *
+ * `overview` is blanked because MediaCard, the only renderer of stored
+ * entries, never reads it; the key stays so the MediaSummary shape (and
+ * `isRecentItem`'s check against older entries) is unchanged. Genres are
+ * capped at three to match list cards.
  */
 export function pickSummary(media: MediaSummary): MediaSummary {
   return {
     mediaType: media.mediaType,
     id: media.id,
     title: media.title,
-    overview: media.overview,
+    overview: "",
     posterPath: media.posterPath,
     backdropPath: media.backdropPath,
     releaseDate: media.releaseDate,
     rating: media.rating,
-    genres: media.genres,
+    genres: media.genres.slice(0, 3),
   };
 }
 

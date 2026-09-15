@@ -10,13 +10,23 @@ export const DEFAULT_DESCRIPTION =
  * Absolute origin for sitemap.xml and robots.txt, with no trailing slash so
  * callers can always concatenate a path that starts with "/".
  *
- * Read at request time rather than inlined through next.config.js's `env`
- * block: sitemap.ts and robots.ts are server-rendered, so changing the value
- * on Vercel takes effect without a rebuild.
+ * Resolved in order: `NEXT_PUBLIC_SITE_URL`, then Vercel's
+ * `VERCEL_PROJECT_PRODUCTION_URL` (a bare host, so `https://` is prepended),
+ * then `http://localhost:3000`.
+ *
+ * sitemap.ts and robots.ts are prerendered at build time, so this is
+ * effectively a build-time value: changing it on Vercel needs a rebuild. The
+ * Vercel fallback exists so a deployment with `NEXT_PUBLIC_SITE_URL` unset
+ * does not bake localhost into the production sitemap and robots.txt.
  */
 export function siteUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  const base = raw && raw.length > 0 ? raw : "http://localhost:3000";
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  const base = explicit
+    ? explicit
+    : vercel
+      ? `https://${vercel}`
+      : "http://localhost:3000";
   return base.replace(/\/+$/, "");
 }
 

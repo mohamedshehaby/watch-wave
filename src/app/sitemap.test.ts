@@ -22,11 +22,17 @@ async function urls() {
 }
 
 describe("sitemap", () => {
-  it("lists the static routes named in the spec", async () => {
+  it("lists the static routes", async () => {
     const list = await urls();
-    for (const path of ["/", "/movies", "/series", "/people", "/trending", "/search"]) {
+    for (const path of ["/", "/people", "/trending", "/search"]) {
       expect(list).toContain(`https://watch-wave.example${path}`);
     }
+  });
+
+  it("omits bare /movies and /series, which call notFound() without ?list=", async () => {
+    const list = await urls();
+    expect(list).not.toContain("https://watch-wave.example/movies");
+    expect(list).not.toContain("https://watch-wave.example/series");
   });
 
   it("lists every movie and series ?list= kind", async () => {
@@ -62,6 +68,7 @@ describe("sitemap", () => {
 
   it("falls back to localhost when NEXT_PUBLIC_SITE_URL is unset", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
     expect(await urls()).toContain("http://localhost:3000/");
   });
 });

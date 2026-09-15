@@ -30,6 +30,15 @@ afterEach(() => {
 });
 
 describe("pickSummary", () => {
+  it("caps genres at three, matching list cards", () => {
+    const picked = pickSummary(media({ genres: ["A", "B", "C", "D", "E"] }));
+    expect(picked.genres).toEqual(["A", "B", "C"]);
+  });
+
+  it("does not store the overview, which MediaCard never renders", () => {
+    expect(pickSummary(media({ overview: "A long overview." })).overview).toBe("");
+  });
+
   it("keeps exactly the nine MediaSummary fields and drops everything else", () => {
     const fat = { ...media(), runtime: 148, tagline: "extra", homepage: "https://x" };
     expect(Object.keys(pickSummary(fat as MediaSummary)).sort()).toEqual([

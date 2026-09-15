@@ -53,14 +53,14 @@ function MediaCard({ media, initialIsFavorite }: { media: MediaSummary; initialI
         <Link
           href={mediaHref(media)}
           aria-label={media.title}
-          className="absolute inset-0 z-[15]"
+          className="absolute inset-0 z-[15] rounded-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
         />
         <div className="w-full h-full relative">
           {src && (
             <Image
               fill
               alt={media.title}
-              className="z-0 w-full h-full object-cover transition group-hover:scale-110 group-hover:brightness-90 brightness-50"
+              className="z-0 w-full h-full object-cover transition group-hover:scale-110 group-hover:brightness-90 group-focus-within:scale-110 group-focus-within:brightness-90 brightness-50"
               src={src}
             />
           )}

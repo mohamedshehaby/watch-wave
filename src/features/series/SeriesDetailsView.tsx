@@ -110,6 +110,9 @@ async function SeriesDetailsView({ id }: { id: string }) {
       <RecordRecentlyViewed media={show} />
       <div className="relative">
         <Billboard media={show} className="h-[80dvh] " />
+        <div className="absolute right-[4.25rem] top-4 z-20 md:right-[5.25rem] md:top-8">
+          <ShareButton title={show.title} />
+        </div>
         <DetailFavoriteButton
           mediaType="tv"
           tmdbId={show.id}
@@ -117,9 +120,6 @@ async function SeriesDetailsView({ id }: { id: string }) {
           posterPath={show.posterPath}
           initialIsFavorite={favoriteKeys.has(`tv:${show.id}`)}
         />
-        <div className="absolute right-[4.25rem] top-4 z-20 md:right-[5.25rem] md:top-8">
-          <ShareButton title={show.title} />
-        </div>
       </div>
 
       <Container className="flex flex-col gap-4 lg:gap-12 ">

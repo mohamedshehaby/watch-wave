@@ -21,6 +21,7 @@ describe("robots", () => {
 
   it("falls back to localhost when NEXT_PUBLIC_SITE_URL is unset", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
     expect(robots().sitemap).toBe("http://localhost:3000/sitemap.xml");
   });
 });

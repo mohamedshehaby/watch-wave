@@ -10,8 +10,10 @@ function renderWithQuery(ui: ReactElement) {
 }
 
 vi.mock("next/image", () => ({
-  // eslint-disable-next-line @next/next/no-img-element
-  default: (props: Record<string, unknown>) => <img alt={String(props.alt)} src={String(props.src)} />,
+  default: (props: Record<string, unknown>) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img alt={String(props.alt)} src={String(props.src)} className={props.className as string | undefined} />
+  ),
 }));
 
 const base: MediaSummary = {
@@ -37,6 +39,26 @@ describe("MediaCard", () => {
     // aria-label carries the accessible name, since the visible title text
     // lives in the footer, outside this anchor.
     expect(screen.getByRole("link", { name: "Test Movie" })).toHaveAttribute("href", "/movies/42");
+  });
+
+  it("gives the overlay anchor a visible inset focus ring and lifts the image on focus", () => {
+    renderWithQuery(<MediaCard media={base} />);
+    // The Card's overflow-hidden clips a default outline, so the ring must be
+    // inset and the image must react to keyboard focus as it does to hover.
+    const link = screen.getByRole("link", { name: "Test Movie" });
+    for (const cls of [
+      "rounded-[14px]",
+      "focus-visible:outline-none",
+      "focus-visible:ring-2",
+      "focus-visible:ring-inset",
+      "focus-visible:ring-accent",
+    ]) {
+      expect(link).toHaveClass(cls);
+    }
+    expect(screen.getByRole("img")).toHaveClass(
+      "group-focus-within:scale-110",
+      "group-focus-within:brightness-90",
+    );
   });
 
   it("has an overlay anchor pointing at the series route for tv", () => {

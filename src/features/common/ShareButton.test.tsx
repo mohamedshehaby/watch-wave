@@ -84,6 +84,24 @@ describe("ShareButton", () => {
     expect(toastDanger).not.toHaveBeenCalled();
   });
 
+  it("stays silent when share is clicked again while the share sheet is already open", async () => {
+    const share = vi
+      .fn()
+      .mockRejectedValue(new DOMException("share already in progress", "InvalidStateError"));
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    setNavigator({ share, clipboard: { writeText } });
+
+    render(<ShareButton title="Test Movie" />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    // The first click's sheet is still open; copying behind it would be a
+    // second, unrequested action.
+    expect(writeText).not.toHaveBeenCalled();
+    expect(toastSuccess).not.toHaveBeenCalled();
+    expect(toastDanger).not.toHaveBeenCalled();
+  });
+
   it("falls back to the clipboard when share fails for any other reason", async () => {
     const share = vi.fn().mockRejectedValue(new DOMException("no permission", "NotAllowedError"));
     const writeText = vi.fn().mockResolvedValue(undefined);

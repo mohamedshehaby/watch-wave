@@ -25,7 +25,14 @@ function ShareButton({ title }: { title: string }) {
       } catch (e: unknown) {
         // AbortError is the visitor closing the share sheet. That is a
         // decision, not a failure — do not quietly copy instead.
-        if (e instanceof DOMException && e.name === "AbortError") return;
+        // InvalidStateError is a second click while the sheet from the first
+        // is still open; copying behind it would be an unrequested action.
+        if (
+          e instanceof DOMException &&
+          (e.name === "AbortError" || e.name === "InvalidStateError")
+        ) {
+          return;
+        }
         // Anything else (no user gesture, no permission) falls through to the
         // clipboard path below.
       }

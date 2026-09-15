@@ -51,9 +51,22 @@ describe("buildMetadata", () => {
 });
 
 describe("siteUrl", () => {
-  it("falls back to localhost when NEXT_PUBLIC_SITE_URL is unset", () => {
+  it("falls back to localhost when NEXT_PUBLIC_SITE_URL and the Vercel URL are unset", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
     expect(siteUrl()).toBe("http://localhost:3000");
+  });
+
+  it("falls back to Vercel's production URL over https when NEXT_PUBLIC_SITE_URL is unset", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "watch-wave.vercel.app");
+    expect(siteUrl()).toBe("https://watch-wave.vercel.app");
+  });
+
+  it("prefers NEXT_PUBLIC_SITE_URL over Vercel's production URL", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch-wave.example");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "watch-wave.vercel.app");
+    expect(siteUrl()).toBe("https://watch-wave.example");
   });
 
   it("uses NEXT_PUBLIC_SITE_URL when set", () => {

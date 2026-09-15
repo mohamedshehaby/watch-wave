@@ -128,6 +128,9 @@ async function MovieDetailsView({ id }: { id: string }) {
       <RecordRecentlyViewed media={movie} />
       <div className="relative">
         <Billboard media={movie} className="h-[80dvh] " />
+        <div className="absolute right-[4.25rem] top-4 z-20 md:right-[5.25rem] md:top-8">
+          <ShareButton title={movie.title} />
+        </div>
         <DetailFavoriteButton
           mediaType="movie"
           tmdbId={movie.id}
@@ -135,9 +138,6 @@ async function MovieDetailsView({ id }: { id: string }) {
           posterPath={movie.posterPath}
           initialIsFavorite={favoriteKeys.has(`movie:${movie.id}`)}
         />
-        <div className="absolute right-[4.25rem] top-4 z-20 md:right-[5.25rem] md:top-8">
-          <ShareButton title={movie.title} />
-        </div>
       </div>
 
       <Container className="flex flex-col gap-4 lg:gap-12">

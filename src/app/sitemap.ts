@@ -8,13 +8,10 @@ import { TV_LISTS } from "@/lib/tmdb/series";
 /**
  * Routes that exist regardless of TMDB.
  *
- * `/trending` (sub-project A) and `/people` (sub-project B) are listed here
- * per spec section 3.3 even though D merges first, so the sitemap is complete
- * the moment the integration branch is whole. Nothing ships to production
- * from D alone — program/discovery-polish only reaches main after A, B and C
- * have merged.
+ * Bare `/movies` and `/series` are deliberately absent: without `?list=` both
+ * call `notFound()`, so the `?list=` entries below cover those sections.
  */
-const STATIC_PATHS = ["/", "/movies", "/series", "/people", "/trending", "/search"];
+const STATIC_PATHS = ["/", "/people", "/trending", "/search"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();

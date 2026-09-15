@@ -41,7 +41,7 @@ Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no M
 - `Heading` only implements `as="h2"`; `h1` and `h3`–`h6` render empty elements and drop their children, so page titles use a raw `<h1>` (see `PersonHero.tsx`, `SeasonView.tsx`).
 - The Navbar's `SearchBox` is mounted in two places — a `hidden sm:flex` slot next to the avatar, and a full-width row inside the mobile menu — both instances of the same component with different `id`s. The Navbar also carries a "People" link (between the Tv Shows dropdown and the disabled Torrent Search entry, rendered in both the desktop bar and the mobile menu by the shared `NavbarLinks`) and, beside the desktop `SearchBox`, a `hidden md:flex` ⌘K button that opens `CommandPalette`.
 - `src/lib/params.ts` is the only place `?page=` and numeric route segments are parsed: `parsePage(raw)` clamps to >= 1 (lenient — a page number only ever reaches TMDB as a number) and `parseId(raw)` is strict `/^\d+$/`, returning `null` for callers to map to `notFound()`. Never re-inline either one.
-- `src/lib/metadata.ts` is the only place page metadata is built. `buildMetadata({ title, description?, image? })` produces the `"<Name> | Watch Wave"` title, the description fallback and the `w780` openGraph/twitter image; `image` is a TMDB **backdrop path**, not a URL. Every page's `generateMetadata` funnels through it and **must not throw** — catch the TMDB call and return `buildMetadata({ title: "<generic>" })` on failure, so the page body is still what calls `notFound()`. `siteUrl()` (same file) reads `NEXT_PUBLIC_SITE_URL`, falling back to `http://localhost:3000`, and is used by `app/sitemap.ts` and `app/robots.ts`.
+- `src/lib/metadata.ts` is the only place page metadata is built. `buildMetadata({ title, description?, image? })` produces the `"<Name> | Watch Wave"` title, the description fallback and the `w780` openGraph/twitter image; `image` is a TMDB **backdrop path**, not a URL. Every page's `generateMetadata` funnels through it and **must not throw** — catch the TMDB call and return `buildMetadata({ title: "<generic>" })` on failure, so the page body is still what calls `notFound()`. `siteUrl()` (same file) reads `NEXT_PUBLIC_SITE_URL`, falling back to `https://${VERCEL_PROJECT_PRODUCTION_URL}` and then `http://localhost:3000`, and is used by `app/sitemap.ts` and `app/robots.ts`.
 - `app/sitemap.ts` lists the static routes, every `?list=` kind and every genre page for both media types, degrading to the static routes if the genre catalogue fetch fails. `app/robots.ts` disallows `/api/`, `/auth`, `/profiles`, `/favorites`.
 - `MediaCard`'s outer element is a plain, non-interactive `<div>`; the card's real link is a sibling, absolutely-positioned `next/link` `Link` inside the `Card` (`aria-label={media.title}`, `z-[15]`, above the image and footer, below the favorites overlay's `z-20`). The favorites `<button>` is never nested inside that anchor — a `<button>` inside an `<a>` is invalid HTML and a nested-interactive a11y hazard — so the overlay div no longer needs `preventDefault`/`stopPropagation`. `mediaHref(media)` is still exported from `MediaCard.tsx` — `Billboard.tsx` imports it.
 - `useIsHydrated()` lives in `src/hooks/useIsHydrated.ts` and is shared by `useCurrentUser` and `RecentlyViewed`. Any client component whose first render depends on a browser-only value must gate on it, or React #418 follows.
@@ -92,12 +92,13 @@ codes. Adding a `loading.tsx` to a 404-capable route will fail them.
 
 ```
 DATABASE_URL, NEXTAUTH_SECRET, GITHUB_ID, GITHUB_SECRET,
-GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TMDB_API_KEY, TMBD_BASE_URL, TMBD_IMAGE_BASE_URL
+GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TMDB_API_KEY, TMBD_BASE_URL, TMBD_IMAGE_BASE_URL,
+NEXT_PUBLIC_SITE_URL
 ```
 
 `TMBD_IMAGE_BASE_URL` is read by `src/lib/tmdb/images.ts` and exposed to client components through `next.config.js`'s `env` block, so its value is inlined at build time (changing it on Vercel needs a rebuild); when unset it silently falls back to `https://image.tmdb.org/t/p`.
 
-`NEXT_PUBLIC_SITE_URL` is optional and used only by `app/sitemap.ts` and `app/robots.ts`; when unset both fall back to `http://localhost:3000`. Unlike `TMBD_IMAGE_BASE_URL` it is **not** in `next.config.js`'s `env` block, so it is read at request time and changing it on Vercel does not need a rebuild.
+`NEXT_PUBLIC_SITE_URL` is optional and used only by `app/sitemap.ts` and `app/robots.ts` (through `siteUrl()` in `src/lib/metadata.ts`); when unset they fall back to `https://${VERCEL_PROJECT_PRODUCTION_URL}` (set automatically on Vercel), then to `http://localhost:3000`. Both routes are prerendered at build time, so the value is effectively build-time: changing it on Vercel needs a rebuild.
 
 `TMBD_BASE_URL` is misspelled on purpose (matches `.env` and Vercel). Do not rename it. `NEXTAUTH_JWT_SECRET` exists in `.env` but is unused.
 

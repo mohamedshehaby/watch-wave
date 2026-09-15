@@ -13,6 +13,7 @@ import { getEpisodeImages } from "@/lib/tmdb/gallery";
 import { stillUrl } from "@/lib/tmdb/images";
 import { getEpisodeDetails, getSeasonDetails } from "@/lib/tmdb/seasons";
 import { getTvShowDetails } from "@/lib/tmdb/series";
+import { parseId } from "@/lib/params";
 import { formatDate } from "@/lib/utils";
 import type { Episode } from "@/lib/types";
 
@@ -73,12 +74,11 @@ async function EpisodeView({
   seasonNumber: string;
   episodeNumber: string;
 }) {
-  // Validate the raw strings first: Number() accepts full JS numeric-literal
-  // syntax, so "1e1" would otherwise pass as 10 and render the wrong episode.
-  if (!/^\d+$/.test(seasonNumber) || !/^\d+$/.test(episodeNumber)) notFound();
-  const season = Number(seasonNumber);
-  const number = Number(episodeNumber);
-  if (number < 1) notFound();
+  // parseId is strict: Number() accepts full JS numeric-literal syntax, so
+  // "1e1" would otherwise pass as 10 and render the wrong episode.
+  const season = parseId(seasonNumber);
+  const number = parseId(episodeNumber);
+  if (season === null || number === null || number < 1) notFound();
 
   const [show, seasonDetails, episode] = await Promise.all([
     getTvShowDetails(seriesId),
