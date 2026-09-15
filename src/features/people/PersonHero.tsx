@@ -15,7 +15,7 @@ function Fact({ label, value }: { label: string; value: string | null }) {
   );
 }
 
-function PersonHero({ person }: { person: Person }) {
+function PersonHero({ person, links }: { person: Person; links?: React.ReactNode }) {
   const src = profileUrl(person.profilePath, "h632");
 
   return (
@@ -38,6 +38,7 @@ function PersonHero({ person }: { person: Person }) {
           <Fact label="Birthplace" value={person.placeOfBirth} />
           <Fact label="Died" value={formatDate(person.deathday)} />
         </dl>
+        {links}
         <Biography text={person.biography} />
       </div>
     </section>

@@ -8,3 +8,4 @@ export * from "./recent";
 export * from "./discover";
 export * from "./trending";
 export * from "./crew";
+export * from "./detail";

@@ -1,0 +1,154 @@
+"use client";
+import React, { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
+import { Modal } from "@heroui/react";
+import { backdropUrl } from "@/lib/tmdb/images";
+import type { ImageInfo } from "@/lib/types";
+
+/** Wraps at both ends: stepping left from the first image lands on the last. */
+export function stepIndex(current: number, delta: number, length: number): number {
+  if (length <= 0) return 0;
+  return (current + delta + length) % length;
+}
+
+const ARROW_BUTTON_CLASSES =
+  "flex h-10 w-10 items-center justify-center rounded-full bg-[#27272a] text-lg text-white/80 transition-colors hover:bg-[#3f3f46] hover:text-white";
+
+function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [index, setIndex] = useState(0);
+
+  const step = useCallback(
+    (delta: number) => setIndex((current) => stepIndex(current, delta, images.length)),
+    [images.length],
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        step(-1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        step(1);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, step]);
+
+  // After the hooks, so the hook order stays stable for every render.
+  if (images.length === 0) return null;
+
+  const current = images[index];
+  const fullSrc = backdropUrl(current.path, "original");
+
+  return (
+    <>
+      <ul className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 scrollbar-none">
+        {images.map((image, position) => {
+          const thumbSrc = backdropUrl(image.path, "w500");
+          if (!thumbSrc) return null;
+          return (
+            <li key={image.path} className="shrink-0">
+              <button
+                type="button"
+                aria-label={`Open image ${position + 1} of ${images.length}`}
+                onClick={() => {
+                  setIndex(position);
+                  setIsOpen(true);
+                }}
+                className="relative block h-24 w-44 cursor-pointer overflow-hidden rounded-[10px] bg-[#27272a] brightness-75 transition hover:brightness-100 md:h-28 md:w-52"
+              >
+                <Image
+                  fill
+                  sizes="208px"
+                  alt={`${title} thumbnail ${position + 1}`}
+                  className="object-cover"
+                  src={thumbSrc}
+                />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <Modal.Backdrop
+        variant="blur"
+        isDismissable
+        isKeyboardDismissDisabled={false}
+        isOpen={isOpen}
+        onOpenChange={setIsOpen}
+      >
+        <Modal.Container placement="center" size="cover">
+          <Modal.Dialog
+            aria-label={`${title} images`}
+            className="relative z-50 mx-1 my-1 flex h-full max-h-[90dvh] w-full max-w-[92dvw] flex-col gap-0 overflow-hidden rounded-[14px] bg-surface p-0 shadow-nextui-sm sm:mx-6 sm:my-10"
+          >
+            <Modal.Header className="flex flex-initial flex-row items-center gap-3 px-6 py-4">
+              {/* v2's ModalContent shipped a close button by default: 32x32 at
+                  top-1/right-1, 16px icon, foreground-500 — matched here and in VideoItem. */}
+              <Modal.CloseTrigger className="absolute end-1 top-1 size-8 rounded-full bg-transparent p-2 text-[#a1a1aa] transition-colors hover:bg-[#27272a] active:bg-[#3f3f46]">
+                <svg
+                  aria-hidden="true"
+                  className="mx-0 my-0 size-4"
+                  fill="none"
+                  focusable="false"
+                  height="1em"
+                  role="presentation"
+                  viewBox="0 0 24 24"
+                  width="1em"
+                >
+                  <path
+                    d="M18 6L6 18M6 6l12 12"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                  />
+                </svg>
+              </Modal.CloseTrigger>
+              <span className="text-sm text-white/60">{`${index + 1} / ${images.length}`}</span>
+            </Modal.Header>
+
+            <Modal.Body className="flex h-full w-full flex-1 flex-col gap-3 px-6 py-2">
+              <div className="relative h-full w-full">
+                {fullSrc && (
+                  <Image
+                    fill
+                    sizes="92vw"
+                    alt={`${title} image ${index + 1}`}
+                    className="object-contain"
+                    src={fullSrc}
+                  />
+                )}
+              </div>
+            </Modal.Body>
+
+            <Modal.Footer className="flex flex-initial items-center justify-center gap-4 px-6 py-4">
+              <button
+                type="button"
+                aria-label="Previous image"
+                onClick={() => step(-1)}
+                className={ARROW_BUTTON_CLASSES}
+              >
+                &larr;
+              </button>
+              <button
+                type="button"
+                aria-label="Next image"
+                onClick={() => step(1)}
+                className={ARROW_BUTTON_CLASSES}
+              >
+                &rarr;
+              </button>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
+    </>
+  );
+}
+
+export default Lightbox;

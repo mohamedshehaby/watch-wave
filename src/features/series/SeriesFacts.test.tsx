@@ -31,4 +31,33 @@ describe("SeriesFacts", () => {
     render(<SeriesFacts show={show({ releaseDate: "" })} />);
     expect(screen.queryByText(/^First aired/)).not.toBeInTheDocument();
   });
+
+  it("renders the certification and links slots", () => {
+    render(
+      <SeriesFacts
+        show={show({})}
+        certification={<span>TV-MA</span>}
+        links={<span>links</span>}
+      />,
+    );
+    expect(screen.getByText("TV-MA")).toBeInTheDocument();
+    expect(screen.getByText("links")).toBeInTheDocument();
+  });
+
+  it("renders a network row when the show carries networks", () => {
+    // `networks` is added to TvShowDetails by sub-project B; until it merges this
+    // worktree's type has no such field, which is exactly the shape the temporary
+    // structural read in SeriesFacts.tsx handles. Assigning to a variable first
+    // (rather than passing a fresh object literal straight into the `show` prop)
+    // sidesteps TypeScript's excess-property check on the extra `networks` field;
+    // it keeps compiling after B merges since B declares that very field for real.
+    const showWithNetworks = { ...show({}), networks: [{ id: 213, name: "Netflix", logoPath: null }] };
+    render(<SeriesFacts show={showWithNetworks} />);
+    expect(screen.getByRole("link", { name: "Netflix" })).toHaveAttribute("href", "/networks/213");
+  });
+
+  it("renders no network row when the show has none", () => {
+    render(<SeriesFacts show={show({})} />);
+    expect(screen.queryByRole("link", { name: "Netflix" })).not.toBeInTheDocument();
+  });
 });

@@ -314,6 +314,64 @@ export interface RawCreatedBy {
 }
 
 /** One entry of /tv/{id}.networks. */
+
+// --- C: detail depth ---
+
+export interface RawKeyword {
+  id: number;
+  name: string;
+}
+
+/** GET /movie/{id}/keywords — movies nest the list under `keywords`. */
+export interface RawMovieKeywords {
+  id: number;
+  keywords: RawKeyword[];
+}
+
+/** GET /tv/{id}/keywords — tv nests the same list under `results` instead. */
+export interface RawTvKeywords {
+  id: number;
+  results: RawKeyword[];
+}
+
+/**
+ * GET /{movie,tv,person}/{id}/external_ids. Every id is optional: TMDB omits or
+ * nulls the services a given kind does not carry, and sends "" (not null) for
+ * some person services, so the mapper treats empty strings as absent too.
+ * Fields this app does not link to (wikidata, tvdb, freebase, tiktok, youtube)
+ * are intentionally not declared.
+ */
+export interface RawExternalIds {
+  id: number;
+  imdb_id?: string | null;
+  facebook_id?: string | null;
+  instagram_id?: string | null;
+  twitter_id?: string | null;
+}
+
+/** One entry of /{movie,tv}/{id}/images.{backdrops,posters} and of an episode's `stills`. */
+export interface RawImage {
+  file_path: string;
+  width: number;
+  height: number;
+  aspect_ratio: number;
+  vote_average: number;
+  vote_count: number;
+}
+
+export interface RawImageList {
+  id: number;
+  backdrops: RawImage[];
+  posters: RawImage[];
+}
+
+/** GET /tv/{id}/season/{n}/episode/{e}/images — episodes return `stills`, not backdrops/posters. */
+export interface RawEpisodeImageList {
+  id: number;
+  stills: RawImage[];
+}
+
+/** GET /network/{id}. */
 export interface RawNetwork {
   id: number;
   name: string;
@@ -326,4 +384,35 @@ export interface RawNetwork {
 export interface RawTvDetailsWithCredits extends RawTvDetails {
   created_by: RawCreatedBy[];
   networks: RawNetwork[];
+
+  headquarters: string;
+  homepage: string;
+}
+
+/** One entry of /movie/{id}/release_dates.results[].release_dates. `type` 3 is theatrical. */
+export interface RawReleaseDate {
+  certification: string;
+  release_date: string;
+  type: number;
+}
+
+export interface RawReleaseDateRegion {
+  iso_3166_1: string;
+  release_dates: RawReleaseDate[];
+}
+
+export interface RawReleaseDates {
+  id: number;
+  results: RawReleaseDateRegion[];
+}
+
+/** One entry of /tv/{id}/content_ratings.results. */
+export interface RawContentRating {
+  iso_3166_1: string;
+  rating: string;
+}
+
+export interface RawContentRatings {
+  id: number;
+  results: RawContentRating[];
 }

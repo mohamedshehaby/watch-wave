@@ -6,6 +6,8 @@ import Filmography from "@/features/people/Filmography";
 import PersonHero from "@/features/people/PersonHero";
 import { TmdbError } from "@/lib/tmdb/client";
 import { getPerson, getPersonFilmography } from "@/lib/tmdb/people";
+import ExternalLinks from "@/features/common/ExternalLinks";
+import { getPersonExternalIds } from "@/lib/tmdb/externalIds";
 
 async function PersonFilmography({ id }: { id: string }) {
   const filmography = await getPersonFilmography(id).catch((e: unknown) => {
@@ -13,6 +15,15 @@ async function PersonFilmography({ id }: { id: string }) {
     return { movies: [], series: [] };
   });
   return <Filmography filmography={filmography} />;
+}
+
+async function PersonLinks({ id, name }: { id: string; name: string }) {
+  const links = await getPersonExternalIds(id).catch((e: unknown) => {
+    console.warn(`external links unavailable for person ${id}`, e);
+    return null;
+  });
+  if (!links) return null;
+  return <ExternalLinks links={links} name={name} />;
 }
 
 async function PersonView({ id }: { id: string }) {
@@ -23,7 +34,14 @@ async function PersonView({ id }: { id: string }) {
 
   return (
     <Container className="flex flex-col gap-12 pt-24 lg:pt-32">
-      <PersonHero person={person} />
+      <PersonHero
+        person={person}
+        links={
+          <Suspense fallback={null}>
+            <PersonLinks id={id} name={person.name} />
+          </Suspense>
+        }
+      />
       <Suspense fallback={<ListSkeleton itemsNumber={8} />}>
         <PersonFilmography id={id} />
       </Suspense>

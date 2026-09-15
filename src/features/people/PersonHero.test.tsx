@@ -31,4 +31,14 @@ describe("PersonHero", () => {
     expect(screen.getByText("Died")).toBeInTheDocument();
     expect(screen.getByText("February 2, 2020")).toBeInTheDocument();
   });
+
+  it("renders the links slot under the facts list", () => {
+    render(<PersonHero person={person} links={<span>external links</span>} />);
+    expect(screen.getByText("external links")).toBeInTheDocument();
+  });
+
+  it("renders without a links slot exactly as before", () => {
+    render(<PersonHero person={person} />);
+    expect(screen.queryByText("external links")).not.toBeInTheDocument();
+  });
 });

@@ -57,4 +57,12 @@ export const paths = {
     return withQuery("/trending", params.toString());
   },
   people: (page?: number) => withPage("/people", page),
+  // `type` is omitted when it is the route's default ("movie") so the canonical
+  // keyword URL stays /keywords/<id>.
+  keyword: (id: Id, opts: { type?: "movie" | "tv"; page?: number } = {}) =>
+    withPage(
+      opts.type === "tv" ? `/keywords/${id}?type=tv` : `/keywords/${id}`,
+      opts.page,
+    ),
+  network: (id: Id, page?: number) => withPage(`/networks/${id}`, page),
 };
