@@ -14,10 +14,16 @@ function CommandPalette() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!event.metaKey && !event.ctrlKey) return;
-      if (event.key.toLowerCase() !== "k") return;
+      // Match the physical key so non-Latin layouts (where `key` is e.g. "л")
+      // still work; fall back to `key` only when the browser reports no code.
+      const isK = event.code ? event.code === "KeyK" : event.key.toLowerCase() === "k";
+      if (!isK) return;
       // Firefox focuses its own search bar on Ctrl+K; Chrome's omnibox has its
       // own binding. Claim the combination for the app.
       event.preventDefault();
+      // Holding the keys fires auto-repeat keydowns; toggling on each would
+      // flicker the dialog open and shut.
+      if (event.repeat) return;
       setIsOpen((open) => !open);
     };
 

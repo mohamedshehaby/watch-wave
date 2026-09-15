@@ -59,4 +59,23 @@ describe("CommandPalette", () => {
     fireEvent.keyDown(document, { key: "k", metaKey: true });
     expect(screen.queryByTestId("palette-dialog")).not.toBeInTheDocument();
   });
+  it("ignores auto-repeated keydowns while the keys are held", () => {
+    render(<CommandPalette />);
+    fireEvent.keyDown(document, { key: "k", metaKey: true });
+    // One repeat event: without the guard it would toggle the dialog shut.
+    fireEvent.keyDown(document, { key: "k", metaKey: true, repeat: true });
+    expect(screen.getByTestId("palette-dialog")).toBeInTheDocument();
+  });
+
+  it("matches the physical K key on a non-Latin layout", () => {
+    render(<CommandPalette />);
+    fireEvent.keyDown(document, { key: "л", code: "KeyK", ctrlKey: true });
+    expect(screen.getByTestId("palette-dialog")).toBeInTheDocument();
+  });
+
+  it("does not match a Latin k typed on a key whose code is not KeyK", () => {
+    render(<CommandPalette />);
+    fireEvent.keyDown(document, { key: "k", code: "KeyV", ctrlKey: true });
+    expect(screen.queryByTestId("palette-dialog")).not.toBeInTheDocument();
+  });
 });

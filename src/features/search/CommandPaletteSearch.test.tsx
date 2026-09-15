@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import CommandPaletteSearch, { PALETTE_DEBOUNCE_MS } from "@/features/search/CommandPaletteSearch";
+import CommandPaletteSearch, {
+  PALETTE_DEBOUNCE_MS, PALETTE_INPUT_ID,
+} from "@/features/search/CommandPaletteSearch";
 import type { SearchHit } from "@/lib/types";
 
 const push = vi.fn();
@@ -36,7 +38,7 @@ function renderPalette() {
       <CommandPaletteSearch onClose={onClose} />
     </QueryClientProvider>,
   );
-  const input = screen.getByRole("searchbox", { name: "Search movies, series and people" });
+  const input = document.getElementById(PALETTE_INPUT_ID) as HTMLInputElement;
   return { onClose, input };
 }
 
@@ -164,5 +166,108 @@ describe("CommandPaletteSearch", () => {
     await typeAndSettle(input, "matrix");
     await waitFor(() => expect(screen.getByText("Search is unavailable")).toBeInTheDocument());
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+  it("Enter before the first debounce elapses goes to the full search page for the typed text", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse([movieHit]));
+    vi.stubGlobal("fetch", fetchMock);
+    const { input, onClose } = renderPalette();
+
+    fireEvent.change(input, { target: { value: "  matrix " } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(push).toHaveBeenCalledWith("/search?q=matrix");
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("Enter before the debounce catches up ignores the previous query's rows", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okResponse([movieHit])));
+    const { input, onClose } = renderPalette();
+    await typeAndSettle(input, "matrix");
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(2));
+
+    fireEvent.change(input, { target: { value: "neo" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith("/search?q=neo");
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("exposes the input as a list-autocomplete combobox controlling the listbox", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okResponse([movieHit])));
+    renderPalette();
+    const combobox = screen.getByRole("combobox", { name: "Search movies, series and people" });
+    expect(combobox).toHaveAttribute("aria-autocomplete", "list");
+    expect(combobox).toHaveAttribute("aria-expanded", "false");
+    expect(combobox).not.toHaveAttribute("aria-activedescendant");
+
+    await typeAndSettle(combobox, "matrix");
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(2));
+    const listbox = screen.getByRole("listbox");
+    expect(listbox.id).not.toBe("");
+    expect(combobox).toHaveAttribute("aria-controls", listbox.id);
+    expect(combobox).toHaveAttribute("aria-expanded", "true");
+    expect(combobox).toHaveAttribute("aria-activedescendant", screen.getAllByRole("option")[0].id);
+  });
+
+  it("announces the hit count in a polite status region", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okResponse([movieHit, personHit])));
+    const { input } = renderPalette();
+    const status = screen.getByRole("status");
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status).toHaveTextContent("");
+
+    await typeAndSettle(input, "matrix");
+    await waitFor(() => expect(status).toHaveTextContent("2 results"));
+  });
+
+  it("announces a single hit in the singular", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okResponse([movieHit])));
+    const { input } = renderPalette();
+    await typeAndSettle(input, "matrix");
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/^1 result$/));
+  });
+
+  it("announces 'No results' when the search comes back empty", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okResponse([])));
+    const { input } = renderPalette();
+    await typeAndSettle(input, "zzzz");
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("No results"));
+  });
+
+  it("announces the error in the status region", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 502, json: async () => ({ error: "upstream" }) }));
+    const { input } = renderPalette();
+    await typeAndSettle(input, "matrix");
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Search is unavailable"));
+  });
+
+  it("leaves no hidden active row when the search fails", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 502, json: async () => ({ error: "upstream" }) }));
+    const { input, onClose } = renderPalette();
+    await typeAndSettle(input, "matrix");
+    await waitFor(() => expect(screen.getByText("Search is unavailable")).toBeInTheDocument());
+
+    expect(input).not.toHaveAttribute("aria-activedescendant");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(push).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("scrolls the active option into view as it moves", async () => {
+    const scrollIntoView = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okResponse([movieHit, personHit])));
+      const { input } = renderPalette();
+      await typeAndSettle(input, "matrix");
+      await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(3));
+      scrollIntoView.mockClear();
+
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+      expect(scrollIntoView.mock.contexts.at(-1)).toBe(screen.getAllByRole("option")[1]);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
   });
 });

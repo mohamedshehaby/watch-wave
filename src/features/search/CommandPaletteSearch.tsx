@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import { paths } from "@/app/paths";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -52,7 +53,9 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
     retry: false,
   });
 
-  const rows = buildPaletteRows(isError ? [] : (data ?? []), debouncedQuery);
+  // An errored query renders no list, so it must have no rows either: a
+  // leftover "Search all results" row would be an invisible active option.
+  const rows = isError ? [] : buildPaletteRows(data ?? [], debouncedQuery);
 
   // Send the highlight back to the top whenever the row list itself changes.
   // Adjusting state during render (rather than in an effect) avoids an extra
@@ -63,6 +66,16 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
     setSyncedRowsKey(rowsKey);
     setActiveIndex(0);
   }
+
+  const activeRow = rows[activeIndex];
+  const activeOptionId = activeRow ? `${LISTBOX_ID}-${activeRow.key}` : undefined;
+
+  // Keep the highlighted option on screen as the arrow keys move it through
+  // the scrollable list. jsdom has no scrollIntoView, hence the guard.
+  useEffect(() => {
+    if (!activeOptionId) return;
+    document.getElementById(activeOptionId)?.scrollIntoView?.({ block: "nearest" });
+  }, [activeOptionId]);
 
   const go = (href: string) => {
     onClose();
@@ -87,17 +100,27 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
     }
     if (event.key === "Enter") {
       event.preventDefault();
-      const row = rows[activeIndex];
-      if (row) go(row.href);
+      // Rows lag the input by the debounce. If the typed text has moved on,
+      // the rows belong to an older query, so search for what is typed now.
+      const typed = value.trim();
+      if (typed && typed !== debouncedQuery) {
+        go(paths.search(typed));
+        return;
+      }
+      if (activeRow) go(activeRow.href);
     }
   };
 
-  const activeRow = rows[activeIndex];
+  const hitCount = rows.length > 0 ? rows.length - 1 : 0;
+  let status = "";
+  if (isError) status = "Search is unavailable";
+  else if (data && debouncedQuery) {
+    status = hitCount === 0 ? "No results" : `${hitCount} ${hitCount === 1 ? "result" : "results"}`;
+  }
 
   return (
     <div className="flex w-full flex-col gap-2">
       <input
-        // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
         id={PALETTE_INPUT_ID}
         type="search"
@@ -106,13 +129,17 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
         onKeyDown={onKeyDown}
         placeholder="Search movies, series and people..."
         aria-label="Search movies, series and people"
-        aria-activedescendant={activeRow ? `${LISTBOX_ID}-${activeRow.key}` : undefined}
+        role="combobox"
+        aria-controls={LISTBOX_ID}
+        aria-expanded={rows.length > 0}
+        aria-autocomplete="list"
+        aria-activedescendant={activeOptionId}
         className="h-11 w-full rounded-[8px] bg-[#27272a] px-3 text-base text-white outline-none placeholder:text-white/40 focus:ring-1 focus:ring-white/40"
       />
 
-      {isError && (
-        <p className="py-8 text-center text-sm text-white/60">Search is unavailable</p>
-      )}
+      <div role="status" aria-live="polite" className={isError ? "py-8 text-center text-sm text-white/60" : "sr-only"}>
+        {status}
+      </div>
 
       {!isError && rows.length > 0 && (
         <ul
