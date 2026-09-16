@@ -14,7 +14,8 @@ npm test -- --run      # vitest, one-shot
 npm run visual:shoot -- <outDir> [baseUrl]              # Playwright: screenshot every page into outDir
 npm run visual:diff -- <baseline> <candidate> <report>  # pixel-diff two screenshot sets, write an HTML report
 npm run visual:behavior -- [baseUrl]                    # Playwright: click-through behavior checks, no pixels
-npx prisma db push     # sync schema to MongoDB (no migrations dir; Mongo uses push)
+npx prisma migrate dev --name <change>  # create + apply a migration (uses DATABASE_URL_UNPOOLED)
+npx prisma migrate deploy               # apply committed migrations (CI / production)
 npx prisma studio
 ```
 
@@ -22,11 +23,11 @@ Tests: Vitest for mappers, paths and components; Playwright harness in `scripts/
 
 ## Stack
 
-Next.js 16 App Router, React 19, TypeScript 5.9 (strict, `@/*` -> `./src/*`), npm, Prisma 6 + MongoDB, NextAuth v4 (JWT strategy, Google/GitHub/credentials), TanStack React Query 5, Zod 4 + react-hook-form, Swiper 14.
+Next.js 16 App Router, React 19, TypeScript 5.9 (strict, `@/*` -> `./src/*`), npm, Prisma 6 + Postgres on Neon, NextAuth v4 (JWT strategy, Google/GitHub/credentials), TanStack React Query 5, Zod 4 + react-hook-form, Swiper 14.
 
 **UI library:** HeroUI v3 (`@heroui/react` + `@heroui/styles`) on Tailwind 4. When touching UI, use the `heroui-react` skill and the heroui-react MCP tools; never write HeroUI v3 API from memory. The image lightbox (`features/common/Lightbox.tsx`) uses HeroUI v3's controlled `Modal.Backdrop isOpen/onOpenChange` form with no `<Modal>` wrapper, the same shape `VideoItem.tsx` uses; its RTL test stubs `@heroui/react` because React Aria's overlay needs `matchMedia`/`ResizeObserver`, which jsdom lacks — the real overlay is covered by the behavior harness.
 
-Version ceilings, do not bump past without checking: Prisma 6 (Prisma 7 has no MongoDB support), ESLint 9 (eslint-config-next 16 plugins crash on ESLint 10), TypeScript 5.x (typescript-eslint refuses TS 7 and tsgo cannot resolve `swiper/css` imports).
+Version ceilings, do not bump past without checking: ESLint 9 (eslint-config-next 16 plugins crash on ESLint 10), TypeScript 5.x (typescript-eslint refuses TS 7 and tsgo cannot resolve `swiper/css` imports).
 
 ## Layout
 
@@ -91,7 +92,7 @@ codes. Adding a `loading.tsx` to a 404-capable route will fail them.
 ## Env vars
 
 ```
-DATABASE_URL, NEXTAUTH_SECRET, GITHUB_ID, GITHUB_SECRET,
+DATABASE_URL, DATABASE_URL_UNPOOLED, NEXTAUTH_SECRET, GITHUB_ID, GITHUB_SECRET,
 GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TMDB_API_KEY, TMBD_BASE_URL, TMBD_IMAGE_BASE_URL,
 NEXT_PUBLIC_SITE_URL
 ```
@@ -102,37 +103,13 @@ NEXT_PUBLIC_SITE_URL
 
 `TMBD_BASE_URL` is misspelled on purpose (matches `.env` and Vercel). Do not rename it. `NEXTAUTH_JWT_SECRET` exists in `.env` but is unused.
 
-## Pending: Favorites DB migration
+## Database (Neon Postgres)
 
-`prisma/schema.prisma` already has the `Favorite` model (added in commit `baa82b0`) and `npx prisma generate` has been run, so the generated Prisma client's types are correct. **`npx prisma db push` has NOT been run against the live database** — the MongoDB Atlas cluster in `.env`'s `DATABASE_URL` was unreachable (DNS NXDOMAIN) when this feature was built. Until `db push` runs, the live database still has the old shape: `User.favoriteIds` and the `Movie` collection still exist there, and the `Favorite` collection and its `@@unique([userId, mediaType, tmdbId])` index do not — so `toggleFavorite` will fail at the driver, and until the unique index exists, its non-atomic find-then-create/delete could in principle write duplicate rows under a rapid double-click.
+The database is Postgres on Neon, project `lingering-darkness-45069948`, branch `production`; the repo is linked through the gitignored `.neon` file. The old MongoDB Atlas cluster was deleted, so no data was carried over. `prisma/schema.prisma` uses cuid string ids, and schema changes go through committed migrations in `prisma/migrations/`, never `db push`.
 
-Before running `db push`, in this order:
-
-1. Fix `DATABASE_URL` so it points to a reachable cluster.
-2. Re-run the emptiness check below (`db push` will drop `favoriteIds`; make sure nothing depends on it first):
-   ```bash
-   node -e '
-   const { PrismaClient } = require("@prisma/client");
-   const db = new PrismaClient();
-   (async () => {
-     const nonEmpty = await db.user.findMany({ where: { favoriteIds: { isEmpty: false } } });
-     if (nonEmpty.length > 0) {
-       console.error(
-         "STOP: favoriteIds is non-empty for " + nonEmpty.length + " user(s): " +
-         nonEmpty.map((u) => u.id).join(", "),
-       );
-       process.exitCode = 1;
-     } else {
-       console.log("favoriteIds is empty for all users, safe to drop");
-     }
-     await db.$disconnect();
-   })();
-   '
-   ```
-   If this prints STOP, do not proceed — investigate before dropping the field.
-3. Only then: `npx prisma db push`.
-
-Remove this section once `db push` has been run against the live database.
+- `DATABASE_URL` is Neon's **pooled** connection string (runtime); `DATABASE_URL_UNPOOLED` is the **direct** one, which Prisma Migrate requires (`directUrl`). `neon link --project-id lingering-darkness-45069948 --branch production -y` pulls both into `.env`; the Vercel ↔ Neon integration sets the same two names in production.
+- `Favorite` has `@@unique([userId, mediaType, tmdbId])`, so a double-clicked heart cannot store a duplicate row (Prisma raises `P2002`).
+- Creating an account does not sign the user in (see Known quirks); they land back on `/auth` and log in.
 
 ## Styling
 
@@ -140,7 +117,7 @@ Dark mode only: `<html className="dark">`. `src/app/globals.css` pins HeroUI's d
 
 ## Known quirks (do not "fix" as a side effect of unrelated work)
 
-- `createAccount.ts` imports `signIn` from `next-auth/react` inside a server action.
+- `createAccount.ts` imports `signIn` from `next-auth/react` inside a server action, so the account is created but the user is not signed in afterwards.
 - `logging.fetches.fullUrl: true` prints TMDB URLs with the API key in dev logs.
 
 ## Git

@@ -64,3 +64,4 @@ ruvector.db
 scripts/visual/node_modules/
 scripts/visual/out/
 .worktrees/
+.neon
