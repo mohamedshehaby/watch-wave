@@ -9,10 +9,14 @@ vi.mock("@/features/search/CommandPaletteDialog", () => ({
 const trigger = () => screen.getByRole("button", { name: "Open search palette" });
 
 describe("CommandPalette", () => {
-  it("starts closed and renders a shortcut trigger", () => {
+  it("starts closed and renders a search field as its trigger", () => {
     render(<CommandPalette />);
     expect(screen.queryByTestId("palette-dialog")).not.toBeInTheDocument();
     expect(trigger()).toHaveAttribute("aria-keyshortcuts", "Meta+K Control+K");
+    // The field reads as the navbar's search box, not as a shortcut hint: the
+    // separate Cmd+K button is gone, the shortcut itself is not.
+    expect(trigger()).toHaveTextContent("Search...");
+    expect(screen.queryByText("K", { selector: "kbd, kbd *" })).not.toBeInTheDocument();
   });
 
   it("opens on Cmd+K", () => {
@@ -47,7 +51,7 @@ describe("CommandPalette", () => {
     expect(screen.queryByTestId("palette-dialog")).not.toBeInTheDocument();
   });
 
-  it("opens when the trigger is clicked", () => {
+  it("opens the full search overlay when the field is clicked", () => {
     render(<CommandPalette />);
     fireEvent.click(trigger());
     expect(screen.getByTestId("palette-dialog")).toBeInTheDocument();

@@ -354,3 +354,13 @@ Torrent Search entry and the ⌘K button below `lg`, because at 768px the row pu
 the search box down to its icon and clipped Sign In. List, search, trending and
 genre pages also carry live TMDB ranking drift. Diff PNGs for the navbar strip and
 the detail pages were read before re-baselining. Result: 60/60 PASS.
+
+2026-09-16 — Navbar search field: the desktop field is now the search overlay's
+trigger (`CommandPalette`) rather than an inline input, and the separate ⌘K button
+is gone; the Ctrl/Cmd+K shortcut is unchanged and the mobile menu keeps the real
+`SearchBox`. Behavior check 17 was rewritten accordingly: it asserts there is no
+`#search-desktop` input, opens the overlay, types into `#command-palette-input`
+and follows the "Search all results" row to `/search?q=matrix`. Every slug was
+re-baselined from one build; the navbar region differs on all `sm`-and-up shots
+(the ⌘K button is gone and the field is a touch wider), and list/genre/trending
+pages also carry live TMDB drift. Result: 60/60 PASS.

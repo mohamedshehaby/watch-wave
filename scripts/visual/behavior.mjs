@@ -322,26 +322,33 @@ await test('16. Part of collection link scrolls to a collection grid with at lea
   return `scrolled to #collection with ${cards} cards`;
 });
 
-await test('17. navbar search box navigates to /search client-side with tabs and cards', D, async (page) => {
+await test('17. navbar search field opens the overlay, which reaches /search client-side', D, async (page) => {
   await page.goto(base + '/', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1000);
-  const input = page.locator('#search-desktop');
   await page.evaluate(() => { window.__marker = 'alive'; });
+
+  // The desktop field is a trigger now: clicking it opens the palette instead
+  // of taking inline input, and the palette's own input carries the typing.
+  if (await page.locator('#search-desktop').count()) {
+    throw new Error('the desktop navbar still renders an inline search input');
+  }
+  await page.getByRole('button', { name: 'Open search palette' }).click();
+  const input = page.locator('#command-palette-input');
+  await input.waitFor({ state: 'visible', timeout: 10000 });
   await input.fill('matrix');
-  await input.press('Enter');
+  await page.waitForTimeout(800);
+
+  // The last row always goes to the full results page.
+  await page.getByText('Search all results for', { exact: false }).click();
   await page.waitForURL('**/search?q=matrix');
   await page.waitForTimeout(800);
   const marker = await page.evaluate(() => window.__marker);
   if (marker !== 'alive') throw new Error('full page load, marker=' + marker);
   const tabCount = await page.getByRole('tab').count();
-  // MediaCard (movie/series results) navigates via onClick+router.push, not a
-  // real <a href> (same pattern shoot.mjs already works around); PersonCard
-  // does use <a href="/people/...">. Match both so this check reflects real
-  // result cards regardless of which tab is active by default.
-  const cardLinks = await page.locator('a[href^="/movies/"], a[href^="/series/"], a[href^="/people/"], h4.truncate').count();
-  if (tabCount < 1) throw new Error('no tabs rendered on /search');
-  if (cardLinks < 1) throw new Error('no result cards rendered on /search');
-  return `-> /search?q=matrix tabs=${tabCount} cards=${cardLinks} client-side`;
+  const cardCount = await page.locator('h4.truncate, a[href^="/people/"]').count();
+  if (tabCount < 1) throw new Error('no tabs on /search');
+  if (cardCount < 1) throw new Error('no result cards on /search');
+  return `overlay -> /search?q=matrix client-side, tabs=${tabCount} cards=${cardCount}`;
 });
 
 await test('18. People tab filters to PersonCards; pagination keeps q and tab', D, async (page) => {

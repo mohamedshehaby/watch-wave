@@ -140,8 +140,10 @@ function Navbar() {
         </ul>
 
         <div className="flex h-full flex-1 basis-0 flex-row flex-nowrap items-center justify-end gap-4">
-          <div className="hidden items-center gap-2 sm:flex">
-            <SearchBox id="search-desktop" />
+          {/* Desktop: the field opens the search overlay instead of taking
+              inline input. The mobile menu below still renders the real
+              SearchBox, which navigates straight to /search. */}
+          <div className="hidden min-w-0 flex-1 items-center justify-end sm:flex">
             <CommandPalette />
           </div>
 

@@ -5,7 +5,7 @@ import { FaMagnifyingGlass } from "react-icons/fa6";
 import { paths } from "@/app/paths";
 import { cn } from "@/lib/utils";
 
-const BASE_CLASSES =
+export const SEARCH_SHELL_CLASSES =
   "flex h-10 items-center gap-2 rounded-[8px] bg-[#27272a] px-3 focus-within:ring-1 focus-within:ring-white/40";
 
 /**
@@ -17,7 +17,7 @@ const BASE_CLASSES =
  */
 function SearchBoxFallback({ id, className }: { id: string; className?: string }) {
   return (
-    <form role="search" aria-hidden="true" className={cn(BASE_CLASSES, className)}>
+    <form role="search" aria-hidden="true" className={cn(SEARCH_SHELL_CLASSES, className)}>
       <input
         id={id}
         type="search"
@@ -62,7 +62,7 @@ function SearchBoxInner({ id, className }: { id: string; className?: string }) {
   };
 
   return (
-    <form role="search" onSubmit={submit} className={cn(BASE_CLASSES, className)}>
+    <form role="search" onSubmit={submit} className={cn(SEARCH_SHELL_CLASSES, className)}>
       <input
         id={id}
         type="search"
