@@ -1,5 +1,18 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
+# Local AI-agent and editor tooling (generated per machine, never commit).
+# The project's own skills (verify, heroui-migrate) and settings.json stay tracked.
+.ai/
+graphify-out/
+.claude/agents/
+.claude/commands/
+.claude/helpers/
+.claude/proven-config.json
+.claude/.proven-config-version
+.claude/skills/*
+!.claude/skills/verify/
+!.claude/skills/heroui-migrate/
+
 # dependencies
 /node_modules
 /.pnp

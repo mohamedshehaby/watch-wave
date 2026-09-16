@@ -5,3 +5,5 @@
 /httpRequests/
 # GitHub Copilot persisted chat sessions
 /copilot/chatSessions
+# Claude Code IDE plugin tab state
+/claudeCodeTabState.xml
