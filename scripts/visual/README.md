@@ -1,7 +1,7 @@
 # Visual regression harness
 
 Playwright-based pixel/behavior regression harness for watch-wave. Captures full-page
-screenshots at three viewports (390/768/1440) for 16 pages, diffs them against a
+screenshots at three viewports (390/768/1440) for 20 pages, diffs them against a
 committed baseline, and runs scripted interaction/navigation checks in a real browser.
 
 The two detail pages (`/movies/[id]`, `/series/[id]`) are shot against fixed TMDB ids
@@ -13,9 +13,19 @@ returning HTTP 200 (e.g. TMDB removes the title), `shoot.mjs` falls back to the
 original click-through discovery from `/movies?list=popular` / `/series?list=popular`
 and logs which path it used.
 
+As of sub-project D, `MediaCard` renders a real `<a href>`, so `shoot.mjs`'s
+`discoverDetailHref` now resolves a detail page through its preferred
+`a[href^="/movies/"]` path rather than the `h4.truncate` click-through fallback.
+The fallback is kept for the case where a list page returns no cards at all.
+
 The person detail page (`/people/[id]`) is shot against a fixed TMDB person id
 (`287`, slug `people-287`) for the same reason — a stable, committed baseline
 filename independent of any list ranking.
+
+The `/people` page (slug `people`) — the popular-people grid — is shot like the
+other list pages (`movies-popular`, `series-popular`, etc.): no fixed resource to
+pin, so it's subject to the same live-ranking drift described in "Live data
+drift" below.
 
 `/movies/634649` (slug `movies-634649`) is shot fixed, like the other detail pages,
 specifically to exercise Watch Providers and the collection "Part of" link: the
@@ -34,6 +44,17 @@ shared brief's fixed genre ids — `28` (Action) for movies, `18` (Drama) for se
 hardcoded in `shoot.mjs` as the `movies-genre-28` / `series-genre-18` slugs, so the
 baseline filenames stay stable regardless of which genres TMDB might otherwise rank
 first.
+
+`/trending` (slug `trending`) is shot with no query string, i.e. the default
+movie/day view. Like the `?list=` pages it is a live TMDB ranking — see "Live
+data drift" — and its two tab strips (type and window) are exercised by
+behavior check 21 rather than by extra screenshots.
+
+The keyword page (`/keywords/9715`, slug `keywords-9715`) and the network page
+(`/networks/213`, slug `networks-213`) are shot against the shared brief's fixed
+ids — keyword 9715 is "superhero", network 213 is Netflix — so the baseline
+filenames stay stable. Both are grid pages driven by `/discover`, so their card
+content drifts the same way a `?list=` page's does; see "Live data drift".
 
 The search page (`/search?q=matrix`, slug `search-matrix`) is shot with a fixed
 query so the slug/baseline filename stays stable across runs — but unlike the
@@ -91,7 +112,7 @@ run `npx playwright install chromium` once.
    npm run visual:behavior -- http://localhost:3100
    ```
 
-   This runs `behavior.mjs` (20 interaction checks: nav dropdown, mobile menu,
+   This runs `behavior.mjs` (37 interaction checks: nav dropdown, mobile menu,
    pagination, video dialog, auth validation/toggle, focus/tab order, a cast card
    client-side navigation from a movie page to `/people/[id]`, the person page's
    filmography expand/navigate, a season picker client-side navigation to
@@ -102,7 +123,24 @@ run `npx playwright install chromium` once.
    collection link scrolling to the collection grid, the navbar search box's
    client-side navigation to `/search` with tabs/cards, the People tab's
    pagination, the signed-out favorite heart opening the auth modal without
-   navigating, and the favorite heart's initial unpressed state/aria-label)
+   navigating, the favorite heart's initial unpressed state/aria-label, the
+   `/trending` type/window tabs, the genre page's sort filter resetting the page
+   and changing the grid, the detail page's Similar/Recommended tab switch,
+   pagination preserving other query params without duplicating `page`, HTTP
+   404 status on /movies/0, /series/0, /people/0, an unknown ?list=, an
+   unknown movie and series genre id, and an unknown season/episode, HTTP 200 on
+   the matching valid pages, a MediaCard anchor's href matching the page it
+   opens, the share button copying the page URL to the clipboard (in a context
+   granted clipboard-read/clipboard-write), and the Recently Viewed row being
+   absent in a fresh context and present after one detail-page visit; checks
+   25–28: Cmd/Ctrl+K opening the command palette and Enter navigating
+   client-side to a result, the palette's arrow-key highlight movement and Escape
+   closing it, the navbar "People" link opening `/people` with its pagination
+   advancing to page=2, and KeyCrew's "Directed by" link on a movie page
+   navigating client-side to the person page; checks 29–32: a keyword chip
+   navigating client-side to its keyword page, keyword-page pagination, the
+   image lightbox opening/stepping/closing, and the network page's header and
+   grid)
    followed by `spa-nav.mjs` (5 checks that internal links navigate client-side,
    without a full document reload).
 
@@ -167,6 +205,93 @@ beyond the navbar/mobile-menu region before re-baselining.
 
 2026-09-12 — Favorites heart button: movies-969681 and series-51025 (and movies-634649, if present) re-baselined for the new FavoriteButton overlay in the billboard's top-right corner. favorites-signed-out added as a new baseline (redirects to /auth with no session in the harness). home, movies-popular, movies-top_rated, series-popular and movies-genre-28 also failed in the same run, unrelated to the heart-button change; read every *.diff.png before re-baselining and confirmed the diff was confined to card content (different posters/titles/ratings, including a one-image-count shift on series-popular reported under "Manifest differences") with no change to layout, chrome, or the nav bar — re-baselined in this commit per the live-data-drift rule (movies-genre-28 wasn't previously named in the rule's page list above; it's driven by the same kind of live `discoverMovies` ranking as the other list pages, so it's added to that list now too).
 
+2026-09-12 — Discovery (sub-project A): `trending` added as a new baseline.
+`home` re-baselined for the new "Trending This Week" row; `movies-genre-28` and
+`series-genre-18` for the new DiscoverFilters row; `movies-969681`,
+`series-51025` and `movies-634649` for the Similar grid becoming a
+Similar/Recommended tab strip (on `series-51025` TMDB returned no similar titles
+but did return recommendations, so that page's heading changed from "Similar Tv
+Shows" to "Recommended Tv Shows" and it renders as a single titled grid rather
+than a tab strip). Every remaining slug was re-baselined at 768 and 1440 only,
+for the new "Trending" link in the navbar link row (390 is unaffected: that row
+is `hidden sm:flex`) — the same whole-baseline refresh the navbar SearchBox
+required earlier on 2026-09-12. Separately, `movies-popular`, `movies-top_rated`,
+`search-matrix` and `series-popular` were re-baselined at all three viewports
+including 390: those four also drifted on live TMDB ranking in this run,
+unrelated to any code change here. All diff PNGs were read first; in every drift
+case the diff was confined to card artwork/titles with layout, spacing, card
+chrome, headings and pagination unchanged. After re-baselining, the report is
+51/51 PASS.
+
+2026-09-12 — Quality and polish (sub-project D): movies-969681, series-51025 and
+movies-634649 re-baselined for the new ShareButton, which sits immediately left of
+the favorites heart in the billboard's top-right corner. No new slugs: D ships no
+new page.
+
+Expect a manifest-only `linkCount` rise on every page that renders cards (home,
+both genre pages, every ?list= page, search-matrix, both detail pages). MediaCard
+is now a real `<a href>` rather than a `<div onClick={router.push}>`, so
+`a[href]` counts more elements on those pages. This is intentional and shows under
+"Manifest differences", not as a pixel diff.
+
+`home` must NOT show a "Recently Viewed" row in any screenshot: shoot.mjs uses a
+fresh browser context per page, localStorage is empty, and RecentlyViewed renders
+nothing when empty and nothing before hydration. A row appearing in a shot is a
+regression in that guard, not drift.
+
+2026-09-12 — Search palette and people: every existing slug's 768 and 1440
+baselines were re-baselined because the navbar (root layout) gained a "People"
+link and a ⌘K palette trigger; `movies-969681` and `movies-634649` were also
+re-baselined at 390 for the new KeyCrew row under MovieFacts. `series-51025`
+was NOT re-baselined at 390: TMDB reports an empty `created_by` for Paradise
+Hotel, so KeyCrew renders nothing there and a 390 diff on that slug would be a
+regression. `people-*` was added as a new baseline. Confirmed via the diff PNGs
+that no page changed outside the navbar strip and (on movie pages) the crew row
+before re-baselining.
+
+In the same run, seven slugs also failed at 390 — `home`, `movies-popular`,
+`movies-top_rated`, `series-popular`, `search-matrix`, `movies-genre-28` and
+`series-genre-18` — which the navbar/KeyCrew changes above do not explain (the
+navbar's changed elements are hidden below `sm`/`md`, and none of these slugs
+render KeyCrew). The baseline was captured at 2026-09-12T03:26:25Z and the
+candidate at 2026-09-12T12:52:32Z, ~9.5 hours apart. Direct pixel/content
+inspection (not just the diff PNGs) confirmed this is TMDB live-list-data
+drift, not a code-driven change: e.g. `movies-popular`'s "Popular" grid gained
+a new "Drawn Together" entry not present in the baseline, "Moana"'s rating
+moved 6.9 -> 7.0, and cards reordered — matching ratings/positions changing
+on their own, with no layout, chrome, or navbar difference beyond what's
+already accounted for above. Re-baselined in this commit per the live-data-drift
+rule; code unchanged for these seven slugs beyond the navbar addition they
+already share with every other page.
+
+2026-09-12 — Detail depth: movies-969681, movies-634649, people-287 and
+series-1399-season-1-episode-1 re-baselined for the sections this sub-project adds — a US
+certification chip and an external-links row inside the facts block, an Images row between
+Trailers and Watch Providers (a Stills row in the same spot on the episode page), and a Keywords
+chip row after the Similar grid on the two movie pages. keywords-9715 and networks-213 added as
+new baselines (populated "superhero" / Netflix grids, confirmed by reading the screenshots).
+
+series-51025 was **not** re-baselined and still fails against the pre-existing baseline. Reading
+its diff showed the certification chip (`NR`) and an IMDb-only external-links row rendering
+correctly (as expected — no keyword row since TMDB returns no keywords for this title, no network
+row since sub-project B's `networks` mapping had not merged into this worktree), but the expected
+Images row does not render at all, even though `GET /tv/51025/images` genuinely returns 5
+backdrops. Root cause: `tmdbFetch` (`src/lib/tmdb/client.ts`) unconditionally appends
+`language=en-US` to every TMDB request; TMDB's `/images` endpoints treat an explicit `language`
+param as an image-language *filter* (excluding null/other-language-tagged images) rather than a
+preference, and Paradise Hotel's backdrops carry no `en` language tag. Confirmed by querying TMDB
+directly with and without `language=en-US`: 5 backdrops without it, 0 with it. This is a
+pre-existing bug in `client.ts` (present before this sub-project, and affecting any non-English
+title's `/images` calls generally, not something introduced by the new gallery feature) and is
+out of scope for this visual-harness task to fix. Per this file's re-baselining rule, an
+unexplained/incorrect diff is left failing rather than re-baselined: series-51025 needs a
+follow-up fix to `client.ts`'s image-fetching (or a dedicated `getTvImages`/`getMovieImages`
+request that omits `language`) before it can be re-baselined.
+
+Follow-up, same program: `gallery.ts` now passes `include_image_language=en,null`
+on every `/images` call, so series-51025's Images row renders and the slug is
+re-baselined with the rest of the merged branch.
+
 ## Live data drift
 
 Several pages render TMDB list/ranking endpoints server-side on every request, with
@@ -176,12 +301,18 @@ independent of any code change:
 
 - **Home** (`/`) — the billboard and the "Now Playing", "Upcoming", "On The Air
   Series", "Popular Series", "Airing Today Series" rows.
+- **Trending** (`/trending`, slug `trending`) — `/trending/{all,movie,tv,person}/{day,week}`
+  is a live ranking by definition; both the type and the window change what it returns.
 - **Any `?list=` page** driven by a live ranking: `?list=popular`, `?list=trending`,
   `?list=now_playing`, `?list=upcoming` (movies), `?list=on_the_air`,
   `?list=airing_today` (series). `top_rated` reorders far more slowly in practice
   but is not guaranteed static either.
+- **`/people`** — the popular-people grid, same as any live-ranked `?list=` page.
 - **"Similar"/related rows on detail pages** (`/movies/[id]`, `/series/[id]`) — the
   recommended/similar items TMDB returns for a given title can change over time.
+  This row is now a Similar/Recommended tab strip whose default (and screenshotted)
+  panel is Similar; when TMDB returns only one of the two lists it renders as a
+  single titled grid instead, so which heading appears can itself drift.
 - **Search** (`/search?q=matrix`, slug `search-matrix`) — `/search/multi` ranks
   live across movie/tv/person together; the fixed query keeps the slug stable,
   but which titles/people match and in what order can drift the same way a
@@ -189,6 +320,9 @@ independent of any code change:
 - **The genre pages** (`/movies/genre/[id]`, `/series/genre/[id]`) — `discoverMovies`/
   `discoverTvShows` sort by a live ranking too, so the grid's contents can drift the
   same way a `?list=` page's can.
+- **The keyword and network pages** (`/keywords/9715`, `/networks/213`) — also
+  `discover`-backed grids, so their card content can drift the same way a `?list=`
+  or genre page's can.
 
 When a FAIL shows up on one of these pages, **read the `*.diff.png`** before doing
 anything:
@@ -208,3 +342,15 @@ resource (a specific movie/series id) or a slower-moving ranking should come bac
 byte-identical or near-identical. If those are clean but a live-ranked list page
 isn't, and the diff itself only shows different cards/ratings, that's strong
 evidence for drift rather than a code-caused regression.
+
+2026-09-15 — Discovery & Polish integration: after merging sub-projects D, A, B and
+C into `program/discovery-polish`, every slug was re-baselined once from a single
+production build. The four branches each re-baselined against their own starting
+point, so the combined navbar (Trending, People, ⌘K) and the combined detail pages
+(key crew, certification, links, networks, images, related tabs, keywords, share
+button) had never been captured together. `series-51025` now renders its Images row
+and network logos, fixing the entry above. The desktop navbar hides the disabled
+Torrent Search entry and the ⌘K button below `lg`, because at 768px the row pushed
+the search box down to its icon and clipped Sign In. List, search, trending and
+genre pages also carry live TMDB ranking drift. Diff PNGs for the navbar strip and
+the detail pages were read before re-baselining. Result: 60/60 PASS.

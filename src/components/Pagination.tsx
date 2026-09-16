@@ -1,7 +1,6 @@
 "use client";
 import { Pagination as HeroUiPagination } from "@heroui/react";
 
-import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 
@@ -101,24 +100,27 @@ function DotsIcon() {
 }
 
 function Pagination({ total }: { total: number }) {
-  const searchParams = useSearchParams();
-  const query = searchParams
-    .toString()
-    .replace(`&page=${searchParams.get("page")}`, "");
-
-  const [currentPage, setCurrentPage] = useState(
-    searchParams.get("page") ? parseInt(searchParams.get("page")!) : 1,
-  );
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // --- A: discovery — query preservation ---
+  // The active page is derived from the URL rather than held in useState, so a
+  // filter change that rewrites `?page=` (DiscoverFilters resets it to 1) is
+  // reflected here immediately. The next URL is rebuilt with URLSearchParams
+  // instead of a string replace, which used to miss `page=` when it was the
+  // first query param and push `?page=2&page=3`.
+  const rawPage = Number(searchParams.get("page"));
+  const currentPage =
+    Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
 
   const totalPages = total >= 500 ? 500 : total;
 
   const goToPage = (page: number) => {
-    setCurrentPage(page);
-    router.push(`?${query}&page=${page}`, {
-      scroll: true,
-    });
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("page", String(page));
+    router.push(`?${params.toString()}`, { scroll: true });
   };
+  // --- end A ---
 
   // v2 was configured with `loop`, so the controls wrap around.
   const previousPage = currentPage <= 1 ? totalPages : currentPage - 1;

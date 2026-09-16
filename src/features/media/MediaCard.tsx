@@ -2,8 +2,8 @@
 import React from "react";
 import { Card } from "@heroui/react";
 import Image from "next/image";
+import Link from "next/link";
 import { FaStar } from "react-icons/fa6";
-import { useRouter } from "next/navigation";
 import { paths } from "@/app/paths";
 import { backdropUrl } from "@/lib/tmdb/images";
 import type { MediaSummary } from "@/lib/types";
@@ -16,17 +16,20 @@ export function mediaHref(media: Pick<MediaSummary, "mediaType" | "id">) {
 }
 
 function MediaCard({ media, initialIsFavorite }: { media: MediaSummary; initialIsFavorite?: boolean }) {
-  const router = useRouter();
   const src = backdropUrl(media.backdropPath, "w500");
 
   return (
-    <div onClick={() => router.push(mediaHref(media))}>
+    // A plain <div>, not a <Link>: the favorites overlay below renders a
+    // real <button>, and a <button> inside an <a> is invalid HTML and a
+    // nested-interactive a11y hazard. The overlay anchor further down
+    // carries all navigation instead.
+    <div>
       <Card
         key={`${media.title}`}
         className="group relative h-[300px] cursor-pointer gap-0 overflow-hidden rounded-[14px] p-0 text-foreground shadow-nextui-md"
       >
         {initialIsFavorite !== undefined && (
-          <div className="absolute right-2 top-2 z-20" onClick={(e) => e.stopPropagation()}>
+          <div className="absolute right-2 top-2 z-20">
             <FavoriteButton
               mediaType={media.mediaType}
               tmdbId={media.id}
@@ -37,12 +40,27 @@ function MediaCard({ media, initialIsFavorite }: { media: MediaSummary; initialI
             />
           </div>
         )}
+        {/*
+          The card's real link: an overlay covering the whole Card so any
+          click not absorbed by the favorites button (z-20, above this)
+          navigates. z-[15] sits above both the image (z-0) and the footer
+          (z-10) — plain z-10 would tie with the footer and could swallow
+          clicks on the title/genre text depending on DOM order — while
+          staying below the favorites overlay's z-20. aria-label carries the
+          accessible name, since the visible title text lives in the footer,
+          outside this anchor.
+        */}
+        <Link
+          href={mediaHref(media)}
+          aria-label={media.title}
+          className="absolute inset-0 z-[15] rounded-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+        />
         <div className="w-full h-full relative">
           {src && (
             <Image
               fill
               alt={media.title}
-              className="z-0 w-full h-full object-cover transition group-hover:scale-110 group-hover:brightness-90 brightness-50"
+              className="z-0 w-full h-full object-cover transition group-hover:scale-110 group-hover:brightness-90 group-focus-within:scale-110 group-focus-within:brightness-90 brightness-50"
               src={src}
             />
           )}

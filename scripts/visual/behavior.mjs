@@ -204,7 +204,14 @@ await test('10. person page filmography shows counts, expands, and cards navigat
   await toggle.click();
   const after = await page.locator('h4.truncate').count();
   if (after <= before) throw new Error(`expand failed ${before} -> ${after}`);
-  await page.locator('h4.truncate').first().click();
+  // MediaCard (task 5, sub-project D) now covers the whole card with a
+  // sibling overlay <a>, so the h4 title itself is no longer clickable —
+  // the overlay intercepts the pointer event first. Click through the
+  // overlay by its accessible name (aria-label = the card's title) instead
+  // of the h4 directly; this is the same idiom check 35 uses.
+  const firstTitle = await page.locator('h4.truncate').first().textContent();
+  if (!firstTitle) throw new Error('first filmography card has no title text');
+  await page.getByRole('link', { name: firstTitle }).first().click();
   await page.waitForURL(/\/(movies|series)\/\d+$/);
   return `${heading}; cards ${before} -> ${after}; navigated to ${new URL(page.url()).pathname}`;
 });
@@ -376,6 +383,338 @@ await test('20. favorite heart starts unpressed with the correct aria-label', D,
   const pressed = await hearts.first().getAttribute('aria-pressed');
   if (pressed !== 'false') throw new Error(`aria-pressed was "${pressed}", expected "false"`);
   return `${count} favorite button(s), aria-pressed="false", aria-label="Add to favorites"`;
+});
+
+await test('21. /trending type and window tabs drive the URL and swap the grid', D, async (page) => {
+  await page.goto(base + '/trending', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const cardsBefore = await page.locator('h4.truncate').count();
+  if (cardsBefore < 1) throw new Error('no cards on the default /trending view');
+  await page.getByRole('tab', { name: 'This week' }).click();
+  await page.waitForURL((u) => u.searchParams.get('window') === 'week', { timeout: 15000 });
+  await page.waitForTimeout(1200);
+  await page.getByRole('tab', { name: 'People' }).click();
+  await page.waitForURL((u) => u.searchParams.get('type') === 'person', { timeout: 15000 });
+  await page.waitForTimeout(1500);
+  const personLinks = await page.locator('a[href^="/people/"]').count();
+  if (personLinks < 1) throw new Error('no PersonCards after selecting the People tab');
+  return `movies=${cardsBefore} cards -> people=${personLinks} cards, url=${new URL(page.url()).search}`;
+});
+
+await test('22. genre page sort filter pushes sort= , resets page and changes the grid', D, async (page) => {
+  await page.goto(base + '/movies/genre/28?page=3', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(2000);
+  const firstBefore = await page.locator('h4.truncate').first().textContent();
+  await page.locator('[data-filter="sort"] button').first().click();
+  await page.waitForTimeout(500);
+  await page.getByRole('option', { name: 'Newest first' }).click();
+  await page.waitForURL((u) => u.searchParams.get('sort') === 'newest', { timeout: 15000 });
+  await page.waitForTimeout(2000);
+  const url = new URL(page.url());
+  if (url.searchParams.get('page')) throw new Error('page was not reset: ' + url.search);
+  const firstAfter = await page.locator('h4.truncate').first().textContent();
+  if (firstAfter === firstBefore) throw new Error('grid did not change after sorting by newest');
+  const reset = page.getByRole('link', { name: 'Reset filters' });
+  if (!(await reset.count())) throw new Error('Reset filters link did not appear');
+  return `sort=newest, page reset, first card "${firstBefore}" -> "${firstAfter}"`;
+});
+
+await test('23. RelatedTabs on a movie page switch Similar -> Recommended', D, async (page) => {
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(2500);
+  const similar = page.getByRole('tab', { name: 'Similar' });
+  if (!(await similar.count())) throw new Error('no Similar tab on the movie page');
+  const before = await page.getByRole('tabpanel').first().textContent();
+  await page.getByRole('tab', { name: 'Recommended' }).click();
+  await page.waitForTimeout(1000);
+  const selected = await page.getByRole('tab', { name: 'Recommended' }).getAttribute('aria-selected');
+  if (selected !== 'true') throw new Error('Recommended tab did not become selected');
+  const after = await page.getByRole('tabpanel').first().textContent();
+  if (after === before) throw new Error('tab panel content did not change');
+  return 'Similar -> Recommended swapped the grid';
+});
+
+await test('24. pagination preserves other query params and never duplicates page', D, async (page) => {
+  await page.goto(base + '/movies/genre/28?sort=newest', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(2000);
+  const next = page.getByRole('button', { name: /next page button/i }).first();
+  await next.click();
+  await page.waitForURL((u) => u.searchParams.get('page') === '2', { timeout: 15000 });
+  const first = new URL(page.url());
+  if (first.searchParams.get('sort') !== 'newest') throw new Error('lost sort: ' + first.search);
+  await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: /next page button/i }).first().click();
+  await page.waitForURL((u) => u.searchParams.get('page') === '3', { timeout: 15000 });
+  const second = new URL(page.url());
+  if (second.searchParams.getAll('page').length !== 1)
+    throw new Error('duplicate page param: ' + second.search);
+  if (second.searchParams.get('sort') !== 'newest') throw new Error('lost sort: ' + second.search);
+  return `page 1 -> 2 -> 3 keeping "${second.search}"`;
+});
+
+await test('33. notFound() returns a real HTTP 404 on every required-data route', D, async (page) => {
+  // Regression guard for the streamed-200 bug: a loading.tsx at any segment
+  // wraps it in a Suspense boundary, and Next flushes the status as soon as
+  // the fallback is emitted — before the page body can throw. Any future
+  // loading.tsx added above a notFound() re-breaks this check.
+  const cases = [
+    '/movies/0',
+    '/series/0',
+    '/people/0',
+    '/movies?list=bogus',
+    '/movies/genre/999999',
+    '/series/genre/999999',
+    '/series/1399/season/99',
+    '/series/1399/season/1/episode/999',
+  ];
+  const bad = [];
+  for (const path of cases) {
+    const response = await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+    const status = response ? response.status() : 0;
+    if (status !== 404) bad.push(`${path} -> ${status}`);
+  }
+  if (bad.length) throw new Error('expected 404, got: ' + bad.join(', '));
+  return `404 on all ${cases.length}: ${cases.join(', ')}`;
+});
+
+await test('34. valid pages still return 200 after the 404 fix', D, async (page) => {
+  const cases = ['/', '/movies/969681', '/series/51025', '/people/287', '/movies/genre/28'];
+  const bad = [];
+  for (const path of cases) {
+    const response = await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+    const status = response ? response.status() : 0;
+    if (status !== 200) bad.push(`${path} -> ${status}`);
+  }
+  if (bad.length) throw new Error('expected 200, got: ' + bad.join(', '));
+  return `200 on all ${cases.length}`;
+});
+
+await test('35. MediaCard is a real anchor whose href matches the page it opens', D, async (page) => {
+  await page.goto(base + '/movies?list=popular', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  // The card's <a> is a sibling overlay covering the Card, not a wrapper
+  // around the <h4> title — nesting FavoriteButton's <button> inside the
+  // <a> would be invalid HTML, so the anchor carries its accessible name via
+  // aria-label instead of containing the visible title text. Before this
+  // change the card was a <div onClick={router.push}> with no href at all.
+  const anchor = page.locator('a[href^="/movies/"]').first();
+  if (!(await anchor.count())) throw new Error('no MediaCard anchor found on /movies?list=popular');
+  const href = await anchor.getAttribute('href');
+  const label = await anchor.getAttribute('aria-label');
+  if (!/^\/movies\/\d+$/.test(href || '')) throw new Error(`unexpected card href: ${href}`);
+  if (!label) throw new Error('MediaCard overlay anchor is missing its aria-label');
+  const titleMatch = await page.locator('h4.truncate', { hasText: label }).count();
+  if (!titleMatch) throw new Error(`no h4.truncate matches overlay aria-label "${label}"`);
+  await anchor.click();
+  await page.waitForURL((u) => u.pathname === href, { timeout: 15000 });
+  const heading = await page.locator('h1, p.font-bold').first().count();
+  if (!heading) throw new Error(`card href ${href} did not open a detail page`);
+  // Middle-click, Cmd/Ctrl-click and Enter-to-activate are native <a>
+  // browser behavior, not app code — asserting the element really is an
+  // <a> with an href (above) is what guarantees they work; this check does
+  // not simulate them directly.
+  return `card anchor ${href} navigates to its own href, aria-label="${label}"`;
+});
+
+await test('36. share button copies the page URL to the clipboard', D, async () => {
+  // Needs its own context: clipboard-write is a per-context permission and
+  // the shared `test` helper does not grant it.
+  const context = await browser.newContext({
+    viewport: D,
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+    await page.waitForTimeout(1500);
+    const share = page.getByRole('button', { name: 'Share' });
+    if (!(await share.count())) throw new Error('no Share button on the movie detail page');
+    await share.first().click();
+    await page.waitForTimeout(800);
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    if (!copied.endsWith('/movies/969681')) {
+      throw new Error(`clipboard held "${copied}", expected it to end with /movies/969681`);
+    }
+    const toast = await page.getByText('Link copied').count();
+    return `clipboard="${copied}" toast=${toast}`;
+  } finally {
+    await context.close();
+  }
+});
+
+await test('37. Recently Viewed appears on home only after visiting a detail page', D, async (page) => {
+  const row = () => page.getByRole('heading', { name: 'Recently Viewed' });
+
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  // A fresh context has an empty localStorage, so the row must be absent —
+  // this is what keeps the pixel baseline for `home` unchanged.
+  if (await row().count()) throw new Error('Recently Viewed rendered in a fresh context');
+
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const stored = await page.evaluate(() => localStorage.getItem('ww:recent:v1'));
+  if (!stored || !stored.includes('969681')) {
+    throw new Error(`ww:recent:v1 did not record the visit: ${stored}`);
+  }
+
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  if (!(await row().count())) throw new Error('Recently Viewed missing after visiting a movie');
+  const cards = await page.locator('a[href="/movies/969681"]').count();
+  if (!cards) throw new Error('Recently Viewed row does not link back to the visited movie');
+  return `absent when empty, present with ${cards} card(s) after one visit`;
+});
+
+await test('25. Cmd/Ctrl+K opens the palette and Enter navigates client-side to a result', D, async (page) => {
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { window.__marker = 'alive'; });
+  await page.keyboard.press('ControlOrMeta+KeyK');
+  const input = page.locator('#command-palette-input');
+  await input.waitFor({ state: 'visible', timeout: 5000 });
+  await input.fill('matrix');
+  await page.waitForSelector('[role="option"]', { timeout: 10000 });
+  const optionCount = await page.locator('[role="option"]').count();
+  if (optionCount < 2) throw new Error('palette showed ' + optionCount + ' rows, expected hits + the search-all row');
+  const lastRow = await page.locator('[role="option"]').last().innerText();
+  if (!/Search all results for/.test(lastRow)) throw new Error('last row was not the search-all row: ' + lastRow);
+  await input.press('Enter');
+  await page.waitForURL((u) => /^\/(movies|series|people)\/\d+$/.test(u.pathname), { timeout: 10000 });
+  const marker = await page.evaluate(() => window.__marker);
+  if (marker !== 'alive') throw new Error('full page load, marker=' + marker);
+  return `palette rows=${optionCount} -> ${new URL(page.url()).pathname} client-side`;
+});
+
+await test('26. palette arrow keys move the highlighted row and Escape closes it', D, async (page) => {
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('ControlOrMeta+KeyK');
+  const input = page.locator('#command-palette-input');
+  await input.waitFor({ state: 'visible', timeout: 5000 });
+  await input.fill('matrix');
+  await page.waitForSelector('[role="option"]', { timeout: 10000 });
+  const options = page.locator('[role="option"]');
+  if (await options.nth(0).getAttribute('aria-selected') !== 'true')
+    throw new Error('first row was not selected by default');
+  await input.press('ArrowDown');
+  await page.waitForTimeout(200);
+  if (await options.nth(1).getAttribute('aria-selected') !== 'true')
+    throw new Error('ArrowDown did not move the highlight to the second row');
+  if (await options.nth(0).getAttribute('aria-selected') !== 'false')
+    throw new Error('the first row stayed selected after ArrowDown');
+  const urlBefore = page.url();
+  await input.press('Escape');
+  await page.waitForTimeout(500);
+  if (await page.locator('#command-palette-input').count())
+    throw new Error('palette still mounted after Escape');
+  if (page.url() !== urlBefore) throw new Error('Escape navigated away to ' + page.url());
+  return `ArrowDown moved the highlight; Escape closed and stayed on ${page.url()}`;
+});
+
+await test('27. navbar People link opens /people and its pagination advances to page=2', D, async (page) => {
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { window.__marker = 'alive'; });
+  await page.getByRole('link', { name: /^People$/ }).first().click();
+  await page.waitForURL('**/people');
+  if (await page.evaluate(() => window.__marker) !== 'alive') throw new Error('People link did a full page load');
+  await page.waitForTimeout(1000);
+  const firstBefore = await page.locator('a[href^="/people/"]').first().getAttribute('href');
+  const cardCount = await page.locator('a[href^="/people/"]').count();
+  if (cardCount < 2) throw new Error('only ' + cardCount + ' person cards on /people');
+  await page.getByRole('button', { name: /next page button/i }).click();
+  await page.waitForURL((u) => u.search.includes('page=2'), { timeout: 10000 });
+  await page.waitForTimeout(1200);
+  const firstAfter = await page.locator('a[href^="/people/"]').first().getAttribute('href');
+  if (firstBefore === firstAfter) throw new Error('page=2 shows the same first person: ' + firstAfter);
+  return `/people cards=${cardCount}, page 1 first=${firstBefore} -> page 2 first=${firstAfter}`;
+});
+
+await test('28. KeyCrew "Directed by" on a movie page navigates client-side to the person page', D, async (page) => {
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const label = page.getByText('Directed by', { exact: true });
+  if (!(await label.count())) throw new Error('no "Directed by" label on the movie page');
+  const director = label.locator('xpath=following-sibling::span[1]').getByRole('link').first();
+  const href = await director.getAttribute('href');
+  if (!/^\/people\/\d+$/.test(String(href))) throw new Error('director link href was ' + href);
+  await page.evaluate(() => { window.__marker = 'alive'; });
+  await director.click();
+  await page.waitForURL('**' + href, { timeout: 10000 });
+  if (await page.evaluate(() => window.__marker) !== 'alive') throw new Error('full page load');
+  return `Directed by -> ${href} client-side`;
+});
+
+await test('29. keyword chip on a movie page navigates client-side to its keyword page', D, async (page) => {
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const chip = page.locator('a[href^="/keywords/"]').first();
+  if (!(await chip.count())) throw new Error('no keyword chips rendered on /movies/969681');
+  const href = await chip.getAttribute('href');
+  const label = (await chip.textContent())?.trim();
+  await page.evaluate(() => { window.__marker = 'alive'; });
+  await chip.click();
+  await page.waitForURL(`**${href}`);
+  const marker = await page.evaluate(() => window.__marker);
+  const h1 = (await page.locator('h1').first().textContent())?.trim();
+  if (marker !== 'alive') throw new Error('full document reload, not client-side navigation');
+  if (!label || !h1 || !h1.toLowerCase().includes(label.toLowerCase())) {
+    throw new Error(`h1="${h1}" does not contain chip text "${label}"`);
+  }
+  return `-> ${href} h1="${h1}" client-side`;
+});
+
+await test('30. keyword page pagination advances to page=2 with a different first card', D, async (page) => {
+  await page.goto(base + '/keywords/9715', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const firstBefore = (await page.locator('h4.truncate').first().textContent())?.trim();
+  if (!firstBefore) throw new Error('no cards rendered on /keywords/9715');
+  const next = page.getByRole('button', { name: /next page button/i });
+  if (!(await next.count())) throw new Error('no next control');
+  await next.first().click();
+  await page.waitForURL(/\/keywords\/9715.*[?&]page=2/, { timeout: 15000 });
+  await page.waitForTimeout(1200);
+  const firstAfter = (await page.locator('h4.truncate').first().textContent())?.trim();
+  if (!firstAfter || firstAfter === firstBefore) {
+    throw new Error(`first card unchanged after paging: "${firstBefore}"`);
+  }
+  return `page=1 "${firstBefore}" -> page=2 "${firstAfter}"`;
+});
+
+await test('31. gallery thumbnail opens the lightbox; ArrowRight steps; Escape closes', D, async (page) => {
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const thumb = page.getByRole('button', { name: /^Open image 1 of \d+$/ });
+  if (!(await thumb.count())) throw new Error('no gallery thumbnails rendered on /movies/969681');
+  await thumb.first().click();
+  const dialog = page.locator('[role="dialog"]').first();
+  await dialog.waitFor({ state: 'visible', timeout: 5000 });
+  const counter = page.locator('[role="dialog"] span').filter({ hasText: /^\d+ \/ \d+$/ }).first();
+  const before = (await counter.textContent())?.trim();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(400);
+  const after = (await counter.textContent())?.trim();
+  if (!before || !after || before === after) {
+    throw new Error(`ArrowRight did not advance the counter: "${before}" -> "${after}"`);
+  }
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(600);
+  if ((await page.locator('[role="dialog"]').count()) && (await dialog.isVisible())) {
+    throw new Error('lightbox did not close on Escape');
+  }
+  return `lightbox ${before} -> ${after}, closed on Escape`;
+});
+
+await test('32. network page renders its header and a populated series grid', D, async (page) => {
+  await page.goto(base + '/networks/213', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const h1 = (await page.locator('h1').first().textContent())?.trim();
+  if (!h1 || !/netflix/i.test(h1)) throw new Error(`unexpected h1: "${h1}"`);
+  const cards = await page.locator('h4.truncate').count();
+  if (cards < 1) throw new Error('no series cards rendered on /networks/213');
+  const logo = await page.locator('h1').first().locator('xpath=preceding-sibling::img').count();
+  return `h1="${h1}" cards=${cards} logo=${logo}`;
 });
 
 await browser.close();

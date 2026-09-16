@@ -1,10 +1,28 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import GenreGridView from "@/features/media/GenreGridView";
+import { buildMetadata, SITE_NAME } from "@/lib/metadata";
+import { parseId } from "@/lib/params";
+import { parseDiscoverQuery } from "@/lib/discoverQuery";
+import { getMovieGenres } from "@/lib/tmdb/genres";
 
-/** Clamps to >= 1; a missing, non-numeric or out-of-range value falls back to 1. */
-function parsePage(raw: string | undefined): number {
-  const parsed = Number(raw ?? "1");
-  return Number.isFinite(parsed) ? Math.max(1, Math.floor(parsed)) : 1;
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const genreId = parseId(id);
+  if (genreId === null) return buildMetadata({ title: "Movies by genre" });
+
+  const genres = await getMovieGenres().catch(() => []);
+  const genre = genres.find((g) => g.id === genreId);
+  if (!genre) return buildMetadata({ title: "Movies by genre" });
+
+  return buildMetadata({
+    title: `${genre.name} Movies`,
+    description: `Browse ${genre.name.toLowerCase()} movies on ${SITE_NAME}.`,
+  });
 }
 
 export default async function MovieGenrePage({
@@ -12,14 +30,13 @@ export default async function MovieGenrePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
-  const { page } = await searchParams;
+  const query = parseDiscoverQuery(await searchParams, "movie");
 
-  // Validate the raw string first: Number() accepts full JS numeric-literal
-  // syntax, so "1e1" would otherwise pass as 10 and resolve the wrong genre.
-  if (!/^\d+$/.test(id)) notFound();
+  const genreId = parseId(id);
+  if (genreId === null) notFound();
 
-  return <GenreGridView mediaType="movie" genreId={Number(id)} page={parsePage(page)} />;
+  return <GenreGridView mediaType="movie" genreId={genreId} query={query} />;
 }

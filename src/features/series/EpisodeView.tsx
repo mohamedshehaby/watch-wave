@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,11 +6,14 @@ import { FaStar } from "react-icons/fa6";
 import Container from "@/components/Container";
 import Breadcrumbs from "@/features/common/Breadcrumbs";
 import CastRow from "@/features/people/CastRow";
+import ImageGallery from "@/features/common/ImageGallery";
 import { paths } from "@/app/paths";
 import { TmdbError } from "@/lib/tmdb/client";
+import { getEpisodeImages } from "@/lib/tmdb/gallery";
 import { stillUrl } from "@/lib/tmdb/images";
 import { getEpisodeDetails, getSeasonDetails } from "@/lib/tmdb/seasons";
 import { getTvShowDetails } from "@/lib/tmdb/series";
+import { parseId } from "@/lib/params";
 import { formatDate } from "@/lib/utils";
 import type { Episode } from "@/lib/types";
 
@@ -44,6 +47,24 @@ export function findEpisodeNeighbours(
   };
 }
 
+async function EpisodeStills({
+  seriesId,
+  seasonNumber,
+  episodeNumber,
+  title,
+}: {
+  seriesId: string;
+  seasonNumber: number;
+  episodeNumber: number;
+  title: string;
+}) {
+  const stills = await getEpisodeImages(seriesId, seasonNumber, episodeNumber).catch((e: unknown) => {
+    console.warn(`stills unavailable for ${seriesId} s${seasonNumber}e${episodeNumber}`, e);
+    return [];
+  });
+  return <ImageGallery images={stills} title={title} heading="Stills" />;
+}
+
 async function EpisodeView({
   seriesId,
   seasonNumber,
@@ -53,12 +74,11 @@ async function EpisodeView({
   seasonNumber: string;
   episodeNumber: string;
 }) {
-  // Validate the raw strings first: Number() accepts full JS numeric-literal
-  // syntax, so "1e1" would otherwise pass as 10 and render the wrong episode.
-  if (!/^\d+$/.test(seasonNumber) || !/^\d+$/.test(episodeNumber)) notFound();
-  const season = Number(seasonNumber);
-  const number = Number(episodeNumber);
-  if (number < 1) notFound();
+  // parseId is strict: Number() accepts full JS numeric-literal syntax, so
+  // "1e1" would otherwise pass as 10 and render the wrong episode.
+  const season = parseId(seasonNumber);
+  const number = parseId(episodeNumber);
+  if (season === null || number === null || number < 1) notFound();
 
   const [show, seasonDetails, episode] = await Promise.all([
     getTvShowDetails(seriesId),
@@ -122,6 +142,15 @@ async function EpisodeView({
       </section>
 
       <CastRow cast={episode.guestStars} title="Guest Stars" />
+
+      <Suspense fallback={null}>
+        <EpisodeStills
+          seriesId={seriesId}
+          seasonNumber={season}
+          episodeNumber={number}
+          title={episode.name}
+        />
+      </Suspense>
 
       <nav
         aria-label="Episode navigation"

@@ -3,15 +3,17 @@ import { notFound } from "next/navigation";
 import Billboard from "@/components/Billboard";
 import Container from "@/components/Container";
 import ListSkeleton from "@/components/ListSkeleton";
-import MediaGrid from "@/features/media/MediaGrid";
+import RelatedSection from "@/features/media/RelatedSection";
 import GenreChips from "@/features/common/GenreChips";
 import VideoGrid from "@/features/common/VideoGrid";
+import KeyCrew from "@/features/common/KeyCrew";
 import CastRow from "@/features/people/CastRow";
 import CastRowSkeleton from "@/features/people/CastRowSkeleton";
-import { getMovieDetails, getMovieVideos, getSimilarMovies } from "@/lib/tmdb/movies";
-import { getMovieCast } from "@/lib/tmdb/credits";
+import { getMovieDetails, getMovieVideos } from "@/lib/tmdb/movies";
+import { getMovieCast, getMovieKeyCrew } from "@/lib/tmdb/credits";
 import { TmdbError } from "@/lib/tmdb/client";
 import DetailFavoriteButton from "@/features/favorites/DetailFavoriteButton";
+import ShareButton from "@/features/common/ShareButton";
 import { getFavoriteKeys } from "@/lib/actions/favorites";
 import MovieFacts from "@/features/movies/MovieFacts";
 import CollectionGrid from "@/features/movies/CollectionGrid";
@@ -20,6 +22,15 @@ import Reviews from "@/features/common/Reviews";
 import { getMovieProviders } from "@/lib/tmdb/providers";
 import { getMovieReviews } from "@/lib/tmdb/reviews";
 import { getCollection } from "@/lib/tmdb/collections";
+import RecordRecentlyViewed from "@/features/media/RecordRecentlyViewed";
+import CertificationBadge from "@/features/common/CertificationBadge";
+import ExternalLinks from "@/features/common/ExternalLinks";
+import ImageGallery from "@/features/common/ImageGallery";
+import KeywordChips from "@/features/common/KeywordChips";
+import { getMovieCertification } from "@/lib/tmdb/certifications";
+import { getMovieExternalIds } from "@/lib/tmdb/externalIds";
+import { getMovieImages } from "@/lib/tmdb/gallery";
+import { getMovieKeywords } from "@/lib/tmdb/keywords";
 
 async function MovieVideos({ id }: { id: string }) {
   return <VideoGrid videos={await getMovieVideos(id)} />;
@@ -31,6 +42,14 @@ async function MovieCast({ id }: { id: string }) {
     return [];
   });
   return <CastRow cast={cast} />;
+}
+
+async function MovieKeyCrew({ id }: { id: string }) {
+  const crew = await getMovieKeyCrew(id).catch((e: unknown) => {
+    console.warn(`key crew unavailable for movie ${id}`, e);
+    return [];
+  });
+  return <KeyCrew crew={crew} />;
 }
 
 async function MovieProviders({ id }: { id: string }) {
@@ -58,6 +77,39 @@ async function MovieCollection({ collectionId }: { collectionId: number }) {
   return <CollectionGrid collection={collection} />;
 }
 
+async function MovieCertification({ id }: { id: string }) {
+  const certification = await getMovieCertification(id).catch((e: unknown) => {
+    console.warn(`certification unavailable for movie ${id}`, e);
+    return { rating: null, releaseDate: null };
+  });
+  return <CertificationBadge certification={certification} />;
+}
+
+async function MovieLinks({ id, name, homepage }: { id: string; name: string; homepage: string | null }) {
+  const links = await getMovieExternalIds(id, homepage).catch((e: unknown) => {
+    console.warn(`external links unavailable for movie ${id}`, e);
+    return null;
+  });
+  if (!links) return null;
+  return <ExternalLinks links={links} name={name} />;
+}
+
+async function MovieGallery({ id, title }: { id: string; title: string }) {
+  const images = await getMovieImages(id).catch((e: unknown) => {
+    console.warn(`images unavailable for movie ${id}`, e);
+    return { backdrops: [], posters: [] };
+  });
+  return <ImageGallery images={images.backdrops} title={title} />;
+}
+
+async function MovieKeywords({ id }: { id: string }) {
+  const keywords = await getMovieKeywords(id).catch((e: unknown) => {
+    console.warn(`keywords unavailable for movie ${id}`, e);
+    return [];
+  });
+  return <KeywordChips keywords={keywords} mediaType="movie" />;
+}
+
 async function MovieDetailsView({ id }: { id: string }) {
   const movie = await getMovieDetails(id).catch((e: unknown) => {
     if (e instanceof TmdbError && e.status === 404) notFound();
@@ -73,8 +125,12 @@ async function MovieDetailsView({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-8 ">
+      <RecordRecentlyViewed media={movie} />
       <div className="relative">
         <Billboard media={movie} className="h-[80dvh] " />
+        <div className="absolute right-[4.25rem] top-4 z-20 md:right-[5.25rem] md:top-8">
+          <ShareButton title={movie.title} />
+        </div>
         <DetailFavoriteButton
           mediaType="movie"
           tmdbId={movie.id}
@@ -87,7 +143,23 @@ async function MovieDetailsView({ id }: { id: string }) {
       <Container className="flex flex-col gap-4 lg:gap-12">
         <GenreChips mediaType="movie" names={movie.genres} />
 
-        <MovieFacts movie={movie} />
+        <MovieFacts
+          movie={movie}
+          certification={
+            <Suspense fallback={null}>
+              <MovieCertification id={id} />
+            </Suspense>
+          }
+          links={
+            <Suspense fallback={null}>
+              <MovieLinks id={id} name={movie.title} homepage={movie.homepage} />
+            </Suspense>
+          }
+        />
+
+        <Suspense fallback={null}>
+          <MovieKeyCrew id={id} />
+        </Suspense>
 
         <Suspense fallback={<CastRowSkeleton />}>
           <MovieCast id={id} />
@@ -95,6 +167,10 @@ async function MovieDetailsView({ id }: { id: string }) {
 
         <Suspense fallback={<ListSkeleton itemsNumber={4} />}>
           <MovieVideos id={id} />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <MovieGallery id={id} title={movie.title} />
         </Suspense>
 
         <Suspense fallback={null}>
@@ -106,7 +182,11 @@ async function MovieDetailsView({ id }: { id: string }) {
         </Suspense>
 
         <Suspense fallback={<ListSkeleton />}>
-          <MediaGrid fetchItems={() => getSimilarMovies(id)} title="Similar Movies" />
+          <RelatedSection mediaType="movie" id={id} />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <MovieKeywords id={id} />
         </Suspense>
 
         {movie.collection && (

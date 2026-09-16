@@ -1,0 +1,45 @@
+import React from "react";
+import Link from "next/link";
+import { paths } from "@/app/paths";
+import { CREW_GROUPS } from "@/lib/types";
+import type { CrewMember } from "@/lib/types";
+
+/**
+ * "Directed by …", "Written by …", "Created by …" under the facts block.
+ * An optional section: it renders nothing rather than an empty heading when
+ * the crew list is empty or holds no job CREW_GROUPS knows about.
+ */
+function KeyCrew({ crew }: { crew: CrewMember[] }) {
+  const groups = CREW_GROUPS.map((group) => ({
+    label: group.label,
+    members: crew.filter((member) => group.jobs.includes(member.job)),
+  })).filter((group) => group.members.length > 0);
+
+  if (groups.length === 0) return null;
+
+  return (
+    <section className="flex flex-col gap-1">
+      {groups.map((group) => (
+        <div
+          key={group.label}
+          className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm"
+        >
+          <span className="text-white/50">{group.label}</span>
+          {group.members.map((member, index) => (
+            <span key={`${member.id}-${member.job}`} className="text-white/80">
+              <Link
+                href={paths.person(member.id)}
+                className="underline-offset-4 transition-colors hover:text-white hover:underline"
+              >
+                {member.name}
+              </Link>
+              {index < group.members.length - 1 && ","}
+            </span>
+          ))}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+export default KeyCrew;

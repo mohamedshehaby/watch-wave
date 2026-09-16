@@ -9,6 +9,7 @@ import { TmdbError } from "@/lib/tmdb/client";
 import { posterUrl } from "@/lib/tmdb/images";
 import { getSeasonDetails } from "@/lib/tmdb/seasons";
 import { getTvShowDetails } from "@/lib/tmdb/series";
+import { parseId } from "@/lib/params";
 import { formatDate } from "@/lib/utils";
 
 async function SeasonView({
@@ -18,8 +19,8 @@ async function SeasonView({
   seriesId: string;
   seasonNumber: string;
 }) {
-  if (!/^\d+$/.test(seasonNumber)) notFound();
-  const parsed = Number(seasonNumber);
+  const parsed = parseId(seasonNumber);
+  if (parsed === null) notFound();
 
   const [show, season] = await Promise.all([
     getTvShowDetails(seriesId),

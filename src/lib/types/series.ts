@@ -1,4 +1,5 @@
 import { CastMember, MediaSummary, ProductionCompany } from "./common";
+import { CrewMember, Network } from "./crew";
 
 export interface TvShowSummary extends MediaSummary {
   mediaType: "tv";
@@ -22,6 +23,8 @@ export interface TvShowDetails extends TvShowSummary {
   numberOfEpisodes: number;
   numberOfSeasons: number;
   tagline: string | null;
+  creators: CrewMember[];
+  networks: Network[];
 }
 
 export interface Episode {

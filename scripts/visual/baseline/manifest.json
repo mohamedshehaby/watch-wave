@@ -1,15 +1,16 @@
 {
-  "baseUrl": "http://localhost:3100",
-  "capturedAt": "2026-09-12T03:26:25.602Z",
+  "baseUrl": "http://localhost:3110",
+  "capturedAt": "2026-09-15T19:00:29.480Z",
   "pages": [
     {
       "slug": "home",
       "requestedPath": "/",
-      "finalUrl": "http://localhost:3100/",
+      "finalUrl": "http://localhost:3110/",
       "title": "Watch Wave",
-      "imgCount": 40,
-      "linkCount": 8,
+      "imgCount": 44,
+      "linkCount": 35,
       "headings": [
+        "Trending This Week",
         "Now Playing Movies",
         "Upcoming Movies",
         "On The Air Series",
@@ -26,12 +27,31 @@
       "httpStatus": 200
     },
     {
+      "slug": "trending",
+      "requestedPath": "/trending",
+      "finalUrl": "http://localhost:3110/trending",
+      "title": "Trending | Watch Wave",
+      "imgCount": 20,
+      "linkCount": 25,
+      "headings": [
+        "Trending"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
       "slug": "movies-popular",
       "requestedPath": "/movies?list=popular",
-      "finalUrl": "http://localhost:3100/movies?list=popular",
-      "title": "Watch Wave",
+      "finalUrl": "http://localhost:3110/movies?list=popular",
+      "title": "Popular Movies | Watch Wave",
       "imgCount": 20,
-      "linkCount": 3,
+      "linkCount": 25,
       "headings": [
         "Popular"
       ],
@@ -47,10 +67,10 @@
     {
       "slug": "movies-top_rated",
       "requestedPath": "/movies?list=top_rated",
-      "finalUrl": "http://localhost:3100/movies?list=top_rated",
-      "title": "Watch Wave",
+      "finalUrl": "http://localhost:3110/movies?list=top_rated",
+      "title": "Top rated Movies | Watch Wave",
       "imgCount": 20,
-      "linkCount": 3,
+      "linkCount": 25,
       "headings": [
         "Top rated"
       ],
@@ -66,10 +86,10 @@
     {
       "slug": "series-popular",
       "requestedPath": "/series?list=popular",
-      "finalUrl": "http://localhost:3100/series?list=popular",
-      "title": "Watch Wave",
-      "imgCount": 20,
-      "linkCount": 3,
+      "finalUrl": "http://localhost:3110/series?list=popular",
+      "title": "Popular Series | Watch Wave",
+      "imgCount": 19,
+      "linkCount": 25,
       "headings": [
         "Popular"
       ],
@@ -85,10 +105,10 @@
     {
       "slug": "search-matrix",
       "requestedPath": "/search?q=matrix",
-      "finalUrl": "http://localhost:3100/search?q=matrix",
-      "title": "Watch Wave",
+      "finalUrl": "http://localhost:3110/search?q=matrix",
+      "title": "Search results for “matrix” | Watch Wave",
       "imgCount": 10,
-      "linkCount": 3,
+      "linkCount": 18,
       "headings": [
         "Search results for “matrix”"
       ],
@@ -102,12 +122,31 @@
       "httpStatus": 200
     },
     {
+      "slug": "people",
+      "requestedPath": "/people",
+      "finalUrl": "http://localhost:3110/people",
+      "title": "Popular People | Watch Wave",
+      "imgCount": 20,
+      "linkCount": 25,
+      "headings": [
+        "Popular People"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
       "slug": "auth",
       "requestedPath": "/auth",
-      "finalUrl": "http://localhost:3100/auth",
+      "finalUrl": "http://localhost:3110/auth",
       "title": "Watch Wave",
       "imgCount": 0,
-      "linkCount": 3,
+      "linkCount": 5,
       "headings": [
         "Sign in"
       ],
@@ -123,10 +162,10 @@
     {
       "slug": "profiles",
       "requestedPath": "/profiles",
-      "finalUrl": "http://localhost:3100/profiles",
+      "finalUrl": "http://localhost:3110/profiles",
       "title": "Watch Wave",
       "imgCount": 2,
-      "linkCount": 3,
+      "linkCount": 5,
       "headings": [
         "Who is watching?"
       ],
@@ -140,17 +179,37 @@
       "httpStatus": 200
     },
     {
+      "slug": "favorites-signed-out",
+      "requestedPath": "/favorites",
+      "finalUrl": "http://localhost:3110/auth",
+      "title": "Watch Wave",
+      "imgCount": 0,
+      "linkCount": 5,
+      "headings": [
+        "Sign in"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": "rgb(229, 9, 20)"
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
       "slug": "movies-969681",
       "requestedPath": "/movies/969681",
-      "finalUrl": "http://localhost:3100/movies/969681",
-      "title": "Watch Wave",
-      "imgCount": 105,
-      "linkCount": 27,
+      "finalUrl": "http://localhost:3110/movies/969681",
+      "title": "Spider-Man: Brand New Day | Watch Wave",
+      "imgCount": 116,
+      "linkCount": 64,
       "headings": [
         "Cast",
         "Trailers",
+        "Images",
         "Reviews",
-        "Similar Movies",
+        "Keywords",
         "Spider-Man (MCU) Collection"
       ],
       "consoleErrors": [
@@ -169,14 +228,15 @@
     {
       "slug": "series-51025",
       "requestedPath": "/series/51025",
-      "finalUrl": "http://localhost:3100/series/51025",
-      "title": "Watch Wave",
-      "imgCount": 20,
-      "linkCount": 25,
+      "finalUrl": "http://localhost:3110/series/51025",
+      "title": "Paradise Hotel | Watch Wave",
+      "imgCount": 31,
+      "linkCount": 35,
       "headings": [
         "Seasons",
         "Trailers",
-        "Similar Tv Shows"
+        "Images",
+        "Recommended Tv Shows"
       ],
       "consoleErrors": [],
       "styles": {
@@ -190,10 +250,10 @@
     {
       "slug": "people-287",
       "requestedPath": "/people/287",
-      "finalUrl": "http://localhost:3100/people/287",
-      "title": "Watch Wave",
+      "finalUrl": "http://localhost:3110/people/287",
+      "title": "Brad Pitt | Watch Wave",
       "imgCount": 15,
-      "linkCount": 3,
+      "linkCount": 22,
       "headings": [
         "Brad Pitt",
         "Movies (112)",
@@ -211,10 +271,10 @@
     {
       "slug": "series-1399-season-1",
       "requestedPath": "/series/1399/season/1",
-      "finalUrl": "http://localhost:3100/series/1399/season/1",
-      "title": "Watch Wave",
+      "finalUrl": "http://localhost:3110/series/1399/season/1",
+      "title": "Game of Thrones — Season 1 | Watch Wave",
       "imgCount": 11,
-      "linkCount": 14,
+      "linkCount": 16,
       "headings": [
         "Season 1",
         "Episodes"
@@ -231,13 +291,14 @@
     {
       "slug": "series-1399-season-1-episode-1",
       "requestedPath": "/series/1399/season/1/episode/1",
-      "finalUrl": "http://localhost:3100/series/1399/season/1/episode/1",
-      "title": "Watch Wave",
-      "imgCount": 13,
-      "linkCount": 18,
+      "finalUrl": "http://localhost:3110/series/1399/season/1/episode/1",
+      "title": "Game of Thrones — S1E1 Winter Is Coming | Watch Wave",
+      "imgCount": 25,
+      "linkCount": 20,
       "headings": [
         "Winter Is Coming",
-        "Guest Stars"
+        "Guest Stars",
+        "Stills"
       ],
       "consoleErrors": [],
       "styles": {
@@ -251,10 +312,10 @@
     {
       "slug": "movies-genre-28",
       "requestedPath": "/movies/genre/28",
-      "finalUrl": "http://localhost:3100/movies/genre/28",
-      "title": "Watch Wave",
+      "finalUrl": "http://localhost:3110/movies/genre/28",
+      "title": "Action Movies | Watch Wave",
       "imgCount": 20,
-      "linkCount": 3,
+      "linkCount": 25,
       "headings": [
         "Action Movies"
       ],
@@ -270,10 +331,10 @@
     {
       "slug": "series-genre-18",
       "requestedPath": "/series/genre/18",
-      "finalUrl": "http://localhost:3100/series/genre/18",
-      "title": "Watch Wave",
+      "finalUrl": "http://localhost:3110/series/genre/18",
+      "title": "Drama Series | Watch Wave",
       "imgCount": 20,
-      "linkCount": 3,
+      "linkCount": 25,
       "headings": [
         "Drama Series"
       ],
@@ -289,16 +350,17 @@
     {
       "slug": "movies-634649",
       "requestedPath": "/movies/634649",
-      "finalUrl": "http://localhost:3100/movies/634649",
-      "title": "Watch Wave",
-      "imgCount": 63,
-      "linkCount": 30,
+      "finalUrl": "http://localhost:3110/movies/634649",
+      "title": "Spider-Man: No Way Home | Watch Wave",
+      "imgCount": 74,
+      "linkCount": 73,
       "headings": [
         "Cast",
         "Trailers",
+        "Images",
         "Where to watch",
         "Reviews",
-        "Similar Movies",
+        "Keywords",
         "Spider-Man (MCU) Collection"
       ],
       "consoleErrors": [],
@@ -311,20 +373,39 @@
       "httpStatus": 200
     },
     {
-      "slug": "favorites-signed-out",
-      "requestedPath": "/favorites",
-      "finalUrl": "http://localhost:3100/auth",
-      "title": "Watch Wave",
-      "imgCount": 0,
-      "linkCount": 3,
+      "slug": "keywords-9715",
+      "requestedPath": "/keywords/9715",
+      "finalUrl": "http://localhost:3110/keywords/9715",
+      "title": "“superhero” titles | Watch Wave",
+      "imgCount": 20,
+      "linkCount": 25,
       "headings": [
-        "Sign in"
+        "superhero Movies"
       ],
       "consoleErrors": [],
       "styles": {
         "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
         "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": "rgb(229, 9, 20)"
+        "primaryButtonColor": null
+      },
+      "error": null,
+      "httpStatus": 200
+    },
+    {
+      "slug": "networks-213",
+      "requestedPath": "/networks/213",
+      "finalUrl": "http://localhost:3110/networks/213",
+      "title": "Netflix Series | Watch Wave",
+      "imgCount": 21,
+      "linkCount": 25,
+      "headings": [
+        "Netflix Series"
+      ],
+      "consoleErrors": [],
+      "styles": {
+        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
+        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
+        "primaryButtonColor": null
       },
       "error": null,
       "httpStatus": 200

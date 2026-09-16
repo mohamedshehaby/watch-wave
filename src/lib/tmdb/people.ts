@@ -1,7 +1,10 @@
 import { tmdbFetch } from "./client";
 import { genreNames, getMovieGenreMap, getTvGenreMap, type GenreMap } from "./genres";
-import type { RawCombinedCredit, RawCombinedCredits, RawPerson } from "./types.raw";
-import type { Filmography, FilmographyCredit, Person } from "@/lib/types";
+import { mapKnownFor } from "./search";
+import type {
+  RawCombinedCredit, RawCombinedCredits, RawPaginated, RawPerson, RawPersonSummary,
+} from "./types.raw";
+import type { Filmography, FilmographyCredit, Paginated, Person, PersonSummary } from "@/lib/types";
 
 export function mapPerson(raw: RawPerson): Person {
   return {
@@ -72,4 +75,27 @@ export async function getPersonFilmography(id: string | number): Promise<Filmogr
     tmdbFetch<RawCombinedCredits>(`/person/${id}/combined_credits`),
   ]);
   return mapFilmography(raw, movieGenres, tvGenres);
+}
+
+/** One /person/popular row as the card-level `PersonSummary` the UI renders.
+ * Identical output to the person arm of `mapSearchHit`, which is why it shares
+ * `mapKnownFor`: a person must look the same in the palette and on /people. */
+export function mapPersonSummary(raw: RawPersonSummary): PersonSummary {
+  return {
+    id: raw.id,
+    name: raw.name,
+    profilePath: raw.profile_path,
+    knownForDepartment: raw.known_for_department ?? null,
+    knownFor: mapKnownFor(raw.known_for),
+  };
+}
+
+export async function getPopularPeople(page = 1): Promise<Paginated<PersonSummary>> {
+  const raw = await tmdbFetch<RawPaginated<RawPersonSummary>>("/person/popular", { page });
+  return {
+    items: raw.results.map(mapPersonSummary),
+    page: raw.page,
+    totalPages: raw.total_pages,
+    totalResults: raw.total_results,
+  };
 }

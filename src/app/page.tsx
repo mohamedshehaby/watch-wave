@@ -1,9 +1,12 @@
 import Container from "@/components/Container";
 import { paths } from "@/app/paths";
 import ListSkeleton from "@/components/ListSkeleton";
+import BillboardSkeleton from "@/components/BillboardSkeleton";
 import { Suspense } from "react";
 import MediaGrid from "@/features/media/MediaGrid";
+import TrendingRow from "@/features/media/TrendingRow";
 import Slider from "@/components/Slider";
+import RecentlyViewed from "@/features/media/RecentlyViewed";
 import { getMovies, type MovieListKind } from "@/lib/tmdb/movies";
 import { getTvShows, type TvListKind } from "@/lib/tmdb/series";
 
@@ -23,9 +26,17 @@ const seriesRows: { title: string; kind: TvListKind }[] = [
 export default async function HomePage() {
   return (
     <>
-      <Slider fetchItems={() => getMovies("trending")} />
+      <Suspense fallback={<BillboardSkeleton />}>
+        <Slider fetchItems={() => getMovies("trending")} />
+      </Suspense>
 
       <Container className="flex flex-col gap-12">
+        <Suspense fallback={<ListSkeleton />}>
+          <TrendingRow />
+        </Suspense>
+
+        <RecentlyViewed />
+
         {movieRows.map((row) => (
           <Suspense key={row.kind} fallback={<ListSkeleton />}>
             <MediaGrid

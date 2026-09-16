@@ -6,6 +6,7 @@ import { paths } from "@/app/paths";
 import NavbarAuthAvatar from "@/components/NavbarAuthAvatar";
 import NavbarDropdown from "@/components/NavbarDropdown";
 import SearchBox from "@/features/search/SearchBox";
+import CommandPalette from "@/features/search/CommandPalette";
 
 const MOVIE_MENU_ITEMS = [
   "trending",
@@ -29,7 +30,7 @@ const NAV_LINK_CLASSES =
   "relative inline-flex items-center rounded-none text-base font-normal text-foreground no-underline transition-opacity hover:no-underline hover:opacity-80";
 
 /** The brand + section links, shared by the desktop bar and the mobile menu. */
-function NavbarLinks() {
+function NavbarLinks({ inMenu = false }: { inMenu?: boolean }) {
   return (
     <>
       <li className="flex shrink grow-0 basis-0 box-border list-none flex-row flex-nowrap items-center justify-start bg-transparent text-base whitespace-nowrap no-underline">
@@ -38,10 +39,27 @@ function NavbarLinks() {
         </Link>
       </li>
 
+      <li className="box-border list-none text-base whitespace-nowrap">
+        <Link className={NAV_LINK_CLASSES} href={paths.trending()}>
+          Trending
+        </Link>
+      </li>
+
       <NavbarDropdown title="Movies" menuItems={MOVIE_MENU_ITEMS} />
       <NavbarDropdown title="Tv Shows" menuItems={SERIES_MENU_ITEMS} />
 
       <li className="box-border list-none text-base whitespace-nowrap">
+        <Link className={NAV_LINK_CLASSES} href={paths.people()}>
+          People
+        </Link>
+      </li>
+
+      {/* Hidden from the desktop bar below lg: with Trending and People added, the
+          row no longer fits beside the search box at tablet widths. The mobile
+          menu always shows it. */}
+      <li
+        className={`box-border list-none text-base whitespace-nowrap ${inMenu ? "" : "hidden lg:list-item"}`}
+      >
         <Badge.Anchor>
           {/* Not a HeroUI Link: `isDisabled` there drops the href (which would
               change the link count the baseline was captured with) and the
@@ -122,8 +140,9 @@ function Navbar() {
         </ul>
 
         <div className="flex h-full flex-1 basis-0 flex-row flex-nowrap items-center justify-end gap-4">
-          <div className="hidden sm:flex">
+          <div className="hidden items-center gap-2 sm:flex">
             <SearchBox id="search-desktop" />
+            <CommandPalette />
           </div>
 
           <NavbarAuthAvatar />
@@ -140,7 +159,7 @@ function Navbar() {
           <li className="box-border list-none py-2">
             <SearchBox id="search-mobile" className="w-full" />
           </li>
-          <NavbarLinks />
+          <NavbarLinks inMenu />
         </ul>
       )}
     </nav>
