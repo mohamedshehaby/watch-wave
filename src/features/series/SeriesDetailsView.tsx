@@ -10,6 +10,7 @@ import KeyCrew from "@/features/common/KeyCrew";
 import CastRow from "@/features/people/CastRow";
 import CastRowSkeleton from "@/features/people/CastRowSkeleton";
 import SeasonPicker from "@/features/series/SeasonPicker";
+import SeriesProgress from "@/features/series/SeriesProgress";
 import { getTvShowDetails, getTvShowVideos } from "@/lib/tmdb/series";
 import { getTvShowCast } from "@/lib/tmdb/credits";
 import { TmdbError } from "@/lib/tmdb/client";
@@ -147,6 +148,8 @@ async function SeriesDetailsView({ id }: { id: string }) {
         />
 
         <KeyCrew crew={show.creators} />
+
+        <SeriesProgress showId={show.id} seasons={show.seasons} />
 
         <SeasonPicker seriesId={id} seasons={show.seasons} />
 
