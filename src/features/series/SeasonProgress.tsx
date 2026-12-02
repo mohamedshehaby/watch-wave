@@ -1,0 +1,45 @@
+"use client";
+import { Button, ProgressBar } from "@heroui/react";
+import { episodeKey } from "./episodeKey";
+import { isAired, todayIso, type AirableEpisode } from "./nextEpisode";
+import { useEpisodeWatches } from "./useEpisodeWatches";
+
+type Props = { showId: number; seasonNumber: number; episodes: AirableEpisode[] };
+
+export default function SeasonProgress({ showId, seasonNumber, episodes }: Props) {
+  const { ready, watched, isPending, setSeason } = useEpisodeWatches(showId);
+  const listed = episodes.filter((e) => e.episodeNumber >= 1);
+  if (!ready || seasonNumber < 1 || listed.length === 0) return null;
+
+  const isWatched = (e: AirableEpisode) => watched.has(episodeKey(seasonNumber, e.episodeNumber));
+  const m = listed.length;
+  const n = listed.filter(isWatched).length;
+  const today = todayIso();
+  const aired = listed.filter((e) => Boolean(e.airDate) && isAired(e.airDate, today));
+  const allDone = n > 0 && aired.every(isWatched);
+
+  return (
+    <div data-season-progress className="flex flex-col gap-3">
+      <ProgressBar aria-label={`${n} of ${m} episodes watched`} value={n} maxValue={m} size="sm">
+        <ProgressBar.Track>
+          <ProgressBar.Fill />
+        </ProgressBar.Track>
+      </ProgressBar>
+      <div className="flex flex-wrap items-center gap-4">
+        <span className="text-sm text-white/60">{`${n} of ${m} watched`}</span>
+        <Button
+          size="sm"
+          variant="secondary"
+          isDisabled={isPending || (!allDone && aired.length === 0)}
+          onPress={() =>
+            allDone
+              ? setSeason(seasonNumber, listed.map((e) => e.episodeNumber), false)
+              : setSeason(seasonNumber, aired.map((e) => e.episodeNumber), true)
+          }
+        >
+          {allDone ? "Mark season unwatched" : "Mark season watched"}
+        </Button>
+      </div>
+    </div>
+  );
+}
