@@ -1,8 +1,10 @@
 // Hero rating popover checks for the seeded user. Selectors mirror src/features/ratings/*.
 // The RTL tests stub @heroui/react, so this is the only coverage of the real popover.
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 const MOVIE = '/movies/969681';
 const SERIES = '/series/51025';
-const SHOT = '/private/tmp/claude-501/-Users-moshehaby-Projects-Next-JS-watch-wave/827cec6c-081f-4479-816a-9f82a1a144c0/scratchpad/yl3-hero.png';
+const SHOT = join(tmpdir(), 'yl3-hero.png');
 
 export default async function ratings({ page, base, test }) {
   const unrated = () => page.getByRole('button', { name: 'Rate this title', exact: true });
@@ -25,16 +27,21 @@ export default async function ratings({ page, base, test }) {
     await trigger.click();
     await dialog().waitFor({ timeout: 5000 });
   };
-  // Run `action`, wait for the server action's POST to answer so a reload sees the write.
-  const withWrite = async (action) => {
-    const done = page.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action'], { timeout: 15000 });
+  // Run `action`, wait for the setRating POST for this id and value (getRating/getCurrentUser POSTs do not carry "value").
+  const withWrite = async (id, value, action) => {
+    const done = page.waitForResponse((r) => {
+      const q = r.request();
+      const body = q.postData() ?? '';
+      return q.method() === 'POST' && !!q.headers()['next-action'] && body.includes(`"tmdbId":${id}`) && body.includes(`"value":${value}`);
+    }, { timeout: 15000 });
+    done.catch(() => {}); // avoid an unhandled rejection if action() throws first
     await action();
     await done;
   };
   const clearIfRated = async () => {
     if (await unrated().count()) return;
     await open(anyTrigger().first());
-    await withWrite(() => dialog().getByRole('button', { name: 'Clear rating', exact: true }).click());
+    await withWrite(page.url().includes('/movies/') ? 969681 : 51025, null, () => dialog().getByRole('button', { name: 'Clear rating', exact: true }).click());
     await unrated().waitFor({ timeout: 10000 });
   };
   const expectRated = async (n, when) => {
@@ -71,7 +78,7 @@ export default async function ratings({ page, base, test }) {
         found = (await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Rate 8 out of 10';
       }
       if (!found) throw new Error('never reached "Rate 8 out of 10" in 12 Tab presses');
-      await withWrite(() => page.keyboard.press('Enter'));
+      await withWrite(969681, 8, () => page.keyboard.press('Enter'));
       await dialog().waitFor({ state: 'hidden', timeout: 5000 });
       await expectRated(8, 'after Enter');
       const label = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
@@ -97,7 +104,7 @@ export default async function ratings({ page, base, test }) {
 
     await test('ratings: changing the rating updates it', async () => {
       await open(rated(8));
-      await withWrite(() => star(3).click());
+      await withWrite(969681, 3, () => star(3).click());
       await dialog().waitFor({ state: 'hidden', timeout: 5000 });
       await expectRated(3, 'after click');
       await load(MOVIE);
@@ -120,7 +127,7 @@ export default async function ratings({ page, base, test }) {
     await test('ratings: Clear rating removes it', async () => {
       await load(MOVIE);
       await open(rated(3));
-      await withWrite(() => dialog().getByRole('button', { name: 'Clear rating', exact: true }).click());
+      await withWrite(969681, null, () => dialog().getByRole('button', { name: 'Clear rating', exact: true }).click());
       await unrated().waitFor({ timeout: 10000 });
       await load(MOVIE);
       await unrated().waitFor({ timeout: 10000 });
@@ -131,7 +138,7 @@ export default async function ratings({ page, base, test }) {
       await load(SERIES);
       await clearIfRated();
       await open(unrated());
-      await withWrite(() => star(10).click());
+      await withWrite(51025, 10, () => star(10).click());
       await dialog().waitFor({ state: 'hidden', timeout: 5000 });
       await load(SERIES);
       await expectRated(10, 'after reload');
