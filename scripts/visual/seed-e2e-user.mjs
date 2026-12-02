@@ -4,10 +4,12 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-// Guard first, before anything can open a database connection: a known-password
-// user must never be created in production.
-if (process.env.NEON_BRANCH !== 'your-library-dev') {
-  console.error('refusing to seed: NEON_BRANCH is not your-library-dev');
+// Guard first, before any import or file write that could touch a database: a
+// known-password user must never be created in production.
+import { seedAllowed } from './seed-guard.mjs';
+const guard = seedAllowed(process.env);
+if (!guard.ok) {
+  console.error(`refusing to seed: ${guard.reason}`);
   process.exit(1);
 }
 
@@ -28,6 +30,11 @@ const creds = Object.fromEntries(
       return [l.slice(0, i), l.slice(i + 1)];
     }),
 );
+
+if (!creds.E2E_EMAIL || !creds.E2E_PASSWORD) {
+  console.error('.env.e2e is missing E2E_EMAIL or E2E_PASSWORD; delete it and re-run the seed');
+  process.exit(1);
+}
 
 const { PrismaClient } = await import('@prisma/client');
 const { default: bcrypt } = await import('bcrypt');

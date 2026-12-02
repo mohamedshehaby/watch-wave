@@ -10,7 +10,7 @@ const envFile = fileURLToPath(new URL('../../.env.e2e', import.meta.url));
 const dir = fileURLToPath(new URL('./signed-in/', import.meta.url));
 
 if (!existsSync(envFile)) {
-  console.error('missing .env.e2e — run npm run visual:signed-in');
+  console.error('missing .env.e2e — run node --env-file=.env scripts/visual/seed-e2e-user.mjs');
   process.exit(1);
 }
 const creds = Object.fromEntries(
@@ -19,6 +19,11 @@ const creds = Object.fromEntries(
     return [l.slice(0, i), l.slice(i + 1)];
   }),
 );
+
+if (!creds.E2E_EMAIL || !creds.E2E_PASSWORD) {
+  console.error('.env.e2e is missing E2E_EMAIL or E2E_PASSWORD — delete it and re-run scripts/visual/seed-e2e-user.mjs');
+  process.exit(1);
+}
 
 const files = readdirSync(dir).filter((f) => f.endsWith('.mjs')).sort();
 if (!files.length) {
