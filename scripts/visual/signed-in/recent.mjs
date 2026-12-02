@@ -22,11 +22,15 @@ export default async function recentChecks({ page, base, test }) {
       await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, sentinel]);
       before = await page.evaluate((k) => localStorage.getItem(k), KEY);
 
-      // Server actions POST with a Next-Action header; wait for that write before leaving the page.
+      // getCurrentUser is a server action too, so match the record POST by its body (this movie's summary).
       const wrote = page.waitForResponse(
-        (r) => r.request().method() === 'POST' && 'next-action' in r.request().headers(),
-        { timeout: 20000 },
-      );
+        (r) => {
+          const q = r.request();
+          const body = q.method() === 'POST' && 'next-action' in q.headers() ? q.postData() || '' : '';
+          return body.includes(`"id":${ID}`) && body.includes('"mediaType"');
+        },
+        { timeout: 15000 },
+      ).catch(() => { throw new Error(`no record POST for /movies/${ID} within 15s`); });
       await page.goto(base + `/movies/${ID}`, { waitUntil: 'load' });
       await wrote;
 
