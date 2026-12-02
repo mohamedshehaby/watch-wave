@@ -270,3 +270,93 @@ components (verified against MCP docs); the popover vs. inline layout of the
 rating control on small screens; how the signed-in behavior checks
 authenticate; pagination size on `/watchlist`; whether series-level progress
 is fetched by a client query or a streamed server component.
+
+## Interface contract (binding for every plan)
+
+Six plans are written and executed independently; these names are how they
+agree. A plan may add names, never rename these.
+
+**Branches, worktrees, plan files** (worktrees live in `.worktrees/<name>`,
+branch from and merge into `program/your-library`):
+
+| Sub-project | Branch | Plan file in `docs/superpowers/plans/` |
+|---|---|---|
+| 1 | `feat/yl-1-foundation` | `2026-12-02-yl-1-foundation.md` |
+| 2 | `feat/yl-2-watchlist` | `2026-12-02-yl-2-watchlist.md` |
+| 3 | `feat/yl-3-ratings` | `2026-12-02-yl-3-ratings.md` |
+| 4 | `feat/yl-4-episodes` | `2026-12-02-yl-4-episodes.md` |
+| 5a | `feat/yl-5a-recent-sync` | `2026-12-02-yl-5a-recent-sync.md` |
+| 5b + integration | `feat/yl-5b-integration` | `2026-12-02-yl-5b-integration.md` |
+
+**Created by sub-project 1 and final from then on**
+
+- Neon child branch `your-library-dev` of `production`; `.env` in every
+  worktree is a copy pointing at it.
+- Prisma models exactly as in "Data model"; enum `WatchState { WATCHLIST WATCHED }`.
+- `src/lib/auth/currentUserId.ts` — `export async function currentUserId(): Promise<string | null>`.
+- `src/lib/types/library.ts` (re-exported from `@/lib/types`):
+  `LibraryMedia = { mediaType: MediaType; tmdbId: number; title: string; posterPath: string | null }`,
+  `WatchStateValue = "watchlist" | "watched"`, `WatchlistTab = WatchStateValue | "rated"`,
+  `Unauthenticated = { error: "unauthenticated" }`.
+- `paths.watchlist(tab?: WatchlistTab, page?: number)` → `/watchlist`,
+  `/watchlist?tab=watched`, `/watchlist?tab=rated`, with `&page=` only above 1;
+  the default tab `watchlist` is omitted. `paths.profiles()` stays the account URL.
+- `src/features/library/HeroLibraryControls.tsx` — client component, props
+  `LibraryMedia`; a new absolutely-positioned flex row to the left of the
+  existing share button in both detail views (share and favorite buttons are
+  not moved). It renders `<StatusControls {...media} />` then
+  `<RatingControl {...media} />` and is itself final.
+- `src/app/page.tsx` renders `<ContinueWatching />` above `<TrendingRow />`
+  and `<BecauseYouLiked />` directly below `<ContinueWatching />`, each in its
+  own `Suspense` with a `null` fallback.
+- `scripts/visual/signed-in.mjs` — runner that signs in as the seeded test
+  user (credentials from gitignored `.env.e2e`, seeded by
+  `scripts/visual/seed-e2e-user.mjs`), then imports and runs every
+  `scripts/visual/signed-in/*.mjs`, each of which default-exports
+  `async function (ctx: { page, base, test })`. npm script `visual:signed-in`.
+
+**Placeholders created by sub-project 1 (render `null`), filled by their owner**
+
+| File | Owner | Shape |
+|---|---|---|
+| `src/features/library/StatusControls.tsx` | 2 | client, props `LibraryMedia` |
+| `src/features/ratings/RatingControl.tsx` | 3 | client, props `LibraryMedia` |
+| `src/features/series/ContinueWatching.tsx` | 4 | async server component, no props |
+| `src/features/media/BecauseYouLiked.tsx` | 5b | async server component, no props |
+
+**Server actions** (`"use server"` files in `src/lib/actions/`; every mutation
+returns its success shape or `Unauthenticated`)
+
+- `watchStatus.ts` (2): `setWatchStatus(input: LibraryMedia & { status: WatchStateValue | null }): Promise<{ status: WatchStateValue | null } | Unauthenticated>`;
+  `getWatchStatus(mediaType: MediaType, tmdbId: number): Promise<WatchStateValue | null>`;
+  `getWatchStatusPage(status: WatchStateValue, page: number): Promise<{ items: WatchStatus[]; total: number; pageSize: number }>`;
+  `getWatchStatusCounts(): Promise<{ watchlist: number; watched: number }>`;
+  `getWatchedKeys(): Promise<string[]>` (`"mediaType:tmdbId"`).
+- `ratings.ts` (3): `setRating(input: LibraryMedia & { value: number | null }): Promise<{ value: number | null } | Unauthenticated>`;
+  `getRating(mediaType: MediaType, tmdbId: number): Promise<number | null>`;
+  `getRatings(): Promise<Rating[]>` (newest first);
+  `getRatingMap(): Promise<Record<string, number>>`.
+  Component `src/features/ratings/RatedGrid.tsx` — server component, no props.
+- `episodes.ts` (4): `setEpisodeWatched(input: { showId: number; seasonNumber: number; episodeNumber: number; watched: boolean }): Promise<{ watched: boolean } | Unauthenticated>`;
+  `setSeasonWatched(input: { showId: number; seasonNumber: number; episodeNumbers: number[]; watched: boolean }): Promise<{ count: number } | Unauthenticated>`;
+  `getWatchedEpisodes(showId: number): Promise<{ seasonNumber: number; episodeNumber: number }[]>`;
+  `getLastWatchedPerShow(limit: number): Promise<{ showId: number; seasonNumber: number; episodeNumber: number; watchedAt: Date }[]>`.
+- `recentViews.ts` (5a): `recordRecentView(summary: MediaSummary): Promise<{ ok: true } | Unauthenticated>`;
+  `getRecentViews(): Promise<RecentItem[]>`.
+- `account.ts` (1): `updateName`, `deleteAccount`, `getLibraryCounts(): Promise<{ favorites: number; watchlist: number; watched: number; ratings: number }>`
+  (counts straight from the tables, which exist after the migration).
+
+**File ownership rules**
+
+- Only sub-project 1 and the integration pass edit `CLAUDE.md`,
+  `prisma/schema.prisma`, `src/app/paths.ts`, `src/app/page.tsx`, the two
+  detail views' hero markup, `NavbarAuthAvatar.tsx`, `package.json` and
+  `scripts/visual/{shoot,behavior,signed-in}.mjs`.
+- Sub-project 2 owns `src/app/watchlist/**` and `src/features/library/**`
+  (except `HeroLibraryControls.tsx`); 3 owns `src/features/ratings/**`;
+  4 owns `src/features/series/{EpisodeCard,EpisodeList,SeasonView,EpisodeView,ContinueWatching}.tsx`,
+  new files under `src/features/series/`, and may add one `Suspense`-wrapped
+  progress line to `SeriesDetailsView.tsx` outside the hero; 5a owns
+  `src/features/media/{RecentlyViewed,RecordRecentlyViewed}.tsx` and
+  `src/lib/recent.ts`. Each owns its action file, its tests and its
+  `scripts/visual/signed-in/<name>.mjs`.
