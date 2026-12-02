@@ -72,7 +72,7 @@ export async function getWatchStatusPage(
   const [items, total] = await Promise.all([
     db.watchStatus.findMany({
       where,
-      orderBy: { updatedAt: "desc" },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       skip: (safePage - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),

@@ -123,7 +123,7 @@ describe("getWatchStatusPage", () => {
     expect(await getWatchStatusPage("watched", 2)).toEqual({ items: rows, total: 45, pageSize: 20 });
     expect(findMany).toHaveBeenCalledWith({
       where: { userId: "user1", status: "WATCHED" },
-      orderBy: { updatedAt: "desc" },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       skip: 20,
       take: 20,
     });
