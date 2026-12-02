@@ -10,6 +10,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       # Placeholders, not secrets: nothing in this job talks to a real service.
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
