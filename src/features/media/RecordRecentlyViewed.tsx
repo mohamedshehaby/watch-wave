@@ -1,11 +1,20 @@
 "use client";
 import React, { useEffect, useRef } from "react";
-import { recordRecent } from "@/lib/recent";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { recordRecentView } from "@/lib/actions/recentViews";
+import { RECENT_VIEWS_QUERY_KEY, pickSummary, recordRecent } from "@/lib/recent";
 import type { MediaSummary } from "@/lib/types";
 
 /**
  * Mounted as the first child of each detail view. Renders nothing; its only
- * job is the localStorage write, which has to happen on the client.
+ * job is recording the visit, which has to happen on the client. Signed out,
+ * it writes localStorage; signed in, it calls the `recordRecentView` server
+ * action instead (never both, and local entries are never merged into the
+ * account), then invalidates the list query so the home row is fresh. While
+ * the session lookup is loading or has failed, neither store is written.
+ * Accepted trade-off: recording therefore waits on the session round trip,
+ * even for signed-out visitors.
  *
  * The effect keys off `mediaType:id` rather than the `media` object: props
  * from a Server Component are a fresh object on every server render, so an
@@ -23,11 +32,25 @@ function RecordRecentlyViewed({ media }: { media: MediaSummary }) {
     latest.current = media;
   });
 
+  const queryClient = useQueryClient();
+  const { user, isLoading, error } = useCurrentUser();
+  const hasError = Boolean(error);
+  const userId = user?.id;
+
   const key = `${media.mediaType}:${media.id}`;
 
   useEffect(() => {
-    recordRecent(latest.current);
-  }, [key]);
+    if (isLoading || hasError) return;
+    if (userId === undefined) {
+      recordRecent(latest.current);
+      return;
+    }
+    recordRecentView(pickSummary(latest.current))
+      .then((res) => {
+        if ("ok" in res) queryClient.invalidateQueries({ queryKey: RECENT_VIEWS_QUERY_KEY });
+      })
+      .catch(() => {});
+  }, [key, isLoading, hasError, userId, queryClient]);
 
   return null;
 }
