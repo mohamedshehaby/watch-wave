@@ -1,12 +1,34 @@
+"use client";
+
 import React, { useActionState } from "react";
+import { signIn } from "next-auth/react";
 import * as actions from "@/lib/actions";
+import type { CreateAccountFormState } from "@/lib/actions/createAccount";
+import { paths } from "@/app/paths";
 import FormSubmitButton from "@/features/auth/FormSubmitButton";
 import LabeledTextField from "@/features/auth/LabeledTextField";
 
-function CreateAccountForm() {
-  const [formState, action] = useActionState(actions.createAccount, {
-    errors: {},
+// React resets the form after an action, so the credentials come from the submitted FormData.
+async function submit(
+  prev: CreateAccountFormState,
+  formData: FormData,
+): Promise<CreateAccountFormState> {
+  const result = await actions.createAccount(prev, formData);
+  if (!result.success) return result;
+  const signedIn = await signIn("credentials", {
+    email: String(formData.get("email")),
+    password: String(formData.get("password")),
+    redirect: false,
   });
+  if (signedIn?.error)
+    return { errors: { _form: ["Account created. Please sign in."] } };
+  // Full load, not router.push: useCurrentUser caches "signed out" with staleTime Infinity.
+  window.location.assign(paths.home());
+  return result;
+}
+
+function CreateAccountForm() {
+  const [formState, action] = useActionState(submit, { errors: {} });
 
   return (
     <form action={action} className="flex flex-col gap-4">

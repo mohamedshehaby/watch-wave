@@ -33,11 +33,11 @@ function LoginForm() {
         email,
         password,
         redirect: true,
-        callbackUrl: paths.profiles(),
+        callbackUrl: paths.home(),
       });
 
       if (!result?.error) {
-        router.push(paths.profiles());
+        router.push(paths.home());
         return {
           error: null,
         };
@@ -102,7 +102,7 @@ function LoginForm() {
         <Button
           onPress={() => {
             void signIn("github", {
-              callbackUrl: paths.profiles(),
+              callbackUrl: paths.home(),
             });
           }}
           fullWidth
