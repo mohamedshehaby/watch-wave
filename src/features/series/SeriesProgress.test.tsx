@@ -41,6 +41,12 @@ describe("SeriesProgress", () => {
     expect(screen.getByText("62 of 62 episodes watched")).toBeInTheDocument();
   });
 
+  it("ignores season 0 keys and seasons the show does not list", () => {
+    state.watched = new Set([...keys(18), "0:1", "0:2", "0:3", "0:4", "0:5", "9:1"]);
+    render(<SeriesProgress showId={1} seasons={seasons} />);
+    expect(screen.getByText("18 of 62 episodes watched")).toBeInTheDocument();
+  });
+
   it("renders nothing when the show lists no countable episodes", () => {
     expect(render(<SeriesProgress showId={1} seasons={[]} />).container).toBeEmptyDOMElement();
   });
