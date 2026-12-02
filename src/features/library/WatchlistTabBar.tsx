@@ -7,7 +7,7 @@ import type { WatchlistTab } from "@/lib/types";
 import { WATCHLIST_TABS } from "./watchlistTabs";
 
 /** URL-driven: no state; a selection pushes a new URL (dropping `page`). */
-function WatchlistTabs({
+function WatchlistTabBar({
   tab,
   counts,
 }: {
@@ -41,4 +41,4 @@ function WatchlistTabs({
   );
 }
 
-export default WatchlistTabs;
+export default WatchlistTabBar;
