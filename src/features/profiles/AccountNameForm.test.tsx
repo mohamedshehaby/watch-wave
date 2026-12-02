@@ -47,4 +47,21 @@ describe("AccountNameForm", () => {
     expect(invalidate).not.toHaveBeenCalled();
     expect(mockRefresh).not.toHaveBeenCalled();
   });
+
+  it("shows a generic alert when the action throws", async () => {
+    mockUpdateName.mockRejectedValue(new Error("db down"));
+    const { user } = setup();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Could not save name, try again.");
+  });
+
+  it("shows the trimmed name after a save", async () => {
+    mockUpdateName.mockResolvedValue({ name: "Ada L" });
+    const { user } = setup();
+    const input = screen.getByLabelText("Name") as HTMLInputElement;
+    await user.clear(input);
+    await user.type(input, "  Ada L  ");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(input.value).toBe("Ada L"));
+  });
 });

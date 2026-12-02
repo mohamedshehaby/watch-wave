@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { AlertDialog, Button, Input, Label, TextField } from "@heroui/react";
 import { paths } from "@/app/paths";
@@ -9,12 +10,22 @@ function AccountDangerZone({ email }: { email: string }) {
   const [isOpen, setIsOpen] = React.useState(false);
   const [typed, setTyped] = React.useState("");
   const [mismatch, setMismatch] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
   const [pending, setPending] = React.useState(false);
+  const router = useRouter();
 
   const matches = typed.trim().toLowerCase() === email.toLowerCase();
 
+  function onOpenChange(open: boolean) {
+    setIsOpen(open);
+    setTyped("");
+    setMismatch(false);
+    setFailed(false);
+  }
+
   async function confirm() {
     setPending(true);
+    setFailed(false);
     try {
       const result = await deleteAccount({ confirmEmail: typed });
       if ("ok" in result) {
@@ -22,7 +33,15 @@ function AccountDangerZone({ email }: { email: string }) {
         await signOut({ callbackUrl: paths.home() });
         return;
       }
+      if (result.error === "unauthenticated") {
+        // Signed out meanwhile: the server view redirects to /auth.
+        onOpenChange(false);
+        router.refresh();
+        return;
+      }
       setMismatch(true);
+    } catch {
+      setFailed(true);
     } finally {
       setPending(false);
     }
@@ -36,11 +55,11 @@ function AccountDangerZone({ email }: { email: string }) {
       >
         Sign out
       </Button>
-      <Button onPress={() => setIsOpen(true)} variant="danger">
+      <Button onPress={() => onOpenChange(true)} variant="danger">
         Delete account
       </Button>
 
-      <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={setIsOpen}>
+      <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
         <AlertDialog.Container>
           <AlertDialog.Dialog className="sm:max-w-[400px]">
             <AlertDialog.Header>
@@ -67,9 +86,14 @@ function AccountDangerZone({ email }: { email: string }) {
                   That email does not match this account.
                 </p>
               )}
+              {failed && (
+                <p className="mt-2 text-sm text-danger" role="alert">
+                  Could not delete account, try again.
+                </p>
+              )}
             </AlertDialog.Body>
             <AlertDialog.Footer>
-              <Button onPress={() => setIsOpen(false)} variant="tertiary">
+              <Button onPress={() => onOpenChange(false)} variant="tertiary">
                 Cancel
               </Button>
               <Button

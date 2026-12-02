@@ -4,10 +4,13 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const { mockDelete, mockSignOut } = vi.hoisted(() => ({
+const { mockDelete, mockSignOut, mockRefresh } = vi.hoisted(() => ({
   mockDelete: vi.fn(),
   mockSignOut: vi.fn(),
+  mockRefresh: vi.fn(),
 }));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mockRefresh }) }));
 
 vi.mock("@/lib/actions/account", () => ({ deleteAccount: mockDelete }));
 vi.mock("next-auth/react", () => ({ signOut: mockSignOut }));
@@ -86,5 +89,39 @@ describe("AccountDangerZone", () => {
     await user.click(Array.from(dialog.querySelectorAll("button")).find((b) => b.textContent === "Delete account")!);
     expect(await screen.findByText("That email does not match this account.")).toBeTruthy();
     expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  async function confirmWith(user: ReturnType<typeof userEvent.setup>) {
+    const dialog = await openDialog(user);
+    await user.type(screen.getByLabelText("Type your email to confirm"), "ada@example.com");
+    await user.click(Array.from(dialog.querySelectorAll("button")).find((b) => b.textContent === "Delete account")!);
+  }
+
+  it("shows a generic alert and does not sign out when the action throws", async () => {
+    mockDelete.mockRejectedValue(new Error("db down"));
+    const user = setup();
+    await confirmWith(user);
+    expect((await screen.findByRole("alert")).textContent).toBe("Could not delete account, try again.");
+    expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  it("closes the dialog and refreshes on unauthenticated, without the mismatch message", async () => {
+    mockDelete.mockResolvedValue({ error: "unauthenticated" });
+    const user = setup();
+    await confirmWith(user);
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByText("That email does not match this account.")).toBeNull();
+  });
+
+  it("clears the input and messages when the dialog is cancelled and reopened", async () => {
+    mockDelete.mockResolvedValue({ error: "mismatch" });
+    const user = setup();
+    await confirmWith(user);
+    await screen.findByText("That email does not match this account.");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await openDialog(user);
+    expect((screen.getByLabelText("Type your email to confirm") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByText("That email does not match this account.")).toBeNull();
   });
 });

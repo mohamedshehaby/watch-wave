@@ -21,6 +21,7 @@ function AccountNameForm({ initialName }: { initialName: string }) {
         return;
       }
       setInvalid(false);
+      setName(result.name);
       // useCurrentUser caches with staleTime Infinity; without this the navbar keeps the old name.
       void queryClient.invalidateQueries({ queryKey: ["user"] });
       router.refresh();
@@ -49,6 +50,11 @@ function AccountNameForm({ initialName }: { initialName: string }) {
       <Button isPending={save.isPending} type="submit">
         Save
       </Button>
+      {save.isError && (
+        <p className="text-sm text-danger" role="alert">
+          Could not save name, try again.
+        </p>
+      )}
     </form>
   );
 }

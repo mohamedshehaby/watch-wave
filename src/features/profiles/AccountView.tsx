@@ -30,7 +30,7 @@ async function AccountView() {
         {/* Plain markup: HeroUI's dot-notation parts are client exports and cannot be used from a Server Component. */}
         {user.image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img alt={name || "User"} className="size-16 rounded-full object-cover" src={user.image} />
+          <img alt="" className="size-16 rounded-full object-cover" src={user.image} />
         ) : (
           <div
             aria-hidden="true"
