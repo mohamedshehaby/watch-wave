@@ -109,7 +109,15 @@ export default async function accountChecks({ page, base, test }) {
       await p.getByRole('link', { name: 'Sign In', exact: true }).waitFor({ timeout: 10000 });
       const res = await ctx.request.get(base + '/profiles', { maxRedirects: 0 });
       if (res.status() !== 307) throw new Error(`signed-out /profiles returned ${res.status()}, want 307`);
-      return 'signed up, landed signed in, deleted, signed out, /profiles 307';
+      // The 307 only proves the cookie is gone; prove the row is gone by trying the same credentials again.
+      const { csrfToken } = await (await ctx.request.get(base + '/api/auth/csrf')).json();
+      await ctx.request.post(base + '/api/auth/callback/credentials', {
+        form: { csrfToken, email, password, json: 'true' },
+        maxRedirects: 0,
+      });
+      const session = await (await ctx.request.get(base + '/api/auth/session')).json();
+      if (session && session.user) throw new Error('deleted account could still sign in');
+      return 'signed up, landed signed in, deleted, signed out, /profiles 307, re-sign-in refused';
     } finally {
       await ctx.close();
     }
