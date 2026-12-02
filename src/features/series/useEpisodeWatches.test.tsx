@@ -89,20 +89,35 @@ describe("useEpisodeWatches", () => {
     await waitFor(() => expect(["1:1", "1:2", "1:3"].some((k) => result.current.watched.has(k))).toBe(false));
   });
 
-  it("rolls back when the action rejects", async () => {
-    vi.mocked(setEpisodeWatched).mockRejectedValue(new Error("db down"));
+  // The initial list resolves once; every later fetch hangs, so only the
+  // snapshot restore (never a refetch) can remove the optimistic key.
+  function freezeAfterFirstFetch() {
+    vi.mocked(getWatchedEpisodes)
+      .mockReset()
+      .mockResolvedValueOnce([{ seasonNumber: 1, episodeNumber: 1 }])
+      .mockReturnValue(new Promise(() => {}));
+  }
+
+  async function failAndExpectSnapshot(fail: () => void) {
+    freezeAfterFirstFetch();
     const { result } = await readyHook();
     act(() => result.current.setEpisode(1, 3, true));
-    await waitFor(() => expect(result.current.isPending).toBe(false));
-    expect(result.current.watched.has("1:3")).toBe(false);
+    await waitFor(() => expect(result.current.watched.has("1:3")).toBe(true));
+    fail();
+    await waitFor(() => expect(result.current.watched.has("1:3")).toBe(false));
+    expect(Array.from(result.current.watched)).toEqual(["1:1"]);
+  }
+
+  it("rolls back when the action rejects", async () => {
+    let reject!: (e: Error) => void;
+    vi.mocked(setEpisodeWatched).mockReturnValue(new Promise((_, r) => (reject = r)));
+    await failAndExpectSnapshot(() => reject(new Error("db down")));
   });
 
   it("rolls back when the action answers unauthenticated", async () => {
-    vi.mocked(setEpisodeWatched).mockResolvedValue({ error: "unauthenticated" });
-    const { result } = await readyHook();
-    act(() => result.current.setEpisode(1, 3, true));
-    await waitFor(() => expect(result.current.isPending).toBe(false));
-    expect(result.current.watched.has("1:3")).toBe(false);
+    let resolve!: (v: { error: "unauthenticated" }) => void;
+    vi.mocked(setEpisodeWatched).mockReturnValue(new Promise((r) => (resolve = r)));
+    await failAndExpectSnapshot(() => resolve({ error: "unauthenticated" }));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["user"] });
   });
 });
