@@ -1,7 +1,7 @@
 # Visual regression harness
 
 Playwright-based pixel/behavior regression harness for watch-wave. Captures full-page
-screenshots at three viewports (390/768/1440) for 20 pages, diffs them against a
+screenshots at three viewports (390/768/1440) for 19 pages, diffs them against a
 committed baseline, and runs scripted interaction/navigation checks in a real browser.
 
 The two detail pages (`/movies/[id]`, `/series/[id]`) are shot against fixed TMDB ids
