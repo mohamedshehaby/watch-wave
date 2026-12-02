@@ -11,7 +11,12 @@ export default async function accountChecks({ page, base, test }) {
   };
 
   await test('account: page shows the seeded user', async () => {
-    const res = await page.goto(base + '/profiles', { waitUntil: 'networkidle' });
+    let res = await page.goto(base + '/profiles', { waitUntil: 'load' });
+    // A suspended Neon compute can answer the first query with 500 while it wakes; retry once.
+    if (res.status() === 500) {
+      await page.waitForTimeout(3000);
+      res = await page.goto(base + '/profiles', { waitUntil: 'load' });
+    }
     if (res.status() !== 200) throw new Error(`/profiles returned ${res.status()}`);
     const h1 = (await page.locator('h1').first().textContent())?.trim();
     if (h1 !== 'Account') throw new Error(`h1 is "${h1}"`);
@@ -28,24 +33,24 @@ export default async function accountChecks({ page, base, test }) {
   });
 
   await test('account: name edit persists', async () => {
-    await page.goto(base + '/profiles', { waitUntil: 'networkidle' });
+    await page.goto(base + '/profiles', { waitUntil: 'load' });
     try {
       await saveName('E2E Renamed');
-      await page.reload({ waitUntil: 'networkidle' });
+      await page.reload({ waitUntil: 'load' });
       const v = await page.getByLabel('Name', { exact: true }).inputValue();
       if (v !== 'E2E Renamed') throw new Error(`after reload name is "${v}"`);
     } finally {
       // Always put the seeded name back, even when the assertions above failed.
       await saveName('E2E Tester');
     }
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'load' });
     const v = await page.getByLabel('Name', { exact: true }).inputValue();
     if (v !== 'E2E Tester') throw new Error(`restored name is "${v}"`);
     return 'renamed, persisted across reload, restored';
   });
 
   await test('account: delete stays locked until the email is typed', async () => {
-    await page.goto(base + '/profiles', { waitUntil: 'networkidle' });
+    await page.goto(base + '/profiles', { waitUntil: 'load' });
     await page.getByRole('button', { name: 'Delete account', exact: true }).click();
     const dialog = page.getByRole('alertdialog');
     await dialog.waitFor({ timeout: 5000 });
@@ -53,18 +58,19 @@ export default async function accountChecks({ page, base, test }) {
     if (!(await confirm.isDisabled())) throw new Error('confirm enabled before typing');
     await dialog.getByLabel('Type your email to confirm').fill('nope@example.invalid');
     if (!(await confirm.isDisabled())) throw new Error('confirm enabled for a wrong email');
-    await page.keyboard.press('Escape');
+    // HeroUI AlertDialog disables Escape on purpose (isKeyboardDismissDisabled defaults true), so Cancel is the way out.
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await dialog.waitFor({ state: 'hidden', timeout: 5000 });
-    const res = await page.goto(base + '/profiles', { waitUntil: 'networkidle' });
+    const res = await page.goto(base + '/profiles', { waitUntil: 'load' });
     if (res.status() !== 200) throw new Error(`/profiles returned ${res.status()}`);
-    return 'locked, Escape closed it, account intact';
+    return 'locked, Cancel closed it, account intact';
   });
 
   const avatar = () =>
     page.locator('nav button').filter({ has: page.locator('img[alt="E2E Tester"], :text-is("ET")') }).first();
 
   await test('account: avatar menu has Account and Watchlist', async () => {
-    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.goto(base + '/', { waitUntil: 'load' });
     await avatar().click();
     await page.getByRole('menuitem', { name: 'Watchlist', exact: true }).waitFor({ timeout: 5000 });
     const account = page.getByRole('menuitem', { name: 'Account', exact: true });
@@ -80,7 +86,7 @@ export default async function accountChecks({ page, base, test }) {
       const p = await ctx.newPage();
       const email = `e2e-signup-${randomBytes(4).toString('hex')}@example.invalid`;
       const password = randomBytes(18).toString('base64url');
-      await p.goto(base + '/auth', { waitUntil: 'networkidle' });
+      await p.goto(base + '/auth', { waitUntil: 'load' });
       await p.getByRole('button', { name: 'Create account', exact: true }).click();
       try {
         await p.getByLabel('Name', { exact: true }).fill('E2E Signup');
@@ -94,7 +100,7 @@ export default async function accountChecks({ page, base, test }) {
       await p.locator('nav button').filter({ has: p.locator('img[alt="E2E Signup"], :text-is("ES")') }).first().waitFor({ timeout: 10000 });
       if (await p.getByRole('link', { name: 'Sign In', exact: true }).count()) throw new Error('Sign In still shown after sign-up');
 
-      await p.goto(base + '/profiles', { waitUntil: 'networkidle' });
+      await p.goto(base + '/profiles', { waitUntil: 'load' });
       await p.getByRole('button', { name: 'Delete account', exact: true }).click();
       const dialog = p.getByRole('alertdialog');
       await dialog.getByLabel('Type your email to confirm').fill(email);
