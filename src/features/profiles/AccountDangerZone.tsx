@@ -2,7 +2,7 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { AlertDialog, Button, Input, Label, TextField } from "@heroui/react";
+import { AlertDialog, Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { paths } from "@/app/paths";
 import { deleteAccount } from "@/lib/actions/account";
 
@@ -26,11 +26,23 @@ function AccountDangerZone({ email }: { email: string }) {
   async function confirm() {
     setPending(true);
     setFailed(false);
+    let result: Awaited<ReturnType<typeof deleteAccount>>;
     try {
-      const result = await deleteAccount({ confirmEmail: typed });
+      result = await deleteAccount({ confirmEmail: typed });
+    } catch {
+      setFailed(true);
+      setPending(false);
+      return;
+    }
+    try {
       if ("ok" in result) {
         // The JWT cookie outlives the deleted row, so end the session too.
-        await signOut({ callbackUrl: paths.home() });
+        try {
+          await signOut({ callbackUrl: paths.home() });
+        } catch {
+          // The account is already gone; never report it as a failed delete.
+          window.location.assign(paths.home());
+        }
         return;
       }
       if (result.error === "unauthenticated") {
@@ -40,8 +52,6 @@ function AccountDangerZone({ email }: { email: string }) {
         return;
       }
       setMismatch(true);
-    } catch {
-      setFailed(true);
     } finally {
       setPending(false);
     }
@@ -71,21 +81,19 @@ function AccountDangerZone({ email }: { email: string }) {
                 cannot be undone.
               </p>
               <TextField
+                autoComplete="off"
                 isInvalid={mismatch}
                 onChange={(v) => {
                   setTyped(v);
                   setMismatch(false);
                 }}
+                type="email"
                 value={typed}
               >
                 <Label>Type your email to confirm</Label>
                 <Input />
+                <FieldError>That email does not match this account.</FieldError>
               </TextField>
-              {mismatch && (
-                <p className="mt-2 text-sm text-danger" role="alert">
-                  That email does not match this account.
-                </p>
-              )}
               {failed && (
                 <p className="mt-2 text-sm text-danger" role="alert">
                   Could not delete account, try again.

@@ -51,7 +51,12 @@ async function openDialog(user: ReturnType<typeof userEvent.setup>) {
   return screen.getByRole("alertdialog");
 }
 
-beforeEach(() => vi.clearAllMocks());
+const assign = vi.fn();
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubGlobal("location", { assign });
+});
 
 describe("AccountDangerZone", () => {
   it("signs out to home", async () => {
@@ -112,6 +117,38 @@ describe("AccountDangerZone", () => {
     await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.queryByText("That email does not match this account.")).toBeNull();
+  });
+
+  it("falls back to a full navigation home, with no failure alert, when sign-out rejects after the delete succeeded", async () => {
+    mockDelete.mockResolvedValue({ ok: true });
+    mockSignOut.mockRejectedValue(new Error("network"));
+    const user = setup();
+    await confirmWith(user);
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(paths.home()));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("does not navigate itself when sign-out succeeds", async () => {
+    mockDelete.mockResolvedValue({ ok: true });
+    mockSignOut.mockResolvedValue(undefined);
+    const user = setup();
+    await confirmWith(user);
+    await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("ties the mismatch message to the email input and sets its type and autocomplete", async () => {
+    mockDelete.mockResolvedValue({ error: "mismatch" });
+    const user = setup();
+    await confirmWith(user);
+    const message = await screen.findByText("That email does not match this account.");
+    const input = screen.getByLabelText("Type your email to confirm");
+    expect(input.getAttribute("type")).toBe("email");
+    expect(input.getAttribute("autocomplete")).toBe("off");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    const ids = (input.getAttribute("aria-describedby") ?? "").split(" ");
+    expect(ids).toContain(message.closest("[id]")!.id);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("clears the input and messages when the dialog is cancelled and reopened", async () => {
