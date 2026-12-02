@@ -26,6 +26,10 @@ model User {
   sessions       Session[]
   accounts       Account[]
   favorites      Favorite[]
+  watchStatuses  WatchStatus[]
+  ratings        Rating[]
+  episodeWatches EpisodeWatch[]
+  recentViews    RecentView[]
 }
 
 model Account {
@@ -76,4 +80,65 @@ model Favorite {
 
   @@unique([userId, mediaType, tmdbId])
   @@index([userId, createdAt])
+}
+
+enum WatchState {
+  WATCHLIST
+  WATCHED
+}
+
+model WatchStatus {
+  id         String     @id @default(cuid())
+  userId     String
+  mediaType  String
+  tmdbId     Int
+  title      String
+  posterPath String?
+  status     WatchState
+  updatedAt  DateTime   @updatedAt
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mediaType, tmdbId])
+  @@index([userId, status, updatedAt])
+}
+
+model Rating {
+  id         String   @id @default(cuid())
+  userId     String
+  mediaType  String
+  tmdbId     Int
+  title      String
+  posterPath String?
+  value      Int
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mediaType, tmdbId])
+  @@index([userId, updatedAt])
+}
+
+model EpisodeWatch {
+  id            String   @id @default(cuid())
+  userId        String
+  showId        Int
+  seasonNumber  Int
+  episodeNumber Int
+  watchedAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, showId, seasonNumber, episodeNumber])
+  @@index([userId, watchedAt])
+}
+
+model RecentView {
+  id        String   @id @default(cuid())
+  userId    String
+  mediaType String
+  tmdbId    Int
+  summary   Json
+  viewedAt  DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mediaType, tmdbId])
+  @@index([userId, viewedAt])
 }
