@@ -5,10 +5,11 @@ import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
 import type { Unauthenticated } from "@/lib/types";
 
+const confirmSchema = z.object({ confirmEmail: z.string() });
 const nameSchema = z.string().trim().min(1).max(50);
 
 export async function updateName(input: { name: string }): Promise<{ name: string } | { error: "invalid" } | Unauthenticated> {
-  const parsed = nameSchema.safeParse(input.name);
+  const parsed = nameSchema.safeParse(input?.name);
   if (!parsed.success) return { error: "invalid" };
   const userId = await currentUserId();
   if (!userId) return { error: "unauthenticated" };
@@ -17,12 +18,19 @@ export async function updateName(input: { name: string }): Promise<{ name: strin
 }
 
 export async function deleteAccount(input: { confirmEmail: string }): Promise<{ ok: true } | { error: "mismatch" } | Unauthenticated> {
+  const parsed = confirmSchema.safeParse(input);
+  if (!parsed.success) return { error: "mismatch" };
   const userId = await currentUserId();
   if (!userId) return { error: "unauthenticated" };
   const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
-  const typed = String(input.confirmEmail ?? "").trim().toLowerCase();
+  const typed = parsed.data.confirmEmail.trim().toLowerCase();
   if (!user?.email || user.email.toLowerCase() !== typed) return { error: "mismatch" };
-  await db.user.delete({ where: { id: userId } });
+  try {
+    await db.user.delete({ where: { id: userId } });
+  } catch (e) {
+    // Already gone (double click): the goal is met.
+    if ((e as { code?: string })?.code !== "P2025") throw e;
+  }
   return { ok: true };
 }
 

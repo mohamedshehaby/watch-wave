@@ -57,6 +57,7 @@ describe("deleteAccount", () => {
     mockCurrentUserId.mockResolvedValue(null);
     expect(await deleteAccount({ confirmEmail: "ada@example.com" })).toEqual({ error: "unauthenticated" });
     expect(mockDelete).not.toHaveBeenCalled();
+    expect(mockFindUnique).not.toHaveBeenCalled();
   });
   it("returns mismatch and deletes nothing when the email differs", async () => {
     mockCurrentUserId.mockResolvedValue("user1");
@@ -69,6 +70,52 @@ describe("deleteAccount", () => {
     mockFindUnique.mockResolvedValue({ email: "Ada@Example.com" });
     expect(await deleteAccount({ confirmEmail: " ada@example.COM " })).toEqual({ ok: true });
     expect(mockDelete).toHaveBeenCalledWith({ where: { id: "user1" } });
+  });
+});
+
+describe("hardening", () => {
+  it("looks the user up by the current user id", async () => {
+    mockCurrentUserId.mockResolvedValue("user1");
+    mockFindUnique.mockResolvedValue({ email: "a@b.com" });
+    await deleteAccount({ confirmEmail: "a@b.com" });
+    expect(mockFindUnique).toHaveBeenCalledWith({ where: { id: "user1" }, select: { email: true } });
+  });
+  it("returns mismatch for a user with null email", async () => {
+    mockCurrentUserId.mockResolvedValue("user1");
+    mockFindUnique.mockResolvedValue({ email: null });
+    expect(await deleteAccount({ confirmEmail: "" })).toEqual({ error: "mismatch" });
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+  it("returns mismatch for whitespace-only confirmEmail", async () => {
+    mockCurrentUserId.mockResolvedValue("user1");
+    mockFindUnique.mockResolvedValue({ email: null });
+    expect(await deleteAccount({ confirmEmail: "   " })).toEqual({ error: "mismatch" });
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+  it.each([null, undefined, {}, { confirmEmail: 5 }, { confirmEmail: null }])("deleteAccount(%j) does not throw", async (input) => {
+    mockCurrentUserId.mockResolvedValue("user1");
+    mockFindUnique.mockResolvedValue({ email: "a@b.com" });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect(await deleteAccount(input as any)).toEqual({ error: "mismatch" });
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+  it.each([null, undefined, {}, { name: 5 }, { name: null }])("updateName(%j) does not throw", async (input) => {
+    mockCurrentUserId.mockResolvedValue("user1");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect(await updateName(input as any)).toEqual({ error: "invalid" });
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+  it("treats P2025 on delete as success", async () => {
+    mockCurrentUserId.mockResolvedValue("user1");
+    mockFindUnique.mockResolvedValue({ email: "a@b.com" });
+    mockDelete.mockRejectedValue({ code: "P2025" });
+    expect(await deleteAccount({ confirmEmail: "a@b.com" })).toEqual({ ok: true });
+  });
+  it("rethrows other delete errors", async () => {
+    mockCurrentUserId.mockResolvedValue("user1");
+    mockFindUnique.mockResolvedValue({ email: "a@b.com" });
+    mockDelete.mockRejectedValue(new Error("boom"));
+    await expect(deleteAccount({ confirmEmail: "a@b.com" })).rejects.toThrow("boom");
   });
 });
 
