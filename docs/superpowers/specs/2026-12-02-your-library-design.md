@@ -138,8 +138,8 @@ conflicting migrations. Every table has a cuid `id`, a `userId` relation with
 - **Mount points.** So that wave-2 branches never edit the same file, this
   sub-project wires placeholder components that render `null` into their final
   positions, and each later sub-project only fills in its own file:
-  a `HeroActions` row in both detail heroes that holds the existing share and
-  favorite buttons at their current pixel positions plus `StatusControls`
+  a `HeroLibraryControls` row in both detail heroes, left of the existing
+  share and favorite buttons (which are not moved), holding `StatusControls`
   (sub-project 2) and `RatingControl` (3); and in `app/page.tsx`
   `ContinueWatching` (4) and `BecauseYouLiked` (5b). `RecentlyViewed` already
   exists and belongs to 5a.
@@ -204,8 +204,8 @@ conflicting migrations. Every table has a cuid `id`, a `userId` relation with
 
 ### 5. Personalised home (5a parallel, 5b after ratings)
 
-- **5a. Synced recently viewed.** When signed in, `RecordRecentlyViewed` also
-  calls a `recordRecentView` action (upsert, keep the newest 12), and
+- **5a. Synced recently viewed.** When signed in, `RecordRecentlyViewed` calls a
+  `recordRecentView` action instead of writing local storage (upsert, keep the newest 12), and
   `RecentlyViewed` shows the server list; when signed out both behave exactly
   as today. Signed-in views are not written to local storage and local entries
   are never merged into an account, so a shared browser cannot leak one
@@ -355,8 +355,30 @@ returns its success shape or `Unauthenticated`)
 - Sub-project 2 owns `src/app/watchlist/**` and `src/features/library/**`
   (except `HeroLibraryControls.tsx`); 3 owns `src/features/ratings/**`;
   4 owns `src/features/series/{EpisodeCard,EpisodeList,SeasonView,EpisodeView,ContinueWatching}.tsx`,
-  new files under `src/features/series/`, and may add one `Suspense`-wrapped
-  progress line to `SeriesDetailsView.tsx` outside the hero; 5a owns
+  new files under `src/features/series/`, and may add one progress line (a
+  client component, or `Suspense`-wrapped) to `SeriesDetailsView.tsx` outside
+  the hero; 5a owns
   `src/features/media/{RecentlyViewed,RecordRecentlyViewed}.tsx` and
   `src/lib/recent.ts`. Each owns its action file, its tests and its
   `scripts/visual/signed-in/<name>.mjs`.
+
+**Conventions every plan follows**
+
+- Session gate on the client is `useCurrentUser()` (it already wraps
+  `useIsHydrated`, and the navbar already runs its query on every page). No
+  plan uses `useSession`.
+- Server actions zod-parse their input before the session check, as
+  `toggleFavorite` does; invalid input throws even when signed out.
+- `WatchStatus.updatedAt` and `Rating.updatedAt` are `@updatedAt`.
+  `EpisodeWatch.watchedAt` and `RecentView.viewedAt` are `@default(now())`
+  and are set explicitly by the actions on every write.
+- `src/features/ratings/RatingBadge.tsx` (3): default export, props
+  `{ value: number | null }`, renders nothing for `null`. It is distinct from
+  the existing TMDB-score `src/features/common/RatingBadge.tsx`.
+- Signed-in harness: `ctx.test(name, fn)` or `ctx.test(name, viewport, fn)`,
+  where `fn` receives the shared signed-in `page`. `npm run visual:signed-in -- [baseUrl]`.
+- Dev-server port per worktree, so parallel harness runs never collide:
+  yl-1 `3101`, yl-2 `3102`, yl-3 `3103`, yl-4 `3104`, yl-5a `3105`, yl-5b `3106`.
+- Nobody edits the barrel `src/lib/actions/index.ts`; import action files by path.
+- "Continue watching" counts "next" from the most recently watched episode
+  only; it does not check whether later episodes are already marked.
