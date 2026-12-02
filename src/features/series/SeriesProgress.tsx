@@ -9,7 +9,7 @@ export default function SeriesProgress({ showId, seasons }: Props) {
   const countable = seasons.filter((s) => s.seasonNumber > 0);
   const total = countable.reduce((sum, s) => sum + s.episodeCount, 0);
   const inShow = new Set(countable.map((s) => String(s.seasonNumber)));
-  const count = [...watched].filter((k) => inShow.has(k.split(":")[0])).length;
+  const count = Array.from(watched).filter((k) => inShow.has(k.split(":")[0])).length;
   const n = Math.min(count, total);
   if (!ready || n < 1) return null;
   return (
