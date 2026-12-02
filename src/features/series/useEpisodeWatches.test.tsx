@@ -89,6 +89,53 @@ describe("useEpisodeWatches", () => {
     await waitFor(() => expect(["1:1", "1:2", "1:3"].some((k) => result.current.watched.has(k))).toBe(false));
   });
 
+  it("keeps other seasons when a season is toggled", async () => {
+    vi.mocked(getWatchedEpisodes).mockResolvedValue([
+      { seasonNumber: 1, episodeNumber: 2 },
+      { seasonNumber: 2, episodeNumber: 1 },
+    ]);
+    vi.mocked(setSeasonWatched).mockReturnValue(new Promise(() => {}));
+    const { result } = await readyHook();
+    act(() => result.current.setSeason(1, [1, 2, 3], true));
+    await waitFor(() => expect(result.current.watched.has("1:3")).toBe(true));
+    expect(result.current.watched.has("2:1")).toBe(true);
+  });
+
+  it("keeps existing episodes when one more is marked", async () => {
+    vi.mocked(setEpisodeWatched).mockReturnValue(new Promise(() => {}));
+    const { result } = await readyHook();
+    act(() => result.current.setEpisode(1, 3, true));
+    await waitFor(() => expect(result.current.watched.has("1:3")).toBe(true));
+    expect(result.current.watched.has("1:2")).toBe(true);
+  });
+
+  it("an in-flight read cannot overwrite a quick episode-then-season pair", async () => {
+    const stale = [{ seasonNumber: 1, episodeNumber: 2 }];
+    let resolveStale!: (v: typeof stale) => void;
+    vi.mocked(setEpisodeWatched).mockReturnValue(new Promise(() => {}));
+    vi.mocked(setSeasonWatched).mockReturnValue(new Promise(() => {}));
+    const { result } = await readyHook();
+    vi.mocked(getWatchedEpisodes).mockReturnValue(new Promise((r) => (resolveStale = r)));
+    void client.refetchQueries({ queryKey: ["episode-watches"] });
+    await waitFor(() => expect(getWatchedEpisodes).toHaveBeenCalledTimes(2));
+    act(() => result.current.setEpisode(1, 3, true));
+    act(() => result.current.setSeason(2, [1], true));
+    await waitFor(() => expect(result.current.watched.has("2:1")).toBe(true));
+    await act(async () => {
+      resolveStale(stale);
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(Array.from(result.current.watched).sort()).toEqual(["1:2", "1:3", "2:1"]);
+  });
+
+  it("refetches for a different signed-in user", async () => {
+    const { rerender } = await readyHook();
+    expect(getWatchedEpisodes).toHaveBeenCalledTimes(1);
+    vi.mocked(useCurrentUser).mockReturnValue({ user: { id: "u2" }, isLoading: false, error: null } as never);
+    rerender();
+    await waitFor(() => expect(getWatchedEpisodes).toHaveBeenCalledTimes(2));
+  });
+
   // The initial list resolves once; every later fetch hangs, so only the
   // snapshot restore (never a refetch) can remove the optimistic key.
   function freezeAfterFirstFetch() {
