@@ -21,13 +21,31 @@ export default async function watchlistChecks({ page, base, test }) {
     }
     return res;
   };
+  // Click, then wait for the setWatchStatus POST itself (next-action, body carries the tmdb id and a status
+  // field; getWatchStatus and the session lookup are also next-action POSTs but have no status field),
+  // then for the buttons to leave their pending/disabled state. The optimistic flip alone proves nothing.
+  const clickAndSettle = async (loc) => {
+    const posted = page.waitForResponse(
+      (r) => {
+        const q = r.request();
+        const body = q.postData() || '';
+        return q.method() === 'POST' && 'next-action' in q.headers() && body.includes('969681') && body.includes('"status"');
+      },
+      { timeout: 15000 },
+    );
+    posted.catch(() => {}); // avoid an unhandled rejection if the click itself stalls first
+    await loc.click();
+    await posted;
+    await page.waitForFunction(() => ![...document.querySelectorAll('button[aria-pressed]')].some((b) => b.disabled), null, { timeout: 15000 });
+  };
   const reset = async () => {
     await open(MOVIE);
-    await btn('Share').waitFor({ timeout: 15000 });
+    // Status buttons render null until getWatchStatus resolves; wait for one, or count() below can be vacuous.
+    await add().or(btn('Remove from watchlist')).waitFor({ timeout: 15000 });
     for (const name of ['Remove from watchlist', 'Mark as unwatched']) {
       const b = btn(name);
       if (await b.count()) {
-        await b.click();
+        await clickAndSettle(b);
         await page.getByRole('button', { name: name === 'Remove from watchlist' ? 'Add to watchlist' : 'Mark as watched', exact: true }).waitFor({ timeout: 15000 });
       }
     }
@@ -44,6 +62,7 @@ export default async function watchlistChecks({ page, base, test }) {
         await expectPressed(add(), 'false', `${path} Add to watchlist`);
         await expectPressed(watch(), 'false', `${path} Mark as watched`);
         const [a, w, s] = await Promise.all([add().boundingBox(), watch().boundingBox(), btn('Share').boundingBox()]);
+        if (!a || !w || !s) throw new Error(`${path}: a toggle or Share has no bounding box`);
         if (!(a.x < s.x && w.x < s.x)) throw new Error(`${path}: toggles are not left of Share`);
       }
       return 'movie and series: two unpressed toggles left of Share';
@@ -51,7 +70,7 @@ export default async function watchlistChecks({ page, base, test }) {
 
     await test('W2: Add to watchlist persists across reload', async () => {
       await open(MOVIE);
-      await add().click();
+      await clickAndSettle(add());
       await expectPressed(btn('Remove from watchlist'), 'true', 'after click');
       await page.reload({ waitUntil: 'load' });
       await expectPressed(btn('Remove from watchlist'), 'true', 'after reload');
@@ -60,7 +79,7 @@ export default async function watchlistChecks({ page, base, test }) {
 
     await test('W3: Mark as watched replaces the watchlist status', async () => {
       await open(MOVIE);
-      await watch().click();
+      await clickAndSettle(watch());
       await expectPressed(btn('Mark as unwatched'), 'true', 'Mark as unwatched');
       await expectPressed(add(), 'false', 'Add to watchlist');
       return 'watched pressed, watchlist unpressed';
@@ -69,7 +88,7 @@ export default async function watchlistChecks({ page, base, test }) {
     await test('W4: /watchlist?tab=watched lists the movie', async () => {
       const res = await open('/watchlist?tab=watched');
       if (res.status() !== 200) throw new Error(`returned ${res.status()}`);
-      const h1 = (await page.locator('h1').first().textContent())?.trim();
+      const h1 = (await page.locator('main h1').first().textContent())?.trim();
       if (h1 !== 'Watchlist') throw new Error(`h1 is "${h1}"`);
       const watched = tab('Watched');
       await watched.waitFor({ timeout: 15000 });
@@ -97,7 +116,7 @@ export default async function watchlistChecks({ page, base, test }) {
 
     await test('W6: Mark as unwatched clears it everywhere', async () => {
       await open(MOVIE);
-      await btn('Mark as unwatched').click();
+      await clickAndSettle(btn('Mark as unwatched'));
       await expectPressed(watch(), 'false', 'Mark as watched');
       await expectPressed(add(), 'false', 'Add to watchlist');
       await open('/watchlist?tab=watched');
