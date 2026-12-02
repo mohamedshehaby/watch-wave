@@ -121,6 +121,7 @@ describe("getLastWatchedPerShow", () => {
   it("returns one row per show, most recent first, whatever order the db returns", async () => {
     findMany.mockResolvedValue([row(1, 1, 1, t1), row(2, 1, 1, t2), row(1, 1, 2, t2), row(2, 1, 4, t1)]);
     expect(await getLastWatchedPerShow(6)).toEqual([row(1, 1, 2, t2), row(2, 1, 1, t2)]);
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "u1" } }));
   });
   it("breaks a timestamp tie by highest season, then highest episode", async () => {
     findMany.mockResolvedValue([row(1, 1, 9, t1), row(1, 2, 3, t1), row(1, 2, 1, t1), row(1, 1, 10, t1)]);
@@ -138,6 +139,10 @@ describe("getLastWatchedPerShow", () => {
 
 describe("signed out", () => {
   beforeEach(() => mockUserId.mockResolvedValue(null));
+  it("mutations still throw on invalid input (parse runs before the session check)", async () => {
+    await expect(setEpisodeWatched({ ...ep, seasonNumber: 0, watched: true })).rejects.toThrow();
+    await expect(setSeasonWatched({ ...season, episodeNumbers: [0], watched: true })).rejects.toThrow();
+  });
   it("mutations answer unauthenticated, reads answer [], and the db is never touched", async () => {
     expect(await setEpisodeWatched({ ...ep, watched: true })).toEqual({ error: "unauthenticated" });
     expect(await setSeasonWatched({ ...season, episodeNumbers: [1], watched: false })).toEqual({
