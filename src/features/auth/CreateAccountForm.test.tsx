@@ -1,0 +1,74 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+const { mockCreateAccount, mockSignIn } = vi.hoisted(() => ({
+  mockCreateAccount: vi.fn(),
+  mockSignIn: vi.fn(),
+}));
+
+vi.mock("@/lib/actions", () => ({ createAccount: mockCreateAccount }));
+vi.mock("next-auth/react", () => ({ signIn: mockSignIn }));
+
+import CreateAccountForm from "./CreateAccountForm";
+import { paths } from "@/app/paths";
+
+const assign = vi.fn();
+
+async function fillAndSubmit() {
+  const user = userEvent.setup();
+  render(<CreateAccountForm />);
+  await user.type(screen.getByLabelText("Name"), "Ada Lovelace");
+  await user.type(screen.getByLabelText("Email"), "ada@example.com");
+  await user.type(screen.getByLabelText("Password"), "a-test-value");
+  await user.click(screen.getByRole("button", { name: "Create Account" }));
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal("location", { assign });
+});
+
+describe("CreateAccountForm submit", () => {
+  it("does not sign in when the action fails (duplicate email)", async () => {
+    mockCreateAccount.mockResolvedValue({
+      errors: { _form: ["Email already exists"] },
+    });
+    await fillAndSubmit();
+    expect(await screen.findByText("Email already exists")).toBeTruthy();
+    expect(mockSignIn).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("signs in with the submitted credentials and goes home on success", async () => {
+    mockCreateAccount.mockResolvedValue({ errors: {}, success: true });
+    mockSignIn.mockResolvedValue({ ok: true });
+    await fillAndSubmit();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(paths.home()));
+    expect(mockSignIn).toHaveBeenCalledWith(
+      "credentials",
+      expect.objectContaining({ email: "ada@example.com", redirect: false }),
+    );
+  });
+
+  it("asks the user to sign in, without crashing, when sign-in rejects", async () => {
+    mockCreateAccount.mockResolvedValue({ errors: {}, success: true });
+    mockSignIn.mockRejectedValue(new Error("network"));
+    await fillAndSubmit();
+    expect(await screen.findByText("Account created. Please sign in.")).toBeTruthy();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an error", { ok: false, error: "CredentialsSignin" }],
+    ["an undefined result", undefined],
+  ])("asks the user to sign in when sign-in returns %s", async (_l, result) => {
+    mockCreateAccount.mockResolvedValue({ errors: {}, success: true });
+    mockSignIn.mockResolvedValue(result);
+    await fillAndSubmit();
+    expect(
+      await screen.findByText("Account created. Please sign in."),
+    ).toBeTruthy();
+    expect(assign).not.toHaveBeenCalled();
+  });
+});

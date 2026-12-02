@@ -160,25 +160,6 @@
       "httpStatus": 200
     },
     {
-      "slug": "profiles",
-      "requestedPath": "/profiles",
-      "finalUrl": "http://localhost:3112/profiles",
-      "title": "Watch Wave",
-      "imgCount": 2,
-      "linkCount": 5,
-      "headings": [
-        "Who is watching?"
-      ],
-      "consoleErrors": [],
-      "styles": {
-        "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
-        "navBackgroundColor": "oklab(0 0 0 / 0.7)",
-        "primaryButtonColor": null
-      },
-      "error": null,
-      "httpStatus": 200
-    },
-    {
       "slug": "favorites-signed-out",
       "requestedPath": "/favorites",
       "finalUrl": "http://localhost:3112/auth",

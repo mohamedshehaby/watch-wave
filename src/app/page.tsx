@@ -5,6 +5,8 @@ import BillboardSkeleton from "@/components/BillboardSkeleton";
 import { Suspense } from "react";
 import MediaGrid from "@/features/media/MediaGrid";
 import TrendingRow from "@/features/media/TrendingRow";
+import ContinueWatching from "@/features/series/ContinueWatching";
+import BecauseYouLiked from "@/features/media/BecauseYouLiked";
 import Slider from "@/components/Slider";
 import RecentlyViewed from "@/features/media/RecentlyViewed";
 import { getMovies, type MovieListKind } from "@/lib/tmdb/movies";
@@ -31,6 +33,13 @@ export default async function HomePage() {
       </Suspense>
 
       <Container className="flex flex-col gap-12">
+        <Suspense fallback={null}>
+          <ContinueWatching />
+        </Suspense>
+        <Suspense fallback={null}>
+          <BecauseYouLiked />
+        </Suspense>
+
         <Suspense fallback={<ListSkeleton />}>
           <TrendingRow />
         </Suspense>

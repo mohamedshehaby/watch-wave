@@ -14,6 +14,7 @@ import { getMovieCast, getMovieKeyCrew } from "@/lib/tmdb/credits";
 import { TmdbError } from "@/lib/tmdb/client";
 import DetailFavoriteButton from "@/features/favorites/DetailFavoriteButton";
 import ShareButton from "@/features/common/ShareButton";
+import HeroLibraryControls from "@/features/library/HeroLibraryControls";
 import { getFavoriteKeys } from "@/lib/actions/favorites";
 import MovieFacts from "@/features/movies/MovieFacts";
 import CollectionGrid from "@/features/movies/CollectionGrid";
@@ -128,6 +129,12 @@ async function MovieDetailsView({ id }: { id: string }) {
       <RecordRecentlyViewed media={movie} />
       <div className="relative">
         <Billboard media={movie} className="h-[80dvh] " />
+        <HeroLibraryControls
+          mediaType="movie"
+          tmdbId={movie.id}
+          title={movie.title}
+          posterPath={movie.posterPath}
+        />
         <div className="absolute right-[4.25rem] top-4 z-20 md:right-[5.25rem] md:top-8">
           <ShareButton title={movie.title} />
         </div>

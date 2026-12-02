@@ -1,7 +1,7 @@
 # Visual regression harness
 
 Playwright-based pixel/behavior regression harness for watch-wave. Captures full-page
-screenshots at three viewports (390/768/1440) for 20 pages, diffs them against a
+screenshots at three viewports (390/768/1440) for 19 pages, diffs them against a
 committed baseline, and runs scripted interaction/navigation checks in a real browser.
 
 The two detail pages (`/movies/[id]`, `/series/[id]`) are shot against fixed TMDB ids
@@ -364,3 +364,21 @@ and follows the "Search all results" row to `/search?q=matrix`. Every slug was
 re-baselined from one build; the navbar region differs on all `sm`-and-up shots
 (the ⌘K button is gone and the field is a touch wider), and list/genre/trending
 pages also carry live TMDB drift. Result: 60/60 PASS.
+
+## Signed-in checks
+
+`npm run visual:signed-in -- [baseUrl=http://localhost:3100]` seeds a test user, signs in
+through the real `/auth` form and runs every `scripts/visual/signed-in/*.mjs` (filename
+order) on one shared 1440x900 page. It exits 1 if sign-in fails, a check fails, or no
+check files exist.
+
+- **Seed.** `seed-e2e-user.mjs` refuses to run unless `.env` has `NEON_BRANCH=your-library-dev`,
+  so a known-password user can never be created in production. It writes a random email
+  and password to the gitignored `.env.e2e` (mode 0600, once per checkout) and upserts the
+  user ("E2E Tester"). It never prints the credentials, and neither does the runner: a
+  failed sign-in reports a fixed `sign-in failed`.
+- **Module contract.** `export default async function ({ page, base, test })`. Call
+  `test(name, fn)` or `test(name, { width, height }, fn)`; `fn(page)` gets the shared signed-in
+  page (viewport reset to 1440x900 unless given) and may return a detail string. A throw is a FAIL;
+  console errors fail a check, as in `behavior.mjs`. A check that needs a signed-out session opens its own
+  context via `page.context().browser().newContext()`.

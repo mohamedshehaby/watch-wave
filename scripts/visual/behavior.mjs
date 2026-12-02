@@ -724,6 +724,14 @@ await test('32. network page renders its header and a populated series grid', D,
   return `h1="${h1}" cards=${cards} logo=${logo}`;
 });
 
+await test('38. /profiles signed out redirects to /auth', D, async (page) => {
+  const res = await page.request.get(base + '/profiles', { maxRedirects: 0 });
+  if (res.status() !== 307) throw new Error(`expected 307, got ${res.status()}`);
+  const location = res.headers()['location'] || '';
+  if (!location.endsWith('/auth')) throw new Error(`redirected to ${location}`);
+  return `307 -> ${location}`;
+});
+
 await browser.close();
 
 let failed = 0;
