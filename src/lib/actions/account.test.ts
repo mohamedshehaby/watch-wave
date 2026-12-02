@@ -31,7 +31,7 @@ vi.mock("@/lib/db", () => ({
 import { deleteAccount, getLibraryCounts, updateName } from "@/lib/actions/account";
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
 });
 
 describe("updateName", () => {
@@ -129,6 +129,8 @@ describe("getLibraryCounts", () => {
     mockWatchStatusCount.mockImplementation(({ where }) => Promise.resolve(where.status === "WATCHLIST" ? 12 : 48));
     mockRatingCount.mockResolvedValue(7);
     expect(await getLibraryCounts()).toEqual({ favorites: 3, watchlist: 12, watched: 48, ratings: 7 });
+    expect(mockFavoriteCount).toHaveBeenCalledWith({ where: { userId: "user1" } });
+    expect(mockRatingCount).toHaveBeenCalledWith({ where: { userId: "user1" } });
     expect(mockWatchStatusCount).toHaveBeenCalledWith({ where: { userId: "user1", status: "WATCHLIST" } });
     expect(mockWatchStatusCount).toHaveBeenCalledWith({ where: { userId: "user1", status: "WATCHED" } });
   });
