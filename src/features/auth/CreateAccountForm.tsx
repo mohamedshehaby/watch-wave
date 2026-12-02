@@ -20,7 +20,7 @@ async function submit(
     password: String(formData.get("password")),
     redirect: false,
   });
-  if (signedIn?.error)
+  if (!signedIn?.ok)
     return { errors: { _form: ["Account created. Please sign in."] } };
   // Full load, not router.push: useCurrentUser caches "signed out" with staleTime Infinity.
   window.location.assign(paths.home());
