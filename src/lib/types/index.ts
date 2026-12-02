@@ -9,3 +9,4 @@ export * from "./discover";
 export * from "./trending";
 export * from "./crew";
 export * from "./detail";
+export * from "./library";
