@@ -51,6 +51,14 @@ describe("CreateAccountForm submit", () => {
     );
   });
 
+  it("asks the user to sign in, without crashing, when sign-in rejects", async () => {
+    mockCreateAccount.mockResolvedValue({ errors: {}, success: true });
+    mockSignIn.mockRejectedValue(new Error("network"));
+    await fillAndSubmit();
+    expect(await screen.findByText("Account created. Please sign in.")).toBeTruthy();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["an error", { ok: false, error: "CredentialsSignin" }],
     ["an undefined result", undefined],

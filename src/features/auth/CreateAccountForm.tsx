@@ -15,11 +15,12 @@ async function submit(
 ): Promise<CreateAccountFormState> {
   const result = await actions.createAccount(prev, formData);
   if (!result.success) return result;
+  // The account exists by now, so a network failure here is not a crash.
   const signedIn = await signIn("credentials", {
     email: String(formData.get("email")),
     password: String(formData.get("password")),
     redirect: false,
-  });
+  }).catch(() => null);
   if (!signedIn?.ok)
     return { errors: { _form: ["Account created. Please sign in."] } };
   // Full load, not router.push: useCurrentUser caches "signed out" with staleTime Infinity.
