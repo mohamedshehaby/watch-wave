@@ -95,13 +95,11 @@ describe("hardening", () => {
   it.each([null, undefined, {}, { confirmEmail: 5 }, { confirmEmail: null }])("deleteAccount(%j) does not throw", async (input) => {
     mockCurrentUserId.mockResolvedValue("user1");
     mockFindUnique.mockResolvedValue({ email: "a@b.com" });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     expect(await deleteAccount(input as any)).toEqual({ error: "mismatch" });
     expect(mockDelete).not.toHaveBeenCalled();
   });
   it.each([null, undefined, {}, { name: 5 }, { name: null }])("updateName(%j) does not throw", async (input) => {
     mockCurrentUserId.mockResolvedValue("user1");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     expect(await updateName(input as any)).toEqual({ error: "invalid" });
     expect(mockUpdate).not.toHaveBeenCalled();
   });
