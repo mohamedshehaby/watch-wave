@@ -16,12 +16,22 @@ vi.mock("@/lib/actions/ratings", () => ({ getRating: vi.fn(), setRating: vi.fn()
 vi.mock("@heroui/react", () => {
   type P = { children?: ReactNode; "aria-label"?: string };
   const Passthrough = ({ children }: P) => <div>{children}</div>;
+  const PopoverRoot = ({
+    children,
+    isOpen,
+    onOpenChange,
+  }: P & { isOpen?: boolean; onOpenChange?: (o: boolean) => void }) => (
+    <div data-testid="popover" data-open={String(!!isOpen)}>
+      <button type="button" data-testid="stub-open" onClick={() => onOpenChange?.(true)} />
+      {children}
+    </div>
+  );
   const Dialog = ({ children, ...rest }: P) => (
     <div role="dialog" aria-label={rest["aria-label"]}>
       {children}
     </div>
   );
-  const Popover = Object.assign(Passthrough, { Content: Passthrough, Dialog });
+  const Popover = Object.assign(PopoverRoot, { Content: Passthrough, Dialog });
   const Button = ({
     children,
     onPress,
@@ -166,6 +176,28 @@ describe("RatingControl", () => {
     await screen.findByRole("button", { name: "Your rating: 8 out of 10. Change rating" });
     rerender(ui({ ...props, mediaType: "tv", tmdbId: 51025 }));
     await waitFor(() => expect(getRating).toHaveBeenLastCalledWith("tv", 51025));
+    expect(screen.queryByText("8")).not.toBeInTheDocument();
+  });
+
+  it("closes the popover when a star is picked", async () => {
+    vi.mocked(getRating).mockResolvedValue(null);
+    vi.mocked(setRating).mockReturnValue(deferred<{ value: number | null }>().promise);
+    mount();
+    await screen.findByRole("button", { name: "Rate this title" });
+    const popover = screen.getByTestId("popover");
+    fireEvent.click(screen.getByTestId("stub-open"));
+    expect(popover).toHaveAttribute("data-open", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Rate 4 out of 10" }));
+    await waitFor(() => expect(popover).toHaveAttribute("data-open", "false"));
+  });
+
+  it("keeps ratings per user: a different user refetches and never sees the old value", async () => {
+    vi.mocked(getRating).mockResolvedValueOnce(8).mockReturnValueOnce(new Promise(() => {}));
+    const { rerender } = mount();
+    await screen.findByRole("button", { name: "Your rating: 8 out of 10. Change rating" });
+    mockUser({ user: { id: "u2" }, isLoading: false, error: null });
+    rerender(ui());
+    await waitFor(() => expect(getRating).toHaveBeenCalledTimes(2));
     expect(screen.queryByText("8")).not.toBeInTheDocument();
   });
 });
