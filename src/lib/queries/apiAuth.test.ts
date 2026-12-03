@@ -35,13 +35,24 @@ describe("getCurrentUser", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it("omits hashedPassword from the query", async () => {
+  it("never returns hashedPassword, only whether one exists", async () => {
     mockSession.mockResolvedValue({ user: { id: "u1", email: "a@b.com" } });
-    mockFindUnique.mockResolvedValue({ id: "u1", name: "Ada" });
-    expect(await getCurrentUser()).toEqual({ id: "u1", name: "Ada" });
-    expect(mockFindUnique).toHaveBeenCalledWith({
-      where: { id: "u1" },
-      omit: { hashedPassword: true },
-    });
+    mockFindUnique.mockResolvedValue({ id: "u1", name: "Ada", hashedPassword: "$2b$10$x", passwordChangedAt: null });
+    const user = await getCurrentUser();
+    expect(user).toEqual({ id: "u1", name: "Ada", hasPassword: true, passwordChangedAt: null });
+    expect(JSON.stringify(user)).not.toContain("$2b$");
+    expect(mockFindUnique).toHaveBeenCalledWith({ where: { id: "u1" } });
+  });
+
+  it("reports hasPassword false for an OAuth-only user", async () => {
+    mockSession.mockResolvedValue({ user: { id: "u1" } });
+    mockFindUnique.mockResolvedValue({ id: "u1", hashedPassword: null, passwordChangedAt: null });
+    expect((await getCurrentUser())?.hasPassword).toBe(false);
+  });
+
+  it("returns null when the session was issued before the password changed", async () => {
+    mockSession.mockResolvedValue({ user: { id: "u1" }, issuedAt: 1_000 });
+    mockFindUnique.mockResolvedValue({ id: "u1", hashedPassword: "h", passwordChangedAt: new Date(2_000_000) });
+    expect(await getCurrentUser()).toBeNull();
   });
 });

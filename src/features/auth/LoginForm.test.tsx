@@ -40,6 +40,15 @@ describe("LoginForm", () => {
     },
   );
 
+  it("links to the forgot-password page", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LoginForm />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("link", { name: "Forgot password?" }).getAttribute("href")).toBe("/auth/forgot");
+  });
+
   it("signs in without a redirect and loads home on success", async () => {
     mockSignIn.mockResolvedValue({ ok: true, error: null });
     await submit();

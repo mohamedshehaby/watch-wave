@@ -16,6 +16,14 @@ const nextConfig = {
     // ],
   },
 
+  // These URLs carry a single-use token: never leak it in a Referer (the pages also set the meta tag).
+  async headers() {
+    return ["/auth/reset", "/auth/verify"].map((source) => ({
+      source,
+      headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+    }));
+  },
+
   logging: {
     fetches: {
       fullUrl: true,

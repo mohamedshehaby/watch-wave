@@ -2,6 +2,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import GithubProvider from "next-auth/providers/github";
 import GoogleProvider from "next-auth/providers/google";
 import db from "@/lib/db";
+import {findUserByEmail} from "@/lib/auth/findUserByEmail";
 import {compare} from "bcrypt";
 import {paths} from "@/app/paths";
 import {PrismaAdapter} from "@next-auth/prisma-adapter";
@@ -12,6 +13,15 @@ declare module "next-auth" {
     interface Session {
         // Our User.id, copied from the JWT subject by the session callback.
         user?: DefaultSession["user"] & { id?: string };
+        // The JWT's signedInAt claim (seconds; not iat, which next-auth refreshes on every read),
+        // compared with User.passwordChangedAt to end sessions after a reset.
+        issuedAt?: number;
+    }
+}
+
+declare module "next-auth/jwt" {
+    interface JWT {
+        signedInAt?: number;
     }
 }
 
@@ -29,10 +39,8 @@ export async function authorizeCredentials(credentials: Record<"email" | "passwo
 
     let user, isCorrectPassword;
     try {
-        user = await db.user.findUnique({
-            where: {email: credentials.email},
-            select: {id: true, name: true, email: true, image: true, hashedPassword: true},
-        });
+        // Same resolver as password reset, so both always land on the same account whatever the casing.
+        user = await findUserByEmail(credentials.email);
         isCorrectPassword = await compare(credentials.password, user?.hashedPassword ?? DUMMY_HASH);
     } catch (err) {
         // NextAuth copies error.message into the redirect URL, and a Prisma error can name the DB host.
@@ -69,10 +77,17 @@ export const authOptions: NextAuthOptions = {
         signIn: paths.auth(),
     }, session: {strategy: "jwt"}, secret: process.env.NEXTAUTH_SECRET, adapter: PrismaAdapter(db),
     callbacks: {
+        // `iat` cannot date the sign-in: next-auth re-encodes the JWT, with a fresh iat, on every session
+        // read. So stamp the sign-in time once; currentUserId/getCurrentUser compare it with passwordChangedAt.
+        jwt({token, user}) {
+            if (user) token.signedInAt = Math.floor(Date.now() / 1000);
+            return token;
+        },
         // next-auth v4 sets token.sub = user.id at sign-in for all three providers: credentials returns
         // our row, and with an adapter OAuth's user is the adapter's User row, not the provider profile.
         session({session, token}) {
             if (session.user) session.user.id = token.sub;
+            if (typeof token.signedInAt === "number") session.issuedAt = token.signedInAt;
             return session;
         },
     },

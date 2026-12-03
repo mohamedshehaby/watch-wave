@@ -1,18 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockFindUnique, mockCreate, mockRedirect } = vi.hoisted(() => ({
+const { mockFindUnique, mockFindFirst, mockCreate, mockRedirect, mockSendVerification, afterCallbacks } = vi.hoisted(() => ({
   mockFindUnique: vi.fn(),
+  mockFindFirst: vi.fn(),
   mockCreate: vi.fn(),
   mockRedirect: vi.fn(),
+  mockSendVerification: vi.fn(),
+  afterCallbacks: [] as (() => unknown)[],
 }));
 
 vi.mock("@/lib/db", () => ({
-  default: { user: { findUnique: mockFindUnique, create: mockCreate } },
+  default: { user: { findUnique: mockFindUnique, findFirst: mockFindFirst, create: mockCreate } },
 }));
 vi.mock("bcrypt", () => ({
   default: { hash: vi.fn().mockResolvedValue("hashed") },
 }));
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
+vi.mock("next/server", () => ({ after: (fn: () => unknown) => afterCallbacks.push(fn) }));
+vi.mock("@/lib/auth/findUserByEmail", () => ({ findUserByEmail: mockFindFirst }));
+vi.mock("@/lib/authEmails", () => ({ sendVerificationEmail: mockSendVerification, clientIp: async () => "203.0.113.9" }));
 
 import { createAccount } from "./createAccount";
 
@@ -28,11 +34,14 @@ const valid = {
   password: "correct-horse",
 };
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  afterCallbacks.length = 0;
+});
 
 describe("createAccount", () => {
   it("creates the user and returns success without redirecting", async () => {
-    mockFindUnique.mockResolvedValue(null);
+    mockFindFirst.mockResolvedValue(null);
     expect(await createAccount({ errors: {} }, form(valid))).toEqual({
       errors: {},
       success: true,
@@ -47,8 +56,42 @@ describe("createAccount", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
+  it("leaves the new account unverified and sends one verification email after the response", async () => {
+    mockFindFirst.mockResolvedValue(null);
+    mockCreate.mockResolvedValue({ id: "u9", email: "ada@example.com" });
+    await createAccount({ errors: {} }, form(valid));
+    expect(mockCreate.mock.calls[0][0].data).not.toHaveProperty("emailVerified");
+    expect(mockSendVerification).not.toHaveBeenCalled();
+    for (const fn of afterCallbacks.splice(0)) await fn();
+    expect(mockSendVerification).toHaveBeenCalledTimes(1);
+    // The client IP is captured before the response and passed on, so the send is throttled per IP too.
+    expect(mockSendVerification).toHaveBeenCalledWith("u9", "ada@example.com", "203.0.113.9");
+  });
+
+  it("stores a new email trimmed and lowercased, and checks for an existing one case-insensitively", async () => {
+    mockFindFirst.mockResolvedValue(null);
+    mockCreate.mockResolvedValue({ id: "u9" });
+    await createAccount({ errors: {} }, form({ ...valid, email: "  Ada@Example.COM " }));
+    expect(mockFindFirst).toHaveBeenCalledWith("ada@example.com");
+    expect(mockCreate.mock.calls[0][0].data.email).toBe("ada@example.com");
+  });
+
+  it("refuses a case variant of an existing (legacy mixed-case) email", async () => {
+    mockFindFirst.mockResolvedValue({ id: "legacy" });
+    const result = await createAccount({ errors: {} }, form({ ...valid, email: "ADA@example.com" }));
+    expect(result).toEqual({ errors: { _form: ["Email already exists"] } });
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it("sends no verification email when the insert fails", async () => {
+    mockFindFirst.mockResolvedValue(null);
+    mockCreate.mockRejectedValue(new Error("boom"));
+    await createAccount({ errors: {} }, form(valid));
+    expect(afterCallbacks).toHaveLength(0);
+  });
+
   it("returns 'Email already exists' with no success flag and creates nothing", async () => {
-    mockFindUnique.mockResolvedValue({ id: "u1" });
+    mockFindFirst.mockResolvedValue({ id: "u1" });
     const result = await createAccount({ errors: {} }, form(valid));
     expect(result).toEqual({ errors: { _form: ["Email already exists"] } });
     expect(mockCreate).not.toHaveBeenCalled();
@@ -63,11 +106,11 @@ describe("createAccount", () => {
       "Password must be at least 8 characters long",
     ]);
     expect(result.success).toBeUndefined();
-    expect(mockFindUnique).not.toHaveBeenCalled();
+    expect(mockFindFirst).not.toHaveBeenCalled();
   });
 
   it("returns a generic message, never the raw error, when the insert fails", async () => {
-    mockFindUnique.mockResolvedValue(null);
+    mockFindFirst.mockResolvedValue(null);
     mockCreate.mockRejectedValue(new Error("Unique constraint failed on the fields: (`email`)"));
     expect(await createAccount({ errors: {} }, form(valid))).toEqual({
       errors: { _form: ["Could not create account. Please try again."] },

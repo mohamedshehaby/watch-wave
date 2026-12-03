@@ -3,7 +3,10 @@
 import { z } from "zod";
 import db from "@/lib/db";
 import bcrypt from "bcrypt";
-import { User } from "@prisma/client";
+import { after } from "next/server";
+import { passwordSchema } from "@/lib/authSchemas";
+import { clientIp, sendVerificationEmail } from "@/lib/authEmails";
+import { findUserByEmail } from "@/lib/auth/findUserByEmail";
 
 export interface CreateAccountFormState {
   errors: {
@@ -19,10 +22,9 @@ const createAccountSchema = z.object({
   name: z
     .string()
     .min(8, { message: "Name must be at least 8 characters long" }),
-  email: z.email({ message: "Email must be a valid email address" }),
-  password: z
-    .string()
-    .min(8, { message: "Password must be at least 8 characters long" }),
+  // Stored trimmed and lowercased, so new accounts cannot collide by case.
+  email: z.string().trim().toLowerCase().pipe(z.email({ message: "Email must be a valid email address" })),
+  password: passwordSchema,
 });
 
 export async function createAccount(
@@ -39,11 +41,8 @@ export async function createAccount(
     };
   }
 
-  const existingUser: User | null = await db.user.findUnique({
-    where: {
-      email: result.data.email,
-    },
-  });
+  // Case-insensitive, via the resolver sign-in uses: older accounts were stored as typed.
+  const existingUser = await findUserByEmail(result.data.email);
 
   if (existingUser) {
     return {
@@ -53,17 +52,20 @@ export async function createAccount(
     };
   }
 
+  const ip = await clientIp();
   try {
     const hashedPassword = await bcrypt.hash(result.data.password, 10);
-    await db.user.create({
+    // emailVerified stays null until the emailed link is opened (soft gate: sign-in is never blocked).
+    const user = await db.user.create({
       data: {
         email: result.data.email,
         name: result.data.name,
         hashedPassword,
         image: "",
-        emailVerified: new Date(),
       },
     });
+    // Throttled per email and per IP inside sendVerificationEmail.
+    after(() => sendVerificationEmail(user.id, result.data.email, ip));
   } catch {
     // Never echo the raw error: a Prisma unique-constraint message would name the field and value.
     return {

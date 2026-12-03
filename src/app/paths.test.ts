@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { paths } from "@/app/paths";
 
 describe("paths", () => {
+  it("builds the password reset and verification routes, encoding the token", () => {
+    expect(paths.forgotPassword()).toBe("/auth/forgot");
+    expect(paths.resetPassword("abc_-9")).toBe("/auth/reset?token=abc_-9");
+    expect(paths.verifyEmail("a b")).toBe("/auth/verify?token=a%20b");
+  });
+
   it("builds list routes with and without a list", () => {
     expect(paths.movies()).toBe("/movies");
     expect(paths.movies("popular")).toBe("/movies?list=popular");
