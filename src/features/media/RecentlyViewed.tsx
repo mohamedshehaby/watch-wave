@@ -1,9 +1,12 @@
 "use client";
 import React, { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Heading from "@/components/Heading";
 import MediaCard from "@/features/media/MediaCard";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useIsHydrated } from "@/hooks/useIsHydrated";
-import { readRecent } from "@/lib/recent";
+import { getRecentViews } from "@/lib/actions/recentViews";
+import { RECENT_VIEWS_QUERY_KEY, readRecent } from "@/lib/recent";
 import { RECENT_DISPLAY, type RecentItem } from "@/lib/types";
 
 /**
@@ -21,12 +24,26 @@ import { RECENT_DISPLAY, type RecentItem } from "@/lib/types";
  * rule-satisfying techniques, not the same fix.) On the server `readRecent()`
  * short-circuits to `[]` (no `window`), and `isHydrated` alone keeps that
  * render's output at `null`.
+ *
+ * Signed in, the row shows the account's synced history from the server and
+ * never the local list (not while it loads, not after it fails). Like the
+ * recorder, the row waits on the session round trip, so a signed-out visitor's
+ * row also appears only once the session lookup has settled; while it is
+ * loading or errored nothing renders. The query key carries the user id so two
+ * accounts in one browser never share a cached list.
  */
 function RecentlyViewed() {
   const isHydrated = useIsHydrated();
-  const [items] = useState<RecentItem[]>(() => readRecent());
+  const { user, isLoading, error } = useCurrentUser();
+  const [localItems] = useState<RecentItem[]>(() => readRecent());
+  const { data } = useQuery({
+    queryKey: [...RECENT_VIEWS_QUERY_KEY, user?.id],
+    queryFn: () => getRecentViews(),
+    enabled: Boolean(user),
+  });
+  const items = user ? (data ?? []) : localItems;
 
-  if (!isHydrated || items.length === 0) return null;
+  if (!isHydrated || isLoading || error || items.length === 0) return null;
 
   return (
     <div className="flex gap-4 flex-col">
