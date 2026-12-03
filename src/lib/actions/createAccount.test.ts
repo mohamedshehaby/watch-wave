@@ -66,11 +66,11 @@ describe("createAccount", () => {
     expect(mockFindUnique).not.toHaveBeenCalled();
   });
 
-  it("returns the error message when the insert fails", async () => {
+  it("returns a generic message, never the raw error, when the insert fails", async () => {
     mockFindUnique.mockResolvedValue(null);
-    mockCreate.mockRejectedValue(new Error("db down"));
+    mockCreate.mockRejectedValue(new Error("Unique constraint failed on the fields: (`email`)"));
     expect(await createAccount({ errors: {} }, form(valid))).toEqual({
-      errors: { _form: ["db down"] },
+      errors: { _form: ["Could not create account. Please try again."] },
     });
   });
 });

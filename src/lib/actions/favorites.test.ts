@@ -45,7 +45,7 @@ describe("toggleFavorite", () => {
   });
 
   it("creates a favorite and returns isFavorite: true when none exists", async () => {
-    mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
     mockFindUniqueUser.mockResolvedValue({ id: "user1" });
     mockFindUniqueFavorite.mockResolvedValue(null);
     const result = await toggleFavorite({ mediaType: "movie", tmdbId: 969681, title: "T", posterPath: "/p.jpg" });
@@ -57,7 +57,7 @@ describe("toggleFavorite", () => {
   });
 
   it("deletes an existing favorite and returns isFavorite: false", async () => {
-    mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
     mockFindUniqueUser.mockResolvedValue({ id: "user1" });
     mockFindUniqueFavorite.mockResolvedValue({ id: "fav1" });
     const result = await toggleFavorite({ mediaType: "tv", tmdbId: 51025, title: "S", posterPath: null });
@@ -67,7 +67,7 @@ describe("toggleFavorite", () => {
   });
 
   it("looks the existing row up by the userId/mediaType/tmdbId composite key", async () => {
-    mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
     mockFindUniqueUser.mockResolvedValue({ id: "user1" });
     mockFindUniqueFavorite.mockResolvedValue(null);
     await toggleFavorite({ mediaType: "movie", tmdbId: 969681, title: "T", posterPath: null });
@@ -77,14 +77,14 @@ describe("toggleFavorite", () => {
   });
 
   it("rejects an invalid tmdbId", async () => {
-    mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
     await expect(
       toggleFavorite({ mediaType: "movie", tmdbId: -1, title: "T", posterPath: null }),
     ).rejects.toThrow();
   });
 
   it("stores a 301-character title sliced to 300 and still writes", async () => {
-    mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
     mockFindUniqueUser.mockResolvedValue({ id: "user1" });
     mockFindUniqueFavorite.mockResolvedValue(null);
     await expect(toggleFavorite({ mediaType: "movie", tmdbId: 1, title: "x".repeat(301), posterPath: "/p.jpg" })).resolves.toEqual({ isFavorite: true });
@@ -95,7 +95,7 @@ describe("toggleFavorite", () => {
     ["a non-TMDB poster URL", "https://example.com/a.jpg"],
     ["a path with a slash inside", "/a/b.jpg"],
   ])("stores %s as a null poster and still writes", async (_name, posterPath) => {
-    mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
     mockFindUniqueUser.mockResolvedValue({ id: "user1" });
     mockFindUniqueFavorite.mockResolvedValue(null);
     await expect(toggleFavorite({ mediaType: "movie", tmdbId: 1, title: "T", posterPath })).resolves.toEqual({ isFavorite: true });
@@ -103,7 +103,7 @@ describe("toggleFavorite", () => {
   });
 
   it("removes a favorite whose title and poster path are out of bounds", async () => {
-    mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
     mockFindUniqueUser.mockResolvedValue({ id: "user1" });
     mockFindUniqueFavorite.mockResolvedValue({ id: "fav1" });
     await expect(toggleFavorite({ mediaType: "movie", tmdbId: 1, title: "x".repeat(301), posterPath: "/a/b.jpg" })).resolves.toEqual({ isFavorite: false });
@@ -111,7 +111,7 @@ describe("toggleFavorite", () => {
   });
 
   it("rejects an empty title", async () => {
-    mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
     await expect(
       toggleFavorite({ mediaType: "movie", tmdbId: 1, title: "", posterPath: null }),
     ).rejects.toThrow();
@@ -133,7 +133,7 @@ describe("getFavorites", () => {
   });
 
   it("returns the user's favorites newest first", async () => {
-    mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
     mockFindUniqueUser.mockResolvedValue({ id: "user1" });
     const rows = [{ id: "1", mediaType: "movie", tmdbId: 969681 }];
     mockFindManyFavorite.mockResolvedValue(rows);
@@ -152,7 +152,7 @@ describe("getFavoriteKeys", () => {
   });
 
   it("maps rows to mediaType:tmdbId strings", async () => {
-    mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
     mockFindUniqueUser.mockResolvedValue({ id: "user1" });
     mockFindManyFavorite.mockResolvedValue([
       { mediaType: "movie", tmdbId: 969681 },

@@ -22,19 +22,25 @@ describe("getCurrentUser", () => {
     expect(mockFindUnique).not.toHaveBeenCalled();
   });
 
-  it("returns null, and never redirects, when the session's user row is gone", async () => {
+  it("returns null without querying when the session carries no id (defensive: next-auth v4 always sets sub)", async () => {
     mockSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    expect(await getCurrentUser()).toBeNull();
+    expect(mockFindUnique).not.toHaveBeenCalled();
+  });
+
+  it("returns null, and never redirects, when the session's user row is gone", async () => {
+    mockSession.mockResolvedValue({ user: { id: "u1", email: "a@b.com" } });
     mockFindUnique.mockResolvedValue(null);
     expect(await getCurrentUser()).toBeNull();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
   it("omits hashedPassword from the query", async () => {
-    mockSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockSession.mockResolvedValue({ user: { id: "u1", email: "a@b.com" } });
     mockFindUnique.mockResolvedValue({ id: "u1", name: "Ada" });
     expect(await getCurrentUser()).toEqual({ id: "u1", name: "Ada" });
     expect(mockFindUnique).toHaveBeenCalledWith({
-      where: { email: "a@b.com" },
+      where: { id: "u1" },
       omit: { hashedPassword: true },
     });
   });

@@ -21,19 +21,20 @@ describe("currentUserId", () => {
     expect(await currentUserId()).toBeNull();
     expect(mockFindUniqueUser).not.toHaveBeenCalled();
   });
-  it("returns null when the session has no email", async () => {
-    mockGetServerSession.mockResolvedValue({ user: { name: "Ada" } });
+  it("returns null, without touching the db, when the session carries no id (defensive: next-auth v4 always sets sub)", async () => {
+    mockGetServerSession.mockResolvedValue({ user: { name: "Ada", email: "a@b.com" } });
     expect(await currentUserId()).toBeNull();
+    expect(mockFindUniqueUser).not.toHaveBeenCalled();
   });
   it("returns null when the session's user row no longer exists (deleted account)", async () => {
-    mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
     mockFindUniqueUser.mockResolvedValue(null);
     expect(await currentUserId()).toBeNull();
   });
   it("returns the user id", async () => {
-    mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
     mockFindUniqueUser.mockResolvedValue({ id: "user1" });
     expect(await currentUserId()).toBe("user1");
-    expect(mockFindUniqueUser).toHaveBeenCalledWith({ where: { email: "a@b.com" }, select: { id: true } });
+    expect(mockFindUniqueUser).toHaveBeenCalledWith({ where: { id: "user1" }, select: { id: true } });
   });
 });
