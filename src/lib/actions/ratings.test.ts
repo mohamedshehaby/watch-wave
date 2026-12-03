@@ -1,0 +1,133 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { mockCurrentUserId, mockUpsert, mockDeleteMany, mockFindUnique, mockFindMany } = vi.hoisted(
+  () => ({
+    mockCurrentUserId: vi.fn(),
+    mockUpsert: vi.fn(),
+    mockDeleteMany: vi.fn(),
+    mockFindUnique: vi.fn(),
+    mockFindMany: vi.fn(),
+  }),
+);
+
+vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: mockCurrentUserId }));
+vi.mock("@/lib/db", () => ({
+  default: {
+    rating: {
+      upsert: mockUpsert,
+      deleteMany: mockDeleteMany,
+      findUnique: mockFindUnique,
+      findMany: mockFindMany,
+    },
+  },
+}));
+
+import { getRating, getRatingMap, getRatings, setRating } from "@/lib/actions/ratings";
+
+const media = { mediaType: "movie", tmdbId: 969681, title: "T", posterPath: "/p.jpg" } as const;
+const key = { userId_mediaType_tmdbId: { userId: "user1", mediaType: "movie", tmdbId: 969681 } };
+
+beforeEach(() => {
+  mockCurrentUserId.mockResolvedValue("user1");
+});
+
+describe("setRating", () => {
+  it("returns { error: 'unauthenticated' } with no session, without touching the db", async () => {
+    mockCurrentUserId.mockResolvedValue(null);
+    await expect(setRating({ ...media, value: 8 })).resolves.toEqual({ error: "unauthenticated" });
+    expect(mockUpsert).not.toHaveBeenCalled();
+    expect(mockDeleteMany).not.toHaveBeenCalled();
+  });
+
+  it("upserts on the composite key and returns the value", async () => {
+    await expect(setRating({ ...media, value: 8 })).resolves.toEqual({ value: 8 });
+    expect(mockUpsert).toHaveBeenCalledWith({
+      where: key,
+      create: {
+        userId: "user1",
+        mediaType: "movie",
+        tmdbId: 969681,
+        title: "T",
+        posterPath: "/p.jpg",
+        value: 8,
+      },
+      update: { value: 8, title: "T", posterPath: "/p.jpg" },
+    });
+  });
+
+  it("deletes the row when value is null and returns { value: null }", async () => {
+    await expect(setRating({ ...media, value: null })).resolves.toEqual({ value: null });
+    expect(mockDeleteMany).toHaveBeenCalledWith({
+      where: { userId: "user1", mediaType: "movie", tmdbId: 969681 },
+    });
+    expect(mockUpsert).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 11, -3, 7.5, Number.NaN, "8"])("rejects value %s before reading the session", async (v) => {
+    await expect(setRating({ ...media, value: v as number })).rejects.toThrow();
+    expect(mockCurrentUserId).not.toHaveBeenCalled();
+  });
+
+  it.each([1, 10])("accepts the boundary value %i", async (v) => {
+    await expect(setRating({ ...media, value: v })).resolves.toEqual({ value: v });
+  });
+
+  it("rejects an invalid tmdbId, an empty title and an unknown mediaType", async () => {
+    await expect(setRating({ ...media, tmdbId: 0, value: 5 })).rejects.toThrow();
+    await expect(setRating({ ...media, title: "", value: 5 })).rejects.toThrow();
+    await expect(setRating({ ...media, mediaType: "person" as "movie", value: 5 })).rejects.toThrow();
+    expect(mockUpsert).not.toHaveBeenCalled();
+  });
+});
+
+describe("getRating", () => {
+  it("returns null when signed out, without touching the db", async () => {
+    mockCurrentUserId.mockResolvedValue(null);
+    await expect(getRating("movie", 969681)).resolves.toBeNull();
+    expect(mockFindUnique).not.toHaveBeenCalled();
+  });
+
+  it("returns the stored value", async () => {
+    mockFindUnique.mockResolvedValue({ value: 7 });
+    await expect(getRating("movie", 969681)).resolves.toBe(7);
+    expect(mockFindUnique).toHaveBeenCalledWith({ where: key, select: { value: true } });
+  });
+
+  it("returns null when there is no row", async () => {
+    mockFindUnique.mockResolvedValue(null);
+    await expect(getRating("movie", 969681)).resolves.toBeNull();
+  });
+});
+
+describe("getRatings", () => {
+  it("returns [] when signed out, without touching the db", async () => {
+    mockCurrentUserId.mockResolvedValue(null);
+    await expect(getRatings()).resolves.toEqual([]);
+    expect(mockFindMany).not.toHaveBeenCalled();
+  });
+
+  it("returns the user's ratings newest first", async () => {
+    const rows = [{ value: 8 }];
+    mockFindMany.mockResolvedValue(rows);
+    await expect(getRatings()).resolves.toBe(rows);
+    expect(mockFindMany).toHaveBeenCalledWith({
+      where: { userId: "user1" },
+      orderBy: { updatedAt: "desc" },
+    });
+  });
+});
+
+describe("getRatingMap", () => {
+  it("returns {} when signed out", async () => {
+    mockCurrentUserId.mockResolvedValue(null);
+    await expect(getRatingMap()).resolves.toEqual({});
+  });
+
+  it("maps rows to mediaType:tmdbId -> value", async () => {
+    mockFindMany.mockResolvedValue([
+      { mediaType: "movie", tmdbId: 969681, value: 8 },
+      { mediaType: "tv", tmdbId: 51025, value: 3 },
+    ]);
+    await expect(getRatingMap()).resolves.toEqual({ "movie:969681": 8, "tv:51025": 3 });
+  });
+});
