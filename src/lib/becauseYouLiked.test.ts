@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MediaSummary, MediaType } from "@/lib/types";
-import { buildRows, pickSeeds } from "@/lib/becauseYouLiked";
+import { ROW_SIZE, buildRows, pickSeeds } from "@/lib/becauseYouLiked";
 
 const r = (tmdbId: number, value: number, mediaType: MediaType = "movie") => ({
   mediaType,
@@ -51,6 +51,11 @@ describe("buildRows", () => {
   it("drops rated or watched titles and keeps the first four survivors", () =>
     expect(ids(buildRows([{ seed: A, items: [1, 2, 3, 4, 5, 6].map((i) => m(i)) }], ["movie:2", "movie:3"])[0]))
       .toEqual([1, 4, 5, 6]));
+  it("slices a row to exactly ROW_SIZE when more candidates survive", () => {
+    const row = buildRows([{ seed: A, items: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => m(i)) }], [])[0];
+    expect(row.items).toHaveLength(ROW_SIZE);
+    expect(ids(row)).toEqual([1, 2, 3, 4]);
+  });
   it("hides a row when fewer than 4 remain", () =>
     expect(buildRows([{ seed: A, items: [1, 2, 3, 4].map((i) => m(i)) }], ["movie:4"])).toEqual([]));
   it("matches the exclusion key on media type", () =>

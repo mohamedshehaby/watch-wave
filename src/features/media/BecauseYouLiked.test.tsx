@@ -10,7 +10,7 @@ vi.mock("next/image", () => ({
   default: (props: Record<string, unknown>) => <img alt={String(props.alt)} src={String(props.src)} />,
 }));
 vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: vi.fn() }));
-vi.mock("@/lib/actions/ratings", () => ({ getRatings: vi.fn() }));
+vi.mock("@/lib/actions/ratings", () => ({ getRatings: vi.fn(), getRatingMap: vi.fn() }));
 vi.mock("@/lib/actions/favorites", () => ({ getFavorites: vi.fn() }));
 vi.mock("@/lib/actions/watchStatus", () => ({ getWatchedKeys: vi.fn() }));
 vi.mock("@/lib/tmdb/recommendations", () => ({
@@ -19,7 +19,7 @@ vi.mock("@/lib/tmdb/recommendations", () => ({
 }));
 
 import { currentUserId } from "@/lib/auth/currentUserId";
-import { getRatings } from "@/lib/actions/ratings";
+import { getRatingMap, getRatings } from "@/lib/actions/ratings";
 import { getFavorites } from "@/lib/actions/favorites";
 import { getWatchedKeys } from "@/lib/actions/watchStatus";
 import { getMovieRecommendations, getTvRecommendations } from "@/lib/tmdb/recommendations";
@@ -86,6 +86,14 @@ describe("BecauseYouLiked", () => {
     expect(mockMovieRecs).toHaveBeenCalledWith(603);
     expect(mockTvRecs).toHaveBeenCalledWith(1399);
     expect(screen.queryByText("See All")).not.toBeInTheDocument();
+  });
+
+  it("reads ratings, favorites and watched keys once each and never the rating map", async () => {
+    await renderRows();
+    expect(mockGetRatings).toHaveBeenCalledTimes(1);
+    expect(mockGetFavorites).toHaveBeenCalledTimes(1);
+    expect(mockGetWatchedKeys).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(getRatingMap)).not.toHaveBeenCalled();
   });
 
   it("leaves out titles the user has rated or watched", async () => {

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
+import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
 import type { LibraryMedia, MediaType, Unauthenticated, WatchStateValue } from "@/lib/types";
 import type { WatchState, WatchStatus } from "@prisma/client";
 
@@ -18,8 +19,8 @@ const statusSchema = z.enum(["watchlist", "watched"]);
 const setSchema = z.object({
   mediaType: mediaTypeSchema,
   tmdbId: tmdbIdSchema,
-  title: z.string().min(1).max(300),
-  posterPath: z.string().regex(/^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|svg)$/).nullable(),
+  title: titleSchema,
+  posterPath: posterPathSchema,
   status: statusSchema.nullable(),
 });
 const pageSchema = z.number().int().min(1).catch(1);

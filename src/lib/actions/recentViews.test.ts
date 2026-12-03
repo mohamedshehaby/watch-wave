@@ -99,16 +99,21 @@ describe("recordRecentView", () => {
     ["empty title", { ...media(), title: "" }],
     ["string genres", { ...media(), genres: "Action" }],
     ["null", null],
-    ["oversize title", { ...media(), title: "x".repeat(301) }],
     ["too many genres", { ...media(), genres: Array.from({ length: 11 }, (_, i) => `G${i}`) }],
     ["overlong genre", { ...media(), genres: ["x".repeat(41)] }],
-    ["non-TMDB poster path", { ...media(), posterPath: "https://evil.example/p.jpg" }],
-    ["non-TMDB backdrop path", { ...media(), backdropPath: "/a/b.jpg" }],
     ["rating above 10", { ...media(), rating: 11 }],
   ])("rejects a malformed summary (%s) without touching the db", async (_name, input) => {
     mockCurrentUserId.mockResolvedValue("user1");
     await expect(recordRecentView(input as unknown as MediaSummary)).rejects.toThrow();
     expect(mockUpsert).not.toHaveBeenCalled();
+  });
+
+  it("slices an oversize title and nulls non-TMDB image paths, still writing", async () => {
+    mockCurrentUserId.mockResolvedValue("user1");
+    mockFindMany.mockResolvedValue([]);
+    await expect(recordRecentView({ ...media(), title: "x".repeat(301), posterPath: "https://evil.example/p.jpg", backdropPath: "/a/b.jpg" })).resolves.toEqual({ ok: true });
+    const { create } = mockUpsert.mock.calls[0][0];
+    expect(create.summary).toMatchObject({ title: "x".repeat(300), posterPath: null, backdropPath: null });
   });
 
   it("accepts null poster and backdrop paths", async () => {

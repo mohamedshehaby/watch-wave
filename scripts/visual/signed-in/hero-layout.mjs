@@ -102,8 +102,10 @@ export default async function heroLayout({ page, base, test }) {
       }
     }
   } finally {
+    const cleanupErrors = [];
     for (const id of rated) {
-      try { await clear(id); } catch (e) { console.log(`hero-layout cleanup ${id}: ${e.message}`); }
+      try { await clear(id); } catch (e) { cleanupErrors.push(`hero-layout cleanup ${id}: ${e.message}`); }
     }
+    if (cleanupErrors.length) throw new Error(cleanupErrors.join("; "));
   }
 }

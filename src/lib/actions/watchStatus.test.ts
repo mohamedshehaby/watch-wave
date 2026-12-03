@@ -76,14 +76,28 @@ describe("setWatchStatus", () => {
     expectDbUntouched();
   });
 
+  it("stores a 301-character title sliced to 300 and still writes", async () => {
+    await setWatchStatus({ ...media, title: "x".repeat(301), status: "watched" });
+    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({ title: "x".repeat(300) }),
+      update: expect.objectContaining({ title: "x".repeat(300) }),
+    }));
+  });
+
   it.each([
-    ["a 301-character title", { title: "x".repeat(301) }],
-    ["a non-TMDB poster URL", { posterPath: "https://example.com/a.jpg" }],
-    ["a path with a slash inside", { posterPath: "/a/b.jpg" }],
-  ])("rejects %s, even signed out, without touching the db", async (_name, bad) => {
-    mockCurrentUserId.mockResolvedValue(null);
-    await expect(setWatchStatus({ ...media, ...bad, status: "watched" })).rejects.toThrow();
-    expectDbUntouched();
+    ["a non-TMDB poster URL", "https://example.com/a.jpg"],
+    ["a path with a slash inside", "/a/b.jpg"],
+  ])("stores %s as a null poster and still writes", async (_name, posterPath) => {
+    await setWatchStatus({ ...media, posterPath, status: "watched" });
+    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({ posterPath: null }),
+      update: expect.objectContaining({ posterPath: null }),
+    }));
+  });
+
+  it("removes a status whose title and poster path are out of bounds", async () => {
+    await expect(setWatchStatus({ ...media, title: "x".repeat(301), posterPath: "/a/b.jpg", status: null })).resolves.toEqual({ status: null });
+    expect(deleteMany).toHaveBeenCalled();
   });
 
   it("rejects an unknown status", async () => {
