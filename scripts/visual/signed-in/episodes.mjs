@@ -81,6 +81,29 @@ export default async function episodesChecks({ page, base, test }) {
       return '1 of 10, persisted, no <a> ancestor';
     });
 
+    await test('episodes: checkbox tap target is at least 24x24 and padding taps toggle it (390px)', async () => {
+      const orig = page.viewportSize();
+      await page.setViewportSize({ width: 390, height: 844 });
+      try {
+        await go(S1);
+        await waitProgress('1 of 10 watched');
+        const hit = checkbox1().locator('xpath=ancestor::*[@data-slot="checkbox-content"][1]');
+        const box = await hit.boundingBox();
+        if (!box || box.width < 24 || box.height < 24) fail(`hit area is ${box && `${box.width}x${box.height}`}, under 24x24`);
+        const ctl = await hit.locator('[data-slot="checkbox-control"]').boundingBox();
+        // 2px inside the label's top-left corner: padding, outside the 16px control (episode 1 is checked, so this unticks it).
+        const pad = { x: box.x + 2, y: box.y + 2 };
+        if (pad.x >= ctl.x || pad.y >= ctl.y) fail('probe point is not in the padding');
+        await writeAndWait(() => page.mouse.click(pad.x, pad.y));
+        await waitProgress('0 of 10 watched');
+        await writeAndWait(() => page.mouse.click(pad.x, pad.y));
+        await waitProgress('1 of 10 watched');
+        return `hit ${Math.round(box.width)}x${Math.round(box.height)}, padding tap toggled off and on`;
+      } finally {
+        await page.setViewportSize(orig);
+      }
+    });
+
     await test('episodes: episode page toggle', async () => {
       await go(EP(2));
       const mark = page.getByRole('button', { name: 'Mark as watched', exact: true });

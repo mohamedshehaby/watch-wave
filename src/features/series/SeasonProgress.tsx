@@ -15,7 +15,7 @@ export default function SeasonProgress({ showId, seasonNumber, episodes }: Props
   const m = listed.length;
   const n = listed.filter(isWatched).length;
   const today = todayIso();
-  const aired = listed.filter((e) => Boolean(e.airDate) && isAired(e.airDate, today));
+  const aired = listed.filter((e) => isAired(e.airDate, today));
   const allDone = n > 0 && aired.every(isWatched);
 
   return (

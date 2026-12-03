@@ -62,7 +62,7 @@ describe("ContinueWatching", () => {
     expect(link).toHaveAttribute("href", "/series/1399/season/1/episode/3");
     expect(link).toHaveTextContent("Show 1399");
     expect(link).toHaveTextContent("S1 · E3");
-    expect(screen.getByRole("img", { name: "Show 1399" })).toHaveAttribute(
+    expect(link.querySelector("img")).toHaveAttribute(
       "src", "https://image.tmdb.org/t/p/w342/p1399.jpg",
     );
     expect(getSeasonDetails).toHaveBeenCalledTimes(1);

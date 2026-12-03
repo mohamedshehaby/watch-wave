@@ -124,7 +124,7 @@ describe("getLastWatchedPerShow", () => {
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "u1" } }));
   });
   it("breaks a timestamp tie by highest season, then highest episode", async () => {
-    findMany.mockResolvedValue([row(1, 1, 9, t1), row(1, 2, 3, t1), row(1, 2, 1, t1), row(1, 1, 10, t1)]);
+    findMany.mockResolvedValue([row(1, 1, 9, t1), row(1, 2, 1, t1), row(1, 2, 3, t1), row(1, 1, 10, t1)]);
     expect(await getLastWatchedPerShow(6)).toEqual([row(1, 2, 3, t1)]);
   });
   it("slices to limit", async () => {

@@ -22,7 +22,8 @@ export default function EpisodeWatchToggle({ showId, seasonNumber, episodeNumber
         isSelected={isWatched}
         onChange={(next) => setEpisode(seasonNumber, episodeNumber, next)}
       >
-        <Checkbox.Content>
+        {/* Content is the clickable label (the root is a div): pad it to a 32px tap target, margin keeps the 16px box in place. */}
+        <Checkbox.Content className="-m-2 p-2">
           <Checkbox.Control>
             <Checkbox.Indicator />
           </Checkbox.Control>

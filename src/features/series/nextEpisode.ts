@@ -14,7 +14,7 @@ export function todayIso(now: Date = new Date()): string {
 
 /** An episode counts as aired once it has a date and that date is today or earlier. */
 export function isAired(airDate: string | null, today: string): boolean {
-  return airDate !== null && airDate <= today;
+  return !!airDate && airDate <= today;
 }
 
 /** Smallest regular season after `after` that has episodes; season 0 is never returned. */

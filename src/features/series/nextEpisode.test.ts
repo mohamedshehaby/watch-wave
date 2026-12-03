@@ -17,6 +17,7 @@ describe("nextEpisode", () => {
     expect(isAired("2026-12-02", TODAY)).toBe(true);
     expect(isAired("2026-12-03", TODAY)).toBe(false);
     expect(isAired(null, TODAY)).toBe(false);
+    expect(isAired("", TODAY)).toBe(false);
     expect(todayIso(new Date("2026-12-02T23:59:59Z"))).toBe("2026-12-02");
   });
   it("nextSeasonWithEpisodes skips empty seasons, ignores list order, never returns season 0", () => {

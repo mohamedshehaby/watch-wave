@@ -19,23 +19,17 @@ const CANDIDATES = 12;
 
 type Last = Awaited<ReturnType<typeof getLastWatchedPerShow>>[number];
 
-// TMDB can send an empty air date, which isAired would treat as aired.
-const seasonOf = (s: Awaited<ReturnType<typeof getSeasonDetails>>) => ({
-  seasonNumber: s.seasonNumber,
-  episodes: s.episodes.map((e) => ({ ...e, airDate: e.airDate || null })),
-});
-
 async function resolveCard(last: Last, today: string) {
   const { showId } = last;
   const [show, season] = await Promise.all([
     getTvShowDetails(showId),
     getSeasonDetails(showId, last.seasonNumber),
   ]);
-  let next: EpisodeRef | null = nextEpisodeToWatch(last, [seasonOf(season)], today);
+  let next: EpisodeRef | null = nextEpisodeToWatch(last, [season], today);
   if (!next) {
     const n = nextSeasonWithEpisodes(show.seasons, last.seasonNumber);
     if (n !== null) {
-      next = nextEpisodeToWatch(last, [seasonOf(await getSeasonDetails(showId, n))], today);
+      next = nextEpisodeToWatch(last, [await getSeasonDetails(showId, n)], today);
     }
   }
   return next && { show, next };
@@ -83,7 +77,7 @@ async function ContinueWatching() {
                     <Image
                       fill
                       sizes="160px"
-                      alt={show.title}
+                      alt=""
                       className="object-cover brightness-90 transition group-hover:scale-105 group-hover:brightness-100"
                       src={src}
                     />

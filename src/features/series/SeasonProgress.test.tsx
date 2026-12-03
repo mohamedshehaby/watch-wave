@@ -3,9 +3,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import SeasonProgress from "@/features/series/SeasonProgress";
 
 const setSeason = vi.fn();
-let state: { ready: boolean; watched: Set<string> };
+let state: { ready: boolean; watched: Set<string>; isPending?: boolean };
 vi.mock("@/features/series/useEpisodeWatches", () => ({
-  useEpisodeWatches: () => ({ ...state, isPending: false, setEpisode: vi.fn(), setSeason }),
+  useEpisodeWatches: () => ({ isPending: false, ...state, setEpisode: vi.fn(), setSeason }),
 }));
 
 const eps = [
@@ -55,6 +55,16 @@ describe("SeasonProgress", () => {
     render(<SeasonProgress showId={1} seasonNumber={1} episodes={eps} />);
     fireEvent.click(screen.getByRole("button", { name: "Mark season unwatched" }));
     expect(setSeason).toHaveBeenCalledWith(1, [1, 2, 3, 4], false);
+  });
+
+  it("disables the bulk button while the season mutation is pending, so a double click cannot undo itself", () => {
+    state.isPending = true;
+    render(<SeasonProgress showId={1} seasonNumber={1} episodes={eps} />);
+    const button = screen.getByRole("button", { name: "Mark season watched" });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(setSeason).not.toHaveBeenCalled();
   });
 
   it("disables Mark season watched when nothing has aired", () => {
