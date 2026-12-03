@@ -10,7 +10,7 @@ import { getRating, setRating } from "@/lib/actions/ratings";
 import type { LibraryMedia } from "@/lib/types";
 
 const TRIGGER_CLASSES =
-  "flex h-11 min-w-11 items-center justify-center gap-1 rounded-full bg-black/50 px-3 text-xl text-white transition hover:bg-black/70 disabled:cursor-not-allowed disabled:opacity-70";
+  "flex h-11 min-w-11 items-center justify-center gap-1 rounded-full bg-black/50 px-3 text-xl text-white [&_svg]:size-5 transition hover:bg-black/70 disabled:cursor-not-allowed disabled:opacity-70";
 
 export default function RatingControl(props: LibraryMedia) {
   const { mediaType, tmdbId, title, posterPath } = props;
@@ -19,7 +19,7 @@ export default function RatingControl(props: LibraryMedia) {
   const [isOpen, setIsOpen] = useState(false);
   const key = ["rating", user?.id, mediaType, tmdbId];
 
-  const { data: rating, isSuccess } = useQuery({
+  const { data: rating } = useQuery({
     queryKey: key,
     queryFn: () => getRating(mediaType, tmdbId),
     enabled: !!user,
@@ -46,7 +46,8 @@ export default function RatingControl(props: LibraryMedia) {
     },
   });
 
-  if (!user || !isSuccess) return null;
+  // undefined = never loaded; null = loaded and unrated. A failed refetch keeps cached data.
+  if (!user || rating === undefined) return null;
   const value = rating ?? null;
 
   return (
@@ -66,7 +67,7 @@ export default function RatingControl(props: LibraryMedia) {
       </Button>
       <Popover.Content placement="bottom">
         <Popover.Dialog aria-label="Your rating">
-          <RatingStars value={value} onSelect={mutate} isDisabled={isPending} />
+          <RatingStars value={value} onSelect={(n) => (n === value ? setIsOpen(false) : mutate(n))} isDisabled={isPending} />
         </Popover.Dialog>
       </Popover.Content>
     </Popover>

@@ -1,10 +1,7 @@
 // Hero rating popover checks for the seeded user. Selectors mirror src/features/ratings/*.
 // The RTL tests stub @heroui/react, so this is the only coverage of the real popover.
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 const MOVIE = '/movies/969681';
 const SERIES = '/series/51025';
-const SHOT = join(tmpdir(), 'yl3-hero.png');
 
 export default async function ratings({ page, base, test }) {
   const unrated = () => page.getByRole('button', { name: 'Rate this title', exact: true });
@@ -58,8 +55,18 @@ export default async function ratings({ page, base, test }) {
       await load(MOVIE);
       await clearIfRated();
       await unrated().waitFor({ state: 'visible', timeout: 10000 });
-      await page.screenshot({ path: SHOT, clip: { x: 0, y: 0, width: 1440, height: 900 } });
-      return 'trigger visible, hero screenshot taken';
+      // HeroUI's button.css shrinks svgs to 16px at >=640px; the share icon beside it is 20px.
+      const size = async (loc) => {
+        const b = await loc.locator('svg').first().boundingBox();
+        if (!b) throw new Error('icon has no bounding box');
+        return [Math.round(b.width), Math.round(b.height)];
+      };
+      const star = await size(unrated());
+      const share = await size(page.getByRole('button', { name: 'Share', exact: true }));
+      if (star.join('x') !== '20x20' || star.join('x') !== share.join('x')) {
+        throw new Error(`star icon ${star.join('x')}, share icon ${share.join('x')}, want both 20x20`);
+      }
+      return `star icon ${star.join('x')} matches share icon`;
     });
 
     await test('ratings: keyboard opens a dialog with 10 stars', async () => {

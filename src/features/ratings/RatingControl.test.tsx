@@ -170,6 +170,26 @@ describe("RatingControl", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("keeps the control when a background refetch fails after data loaded", async () => {
+    vi.mocked(getRating).mockResolvedValueOnce(8).mockRejectedValueOnce(new Error("offline"));
+    mount();
+    await screen.findByRole("button", { name: "Your rating: 8 out of 10. Change rating" });
+    await client.refetchQueries({ queryKey: ["rating"] });
+    await waitFor(() => expect(client.getQueryCache().getAll()[0].state.status).toBe("error"));
+    expect(screen.getByRole("button", { name: "Your rating: 8 out of 10. Change rating" })).toBeInTheDocument();
+  });
+
+  it("pressing the already-selected star closes the popover without writing", async () => {
+    vi.mocked(getRating).mockResolvedValue(8);
+    mount();
+    await screen.findByRole("button", { name: "Your rating: 8 out of 10. Change rating" });
+    fireEvent.click(screen.getByTestId("stub-open"));
+    expect(screen.getByTestId("popover")).toHaveAttribute("data-open", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Rate 8 out of 10" }));
+    expect(screen.getByTestId("popover")).toHaveAttribute("data-open", "false");
+    expect(setRating).not.toHaveBeenCalled();
+  });
+
   it("reads the new title's rating after a prop change", async () => {
     vi.mocked(getRating).mockResolvedValueOnce(8).mockReturnValueOnce(new Promise(() => {}));
     const { rerender } = mount();
