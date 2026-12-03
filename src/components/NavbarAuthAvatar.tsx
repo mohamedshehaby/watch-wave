@@ -72,9 +72,9 @@ function NavbarAuthAvatar() {
               void signOut({ callbackUrl: paths.home() });
               return;
             }
-            if (key === "favorites") {
-              router.push(paths.favorites());
-            }
+            if (key === "account") router.push(paths.profiles());
+            if (key === "favorites") router.push(paths.favorites());
+            if (key === "watchlist") router.push(paths.watchlist());
           }}
         >
           <Dropdown.Item
@@ -90,10 +90,26 @@ function NavbarAuthAvatar() {
 
           <Dropdown.Item
             className="gap-2 rounded-[8px] px-2 py-1.5"
+            id="account"
+            textValue="Account"
+          >
+            <span>Account</span>
+          </Dropdown.Item>
+
+          <Dropdown.Item
+            className="gap-2 rounded-[8px] px-2 py-1.5"
             id="favorites"
             textValue="Favorites"
           >
             <span>Favorites</span>
+          </Dropdown.Item>
+
+          <Dropdown.Item
+            className="gap-2 rounded-[8px] px-2 py-1.5"
+            id="watchlist"
+            textValue="Watchlist"
+          >
+            <span>Watchlist</span>
           </Dropdown.Item>
 
           <Dropdown.Item

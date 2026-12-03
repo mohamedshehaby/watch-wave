@@ -1,0 +1,78 @@
+"use client";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import {
+  getWatchedEpisodes,
+  setEpisodeWatched,
+  setSeasonWatched,
+} from "@/lib/actions/episodes";
+import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { episodeKey } from "./episodeKey";
+
+type Watched = { seasonNumber: number; episodeNumber: number }[];
+type Edit = { seasonNumber: number; episodeNumbers: number[]; watched: boolean };
+
+export function useEpisodeWatches(showId: number) {
+  const { user } = useCurrentUser();
+  const queryClient = useQueryClient();
+  const queryKey = ["episode-watches", user?.id, showId];
+
+  const { data } = useQuery({
+    queryKey,
+    queryFn: () => getWatchedEpisodes(showId),
+    enabled: Boolean(user),
+  });
+
+  // Snapshot rollback: a concurrent click's state is healed by the onSettled refetch.
+  const options = <V extends Edit>(
+    run: (v: V) => Promise<object>,
+  ) => ({
+    mutationFn: run,
+    onMutate: async (v: V) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<Watched>(queryKey);
+      const touched = new Set(v.episodeNumbers.map((n) => episodeKey(v.seasonNumber, n)));
+      const kept = (previous ?? []).filter(
+        (w) => !touched.has(episodeKey(w.seasonNumber, w.episodeNumber)),
+      );
+      queryClient.setQueryData<Watched>(
+        queryKey,
+        v.watched
+          ? [...kept, ...v.episodeNumbers.map((episodeNumber) => ({ seasonNumber: v.seasonNumber, episodeNumber }))]
+          : kept,
+      );
+      return { previous };
+    },
+    onSuccess: (result: object, _v: V, context: { previous?: Watched }) => {
+      if ("error" in result) {
+        queryClient.setQueryData(queryKey, context.previous);
+        void queryClient.invalidateQueries({ queryKey: ["user"] });
+      }
+    },
+    onError: (_e: unknown, _v: V, context?: { previous?: Watched }) => {
+      queryClient.setQueryData(queryKey, context?.previous);
+      saveFailedToast();
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+  });
+
+  const episode = useMutation(
+    options((v: Edit & { episodeNumber: number }) =>
+      setEpisodeWatched({ showId, seasonNumber: v.seasonNumber, episodeNumber: v.episodeNumber, watched: v.watched }),
+    ),
+  );
+  const season = useMutation(
+    options((v: Edit) => setSeasonWatched({ showId, ...v })),
+  );
+
+  const watched = new Set((data ?? []).map((w) => episodeKey(w.seasonNumber, w.episodeNumber)));
+  return {
+    ready: Boolean(user) && data !== undefined,
+    watched: watched as ReadonlySet<string>,
+    isPending: episode.isPending || season.isPending,
+    setEpisode: (seasonNumber: number, episodeNumber: number, w: boolean) =>
+      episode.mutate({ seasonNumber, episodeNumber, episodeNumbers: [episodeNumber], watched: w }),
+    setSeason: (seasonNumber: number, episodeNumbers: number[], w: boolean) =>
+      season.mutate({ seasonNumber, episodeNumbers, watched: w }),
+  };
+}

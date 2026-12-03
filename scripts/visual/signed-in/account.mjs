@@ -1,0 +1,129 @@
+// Account page checks for the seeded user (E2E Tester). Selectors mirror src/features/profiles/*.
+import { randomBytes } from 'node:crypto';
+
+export default async function accountChecks({ page, base, test }) {
+  const main = page.locator('main');
+  const saveName = async (name) => {
+    await page.getByLabel('Name', { exact: true }).fill(name);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    // The header <p> shows the server's name once the action and router.refresh() finish.
+    await main.getByText(name, { exact: true }).first().waitFor({ timeout: 15000 });
+  };
+
+  await test('account: page shows the seeded user', async () => {
+    let res = await page.goto(base + '/profiles', { waitUntil: 'load' });
+    // A suspended Neon compute can answer the first query with 500 while it wakes; retry once.
+    if (res.status() === 500) {
+      await page.waitForTimeout(3000);
+      res = await page.goto(base + '/profiles', { waitUntil: 'load' });
+    }
+    if (res.status() !== 200) throw new Error(`/profiles returned ${res.status()}`);
+    const h1 = (await page.locator('h1').first().textContent())?.trim();
+    if (h1 !== 'Account') throw new Error(`h1 is "${h1}"`);
+    await main.getByText('E2E Tester', { exact: true }).first().waitFor({ timeout: 5000 });
+    const want = { favorites: '/favorites', watchlist: '/watchlist', watched: '/watchlist?tab=watched', ratings: '/watchlist?tab=rated' };
+    for (const [key, href] of Object.entries(want)) {
+      const got = await page.getByTestId(`account-count-${key}`).getAttribute('href');
+      if (got !== href) throw new Error(`account-count-${key} href is "${got}", want "${href}"`);
+    }
+    const emptySrc = await main.locator('img[src=""]').count();
+    if (emptySrc) throw new Error(`${emptySrc} <img src=""> on the page`);
+    await main.getByText('ET', { exact: true }).waitFor({ timeout: 5000 });
+    return 'name, 4 count links, initials ET, no empty img src';
+  });
+
+  await test('account: name edit persists', async () => {
+    await page.goto(base + '/profiles', { waitUntil: 'load' });
+    try {
+      await saveName('E2E Renamed');
+      await page.reload({ waitUntil: 'load' });
+      const v = await page.getByLabel('Name', { exact: true }).inputValue();
+      if (v !== 'E2E Renamed') throw new Error(`after reload name is "${v}"`);
+    } finally {
+      // Always put the seeded name back, even when the assertions above failed.
+      await saveName('E2E Tester');
+    }
+    await page.reload({ waitUntil: 'load' });
+    const v = await page.getByLabel('Name', { exact: true }).inputValue();
+    if (v !== 'E2E Tester') throw new Error(`restored name is "${v}"`);
+    return 'renamed, persisted across reload, restored';
+  });
+
+  await test('account: delete stays locked until the email is typed', async () => {
+    await page.goto(base + '/profiles', { waitUntil: 'load' });
+    await page.getByRole('button', { name: 'Delete account', exact: true }).click();
+    const dialog = page.getByRole('alertdialog');
+    await dialog.waitFor({ timeout: 5000 });
+    const confirm = dialog.getByRole('button', { name: 'Delete account', exact: true });
+    if (!(await confirm.isDisabled())) throw new Error('confirm enabled before typing');
+    await dialog.getByLabel('Type your email to confirm').fill('nope@example.invalid');
+    if (!(await confirm.isDisabled())) throw new Error('confirm enabled for a wrong email');
+    // HeroUI AlertDialog disables Escape on purpose (isKeyboardDismissDisabled defaults true), so Cancel is the way out.
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await dialog.waitFor({ state: 'hidden', timeout: 5000 });
+    const res = await page.goto(base + '/profiles', { waitUntil: 'load' });
+    if (res.status() !== 200) throw new Error(`/profiles returned ${res.status()}`);
+    return 'locked, Cancel closed it, account intact';
+  });
+
+  const avatar = () =>
+    page.locator('nav button').filter({ has: page.locator('img[alt="E2E Tester"], :text-is("ET")') }).first();
+
+  await test('account: avatar menu has Account and Watchlist', async () => {
+    await page.goto(base + '/', { waitUntil: 'load' });
+    await avatar().click();
+    await page.getByRole('menuitem', { name: 'Watchlist', exact: true }).waitFor({ timeout: 5000 });
+    const account = page.getByRole('menuitem', { name: 'Account', exact: true });
+    await account.waitFor({ timeout: 5000 });
+    await account.click();
+    await page.waitForURL((u) => u.pathname === '/profiles', { timeout: 15000 });
+    return 'menu items present, Account -> /profiles';
+  });
+
+  await test('account: sign-up signs in, delete signs out', async () => {
+    const ctx = await page.context().browser().newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      const p = await ctx.newPage();
+      const email = `e2e-signup-${randomBytes(4).toString('hex')}@example.invalid`;
+      const password = randomBytes(18).toString('base64url');
+      await p.goto(base + '/auth', { waitUntil: 'load' });
+      await p.getByRole('button', { name: 'Create account', exact: true }).click();
+      try {
+        await p.getByLabel('Name', { exact: true }).fill('E2E Signup');
+        await p.getByLabel('Email', { exact: true }).fill(email);
+        await p.getByLabel('Password', { exact: true }).fill(password);
+      } catch {
+        throw new Error('could not fill the sign-up form');
+      }
+      await p.getByRole('button', { name: 'Create Account', exact: true }).click();
+      await p.waitForURL((u) => u.pathname === '/', { timeout: 20000 });
+      await p.locator('nav button').filter({ has: p.locator('img[alt="E2E Signup"], :text-is("ES")') }).first().waitFor({ timeout: 10000 });
+      if (await p.getByRole('link', { name: 'Sign In', exact: true }).count()) throw new Error('Sign In still shown after sign-up');
+
+      await p.goto(base + '/profiles', { waitUntil: 'load' });
+      await p.getByRole('button', { name: 'Delete account', exact: true }).click();
+      const dialog = p.getByRole('alertdialog');
+      await dialog.getByLabel('Type your email to confirm').fill(email);
+      await dialog.getByRole('button', { name: 'Delete account', exact: true }).click();
+      await p.waitForURL((u) => u.pathname === '/', { timeout: 20000 });
+      await p.getByRole('link', { name: 'Sign In', exact: true }).waitFor({ timeout: 10000 });
+      const res = await ctx.request.get(base + '/profiles', { maxRedirects: 0 });
+      if (res.status() !== 307) throw new Error(`signed-out /profiles returned ${res.status()}, want 307`);
+      // The 307 only proves the cookie is gone; prove the row is gone by trying the same credentials again.
+      const { csrfToken } = await (await ctx.request.get(base + '/api/auth/csrf')).json();
+      const retry = await ctx.request.post(base + '/api/auth/callback/credentials', {
+        form: { csrfToken, email, password, json: 'true' },
+        maxRedirects: 0,
+      });
+      // Leans on the distinct "Email does not exist" message; if that is ever unified, assert `error=` only.
+      if (retry.status() !== 401) throw new Error(`re-sign-in POST returned ${retry.status()}, want 401`);
+      const retryUrl = String((await retry.json()).url ?? '');
+      if (!retryUrl.includes('error=Email%20does%20not%20exist')) throw new Error('re-sign-in error is not "Email does not exist"');
+      const session = await (await ctx.request.get(base + '/api/auth/session')).json();
+      if (session && session.user) throw new Error('deleted account could still sign in');
+      return 'signed up, landed signed in, deleted, signed out, /profiles 307, re-sign-in refused';
+    } finally {
+      await ctx.close();
+    }
+  });
+}

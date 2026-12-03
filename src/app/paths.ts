@@ -3,6 +3,7 @@ import {
   type DiscoverQuery,
   type TrendingType,
   type TrendingWindow,
+  type WatchlistTab,
 } from "@/lib/types";
 
 type Id = string | number;
@@ -57,6 +58,8 @@ export const paths = {
     return withQuery("/trending", params.toString());
   },
   people: (page?: number) => withPage("/people", page),
+  watchlist: (tab?: WatchlistTab, page?: number) =>
+    withPage(tab && tab !== "watchlist" ? `/watchlist?tab=${tab}` : "/watchlist", page),
   // `type` is omitted when it is the route's default ("movie") so the canonical
   // keyword URL stays /keywords/<id>.
   keyword: (id: Id, opts: { type?: "movie" | "tv"; page?: number } = {}) =>

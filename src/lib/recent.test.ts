@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mergeRecent, pickSummary, readRecent, recordRecent } from "@/lib/recent";
+import { isRecentItem, mergeRecent, pickSummary, readRecent, recordRecent } from "@/lib/recent";
 import { RECENT_KEY, RECENT_MAX, type MediaSummary, type RecentItem } from "@/lib/types";
 
 const media = (over: Partial<MediaSummary> = {}): MediaSummary => ({
@@ -148,5 +148,15 @@ describe("recordRecent", () => {
       throw new DOMException("quota", "QuotaExceededError");
     });
     expect(() => recordRecent(media())).not.toThrow();
+  });
+});
+
+describe("isRecentItem", () => {
+  it("accepts a well-formed item", () => {
+    expect(isRecentItem(item())).toBe(true);
+  });
+
+  it("rejects an item without viewedAt", () => {
+    expect(isRecentItem(media())).toBe(false);
   });
 });

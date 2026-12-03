@@ -5,6 +5,7 @@ import { FaStar } from "react-icons/fa6";
 import { paths } from "@/app/paths";
 import { stillUrl } from "@/lib/tmdb/images";
 import { formatDate } from "@/lib/utils";
+import EpisodeWatchToggle from "./EpisodeWatchToggle";
 import type { Episode } from "@/lib/types";
 
 function EpisodeCard({
@@ -18,50 +19,60 @@ function EpisodeCard({
   const airDate = formatDate(episode.airDate);
 
   return (
-    <Link
-      href={paths.episode(seriesId, episode.seasonNumber, episode.episodeNumber)}
-      className="group flex flex-col gap-4 rounded-[14px] bg-[#27272a]/40 p-3 text-foreground transition hover:bg-[#27272a] sm:flex-row"
-    >
-      <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-[10px] bg-[#27272a] sm:w-[220px]">
-        {src ? (
-          <Image
-            fill
-            sizes="(min-width: 640px) 220px, 100vw"
-            alt={episode.name}
-            className="object-cover brightness-90 transition group-hover:brightness-100"
-            src={src}
-          />
-        ) : (
-          <span className="flex h-full w-full items-center justify-center text-3xl font-semibold text-white/30">
-            {episode.episodeNumber}
-          </span>
-        )}
-      </div>
-
-      <div className="flex min-w-0 flex-col gap-2">
-        <div className="flex items-baseline gap-3">
-          <span className="text-lg font-semibold text-white/40">{episode.episodeNumber}</span>
-          <h3 className="truncate text-lg font-medium text-white/90">{episode.name}</h3>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/60">
-          {airDate && <span>{airDate}</span>}
-          {episode.runtime ? <span>{episode.runtime} min</span> : null}
-          {episode.rating > 0 && (
-            <span className="flex items-center gap-1">
-              <FaStar className="text-yellow-500" size="14" />
-              {episode.rating.toFixed(1)}
+    <div className="relative">
+      <Link
+        href={paths.episode(seriesId, episode.seasonNumber, episode.episodeNumber)}
+        className="group flex flex-col gap-4 rounded-[14px] bg-[#27272a]/40 p-3 text-foreground transition hover:bg-[#27272a] sm:flex-row"
+      >
+        <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-[10px] bg-[#27272a] sm:w-[220px]">
+          {src ? (
+            <Image
+              fill
+              sizes="(min-width: 640px) 220px, 100vw"
+              alt={episode.name}
+              className="object-cover brightness-90 transition group-hover:brightness-100"
+              src={src}
+            />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center text-3xl font-semibold text-white/30">
+              {episode.episodeNumber}
             </span>
           )}
         </div>
 
-        {episode.overview && (
-          <p className="line-clamp-3 text-sm leading-relaxed text-white/70">
-            {episode.overview}
-          </p>
-        )}
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex items-baseline gap-3">
+            <span className="text-lg font-semibold text-white/40">{episode.episodeNumber}</span>
+            <h3 className="truncate text-lg font-medium text-white/90">{episode.name}</h3>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/60">
+            {airDate && <span>{airDate}</span>}
+            {episode.runtime ? <span>{episode.runtime} min</span> : null}
+            {episode.rating > 0 && (
+              <span className="flex items-center gap-1">
+                <FaStar className="text-yellow-500" size="14" />
+                {episode.rating.toFixed(1)}
+              </span>
+            )}
+          </div>
+
+          {episode.overview && (
+            <p className="line-clamp-3 text-sm leading-relaxed text-white/70">
+              {episode.overview}
+            </p>
+          )}
+        </div>
+      </Link>
+      <div className="absolute right-3 top-3 z-10">
+        <EpisodeWatchToggle
+          showId={Number(seriesId)}
+          seasonNumber={episode.seasonNumber}
+          episodeNumber={episode.episodeNumber}
+          variant="card"
+        />
       </div>
-    </Link>
+    </div>
   );
 }
 

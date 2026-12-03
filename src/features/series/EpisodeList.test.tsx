@@ -3,6 +3,10 @@ import { render, screen } from "@testing-library/react";
 import EpisodeList from "@/features/series/EpisodeList";
 import type { Episode } from "@/lib/types";
 
+vi.mock("@/features/series/EpisodeWatchToggle", () => ({
+  default: () => <input type="checkbox" data-testid="watch-toggle" />,
+}));
+
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: (props: Record<string, unknown>) => <img alt={String(props.alt)} src={String(props.src)} />,
@@ -107,5 +111,12 @@ describe("EpisodeList", () => {
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAttribute("href", "/series/1399/season/1/episode/1");
     expect(screen.queryByText("Prequel")).not.toBeInTheDocument();
+  });
+
+  it("renders the watch toggle beside the episode link, never inside it", () => {
+    render(<EpisodeList seriesId={1399} episodes={[episode({})]} />);
+    const link = screen.getByRole("link");
+    expect(link).not.toContainElement(screen.getByTestId("watch-toggle"));
+    expect(link.parentElement).toContainElement(screen.getByTestId("watch-toggle"));
   });
 });

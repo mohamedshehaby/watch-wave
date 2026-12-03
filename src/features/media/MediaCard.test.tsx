@@ -16,12 +16,26 @@ vi.mock("next/image", () => ({
   ),
 }));
 
+vi.mock("@/features/ratings/RatingBadge", () => ({
+  default: ({ value }: { value: number | null }) => <span data-testid="rating-badge">{value}</span>,
+}));
+
 const base: MediaSummary = {
   mediaType: "movie", id: 42, title: "Test Movie", overview: "", posterPath: null,
   backdropPath: "/back.jpg", releaseDate: "2024-05-01", rating: 7.456, genres: ["Action", "Drama"],
 };
 
 describe("MediaCard", () => {
+  it("shows the user's rating badge when userRating is given", () => {
+    renderWithQuery(<MediaCard media={base} userRating={8} />);
+    expect(screen.getByTestId("rating-badge")).toHaveTextContent("8");
+  });
+
+  it("renders no badge slot without userRating", () => {
+    renderWithQuery(<MediaCard media={base} />);
+    expect(screen.queryByTestId("rating-badge")).not.toBeInTheDocument();
+  });
+
   it("renders title, year, one-decimal rating, genres and the w500 backdrop", () => {
     renderWithQuery(<MediaCard media={base} />);
     expect(screen.getByText("Test Movie")).toBeInTheDocument();

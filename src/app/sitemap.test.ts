@@ -66,6 +66,10 @@ describe("sitemap", () => {
     expect(entries.every((e) => e.lastModified instanceof Date)).toBe(true);
   });
 
+  it("never lists a personalised route", async () => {
+    expect((await urls()).filter((u) => /\/(watchlist|favorites|profiles|auth)(\?|$)/.test(u))).toEqual([]);
+  });
+
   it("falls back to localhost when NEXT_PUBLIC_SITE_URL is unset", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");

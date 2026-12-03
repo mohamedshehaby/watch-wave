@@ -10,11 +10,13 @@ import KeyCrew from "@/features/common/KeyCrew";
 import CastRow from "@/features/people/CastRow";
 import CastRowSkeleton from "@/features/people/CastRowSkeleton";
 import SeasonPicker from "@/features/series/SeasonPicker";
+import SeriesProgress from "@/features/series/SeriesProgress";
 import { getTvShowDetails, getTvShowVideos } from "@/lib/tmdb/series";
 import { getTvShowCast } from "@/lib/tmdb/credits";
 import { TmdbError } from "@/lib/tmdb/client";
 import DetailFavoriteButton from "@/features/favorites/DetailFavoriteButton";
 import ShareButton from "@/features/common/ShareButton";
+import HeroLibraryControls from "@/features/library/HeroLibraryControls";
 import { getFavoriteKeys } from "@/lib/actions/favorites";
 import SeriesFacts from "@/features/series/SeriesFacts";
 import WatchProviders from "@/features/common/WatchProviders";
@@ -110,6 +112,12 @@ async function SeriesDetailsView({ id }: { id: string }) {
       <RecordRecentlyViewed media={show} />
       <div className="relative">
         <Billboard media={show} className="h-[80dvh] " />
+        <HeroLibraryControls
+          mediaType="tv"
+          tmdbId={show.id}
+          title={show.title}
+          posterPath={show.posterPath}
+        />
         <div className="absolute right-[4.25rem] top-4 z-20 md:right-[5.25rem] md:top-8">
           <ShareButton title={show.title} />
         </div>
@@ -140,6 +148,8 @@ async function SeriesDetailsView({ id }: { id: string }) {
         />
 
         <KeyCrew crew={show.creators} />
+
+        <SeriesProgress showId={show.id} seasons={show.seasons} />
 
         <SeasonPicker seriesId={id} seasons={show.seasons} />
 

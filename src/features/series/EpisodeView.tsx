@@ -7,6 +7,7 @@ import Container from "@/components/Container";
 import Breadcrumbs from "@/features/common/Breadcrumbs";
 import CastRow from "@/features/people/CastRow";
 import ImageGallery from "@/features/common/ImageGallery";
+import EpisodeWatchToggle from "@/features/series/EpisodeWatchToggle";
 import { paths } from "@/app/paths";
 import { TmdbError } from "@/lib/tmdb/client";
 import { getEpisodeImages } from "@/lib/tmdb/gallery";
@@ -132,6 +133,8 @@ async function EpisodeView({
               </span>
             )}
           </div>
+
+          <EpisodeWatchToggle showId={show.id} seasonNumber={season} episodeNumber={number} variant="page" />
 
           {episode.overview && (
             <p className="whitespace-pre-line text-sm leading-relaxed text-white/80 lg:text-base">

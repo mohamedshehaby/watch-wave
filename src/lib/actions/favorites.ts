@@ -1,16 +1,16 @@
 "use server";
 
 import { z } from "zod";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth/authOptions";
+import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
+import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
 import type { Favorite } from "@prisma/client";
 
 const toggleFavoriteSchema = z.object({
   mediaType: z.enum(["movie", "tv"]),
   tmdbId: z.number().int().positive(),
-  title: z.string().min(1),
-  posterPath: z.string().nullable(),
+  title: titleSchema,
+  posterPath: posterPathSchema,
 });
 
 export interface ToggleFavoriteInput {
@@ -21,16 +21,6 @@ export interface ToggleFavoriteInput {
 }
 
 export type ToggleFavoriteResult = { isFavorite: boolean } | { error: "unauthenticated" };
-
-async function currentUserId(): Promise<string | null> {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.email) return null;
-  const user = await db.user.findUnique({
-    where: { email: session.user.email },
-    select: { id: true },
-  });
-  return user?.id ?? null;
-}
 
 export async function toggleFavorite(input: ToggleFavoriteInput): Promise<ToggleFavoriteResult> {
   const parsed = toggleFavoriteSchema.parse(input);

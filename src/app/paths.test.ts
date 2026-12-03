@@ -73,4 +73,14 @@ describe("paths", () => {
     expect(paths.people(1)).toBe("/people");
     expect(paths.people(4)).toBe("/people?page=4");
   });
+
+  it("builds the watchlist route, omitting the default tab and page 1", () => {
+    expect(paths.watchlist()).toBe("/watchlist");
+    expect(paths.watchlist("watchlist")).toBe("/watchlist");
+    expect(paths.watchlist("watched")).toBe("/watchlist?tab=watched");
+    expect(paths.watchlist("rated")).toBe("/watchlist?tab=rated");
+    expect(paths.watchlist("watchlist", 1)).toBe("/watchlist");
+    expect(paths.watchlist("watchlist", 3)).toBe("/watchlist?page=3");
+    expect(paths.watchlist("watched", 2)).toBe("/watchlist?tab=watched&page=2");
+  });
 });

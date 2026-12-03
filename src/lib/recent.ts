@@ -3,14 +3,21 @@ import { RECENT_KEY, RECENT_MAX, type MediaSummary, type RecentItem } from "@/li
 /**
  * Recently-viewed storage. Deliberately free of React so every rule — the
  * dedupe key, the cap, the newest-first order, the corrupt-data handling —
- * is unit-testable on its own. `RecentlyViewed` and `RecordRecentlyViewed`
- * are thin wrappers over these four functions.
+ * is unit-testable on its own. Signed out, `RecentlyViewed` and
+ * `RecordRecentlyViewed` are thin wrappers over `readRecent` and `recordRecent`
+ * (plus `pickSummary`, `mergeRecent` and `isRecentItem` underneath); signed in
+ * they use the `recentViews` server actions instead.
+ *
+ * `RECENT_VIEWS_QUERY_KEY` is the React Query key for the signed-in,
+ * database-backed list (`getRecentViews`); the writer invalidates it.
  *
  * Every localStorage access is wrapped: the API throws outright in a Safari
  * private window and in any browser configured to block site data, and a
  * write can throw QuotaExceededError. A "recently viewed" row is a
  * convenience, so every failure degrades to "no history", never to an error.
  */
+
+export const RECENT_VIEWS_QUERY_KEY = ["recentViews"] as const;
 
 function storageKey(media: Pick<MediaSummary, "mediaType" | "id">): string {
   return `${media.mediaType}:${media.id}`;
@@ -46,7 +53,7 @@ export function mergeRecent(existing: RecentItem[], entry: RecentItem): RecentIt
   return [entry, ...existing.filter((item) => storageKey(item) !== key)].slice(0, RECENT_MAX);
 }
 
-function isRecentItem(value: unknown): value is RecentItem {
+export function isRecentItem(value: unknown): value is RecentItem {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
   return (

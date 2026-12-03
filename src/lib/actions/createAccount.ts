@@ -3,18 +3,16 @@
 import { z } from "zod";
 import db from "@/lib/db";
 import bcrypt from "bcrypt";
-import { paths } from "@/app/paths";
-import { redirect } from "next/navigation";
 import { User } from "@prisma/client";
-import { signIn } from "next-auth/react";
 
-interface CreateAccountFormState {
+export interface CreateAccountFormState {
   errors: {
     name?: string[];
     email?: string[];
     password?: string[];
     _form?: string[];
   };
+  success?: true;
 }
 
 const createAccountSchema = z.object({
@@ -66,13 +64,6 @@ export async function createAccount(
         emailVerified: new Date(),
       },
     });
-
-    await signIn("credentials", {
-      email: email,
-      password: password,
-      redirect: false,
-      callbackUrl: paths.home(),
-    });
   } catch (err) {
     if (err instanceof Error) {
       return {
@@ -89,5 +80,5 @@ export async function createAccount(
     }
   }
 
-  redirect(paths.home());
+  return { errors: {}, success: true };
 }

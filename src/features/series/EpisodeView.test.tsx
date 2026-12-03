@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("@/features/series/EpisodeWatchToggle", () => ({ default: () => null }));
 import { findEpisodeNeighbours } from "@/features/series/EpisodeView";
 
 // findEpisodeNeighbours is exported specifically so this arithmetic can be

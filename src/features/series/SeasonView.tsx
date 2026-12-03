@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Container from "@/components/Container";
 import Breadcrumbs from "@/features/common/Breadcrumbs";
 import EpisodeList from "@/features/series/EpisodeList";
+import SeasonProgress from "@/features/series/SeasonProgress";
 import { paths } from "@/app/paths";
 import { TmdbError } from "@/lib/tmdb/client";
 import { posterUrl } from "@/lib/tmdb/images";
@@ -76,6 +77,11 @@ async function SeasonView({
               {season.overview}
             </p>
           )}
+          <SeasonProgress
+            showId={show.id}
+            seasonNumber={parsed}
+            episodes={season.episodes.map(({ episodeNumber, airDate }) => ({ episodeNumber, airDate }))}
+          />
         </div>
       </section>
 

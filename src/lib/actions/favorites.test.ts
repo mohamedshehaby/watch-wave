@@ -83,8 +83,42 @@ describe("toggleFavorite", () => {
     ).rejects.toThrow();
   });
 
+  it("stores a 301-character title sliced to 300 and still writes", async () => {
+    mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockFindUniqueUser.mockResolvedValue({ id: "user1" });
+    mockFindUniqueFavorite.mockResolvedValue(null);
+    await expect(toggleFavorite({ mediaType: "movie", tmdbId: 1, title: "x".repeat(301), posterPath: "/p.jpg" })).resolves.toEqual({ isFavorite: true });
+    expect(mockCreateFavorite).toHaveBeenCalledWith({ data: expect.objectContaining({ title: "x".repeat(300) }) });
+  });
+
+  it.each([
+    ["a non-TMDB poster URL", "https://example.com/a.jpg"],
+    ["a path with a slash inside", "/a/b.jpg"],
+  ])("stores %s as a null poster and still writes", async (_name, posterPath) => {
+    mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockFindUniqueUser.mockResolvedValue({ id: "user1" });
+    mockFindUniqueFavorite.mockResolvedValue(null);
+    await expect(toggleFavorite({ mediaType: "movie", tmdbId: 1, title: "T", posterPath })).resolves.toEqual({ isFavorite: true });
+    expect(mockCreateFavorite).toHaveBeenCalledWith({ data: expect.objectContaining({ posterPath: null }) });
+  });
+
+  it("removes a favorite whose title and poster path are out of bounds", async () => {
+    mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    mockFindUniqueUser.mockResolvedValue({ id: "user1" });
+    mockFindUniqueFavorite.mockResolvedValue({ id: "fav1" });
+    await expect(toggleFavorite({ mediaType: "movie", tmdbId: 1, title: "x".repeat(301), posterPath: "/a/b.jpg" })).resolves.toEqual({ isFavorite: false });
+    expect(mockDeleteFavorite).toHaveBeenCalled();
+  });
+
   it("rejects an empty title", async () => {
     mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
+    await expect(
+      toggleFavorite({ mediaType: "movie", tmdbId: 1, title: "", posterPath: null }),
+    ).rejects.toThrow();
+  });
+
+  it("parses before the session check: an empty title throws even signed out", async () => {
+    mockGetServerSession.mockResolvedValue(null);
     await expect(
       toggleFavorite({ mediaType: "movie", tmdbId: 1, title: "", posterPath: null }),
     ).rejects.toThrow();
