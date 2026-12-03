@@ -35,8 +35,8 @@ function Swiper({ medias }: { medias: MediaSummary[] }) {
       modules={[Autoplay, EffectCoverflow]}
       className="mySwiper"
     >
-      {medias.map((media, index) => (
-        <SwiperSlide key={`${media.title}-${index}`}>
+      {medias.map((media) => (
+        <SwiperSlide key={`${media.mediaType}-${media.id}`}>
           <Billboard media={media} />
         </SwiperSlide>
       ))}
