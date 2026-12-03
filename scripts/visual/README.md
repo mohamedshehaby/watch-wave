@@ -372,8 +372,10 @@ through the real `/auth` form and runs every `scripts/visual/signed-in/*.mjs` (f
 order) on one shared 1440x900 page. It exits 1 if sign-in fails, a check fails, or no
 check files exist.
 
-- **Seed.** `seed-e2e-user.mjs` refuses to run unless `.env` has `NEON_BRANCH=your-library-dev`,
-  so a known-password user can never be created in production. It writes a random email
+- **Seed.** `seed-e2e-user.mjs` refuses to run unless all three hold (`seedAllowed` in
+  `seed-guard.mjs`): `.env` has `NEON_BRANCH=your-library-dev`, `NEON_DEV_ENDPOINT` (the dev
+  branch's non-secret `ep-…` id) is set, and the hostnames of `DATABASE_URL` and
+  `DATABASE_URL_UNPOOLED` match that endpoint, so a known-password user can never be created in production. It writes a random email
   and password to the gitignored `.env.e2e` (mode 0600, once per checkout) and upserts the
   user ("E2E Tester"). It never prints the credentials, and neither does the runner: a
   failed sign-in reports a fixed `sign-in failed`.
