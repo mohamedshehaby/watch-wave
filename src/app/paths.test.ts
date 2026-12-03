@@ -83,4 +83,11 @@ describe("paths", () => {
     expect(paths.watchlist("watchlist", 3)).toBe("/watchlist?page=3");
     expect(paths.watchlist("watched", 2)).toBe("/watchlist?tab=watched&page=2");
   });
+
+  it("builds the lists index and a list page, omitting page 1", () => {
+    expect(paths.lists()).toBe("/lists");
+    expect(paths.list("ckabc123")).toBe("/lists/ckabc123");
+    expect(paths.list("ckabc123", 1)).toBe("/lists/ckabc123");
+    expect(paths.list("ckabc123", 3)).toBe("/lists/ckabc123?page=3");
+  });
 });

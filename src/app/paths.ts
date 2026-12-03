@@ -68,4 +68,6 @@ export const paths = {
       opts.page,
     ),
   network: (id: Id, page?: number) => withPage(`/networks/${id}`, page),
+  lists: () => "/lists",
+  list: (id: string, page?: number) => withPage(`/lists/${id}`, page),
 };
