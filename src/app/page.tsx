@@ -9,6 +9,7 @@ import ContinueWatching from "@/features/series/ContinueWatching";
 import BecauseYouLiked from "@/features/media/BecauseYouLiked";
 import Slider from "@/components/Slider";
 import RecentlyViewed from "@/features/media/RecentlyViewed";
+import { getHomeSliderItems } from "@/lib/tmdb/homeSlider";
 import { getMovies, type MovieListKind } from "@/lib/tmdb/movies";
 import { getTvShows, type TvListKind } from "@/lib/tmdb/series";
 
@@ -29,7 +30,7 @@ export default async function HomePage() {
   return (
     <>
       <Suspense fallback={<BillboardSkeleton />}>
-        <Slider fetchItems={() => getMovies("trending")} />
+        <Slider fetchItems={getHomeSliderItems} />
       </Suspense>
 
       <Container className="flex flex-col gap-12">
