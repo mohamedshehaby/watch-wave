@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LIST_NAME_MAX, listIdSchema, listNameSchema } from "@/lib/customLists";
+import { LIST_NAME_MAX, listIdSchema, listNameKey, listNameSchema } from "@/lib/customLists";
 
 describe("listNameSchema", () => {
   it("trims and keeps the name", () => {
@@ -26,5 +26,43 @@ describe("listIdSchema", () => {
     expect(listIdSchema.safeParse("123").success).toBe(false);
     expect(listIdSchema.safeParse("../etc").success).toBe(false);
     expect(listIdSchema.safeParse("").success).toBe(false);
+  });
+});
+
+describe("name normalisation", () => {
+  const key = (raw: string) => listNameKey(listNameSchema.parse(raw));
+
+  it("applies NFKC, so NFD and NFC spellings collide", () => {
+    const nfd = "Cafe\u0301";
+    const nfc = "Caf\u00e9";
+    expect(nfd).not.toBe(nfc);
+    expect(listNameSchema.parse(nfd)).toBe(nfc);
+    expect(key(nfd)).toBe(key(nfc));
+  });
+
+  it("collapses inner whitespace before trimming", () => {
+    expect(listNameSchema.parse("  My \t  list ")).toBe("My list");
+    expect(key("My  list")).toBe(key("My list"));
+  });
+
+  it("measures length after normalising", () => {
+    expect(listNameSchema.safeParse(`${"x".repeat(30)}${" ".repeat(10)}${"x".repeat(30)}`).success).toBe(false);
+    expect(listNameSchema.safeParse(`${"x".repeat(29)}${" ".repeat(10)}${"x".repeat(30)}`).success).toBe(true);
+  });
+
+  it("lower-cases for the key, which may be longer than the name", () => {
+    const name = listNameSchema.parse("\u0130".repeat(60));
+    expect(name).toHaveLength(60);
+    expect(listNameKey(name).length).toBeGreaterThan(60);
+    expect(key("Weekend PICKS")).toBe("weekend picks");
+  });
+});
+
+describe("custom_lists migration", () => {
+  it("stores nameKey as TEXT, so a lower-cased 60-char name never overflows", async () => {
+    const { readFileSync } = await import("node:fs");
+    const sql = readFileSync("prisma/migrations/20261203120000_custom_lists/migration.sql", "utf8");
+    expect(sql).toMatch(/"nameKey" TEXT NOT NULL/);
+    expect(sql).toMatch(/"name" VARCHAR\(60\) NOT NULL/);
   });
 });

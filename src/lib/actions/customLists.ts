@@ -9,6 +9,7 @@ import {
   MAX_LIST_ITEMS,
   MAX_LISTS,
   listIdSchema,
+  listNameKey,
   listNameSchema,
   type ListForTitle,
   type ListSummary,
@@ -44,7 +45,7 @@ export async function createList(input: {
   if ((await db.customList.count({ where: { userId } })) >= MAX_LISTS) return { error: "limit" };
   try {
     const list = await db.customList.create({
-      data: { userId, name, nameKey: name.toLowerCase(), ...(add && { items: { create: add } }) },
+      data: { userId, name, nameKey: listNameKey(name), ...(add && { items: { create: add } }) },
       select: { id: true, name: true },
     });
     return { list };
@@ -65,7 +66,7 @@ export async function renameList(input: {
   try {
     const { count } = await db.customList.updateMany({
       where: { id: listId, userId },
-      data: { name, nameKey: name.toLowerCase() },
+      data: { name, nameKey: listNameKey(name) },
     });
     return count ? { name } : { error: "notFound" };
   } catch (e) {

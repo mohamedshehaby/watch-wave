@@ -102,6 +102,23 @@ describe("createList", () => {
     });
   });
 
+  it("normalises the name and keys a 60-char name whose lower case is longer (İ)", async () => {
+    const name = "\u0130".repeat(60);
+    await createList({ name });
+    expect(m.list.create).toHaveBeenCalledWith({
+      data: { userId: "user1", name, nameKey: name.toLowerCase() },
+      select: { id: true, name: true },
+    });
+    expect(name.toLowerCase().length).toBe(120);
+  });
+
+  it("collapses whitespace and NFKC-normalises before writing", async () => {
+    await createList({ name: " Cafe\u0301   Club " });
+    expect(m.list.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ name: "Caf\u00e9 Club", nameKey: "caf\u00e9 club" }) }),
+    );
+  });
+
   it("can add the current title to the new list in the same write", async () => {
     await createList({ name: "A", add: { ...media, posterPath: "https://x/y.jpg", title: "x".repeat(301) } });
     expect(m.list.create).toHaveBeenCalledWith({

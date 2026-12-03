@@ -3,7 +3,7 @@ CREATE TABLE "CustomList" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "name" VARCHAR(60) NOT NULL,
-    "nameKey" VARCHAR(60) NOT NULL,
+    "nameKey" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
