@@ -4,8 +4,8 @@ const m = vi.hoisted(() => ({
   afterCallbacks: [] as (() => unknown)[],
   headers: new Map<string, string>(),
   db: {
-    user: { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
-    authToken: { deleteMany: vi.fn() },
+    user: { findMany: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+    authToken: { deleteMany: vi.fn(), findUnique: vi.fn() },
     $transaction: vi.fn(),
   },
   sendEmail: vi.fn(),
@@ -22,6 +22,7 @@ vi.mock("@/lib/db", () => ({ default: m.db }));
 vi.mock("@/lib/email", () => ({ sendEmail: m.sendEmail }));
 vi.mock("@/lib/authTokens", async (orig) => ({
   isWellFormedToken: (await orig<typeof import("@/lib/authTokens")>()).isWellFormedToken,
+  hashToken: (await orig<typeof import("@/lib/authTokens")>()).hashToken,
   issueToken: m.issueToken,
   consumeToken: m.consumeToken,
   allowAuthEmail: m.allowAuthEmail,
@@ -30,6 +31,7 @@ vi.mock("bcrypt", () => ({ default: { hash: m.hash } }));
 vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: m.currentUserId }));
 
 import { requestPasswordReset, resendVerification, resetPassword } from "./passwordReset";
+import { hashToken } from "@/lib/authTokens";
 
 const TOKEN = "T".repeat(43);
 
@@ -54,7 +56,9 @@ beforeEach(() => {
   m.issueToken.mockResolvedValue(TOKEN);
   m.sendEmail.mockResolvedValue(true);
   m.hash.mockResolvedValue("new-hash");
-  m.db.$transaction.mockResolvedValue([]);
+  // Interactive transaction: run the callback with the same mocked client as `tx`.
+  m.db.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(m.db));
+  m.db.authToken.findUnique.mockResolvedValue({ id: "t1" });
 });
 
 const GENERIC = { sent: true };
@@ -64,17 +68,17 @@ describe("requestPasswordReset", () => {
 
   it("answers before looking anything up, so timing cannot reveal whether the account exists", async () => {
     expect(await requestPasswordReset({}, form({ email: "ada@example.com" }))).toEqual(GENERIC);
-    expect(m.db.user.findFirst).not.toHaveBeenCalled();
+    expect(m.db.user.findMany).not.toHaveBeenCalled();
     expect(m.allowAuthEmail).not.toHaveBeenCalled();
     expect(m.afterCallbacks).toHaveLength(1);
   });
 
   it("emails a reset link built from siteUrl() to a password account, matching the email case-insensitively", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch.example");
-    m.db.user.findFirst.mockResolvedValue(known);
+    m.db.user.findMany.mockResolvedValue([known]);
     expect(await requestPasswordReset({}, form({ email: " ada@example.com " }))).toEqual(GENERIC);
     await runAfter();
-    expect(m.db.user.findFirst).toHaveBeenCalledWith(
+    expect(m.db.user.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { email: { equals: "ada@example.com", mode: "insensitive" } } }),
     );
     expect(m.allowAuthEmail).toHaveBeenCalledWith({ email: "ada@example.com", ip: "203.0.113.9" });
@@ -87,7 +91,7 @@ describe("requestPasswordReset", () => {
   });
 
   it("gives an unknown email the same answer and sends nothing", async () => {
-    m.db.user.findFirst.mockResolvedValue(null);
+    m.db.user.findMany.mockResolvedValue([]);
     expect(await requestPasswordReset({}, form({ email: "nobody@example.com" }))).toEqual(GENERIC);
     await runAfter();
     expect(m.sendEmail).not.toHaveBeenCalled();
@@ -95,7 +99,7 @@ describe("requestPasswordReset", () => {
   });
 
   it("gives an OAuth-only account the same answer and emails it a no-password notice, with no token", async () => {
-    m.db.user.findFirst.mockResolvedValue({ ...known, hashedPassword: null });
+    m.db.user.findMany.mockResolvedValue([{ ...known, hashedPassword: null }]);
     expect(await requestPasswordReset({}, form({ email: "ada@example.com" }))).toEqual(GENERIC);
     await runAfter();
     expect(m.issueToken).not.toHaveBeenCalled();
@@ -108,13 +112,13 @@ describe("requestPasswordReset", () => {
     m.allowAuthEmail.mockResolvedValue(false);
     expect(await requestPasswordReset({}, form({ email: "ada@example.com" }))).toEqual(GENERIC);
     await runAfter();
-    expect(m.db.user.findFirst).not.toHaveBeenCalled();
+    expect(m.db.user.findMany).not.toHaveBeenCalled();
     expect(m.sendEmail).not.toHaveBeenCalled();
   });
 
   it("throttles by email alone when no client IP header is present", async () => {
     m.headers.clear();
-    m.db.user.findFirst.mockResolvedValue(null);
+    m.db.user.findMany.mockResolvedValue([]);
     await requestPasswordReset({}, form({ email: "ada@example.com" }));
     await runAfter();
     expect(m.allowAuthEmail).toHaveBeenCalledWith({ email: "ada@example.com", ip: null });
@@ -122,7 +126,7 @@ describe("requestPasswordReset", () => {
 
   it("swallows a database failure after the response, logging no email or token", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
-    m.db.user.findFirst.mockRejectedValue(Object.assign(new Error("db at host ada@example.com"), { code: "P1001" }));
+    m.db.user.findMany.mockRejectedValue(Object.assign(new Error("db at host ada@example.com"), { code: "P1001" }));
     expect(await requestPasswordReset({}, form({ email: "ada@example.com" }))).toEqual(GENERIC);
     await expect(runAfter()).resolves.toBeUndefined();
     expect(JSON.stringify(err.mock.calls)).not.toMatch(/ada@example|TTTT/);
@@ -156,25 +160,48 @@ describe("resetPassword", () => {
     const res = await resetPassword({ errors: {} }, form({ token: TOKEN, password: "a-new-password" }));
     expect(res.done).toBeUndefined();
     expect(res.errors._form?.[0]).toMatch(/invalid or has expired/);
-    expect(m.db.$transaction).not.toHaveBeenCalled();
+    expect(m.db.user.update).not.toHaveBeenCalled();
   });
 
-  it("sets the new hash, passwordChangedAt and emailVerified, and deletes the user's reset tokens", async () => {
+  it("refuses an unknown token before hashing the password (cheap hash lookup first)", async () => {
+    m.db.authToken.findUnique.mockResolvedValue(null);
+    const res = await resetPassword({ errors: {} }, form({ token: TOKEN, password: "a-new-password" }));
+    expect(res.errors._form?.[0]).toMatch(/invalid or has expired/);
+    expect(m.db.authToken.findUnique).toHaveBeenCalledWith({ where: { tokenHash: hashToken(TOKEN) }, select: { id: true } });
+    expect(m.hash).not.toHaveBeenCalled();
+    expect(m.consumeToken).not.toHaveBeenCalled();
+  });
+
+  it("consumes the token and writes the hash, passwordChangedAt and emailVerified in one transaction, deleting the user's reset tokens", async () => {
     m.consumeToken.mockResolvedValue("u1");
-    m.db.user.update.mockReturnValue("update-op");
-    m.db.user.updateMany.mockReturnValue("verify-op");
-    m.db.authToken.deleteMany.mockReturnValue("delete-op");
     const res = await resetPassword({ errors: {} }, form({ token: TOKEN, password: "a-new-password" }));
     expect(res).toEqual({ done: true, errors: {} });
-    expect(m.consumeToken).toHaveBeenCalledWith(TOKEN, "RESET_PASSWORD");
+    expect(m.db.$transaction).toHaveBeenCalledTimes(1);
+    // consumed with the transaction client, so a failed write rolls the consumption back
+    expect(m.consumeToken).toHaveBeenCalledWith(TOKEN, "RESET_PASSWORD", m.db);
     expect(m.hash).toHaveBeenCalledWith("a-new-password", 10);
-    const { data } = m.db.user.update.mock.calls[0][0];
-    expect(m.db.user.update.mock.calls[0][0].where).toEqual({ id: "u1" });
+    const { where, data } = m.db.user.update.mock.calls[0][0];
+    expect(where).toEqual({ id: "u1" });
     expect(data.hashedPassword).toBe("new-hash");
     expect(data.passwordChangedAt).toBeInstanceOf(Date);
     expect(m.db.user.updateMany).toHaveBeenCalledWith({ where: { id: "u1", emailVerified: null }, data: { emailVerified: data.passwordChangedAt } });
     expect(m.db.authToken.deleteMany).toHaveBeenCalledWith({ where: { userId: "u1", purpose: "RESET_PASSWORD" } });
-    expect(m.db.$transaction).toHaveBeenCalledWith(["update-op", "verify-op", "delete-op"]);
+  });
+
+  it("does not consume outside the transaction: a failed write leaves the link usable", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    let committed = false;
+    m.consumeToken.mockResolvedValue("u1");
+    m.db.user.update.mockRejectedValue(new Error("write failed"));
+    m.db.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => {
+      await fn(m.db);
+      committed = true;
+    });
+    const res = await resetPassword({ errors: {} }, form({ token: TOKEN, password: "a-new-password" }));
+    expect(committed).toBe(false);
+    expect(m.consumeToken.mock.calls[0][2]).toBe(m.db);
+    expect(res.errors._form).toEqual(["Could not reset your password. Please try again."]);
+    err.mockRestore();
   });
 
   it("answers generically, never with the raw error, if the write fails", async () => {
@@ -217,7 +244,7 @@ describe("resendVerification", () => {
     expect(m.sendEmail).not.toHaveBeenCalled();
   });
 
-  it("sends nothing when throttled", async () => {
+  it("sends nothing when throttled (the throttle lives in sendVerificationEmail)", async () => {
     m.currentUserId.mockResolvedValue("u1");
     m.db.user.findUnique.mockResolvedValue(unverified);
     m.allowAuthEmail.mockResolvedValue(false);

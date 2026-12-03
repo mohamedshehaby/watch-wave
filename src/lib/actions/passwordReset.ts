@@ -4,7 +4,7 @@ import bcrypt from "bcrypt";
 import { after } from "next/server";
 import { z } from "zod";
 import { currentUserId } from "@/lib/auth/currentUserId";
-import { allowAuthEmail, consumeToken, isWellFormedToken } from "@/lib/authTokens";
+import { consumeToken, hashToken, isWellFormedToken } from "@/lib/authTokens";
 import { clientIp, logFailure, processPasswordResetRequest, sendVerificationEmail } from "@/lib/authEmails";
 import { passwordSchema } from "@/lib/authSchemas";
 import db from "@/lib/db";
@@ -41,25 +41,32 @@ export async function resetPassword(_prev: ResetPasswordState, formData: FormDat
   const password = passwordSchema.safeParse(formData.get("password"));
   if (!password.success) return { errors: { password: password.error.issues.map((i) => i.message) } };
 
-  if (!isWellFormedToken(formData.get("token"))) return { errors: { _form: [INVALID_LINK] } };
-  // Hash before consuming, so a hashing failure cannot burn the link.
-  const hashedPassword = await bcrypt.hash(password.data, 10);
-  const userId = await consumeToken(formData.get("token"), "RESET_PASSWORD");
-  if (!userId) return { errors: { _form: [INVALID_LINK] } };
+  const token = formData.get("token");
+  if (!isWellFormedToken(token)) return { errors: { _form: [INVALID_LINK] } };
+  // Cheap existence check before the deliberately slow bcrypt hash.
+  const known = await db.authToken.findUnique({ where: { tokenHash: hashToken(token) }, select: { id: true } });
+  if (!known) return { errors: { _form: [INVALID_LINK] } };
 
+  const hashedPassword = await bcrypt.hash(password.data, 10);
   const now = new Date();
+  let reset: boolean;
   try {
-    await db.$transaction([
+    // Consume and write in one transaction: if the write fails, the link stays usable.
+    reset = await db.$transaction(async (tx) => {
+      const userId = await consumeToken(token, "RESET_PASSWORD", tx);
+      if (!userId) return false;
       // passwordChangedAt ends every session signed in before now (see currentUserId).
-      db.user.update({ where: { id: userId }, data: { hashedPassword, passwordChangedAt: now } }),
+      await tx.user.update({ where: { id: userId }, data: { hashedPassword, passwordChangedAt: now } });
       // Opening the emailed link proves the inbox, so a reset also verifies.
-      db.user.updateMany({ where: { id: userId, emailVerified: null }, data: { emailVerified: now } }),
-      db.authToken.deleteMany({ where: { userId, purpose: "RESET_PASSWORD" } }),
-    ]);
+      await tx.user.updateMany({ where: { id: userId, emailVerified: null }, data: { emailVerified: now } });
+      await tx.authToken.deleteMany({ where: { userId, purpose: "RESET_PASSWORD" } });
+      return true;
+    });
   } catch (err) {
     logFailure("password reset", err);
     return { errors: { _form: ["Could not reset your password. Please try again."] } };
   }
+  if (!reset) return { errors: { _form: [INVALID_LINK] } };
   return { done: true, errors: {} };
 }
 
@@ -74,8 +81,7 @@ export async function resendVerification(): Promise<{ sent: true } | Unauthentic
         select: { email: true, hashedPassword: true, emailVerified: true },
       });
       if (!user?.email || !user.hashedPassword || user.emailVerified) return;
-      if (!(await allowAuthEmail({ email: user.email, ip }))) return;
-      await sendVerificationEmail(userId, user.email);
+      await sendVerificationEmail(userId, user.email, ip);
     } catch (err) {
       logFailure("resend verification", err);
     }

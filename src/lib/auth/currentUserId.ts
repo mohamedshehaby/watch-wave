@@ -5,7 +5,8 @@ import db from "@/lib/db";
 
 /**
  * A JWT cannot be revoked, so a password reset ends older sessions by comparison: a session issued
- * (JWT `iat`, seconds) before `passwordChangedAt` counts as signed out. Second granularity, so a
+ * (the JWT's `signedInAt` claim, seconds, exposed as `session.issuedAt`; not `iat`, which next-auth
+ * refreshes on every session read) before `passwordChangedAt` counts as signed out. Second granularity, so a
  * sign-in in the same second as the reset still works.
  */
 export function predatesPasswordChange(issuedAt: number | undefined, passwordChangedAt: Date | null): boolean {

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { AuthTokenPurpose } from "@prisma/client";
+import type { AuthTokenPurpose, Prisma } from "@prisma/client";
 import db from "@/lib/db";
 
 const HOUR = 60 * 60 * 1000;
@@ -25,21 +25,30 @@ export function isWellFormedToken(value: unknown): value is string {
 /** Issues a fresh token; the user's older tokens of this purpose (used, expired or not) stop working. */
 export async function issueToken(userId: string, purpose: AuthTokenPurpose): Promise<string> {
   const token = randomBytes(32).toString("base64url");
-  await db.authToken.deleteMany({ where: { userId, purpose } });
-  await db.authToken.create({
-    data: { userId, purpose, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + TOKEN_TTL_MS[purpose]) },
-  });
+  await db.$transaction([
+    db.authToken.deleteMany({ where: { userId, purpose } }),
+    db.authToken.create({
+      data: { userId, purpose, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + TOKEN_TTL_MS[purpose]) },
+    }),
+  ]);
   return token;
 }
 
-/** Single use: returns the token's user id once, or null if malformed, unknown, wrong purpose, used or expired. */
-export async function consumeToken(token: unknown, purpose: AuthTokenPurpose): Promise<string | null> {
+/**
+ * Single use: returns the token's user id once, or null if malformed, unknown, wrong purpose, used or expired.
+ * Pass a transaction client to roll the consumption back if the caller's later write fails.
+ */
+export async function consumeToken(
+  token: unknown,
+  purpose: AuthTokenPurpose,
+  client: Prisma.TransactionClient = db,
+): Promise<string | null> {
   if (!isWellFormedToken(token)) return null;
-  const row = await db.authToken.findUnique({ where: { tokenHash: hashToken(token) } });
+  const row = await client.authToken.findUnique({ where: { tokenHash: hashToken(token) } });
   if (!row || row.purpose !== purpose) return null;
   const now = new Date();
   // Conditional update: two racing requests get exactly one winner.
-  const { count } = await db.authToken.updateMany({
+  const { count } = await client.authToken.updateMany({
     where: { id: row.id, usedAt: null, expiresAt: { gt: now } },
     data: { usedAt: now },
   });

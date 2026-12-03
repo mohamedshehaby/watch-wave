@@ -4,6 +4,7 @@ const { db } = vi.hoisted(() => ({
   db: {
     authToken: { deleteMany: vi.fn(), create: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
     authEmailRequest: { deleteMany: vi.fn(), count: vi.fn(), createMany: vi.fn() },
+    $transaction: vi.fn(),
   },
 }));
 vi.mock("@/lib/db", () => ({ default: db }));
@@ -19,7 +20,11 @@ import {
   TOKEN_TTL_MS,
 } from "./authTokens";
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  db.authToken.deleteMany.mockReturnValue("delete-op");
+  db.authToken.create.mockReturnValue("create-op");
+});
 
 describe("hashToken", () => {
   it("is a deterministic SHA-256 hex digest, never the token itself", () => {
@@ -44,6 +49,8 @@ describe("issueToken", () => {
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(isWellFormedToken(token)).toBe(true);
     expect(db.authToken.deleteMany).toHaveBeenCalledWith({ where: { userId: "u1", purpose: "RESET_PASSWORD" } });
+    // delete-then-create is one transaction, so a failed create cannot leave the user with no link
+    expect(db.$transaction).toHaveBeenCalledWith(["delete-op", "create-op"]);
     const { data } = db.authToken.create.mock.calls[0][0];
     expect(data.tokenHash).toBe(hashToken(token));
     expect(JSON.stringify(data)).not.toContain(token);
@@ -92,6 +99,17 @@ describe("consumeToken", () => {
   it("fails for an unknown token", async () => {
     db.authToken.findUnique.mockResolvedValue(null);
     expect(await consumeToken(token, "RESET_PASSWORD")).toBeNull();
+  });
+
+  it("uses the given transaction client instead of the default one", async () => {
+    const tx = {
+      authToken: {
+        findUnique: vi.fn().mockResolvedValue(row),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    expect(await consumeToken(token, "RESET_PASSWORD", tx as never)).toBe("u1");
+    expect(db.authToken.findUnique).not.toHaveBeenCalled();
   });
 
   it("never touches the db for a malformed token", async () => {

@@ -3,10 +3,9 @@
 import { z } from "zod";
 import db from "@/lib/db";
 import bcrypt from "bcrypt";
-import { User } from "@prisma/client";
 import { after } from "next/server";
 import { passwordSchema } from "@/lib/authSchemas";
-import { sendVerificationEmail } from "@/lib/authEmails";
+import { clientIp, sendVerificationEmail } from "@/lib/authEmails";
 
 export interface CreateAccountFormState {
   errors: {
@@ -22,7 +21,8 @@ const createAccountSchema = z.object({
   name: z
     .string()
     .min(8, { message: "Name must be at least 8 characters long" }),
-  email: z.email({ message: "Email must be a valid email address" }),
+  // Stored trimmed and lowercased, so new accounts cannot collide by case.
+  email: z.string().trim().toLowerCase().pipe(z.email({ message: "Email must be a valid email address" })),
   password: passwordSchema,
 });
 
@@ -40,10 +40,10 @@ export async function createAccount(
     };
   }
 
-  const existingUser: User | null = await db.user.findUnique({
-    where: {
-      email: result.data.email,
-    },
+  // Case-insensitive: older accounts were stored as typed.
+  const existingUser = await db.user.findFirst({
+    where: { email: { equals: result.data.email, mode: "insensitive" } },
+    select: { id: true },
   });
 
   if (existingUser) {
@@ -54,6 +54,7 @@ export async function createAccount(
     };
   }
 
+  const ip = await clientIp();
   try {
     const hashedPassword = await bcrypt.hash(result.data.password, 10);
     // emailVerified stays null until the emailed link is opened (soft gate: sign-in is never blocked).
@@ -65,7 +66,8 @@ export async function createAccount(
         image: "",
       },
     });
-    after(() => sendVerificationEmail(user.id, result.data.email));
+    // Throttled per email and per IP inside sendVerificationEmail.
+    after(() => sendVerificationEmail(user.id, result.data.email, ip));
   } catch {
     // Never echo the raw error: a Prisma unique-constraint message would name the field and value.
     return {

@@ -24,6 +24,43 @@ describe("authorizeCredentials", () => {
     expect(mockCompare).toHaveBeenCalledWith("a-test-value", "$2b$10$real");
   });
 
+  it("looks a lowercase email up once, lowercased", async () => {
+    mockFindUnique.mockResolvedValue(row);
+    mockCompare.mockResolvedValue(true);
+    await authorizeCredentials({ email: "a@b.com", password: "x-test-value" });
+    expect(mockFindUnique).toHaveBeenCalledTimes(1);
+    expect(mockFindUnique.mock.calls[0][0].where).toEqual({ email: "a@b.com" });
+  });
+
+  it("signs a new (lowercase-stored) user in whatever case they type", async () => {
+    mockFindUnique.mockImplementation(({ where }) => Promise.resolve(where.email === "a@b.com" ? row : null));
+    mockCompare.mockResolvedValue(true);
+    expect(await authorizeCredentials({ email: " A@B.com ", password: "x-test-value" })).toMatchObject({ id: "u1" });
+  });
+
+  it("still signs in a legacy mixed-case user typing their email exactly as stored", async () => {
+    const legacy = { ...row, id: "legacy", email: "Ada@B.com" };
+    mockFindUnique.mockImplementation(({ where }) => Promise.resolve(where.email === "Ada@B.com" ? legacy : null));
+    mockCompare.mockResolvedValue(true);
+    expect(await authorizeCredentials({ email: "Ada@B.com", password: "x-test-value" })).toMatchObject({ id: "legacy" });
+  });
+
+  it("prefers the lowercase row when both exist, and runs both lookups for mixed-case input so timing is the same", async () => {
+    const legacy = { ...row, id: "legacy", email: "Ada@B.com", hashedPassword: "$2b$10$legacy" };
+    mockFindUnique.mockImplementation(({ where }) => Promise.resolve(where.email === "Ada@B.com" ? legacy : { ...row, email: "ada@b.com" }));
+    mockCompare.mockResolvedValue(true);
+    expect(await authorizeCredentials({ email: "Ada@B.com", password: "x-test-value" })).toMatchObject({ id: "u1" });
+    expect(mockFindUnique).toHaveBeenCalledTimes(2);
+  });
+
+  it("an unknown mixed-case email still costs one dummy compare and gets the generic message", async () => {
+    mockFindUnique.mockResolvedValue(null);
+    mockCompare.mockResolvedValue(false);
+    await expect(authorizeCredentials({ email: "No@Body.com", password: "x-test-value" })).rejects.toThrow(INVALID_CREDENTIALS);
+    expect(mockFindUnique).toHaveBeenCalledTimes(2);
+    expect(mockCompare).toHaveBeenCalledTimes(1);
+  });
+
   it("rejects a wrong password with the generic message", async () => {
     mockFindUnique.mockResolvedValue(row);
     mockCompare.mockResolvedValue(false);
