@@ -1,0 +1,190 @@
+"use server";
+
+import { z } from "zod";
+import { Prisma, type CustomListItem } from "@prisma/client";
+import { currentUserId } from "@/lib/auth/currentUserId";
+import db from "@/lib/db";
+import {
+  LIST_PAGE_SIZE,
+  MAX_LIST_ITEMS,
+  MAX_LISTS,
+  listIdSchema,
+  listNameSchema,
+  type ListForTitle,
+  type ListSummary,
+} from "@/lib/customLists";
+import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
+import type { LibraryMedia, MediaType, Unauthenticated } from "@/lib/types";
+
+const mediaTypeSchema = z.enum(["movie", "tv"]);
+const tmdbIdSchema = z.number().int().positive();
+const mediaSchema = z.object({
+  mediaType: mediaTypeSchema,
+  tmdbId: tmdbIdSchema,
+  title: titleSchema,
+  posterPath: posterPathSchema,
+});
+const createSchema = z.object({ name: listNameSchema, add: mediaSchema.optional() });
+const renameSchema = z.object({ listId: listIdSchema, name: listNameSchema });
+const deleteSchema = z.object({ listId: listIdSchema });
+const membershipSchema = mediaSchema.extend({ listId: listIdSchema, member: z.boolean() });
+const pageSchema = z.number().int().min(1).catch(1);
+
+const isDuplicate = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
+
+export async function createList(input: {
+  name: string;
+  add?: LibraryMedia;
+}): Promise<{ list: { id: string; name: string } } | Unauthenticated | { error: "duplicate" | "limit" }> {
+  const { name, add } = createSchema.parse(input);
+  const userId = await currentUserId();
+  if (!userId) return { error: "unauthenticated" };
+
+  // ponytail: soft cap, a concurrent double-submit can overshoot by one.
+  if ((await db.customList.count({ where: { userId } })) >= MAX_LISTS) return { error: "limit" };
+  try {
+    const list = await db.customList.create({
+      data: { userId, name, nameKey: name.toLowerCase(), ...(add && { items: { create: add } }) },
+      select: { id: true, name: true },
+    });
+    return { list };
+  } catch (e) {
+    if (isDuplicate(e)) return { error: "duplicate" };
+    throw e;
+  }
+}
+
+export async function renameList(input: {
+  listId: string;
+  name: string;
+}): Promise<{ name: string } | Unauthenticated | { error: "duplicate" | "notFound" }> {
+  const { listId, name } = renameSchema.parse(input);
+  const userId = await currentUserId();
+  if (!userId) return { error: "unauthenticated" };
+
+  try {
+    const { count } = await db.customList.updateMany({
+      where: { id: listId, userId },
+      data: { name, nameKey: name.toLowerCase() },
+    });
+    return count ? { name } : { error: "notFound" };
+  } catch (e) {
+    if (isDuplicate(e)) return { error: "duplicate" };
+    throw e;
+  }
+}
+
+export async function deleteList(input: { listId: string }): Promise<{ ok: true } | Unauthenticated> {
+  const { listId } = deleteSchema.parse(input);
+  const userId = await currentUserId();
+  if (!userId) return { error: "unauthenticated" };
+
+  await db.customList.deleteMany({ where: { id: listId, userId } });
+  return { ok: true };
+}
+
+export async function setListMembership(
+  input: LibraryMedia & { listId: string; member: boolean },
+): Promise<{ member: boolean } | Unauthenticated | { error: "limit" | "notFound" }> {
+  const { listId, member, ...media } = membershipSchema.parse(input);
+  const userId = await currentUserId();
+  if (!userId) return { error: "unauthenticated" };
+
+  // Items carry no userId: ownership is always proven through the list.
+  const list = await db.customList.findFirst({
+    where: { id: listId, userId },
+    select: { _count: { select: { items: true } } },
+  });
+  if (!list) return { error: "notFound" };
+
+  if (!member) {
+    await db.customListItem.deleteMany({
+      where: { listId, mediaType: media.mediaType, tmdbId: media.tmdbId, list: { userId } },
+    });
+    return { member: false };
+  }
+
+  const key = { listId_mediaType_tmdbId: { listId, mediaType: media.mediaType, tmdbId: media.tmdbId } };
+  if (list._count.items >= MAX_LIST_ITEMS) {
+    const existing = await db.customListItem.findUnique({ where: key, select: { id: true } });
+    if (!existing) return { error: "limit" };
+  }
+  await db.$transaction([
+    db.customListItem.upsert({
+      where: key,
+      create: { listId, ...media },
+      update: { title: media.title, posterPath: media.posterPath },
+    }),
+    // Adding counts as touching the list, so /lists sorts it first.
+    db.customList.updateMany({ where: { id: listId, userId }, data: { updatedAt: new Date() } }),
+  ]);
+  return { member: true };
+}
+
+export async function getListsForTitle(mediaType: MediaType, tmdbId: number): Promise<ListForTitle[]> {
+  const type = mediaTypeSchema.parse(mediaType);
+  const id = tmdbIdSchema.parse(tmdbId);
+  const userId = await currentUserId();
+  if (!userId) return [];
+
+  // Creation order, so toggling never reorders the checklist under the pointer.
+  const rows = await db.customList.findMany({
+    where: { userId },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      name: true,
+      _count: { select: { items: true } },
+      items: { where: { mediaType: type, tmdbId: id }, select: { id: true }, take: 1 },
+    },
+  });
+  return rows.map((r) => ({ id: r.id, name: r.name, itemCount: r._count.items, hasTitle: r.items.length > 0 }));
+}
+
+export async function getLists(): Promise<ListSummary[]> {
+  const userId = await currentUserId();
+  if (!userId) return [];
+
+  const rows = await db.customList.findMany({
+    where: { userId },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    select: {
+      id: true,
+      name: true,
+      _count: { select: { items: true } },
+      items: { orderBy: [{ addedAt: "desc" }, { id: "desc" }], take: 4, select: { posterPath: true } },
+    },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    itemCount: r._count.items,
+    posters: r.items.map((i) => i.posterPath),
+  }));
+}
+
+export async function getListPage(
+  listId: string,
+  page: number,
+): Promise<{ list: { id: string; name: string }; items: CustomListItem[]; total: number; pageSize: number } | null> {
+  const parsedId = listIdSchema.safeParse(listId);
+  if (!parsedId.success) return null;
+  const safePage = pageSchema.parse(page);
+  const userId = await currentUserId();
+  if (!userId) return null;
+
+  const list = await db.customList.findFirst({ where: { id: parsedId.data, userId }, select: { id: true, name: true } });
+  if (!list) return null;
+
+  const where = { listId: list.id, list: { userId } };
+  const [items, total] = await Promise.all([
+    db.customListItem.findMany({
+      where,
+      orderBy: [{ addedAt: "desc" }, { id: "desc" }],
+      skip: (safePage - 1) * LIST_PAGE_SIZE,
+      take: LIST_PAGE_SIZE,
+    }),
+    db.customListItem.count({ where }),
+  ]);
+  return { list, items, total, pageSize: LIST_PAGE_SIZE };
+}

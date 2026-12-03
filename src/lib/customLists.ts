@@ -10,3 +10,6 @@ export const listNameSchema = z.string().trim().min(1).max(LIST_NAME_MAX);
 
 // List ids are Prisma cuids, not numbers, so parseId does not apply.
 export const listIdSchema = z.cuid();
+
+export type ListForTitle = { id: string; name: string; itemCount: number; hasTitle: boolean };
+export type ListSummary = { id: string; name: string; itemCount: number; posters: (string | null)[] };
