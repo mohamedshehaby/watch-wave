@@ -15,14 +15,14 @@ datasource db {
 }
 
 model User {
-  id             String     @id @default(cuid())
+  id             String         @id @default(cuid())
   name           String
   image          String?
-  email          String?    @unique
+  email          String?        @unique
   emailVerified  DateTime?
   hashedPassword String?
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
   sessions       Session[]
   accounts       Account[]
   favorites      Favorite[]
@@ -30,6 +30,7 @@ model User {
   ratings        Rating[]
   episodeWatches EpisodeWatch[]
   recentViews    RecentView[]
+  customLists    CustomList[]
 }
 
 model Account {
@@ -141,4 +142,34 @@ model RecentView {
 
   @@unique([userId, mediaType, tmdbId])
   @@index([userId, viewedAt])
+}
+
+model CustomList {
+  id        String           @id @default(cuid())
+  userId    String
+  name      String           @db.VarChar(60)
+  // lower-cased name, written only by src/lib/actions/customLists.ts; the
+  // unique key on it makes list names unique per user ignoring case.
+  nameKey   String           @db.VarChar(60)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CustomListItem[]
+
+  @@unique([userId, nameKey])
+  @@index([userId, updatedAt])
+}
+
+model CustomListItem {
+  id         String     @id @default(cuid())
+  listId     String
+  mediaType  String
+  tmdbId     Int
+  title      String
+  posterPath String?
+  addedAt    DateTime   @default(now())
+  list       CustomList @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@unique([listId, mediaType, tmdbId])
+  @@index([listId, addedAt])
 }
