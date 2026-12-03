@@ -72,6 +72,30 @@ describe("setRating", () => {
     await expect(setRating({ ...media, value: v })).resolves.toEqual({ value: v });
   });
 
+  it("stores a 301-character title sliced to 300 and still writes", async () => {
+    await setRating({ ...media, title: "x".repeat(301), value: 5 });
+    expect(mockUpsert).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({ title: "x".repeat(300) }),
+      update: expect.objectContaining({ title: "x".repeat(300) }),
+    }));
+  });
+
+  it.each([
+    ["a non-TMDB poster URL", "https://example.com/a.jpg"],
+    ["a path with a slash inside", "/a/b.jpg"],
+  ])("stores %s as a null poster and still writes", async (_name, posterPath) => {
+    await setRating({ ...media, posterPath, value: 5 });
+    expect(mockUpsert).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({ posterPath: null }),
+      update: expect.objectContaining({ posterPath: null }),
+    }));
+  });
+
+  it("removes a rating whose title and poster path are out of bounds", async () => {
+    await expect(setRating({ ...media, title: "x".repeat(301), posterPath: "/a/b.jpg", value: null })).resolves.toEqual({ value: null });
+    expect(mockDeleteMany).toHaveBeenCalled();
+  });
+
   it("rejects an invalid tmdbId, an empty title and an unknown mediaType", async () => {
     await expect(setRating({ ...media, tmdbId: 0, value: 5 })).rejects.toThrow();
     await expect(setRating({ ...media, title: "", value: 5 })).rejects.toThrow();

@@ -3,8 +3,10 @@ import { RECENT_KEY, RECENT_MAX, type MediaSummary, type RecentItem } from "@/li
 /**
  * Recently-viewed storage. Deliberately free of React so every rule — the
  * dedupe key, the cap, the newest-first order, the corrupt-data handling —
- * is unit-testable on its own. `RecentlyViewed` and `RecordRecentlyViewed`
- * are thin wrappers over these four functions.
+ * is unit-testable on its own. Signed out, `RecentlyViewed` and
+ * `RecordRecentlyViewed` are thin wrappers over `readRecent` and `recordRecent`
+ * (plus `pickSummary`, `mergeRecent` and `isRecentItem` underneath); signed in
+ * they use the `recentViews` server actions instead.
  *
  * `RECENT_VIEWS_QUERY_KEY` is the React Query key for the signed-in,
  * database-backed list (`getRecentViews`); the writer invalidates it.

@@ -30,12 +30,13 @@ export default function SeasonProgress({ showId, seasonNumber, episodes }: Props
         <Button
           size="sm"
           variant="secondary"
-          isDisabled={isPending || (!allDone && aired.length === 0)}
-          onPress={() =>
-            allDone
-              ? setSeason(seasonNumber, listed.map((e) => e.episodeNumber), false)
-              : setSeason(seasonNumber, aired.map((e) => e.episodeNumber), true)
-          }
+          isDisabled={!allDone && aired.length === 0}
+          aria-disabled={isPending || undefined}
+          onPress={() => {
+            if (isPending) return;
+            if (allDone) setSeason(seasonNumber, listed.map((e) => e.episodeNumber), false);
+            else setSeason(seasonNumber, aired.map((e) => e.episodeNumber), true);
+          }}
         >
           {allDone ? "Mark season unwatched" : "Mark season watched"}
         </Button>

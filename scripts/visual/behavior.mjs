@@ -381,15 +381,15 @@ await test('19. favorite heart while signed out opens the auth modal without nav
   return `modal opened (role=dialog x${dialogCount}), stayed on ${page.url()}`;
 });
 
-await test('20. favorite heart starts unpressed with the correct aria-label', D, async (page) => {
+await test('20. favorite heart starts as "Add to favorites" without aria-pressed', D, async (page) => {
   await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1500);
   const hearts = page.locator('button[aria-label="Add to favorites"]');
   const count = await hearts.count();
   if (count < 1) throw new Error('no favorite button found');
   const pressed = await hearts.first().getAttribute('aria-pressed');
-  if (pressed !== 'false') throw new Error(`aria-pressed was "${pressed}", expected "false"`);
-  return `${count} favorite button(s), aria-pressed="false", aria-label="Add to favorites"`;
+  if (pressed !== null) throw new Error(`aria-pressed was "${pressed}", expected none`);
+  return `${count} favorite button(s), no aria-pressed, aria-label="Add to favorites"`;
 });
 
 await test('21. /trending type and window tabs drive the URL and swap the grid', D, async (page) => {
@@ -730,6 +730,14 @@ await test('38. /profiles signed out redirects to /auth', D, async (page) => {
   const location = res.headers()['location'] || '';
   if (!location.endsWith('/auth')) throw new Error(`redirected to ${location}`);
   return `307 -> ${location}`;
+});
+
+await test('39. signed-out home has no personalised rows', D, async (page) => {
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.getByRole('heading', { level: 2, name: 'Trending This Week', exact: true }).waitFor({ timeout: 20000 });
+  const bad = (await page.locator('h2').allTextContents()).filter((t) => /Because you liked|Continue watching/i.test(t));
+  if (bad.length) throw new Error(`personalised headings signed out: ${bad.join(' | ')}`);
+  return 'no Because-you-liked or Continue-watching headings';
 });
 
 await browser.close();

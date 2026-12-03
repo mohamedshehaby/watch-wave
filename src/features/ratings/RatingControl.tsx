@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Popover } from "@heroui/react";
 import { FaRegStar, FaStar } from "react-icons/fa6";
+import { saveFailedToast } from "@/features/common/saveFailedToast";
 import RatingStars from "@/features/ratings/RatingStars";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getRating, setRating } from "@/lib/actions/ratings";
@@ -35,7 +36,10 @@ export default function RatingControl(props: LibraryMedia) {
       setIsOpen(false);
       return { previous };
     },
-    onError: (_e, _v, ctx) => queryClient.setQueryData(key, ctx?.previous ?? null),
+    onError: (_e, _v, ctx) => {
+      queryClient.setQueryData(key, ctx?.previous ?? null);
+      saveFailedToast();
+    },
     onSuccess: (result, _v, ctx) => {
       if ("error" in result) {
         queryClient.setQueryData(key, ctx?.previous ?? null);

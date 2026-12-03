@@ -5,9 +5,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import StatusControls from "./StatusControls";
 import { getWatchStatus, setWatchStatus } from "@/lib/actions/watchStatus";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { saveFailedToast } from "@/features/common/saveFailedToast";
 
 vi.mock("@/lib/actions/watchStatus", () => ({ getWatchStatus: vi.fn(), setWatchStatus: vi.fn() }));
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
+vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: vi.fn() }));
 
 const media = { mediaType: "movie" as const, tmdbId: 969681, title: "Test Movie", posterPath: null };
 const never = () => new Promise<never>(() => {});
@@ -28,8 +30,7 @@ function renderControls() {
   );
   return { ...utils, invalidate };
 }
-const pressed = (name: string) => screen.findByRole("button", { name, pressed: true });
-const unpressed = (name: string) => screen.findByRole("button", { name, pressed: false });
+const button = (name: string) => screen.findByRole("button", { name });
 
 describe("StatusControls", () => {
   beforeEach(() => {
@@ -57,18 +58,25 @@ describe("StatusControls", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("sets no aria-pressed on either button", async () => {
+    vi.mocked(getWatchStatus).mockResolvedValue("watchlist");
+    renderControls();
+    expect(await button("Remove from watchlist")).not.toHaveAttribute("aria-pressed");
+    expect(await button("Mark as watched")).not.toHaveAttribute("aria-pressed");
+  });
+
   it("shows both buttons unpressed when the title has no status", async () => {
     vi.mocked(getWatchStatus).mockResolvedValue(null);
     renderControls();
-    await unpressed("Add to watchlist");
-    await unpressed("Mark as watched");
+    await button("Add to watchlist");
+    await button("Mark as watched");
   });
 
   it("shows the bookmark pressed for 'watchlist'", async () => {
     vi.mocked(getWatchStatus).mockResolvedValue("watchlist");
     renderControls();
-    await pressed("Remove from watchlist");
-    await unpressed("Mark as watched");
+    await button("Remove from watchlist");
+    await button("Mark as watched");
   });
 
   it("optimistically sets watchlist and sends the full media payload", async () => {
@@ -76,7 +84,7 @@ describe("StatusControls", () => {
     vi.mocked(setWatchStatus).mockResolvedValue({ status: "watchlist" });
     renderControls();
     fireEvent.click(await screen.findByRole("button", { name: "Add to watchlist" }));
-    await pressed("Remove from watchlist");
+    await button("Remove from watchlist");
     await waitFor(() =>
       expect(setWatchStatus).toHaveBeenCalledWith({ ...media, status: "watchlist" }),
     );
@@ -87,8 +95,8 @@ describe("StatusControls", () => {
     vi.mocked(setWatchStatus).mockResolvedValue({ status: "watched" });
     renderControls();
     fireEvent.click(await screen.findByRole("button", { name: "Mark as watched" }));
-    await pressed("Mark as unwatched");
-    await unpressed("Add to watchlist");
+    await button("Mark as unwatched");
+    await button("Add to watchlist");
     expect(setWatchStatus).toHaveBeenCalledWith(expect.objectContaining({ status: "watched" }));
   });
 
@@ -97,19 +105,22 @@ describe("StatusControls", () => {
     vi.mocked(setWatchStatus).mockResolvedValue({ status: null });
     renderControls();
     fireEvent.click(await screen.findByRole("button", { name: "Mark as unwatched" }));
-    await unpressed("Mark as watched");
-    await unpressed("Add to watchlist");
+    await button("Mark as watched");
+    await button("Add to watchlist");
     expect(setWatchStatus).toHaveBeenCalledWith(expect.objectContaining({ status: null }));
   });
 
-  it("disables both buttons while a mutation is pending", async () => {
+  it("marks both buttons aria-disabled while pending and ignores a second click", async () => {
     vi.mocked(getWatchStatus).mockResolvedValue(null);
     vi.mocked(setWatchStatus).mockReturnValue(never());
     renderControls();
     fireEvent.click(await screen.findByRole("button", { name: "Add to watchlist" }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Remove from watchlist" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "Mark as watched" })).toBeDisabled();
+      for (const name of ["Remove from watchlist", "Mark as watched"]) {
+        const b = screen.getByRole("button", { name });
+        expect(b).toHaveAttribute("aria-disabled", "true");
+        expect(b).not.toBeDisabled();
+      }
     });
     fireEvent.click(screen.getByRole("button", { name: "Mark as watched" }));
     expect(setWatchStatus).toHaveBeenCalledTimes(1);
@@ -121,9 +132,10 @@ describe("StatusControls", () => {
     vi.mocked(setWatchStatus).mockReturnValue(new Promise((_, r) => (reject = r)));
     renderControls();
     fireEvent.click(await screen.findByRole("button", { name: "Add to watchlist" }));
-    await pressed("Remove from watchlist");
+    await button("Remove from watchlist");
     reject(new Error("boom"));
-    await unpressed("Add to watchlist");
+    await button("Add to watchlist");
+    expect(saveFailedToast).toHaveBeenCalledTimes(1);
   });
 
   it("rolls back and invalidates the user when the server answers unauthenticated", async () => {
@@ -132,9 +144,10 @@ describe("StatusControls", () => {
     vi.mocked(setWatchStatus).mockReturnValue(new Promise((r) => (resolve = r)));
     const { invalidate } = renderControls();
     fireEvent.click(await screen.findByRole("button", { name: "Add to watchlist" }));
-    await pressed("Remove from watchlist");
+    await button("Remove from watchlist");
     resolve({ error: "unauthenticated" });
-    await unpressed("Add to watchlist");
+    await button("Add to watchlist");
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["user"] });
+    expect(saveFailedToast).not.toHaveBeenCalled();
   });
 });

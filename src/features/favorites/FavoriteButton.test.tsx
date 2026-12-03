@@ -1,10 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import FavoriteButton from "@/features/favorites/FavoriteButton";
 import { toggleFavorite } from "@/lib/actions/favorites";
+import { saveFailedToast } from "@/features/common/saveFailedToast";
 
 vi.mock("@/lib/actions/favorites", () => ({ toggleFavorite: vi.fn() }));
+vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: vi.fn() }));
 vi.mock("@/features/auth/AuthModal", () => ({
   default: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div data-testid="auth-modal" /> : null),
 }));
@@ -28,21 +30,23 @@ function renderButton(overrides: Partial<React.ComponentProps<typeof FavoriteBut
 }
 
 describe("FavoriteButton", () => {
+  beforeEach(() => vi.clearAllMocks());
+
   it("renders the initial state with correct aria attributes", () => {
     renderButton();
-    expect(screen.getByRole("button", { name: "Add to favorites" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Add to favorites" })).not.toHaveAttribute("aria-pressed");
   });
 
   it("reflects an initial favorite as pressed", () => {
     renderButton({ initialIsFavorite: true });
-    expect(screen.getByRole("button", { name: "Remove from favorites" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Remove from favorites" })).not.toHaveAttribute("aria-pressed");
   });
 
   it("optimistically toggles on click and confirms on success", async () => {
     mockToggle.mockResolvedValue({ isFavorite: true });
     renderButton();
     fireEvent.click(screen.getByRole("button", { name: "Add to favorites" }));
-    expect(screen.getByRole("button", { name: "Remove from favorites" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Remove from favorites" })).not.toHaveAttribute("aria-pressed");
     await waitFor(() =>
       expect(mockToggle).toHaveBeenCalledWith({
         mediaType: "movie", tmdbId: 969681, title: "Test Movie", posterPath: null,
@@ -55,7 +59,19 @@ describe("FavoriteButton", () => {
     renderButton();
     fireEvent.click(screen.getByRole("button", { name: "Add to favorites" }));
     await waitFor(() => expect(screen.getByTestId("auth-modal")).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Add to favorites" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Add to favorites" })).not.toHaveAttribute("aria-pressed");
+    expect(saveFailedToast).not.toHaveBeenCalled();
+  });
+
+  it("marks itself aria-disabled while pending and ignores a second click", async () => {
+    mockToggle.mockReturnValue(new Promise(() => {}));
+    renderButton();
+    fireEvent.click(screen.getByRole("button", { name: "Add to favorites" }));
+    const b = await screen.findByRole("button", { name: "Remove from favorites" });
+    await waitFor(() => expect(b).toHaveAttribute("aria-disabled", "true"));
+    expect(b).not.toBeDisabled();
+    fireEvent.click(b);
+    expect(mockToggle).toHaveBeenCalledTimes(1);
   });
 
   it("rolls back on a rejected mutation", async () => {
@@ -63,7 +79,8 @@ describe("FavoriteButton", () => {
     renderButton();
     fireEvent.click(screen.getByRole("button", { name: "Add to favorites" }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Add to favorites" })).toHaveAttribute("aria-pressed", "false"),
+      expect(screen.getByRole("button", { name: "Add to favorites" })).not.toHaveAttribute("aria-pressed"),
     );
+    expect(saveFailedToast).toHaveBeenCalledTimes(1);
   });
 });

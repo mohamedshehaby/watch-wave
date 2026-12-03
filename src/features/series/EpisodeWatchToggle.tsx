@@ -34,10 +34,9 @@ export default function EpisodeWatchToggle({ showId, seasonNumber, episodeNumber
   return (
     <Button
       variant={isWatched ? "primary" : "secondary"}
-      aria-pressed={isWatched}
       onPress={() => setEpisode(seasonNumber, episodeNumber, !isWatched)}
     >
-      {isWatched ? "Watched" : "Mark as watched"}
+      {isWatched ? "Mark as unwatched" : "Mark as watched"}
     </Button>
   );
 }

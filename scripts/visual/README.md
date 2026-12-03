@@ -372,8 +372,10 @@ through the real `/auth` form and runs every `scripts/visual/signed-in/*.mjs` (f
 order) on one shared 1440x900 page. It exits 1 if sign-in fails, a check fails, or no
 check files exist.
 
-- **Seed.** `seed-e2e-user.mjs` refuses to run unless `.env` has `NEON_BRANCH=your-library-dev`,
-  so a known-password user can never be created in production. It writes a random email
+- **Seed.** `seed-e2e-user.mjs` refuses to run unless all three hold (`seedAllowed` in
+  `seed-guard.mjs`): `.env` has `NEON_BRANCH=your-library-dev`, `NEON_DEV_ENDPOINT` (the dev
+  branch's non-secret `ep-…` id) is set, and the hostnames of `DATABASE_URL` and
+  `DATABASE_URL_UNPOOLED` match that endpoint, so a known-password user can never be created in production. It writes a random email
   and password to the gitignored `.env.e2e` (mode 0600, once per checkout) and upserts the
   user ("E2E Tester"). It never prints the credentials, and neither does the runner: a
   failed sign-in reports a fixed `sign-in failed`.
@@ -382,3 +384,9 @@ check files exist.
   page (viewport reset to 1440x900 unless given) and may return a detail string. A throw is a FAIL;
   console errors fail a check, as in `behavior.mjs`. A check that needs a signed-out session opens its own
   context via `page.context().browser().newContext()`.
+- **Home rows, Rated tab and hero layout.** `signed-in/home.mjs` checks the two "Because you liked"
+  rows, their order, that a rated title leaves its row, home overflow at 390/768/1440 and the Rated
+  tab; it writes its own `Rating` rows through Prisma (guarded by `seedAllowed`, dev branch only)
+  and removes them again in a `finally`. `signed-in/hero-layout.mjs` rates each detail page 10 (the
+  widest control state), checks that the hero buttons, Share, the heart and the title text never
+  overlap or leave the viewport at 390/768/1440, and clears the ratings afterwards.

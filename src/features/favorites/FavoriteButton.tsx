@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { FaHeart, FaRegHeart } from "react-icons/fa6";
 import { cn } from "@/lib/utils";
 import { toggleFavorite } from "@/lib/actions/favorites";
+import { saveFailedToast } from "@/features/common/saveFailedToast";
 import AuthModal from "@/features/auth/AuthModal";
 import type { MediaType } from "@/lib/types";
 
@@ -49,6 +50,7 @@ function FavoriteButton({
     },
     onError: (_error, _vars, context) => {
       if (context) setIsFavorite(context.previous);
+      saveFailedToast();
     },
   });
 
@@ -58,12 +60,14 @@ function FavoriteButton({
     <>
       <button
         type="button"
-        aria-pressed={isFavorite}
         aria-label={label}
-        disabled={isPending}
-        onClick={() => mutate()}
+        aria-disabled={isPending || undefined}
+        onClick={() => {
+          if (isPending) return;
+          mutate();
+        }}
         className={cn(
-          "flex items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70 disabled:cursor-not-allowed disabled:opacity-70",
+          "flex items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70 aria-disabled:cursor-not-allowed aria-disabled:opacity-70",
           SIZE_CLASSES[size],
         )}
       >

@@ -5,8 +5,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import RatingControl from "@/features/ratings/RatingControl";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getRating, setRating } from "@/lib/actions/ratings";
+import { saveFailedToast } from "@/features/common/saveFailedToast";
 
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
+vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: vi.fn() }));
 vi.mock("@/lib/actions/ratings", () => ({ getRating: vi.fn(), setRating: vi.fn() }));
 
 // HeroUI v3's Popover renders through React Aria's overlay portal, which needs
@@ -149,6 +151,7 @@ describe("RatingControl", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rate 3 out of 10" }));
     await waitFor(() => expect(setRating).toHaveBeenCalled());
     expect(await screen.findByRole("button", { name: "Your rating: 8 out of 10. Change rating" })).toBeInTheDocument();
+    await waitFor(() => expect(saveFailedToast).toHaveBeenCalledTimes(1));
   });
 
   it("rolls back and invalidates the user when the server answers unauthenticated", async () => {
@@ -160,6 +163,7 @@ describe("RatingControl", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rate 3 out of 10" }));
     await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ["user"] }));
     expect(await screen.findByRole("button", { name: "Your rating: 8 out of 10. Change rating" })).toBeInTheDocument();
+    expect(saveFailedToast).not.toHaveBeenCalled();
   });
 
   it("renders nothing when getRating rejects", async () => {

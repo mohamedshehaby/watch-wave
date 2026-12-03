@@ -4,20 +4,19 @@ import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
+import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
 import { isRecentItem, pickSummary } from "@/lib/recent";
 import { RECENT_MAX, type MediaSummary, type RecentItem, type Unauthenticated } from "@/lib/types";
-
-const tmdbPath = z.string().regex(/^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|svg)$/).nullable();
 
 // Bounds untrusted client input at the trust boundary. Overlaps isRecentItem on
 // purpose: that one checks rows read back (shape only), this one limits what we accept.
 const summarySchema = z.object({
   mediaType: z.enum(["movie", "tv"]),
   id: z.number().int().positive(),
-  title: z.string().min(1).max(300),
+  title: titleSchema,
   overview: z.string().max(2000),
-  posterPath: tmdbPath,
-  backdropPath: tmdbPath,
+  posterPath: posterPathSchema,
+  backdropPath: posterPathSchema,
   releaseDate: z.string().max(100),
   rating: z.number().min(0).max(10),
   genres: z.array(z.string().max(40)).max(10),

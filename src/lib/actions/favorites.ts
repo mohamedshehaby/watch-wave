@@ -3,13 +3,14 @@
 import { z } from "zod";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
+import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
 import type { Favorite } from "@prisma/client";
 
 const toggleFavoriteSchema = z.object({
   mediaType: z.enum(["movie", "tv"]),
   tmdbId: z.number().int().positive(),
-  title: z.string().min(1),
-  posterPath: z.string().nullable(),
+  title: titleSchema,
+  posterPath: posterPathSchema,
 });
 
 export interface ToggleFavoriteInput {

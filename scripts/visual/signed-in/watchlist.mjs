@@ -5,12 +5,8 @@ export default async function watchlistChecks({ page, base, test }) {
   const btn = (name) => page.getByRole('button', { name, exact: true });
   const add = () => btn('Add to watchlist');
   const watch = () => btn('Mark as watched');
-  const pressed = async (loc) => loc.getAttribute('aria-pressed');
-  const expectPressed = async (loc, want, what) => {
-    await loc.waitFor({ timeout: 15000 });
-    const got = await pressed(loc);
-    if (got !== want) throw new Error(`${what} aria-pressed is "${got}", want "${want}"`);
-  };
+  // The label carries the state (no aria-pressed): waiting for it to be visible is the assertion.
+  const shown = (loc) => loc.waitFor({ state: 'visible', timeout: 15000 });
 
   // load, never networkidle; a waking Neon compute can answer the first request with 500, so retry once.
   const open = async (path) => {
@@ -24,19 +20,19 @@ export default async function watchlistChecks({ page, base, test }) {
   // Click, then wait for the setWatchStatus POST itself (next-action, body carries the tmdb id and a status
   // field; getWatchStatus and the session lookup are also next-action POSTs but have no status field),
   // then for the buttons to leave their pending/disabled state. The optimistic flip alone proves nothing.
-  const clickAndSettle = async (loc) => {
+  const clickAndSettle = async (loc, id = '969681') => {
     const posted = page.waitForResponse(
       (r) => {
         const q = r.request();
         const body = q.postData() || '';
-        return q.method() === 'POST' && 'next-action' in q.headers() && body.includes('969681') && body.includes('"status"');
+        return q.method() === 'POST' && 'next-action' in q.headers() && body.includes(id) && body.includes('"status"');
       },
       { timeout: 15000 },
     );
     posted.catch(() => {}); // avoid an unhandled rejection if the click itself stalls first
     await loc.click();
     await posted;
-    await page.waitForFunction(() => ![...document.querySelectorAll('button[aria-pressed]')].some((b) => b.disabled), null, { timeout: 15000 });
+    await page.waitForFunction(() => !document.querySelector('button[aria-disabled="true"]'), null, { timeout: 15000 });
   };
   const reset = async () => {
     await open(MOVIE);
@@ -59,8 +55,8 @@ export default async function watchlistChecks({ page, base, test }) {
       for (const path of [MOVIE, SERIES]) {
         const res = await open(path);
         if (res.status() !== 200) throw new Error(`${path} returned ${res.status()}`);
-        await expectPressed(add(), 'false', `${path} Add to watchlist`);
-        await expectPressed(watch(), 'false', `${path} Mark as watched`);
+        await shown(add());
+        await shown(watch());
         const [a, w, s] = await Promise.all([add().boundingBox(), watch().boundingBox(), btn('Share').boundingBox()]);
         if (!a || !w || !s) throw new Error(`${path}: a toggle or Share has no bounding box`);
         if (!(a.x < s.x && w.x < s.x)) throw new Error(`${path}: toggles are not left of Share`);
@@ -71,17 +67,37 @@ export default async function watchlistChecks({ page, base, test }) {
     await test('W2: Add to watchlist persists across reload', async () => {
       await open(MOVIE);
       await clickAndSettle(add());
-      await expectPressed(btn('Remove from watchlist'), 'true', 'after click');
+      await shown(btn('Remove from watchlist'));
       await page.reload({ waitUntil: 'load' });
-      await expectPressed(btn('Remove from watchlist'), 'true', 'after reload');
+      await shown(btn('Remove from watchlist'));
       return 'pressed, still pressed after reload';
+    });
+
+    await test('W2s: series Add to watchlist persists across reload', async () => {
+      await open(SERIES);
+      try {
+        await shown(add());
+        await clickAndSettle(add(), '51025');
+        await shown(btn('Remove from watchlist'));
+        await page.reload({ waitUntil: 'load' });
+        await shown(btn('Remove from watchlist'));
+      } finally {
+        // The outer reset() only cleans the movie; remove the series entry here.
+        await open(SERIES);
+        await add().or(btn('Remove from watchlist')).waitFor({ timeout: 15000 });
+        if (await btn('Remove from watchlist').count()) {
+          await clickAndSettle(btn('Remove from watchlist'), '51025');
+          await shown(add());
+        }
+      }
+      return 'series pressed, still pressed after reload, removed';
     });
 
     await test('W3: Mark as watched replaces the watchlist status', async () => {
       await open(MOVIE);
       await clickAndSettle(watch());
-      await expectPressed(btn('Mark as unwatched'), 'true', 'Mark as unwatched');
-      await expectPressed(add(), 'false', 'Add to watchlist');
+      await shown(btn('Mark as unwatched'));
+      await shown(add());
       return 'watched pressed, watchlist unpressed';
     });
 
@@ -117,8 +133,8 @@ export default async function watchlistChecks({ page, base, test }) {
     await test('W6: Mark as unwatched clears it everywhere', async () => {
       await open(MOVIE);
       await clickAndSettle(btn('Mark as unwatched'));
-      await expectPressed(watch(), 'false', 'Mark as watched');
-      await expectPressed(add(), 'false', 'Add to watchlist');
+      await shown(watch());
+      await shown(add());
       await open('/watchlist?tab=watched');
       await tab('Watched').waitFor({ timeout: 15000 });
       if (await page.locator(`a[href="${MOVIE}"]`).count()) throw new Error('movie still listed under Watched');
