@@ -134,14 +134,23 @@ describe("AddToListControl", () => {
     expect(setListMembership).toHaveBeenCalledWith(expect.objectContaining({ listId: "a", member: false }));
   });
 
-  it("ignores toggles while a write is pending", async () => {
+  it("makes checkboxes read-only (still focusable) while a write is pending", async () => {
     vi.mocked(setListMembership).mockReturnValue(deferred<{ member: boolean }>().promise);
     mount();
     await screen.findByRole("button", { name: "In 1 list. Change lists" });
     fireEvent.click(box("Horror"));
     await screen.findByRole("button", { name: "In 2 lists. Change lists" });
+    await waitFor(() => expect(box("Weekend picks")).toHaveAttribute("aria-readonly", "true"));
+    expect(box("Weekend picks")).not.toBeDisabled();
     fireEvent.click(box("Weekend picks"));
     expect(setListMembership).toHaveBeenCalledTimes(1);
+    expect(box("Weekend picks")).toBeChecked();
+  });
+
+  it("checkboxes are not read-only when idle", async () => {
+    mount();
+    await screen.findByRole("button", { name: "In 1 list. Change lists" });
+    expect(box("Horror")).not.toHaveAttribute("aria-readonly");
   });
 
   it("rolls back and toasts when the action throws", async () => {

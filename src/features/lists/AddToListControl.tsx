@@ -80,6 +80,8 @@ export default function AddToListControl(media: LibraryMedia) {
                 <Checkbox
                   key={l.id}
                   isSelected={l.hasTitle}
+                  // Read-only, not disabled, while a write is pending: keeps focus and still announces the state.
+                  isReadOnly={isPending}
                   onChange={(member) => {
                     if (!isPending) mutate({ listId: l.id, member });
                   }}
