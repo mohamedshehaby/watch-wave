@@ -12,6 +12,9 @@ export default async function lists({ page, base, test }) {
   const dialog = () => page.getByRole('dialog', { name: 'Your lists', exact: true });
   const box = (name) => dialog().getByRole('checkbox', { name, exact: true });
   let listId = null;
+  // "Add to list" -> 0, "In N list(s). Change lists" -> N; and back.
+  const membership = (label) => Number(/^In (\d+) lists?\./.exec(label ?? '')?.[1] ?? 0);
+  const memberLabel = (n) => (n === 0 ? 'Add to list' : `In ${n} ${n === 1 ? 'list' : 'lists'}. Change lists`);
 
   // load, never networkidle; a waking Neon compute can answer the first request with 500, so retry once.
   const open = async (path) => {
@@ -138,8 +141,11 @@ export default async function lists({ page, base, test }) {
     await test('lists: unchecking in the hero removes the movie; checking adds it back', async () => {
       if (!listId) throw new Error('no list id');
       await openPopover();
+      // The trigger's label carries the membership count; removing must take exactly one off it.
+      const before = membership(await trigger().first().getAttribute('aria-label'));
+      if (before < 1) throw new Error(`trigger says ${before} lists before unchecking`);
       await toggle(RENAMED, false);
-      await page.getByRole('button', { name: 'Add to list', exact: true }).or(page.getByRole('button', { name: /^In \d+ lists?\. Change lists$/ })).waitFor({ timeout: 10000 });
+      await page.getByRole('button', { name: memberLabel(before - 1), exact: true }).waitFor({ timeout: 10000 });
       await page.keyboard.press('Escape');
       await openOk(`/lists/${listId}`);
       await page.getByText(/^This list is empty\./).waitFor({ timeout: 15000 });
@@ -160,7 +166,7 @@ export default async function lists({ page, base, test }) {
       return 'list empty after Remove';
     });
 
-    await test('lists: popover fits a 390px viewport beside the other hero controls', { width: 390, height: 844 }, async () => {
+    await test('lists: popover and its trigger fit a 390px viewport', { width: 390, height: 844 }, async () => {
       await openPopover();
       const b = await dialog().boundingBox();
       if (!b) throw new Error('dialog has no bounding box');
@@ -168,13 +174,11 @@ export default async function lists({ page, base, test }) {
       const sw = await page.evaluate(() => document.documentElement.scrollWidth);
       if (sw > 390) throw new Error(`scrollWidth ${sw} > 390`);
       await page.keyboard.press('Escape');
+      // Overlap with sibling hero controls is hero-layout.mjs's job; here only the trigger's own bounds.
       const t = await trigger().first().boundingBox();
-      const share = await page.getByRole('button', { name: 'Share', exact: true }).boundingBox();
-      if (!t || !share) throw new Error('trigger or Share has no bounding box');
+      if (!t) throw new Error('trigger has no bounding box');
       if (t.x < 0 || t.x + t.width > 390) throw new Error(`trigger spans x=${t.x}..${t.x + t.width}`);
-      const overlap = t.x < share.x + share.width && share.x < t.x + t.width && t.y < share.y + share.height && share.y < t.y + t.height;
-      if (overlap) throw new Error('list trigger overlaps Share');
-      return `dialog x=${Math.round(b.x)} w=${Math.round(b.width)}, trigger clear of Share, scrollWidth ${sw}`;
+      return `dialog x=${Math.round(b.x)} w=${Math.round(b.width)}, trigger on screen, scrollWidth ${sw}`;
     });
 
     await test('lists: unknown or malformed list ids are a real 404', async () => {
