@@ -34,6 +34,19 @@ describe("WatchStatusGrid", () => {
     expect(screen.queryByRole("button", { name: /favorites/ })).not.toBeInTheDocument();
   });
 
+  it("passes each card its rating from ratingMap", async () => {
+    getTvShowDetails.mockResolvedValue(summary("tv", 51025, "Show"));
+    getMovieDetails.mockResolvedValue(summary("movie", 969681, "Movie"));
+    render(
+      await WatchStatusGrid({
+        items: [row("tv", 51025), row("movie", 969681)],
+        ratingMap: { "movie:969681": 7 },
+      }),
+    );
+    expect(screen.getAllByRole("img", { name: /^Your rating/ })).toHaveLength(1);
+    expect(screen.getByRole("img", { name: "Your rating: 7 out of 10" })).toBeInTheDocument();
+  });
+
   it("skips a row whose TMDB lookup fails", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     getMovieDetails.mockRejectedValue(new Error("404"));

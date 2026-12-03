@@ -20,7 +20,7 @@ beforeEach(() => push.mockClear());
 describe("WatchlistTabBar", () => {
   it("renders one tab per entry with its count, the current one selected", () => {
     render(<WatchlistTabBar tab="watched" counts={{ watchlist: 12, watched: 48 }} />);
-    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
     expect(screen.getByRole("tab", { name: "Watchlist 12" })).toHaveAttribute("aria-selected", "false");
     expect(screen.getByRole("tab", { name: "Watched 48" })).toHaveAttribute("aria-selected", "true");
   });
@@ -32,6 +32,11 @@ describe("WatchlistTabBar", () => {
     render(<WatchlistTabBar tab="watched" counts={{ watchlist: 12, watched: 48 }} />);
     fireEvent.click(screen.getByRole("tab", { name: "Watchlist 12" }));
     expect(push).toHaveBeenCalledWith("/watchlist");
+  });
+  it("offers a Rated tab that pushes /watchlist?tab=rated", () => {
+    render(<WatchlistTabBar tab="watchlist" counts={{ watchlist: 12, watched: 48, rated: 7 }} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Rated 7" }));
+    expect(push).toHaveBeenCalledWith("/watchlist?tab=rated");
   });
   it("pushes ?tab=watched", () => {
     render(<WatchlistTabBar tab="watchlist" counts={{ watchlist: 12, watched: 48 }} />);

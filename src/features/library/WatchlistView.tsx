@@ -5,39 +5,60 @@ import Pagination from "@/components/Pagination";
 import { paths } from "@/app/paths";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { getWatchStatusCounts, getWatchStatusPage } from "@/lib/actions/watchStatus";
-import type { WatchlistTab, WatchStateValue } from "@/lib/types";
+import { getRatingMap } from "@/lib/actions/ratings";
+import RatedGrid from "@/features/ratings/RatedGrid";
+import type { WatchlistTab } from "@/lib/types";
 import WatchStatusGrid from "./WatchStatusGrid";
 import WatchlistTabBar from "./WatchlistTabBar";
-import { isWatchState, WATCHLIST_TABS } from "./watchlistTabs";
+import { WATCHLIST_TABS } from "./watchlistTabs";
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
+      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">Watchlist</h1>
+      {children}
+    </Container>
+  );
+}
 
 async function WatchlistView({ tab, page }: { tab: WatchlistTab; page: number }) {
   const user = await getCurrentUser();
   if (!user) redirect(paths.auth());
 
-  // The "rated" tab belongs to the integration pass; until then it reads as the default.
-  const status: WatchStateValue = isWatchState(tab) ? tab : "watchlist";
-  const [counts, { items, total, pageSize }] = await Promise.all([
+  if (tab === "rated") {
+    const [counts, ratingMap] = await Promise.all([getWatchStatusCounts(), getRatingMap()]);
+    return (
+      <Shell>
+        <WatchlistTabBar tab={tab} counts={{ ...counts, rated: Object.keys(ratingMap).length }} />
+        <RatedGrid />
+      </Shell>
+    );
+  }
+
+  const [counts, { items, total, pageSize }, ratingMap] = await Promise.all([
     getWatchStatusCounts(),
-    getWatchStatusPage(status, page),
+    getWatchStatusPage(tab, page),
+    getRatingMap(),
   ]);
-  if (items.length === 0 && total > 0) redirect(paths.watchlist(tab));
+  if (items.length === 0 && total > 0) {
+    redirect(paths.watchlist(tab, Math.ceil(total / pageSize)));
+  }
 
   const pages = Math.ceil(total / pageSize);
   const emptyText = WATCHLIST_TABS.find((t) => t.id === tab)?.emptyText;
 
   return (
-    <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">Watchlist</h1>
-      <WatchlistTabBar tab={tab} counts={counts} />
+    <Shell>
+      <WatchlistTabBar tab={tab} counts={{ ...counts, rated: Object.keys(ratingMap).length }} />
       {items.length === 0 ? (
         <p className="py-16 text-center text-white/60">{emptyText}</p>
       ) : (
         <>
-          <WatchStatusGrid items={items} />
+          <WatchStatusGrid items={items} ratingMap={ratingMap} />
           {pages > 1 && <Pagination total={pages} />}
         </>
       )}
-    </Container>
+    </Shell>
   );
 }
 

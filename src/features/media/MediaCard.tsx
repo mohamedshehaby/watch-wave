@@ -8,6 +8,7 @@ import { paths } from "@/app/paths";
 import { backdropUrl } from "@/lib/tmdb/images";
 import type { MediaSummary } from "@/lib/types";
 import FavoriteButton from "@/features/favorites/FavoriteButton";
+import UserRatingBadge from "@/features/ratings/RatingBadge";
 
 export function mediaHref(media: Pick<MediaSummary, "mediaType" | "id">) {
   return media.mediaType === "movie"
@@ -15,7 +16,15 @@ export function mediaHref(media: Pick<MediaSummary, "mediaType" | "id">) {
     : paths.seriesDetails(media.id);
 }
 
-function MediaCard({ media, initialIsFavorite }: { media: MediaSummary; initialIsFavorite?: boolean }) {
+function MediaCard({
+  media,
+  initialIsFavorite,
+  userRating,
+}: {
+  media: MediaSummary;
+  initialIsFavorite?: boolean;
+  userRating?: number;
+}) {
   const src = backdropUrl(media.backdropPath, "w500");
 
   return (
@@ -28,6 +37,11 @@ function MediaCard({ media, initialIsFavorite }: { media: MediaSummary; initialI
         key={`${media.title}`}
         className="group relative h-[300px] cursor-pointer gap-0 overflow-hidden rounded-[14px] p-0 text-foreground shadow-nextui-md"
       >
+        {userRating !== undefined && (
+          <div className="pointer-events-none absolute left-2 top-2 z-20">
+            <UserRatingBadge value={userRating} />
+          </div>
+        )}
         {initialIsFavorite !== undefined && (
           <div className="absolute right-2 top-2 z-20">
             <FavoriteButton

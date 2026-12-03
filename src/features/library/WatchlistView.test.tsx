@@ -16,6 +16,9 @@ vi.mock("@/lib/actions/watchStatus", () => ({
   getWatchStatusPage: (...a: unknown[]) => getWatchStatusPage(...a),
   getWatchStatusCounts: () => getWatchStatusCounts(),
 }));
+const getRatingMap = vi.fn();
+vi.mock("@/lib/actions/ratings", () => ({ getRatingMap: () => getRatingMap() }));
+vi.mock("@/features/ratings/RatedGrid", () => ({ default: () => <div data-testid="rated-grid" /> }));
 vi.mock("@/features/library/WatchStatusGrid", () => ({
   default: ({ items }: { items: unknown[] }) => <div data-testid="grid">{items.length}</div>,
 }));
@@ -33,6 +36,7 @@ const setup = (page: { items: unknown[]; total: number; pageSize: number }, coun
   getCurrentUser.mockResolvedValue({ id: "u1" });
   getWatchStatusCounts.mockResolvedValue(counts);
   getWatchStatusPage.mockResolvedValue(page);
+  getRatingMap.mockResolvedValue({});
 };
 
 afterEach(() => vi.clearAllMocks());
@@ -75,10 +79,33 @@ describe("WatchlistView", () => {
     expect(screen.getByTestId("pagination")).toHaveTextContent("3");
   });
 
-  it("redirects to the tab's first page when the page is past the end", async () => {
+  it("redirects to the tab's last page when the page is past the end", async () => {
     setup({ items: [], total: 45, pageSize: 20 });
     await expect(WatchlistView({ tab: "watched", page: 99 })).rejects.toThrow(
-      "REDIRECT:/watchlist?tab=watched",
+      "REDIRECT:/watchlist?tab=watched&page=3",
     );
+  });
+
+  it("does not redirect an empty tab; it shows the empty state", async () => {
+    setup({ items: [], total: 0, pageSize: 20 });
+    render(await WatchlistView({ tab: "watched", page: 5 }));
+    expect(screen.getByText("Nothing marked as watched yet.")).toBeInTheDocument();
+  });
+
+  it("renders RatedGrid and no status grid on tab=rated", async () => {
+    setup({ items: [], total: 0, pageSize: 20 });
+    getRatingMap.mockResolvedValue({ "movie:1": 8 });
+    render(await WatchlistView({ tab: "rated", page: 1 }));
+    expect(screen.getByTestId("rated-grid")).toBeInTheDocument();
+    expect(screen.queryByTestId("grid")).not.toBeInTheDocument();
+    expect(getWatchStatusPage).not.toHaveBeenCalled();
+    expect(screen.getByTestId("tabs").textContent).toContain('"rated":1');
+  });
+
+  it("ignores page on the rated tab", async () => {
+    setup({ items: [], total: 0, pageSize: 20 });
+    render(await WatchlistView({ tab: "rated", page: 3 }));
+    expect(screen.getByTestId("rated-grid")).toBeInTheDocument();
+    expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
   });
 });

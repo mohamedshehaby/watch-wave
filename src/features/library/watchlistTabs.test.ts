@@ -2,15 +2,17 @@ import { describe, expect, it } from "vitest";
 import { WATCHLIST_TABS, isWatchState, parseWatchlistTab } from "./watchlistTabs";
 
 describe("watchlistTabs", () => {
-  it("lists Watchlist then Watched", () => {
-    expect(WATCHLIST_TABS.map((t) => t.id)).toEqual(["watchlist", "watched"]);
+  it("lists Watchlist, Watched then Rated", () => {
+    expect(WATCHLIST_TABS.map((t) => t.id)).toEqual(["watchlist", "watched", "rated"]);
   });
   it("parses a known tab", () => {
     expect(parseWatchlistTab("watched")).toBe("watched");
   });
-  it("falls back to watchlist for a missing, unknown or not-yet-enabled tab", () => {
-    // the integration pass removes "rated" from this list when it adds the Rated entry
-    for (const raw of [undefined, "", "bogus", "WATCHED", "rated"]) {
+  it("parses the rated tab", () => {
+    expect(parseWatchlistTab("rated")).toBe("rated");
+  });
+  it("still falls back to watchlist for a missing or unknown tab", () => {
+    for (const raw of [undefined, "", "bogus", "WATCHED"]) {
       expect(parseWatchlistTab(raw)).toBe("watchlist");
     }
   });
