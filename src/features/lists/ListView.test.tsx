@@ -1,0 +1,79 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import ListView from "@/features/lists/ListView";
+
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`REDIRECT:${url}`);
+  },
+  notFound: () => {
+    throw new Error("NOT_FOUND");
+  },
+}));
+const getCurrentUser = vi.fn();
+vi.mock("@/lib/queries/apiAuth", () => ({ getCurrentUser: () => getCurrentUser() }));
+const getListPage = vi.fn();
+vi.mock("@/lib/actions/customLists", () => ({ getListPage: (...a: unknown[]) => getListPage(...a) }));
+vi.mock("@/features/lists/ListItemsGrid", () => ({
+  default: ({ items, listId }: { items: unknown[]; listId: string }) => (
+    <div data-testid="grid">{`${listId}:${items.length}`}</div>
+  ),
+}));
+vi.mock("@/features/lists/ListHeaderActions", () => ({
+  default: ({ name }: { name: string }) => <div data-testid="actions">{name}</div>,
+}));
+vi.mock("@/components/Pagination", () => ({
+  default: ({ total }: { total: number }) => <div data-testid="pagination">{total}</div>,
+}));
+
+const ID = "cjld2cjxh0000qzrmn831i7rn";
+const row = { mediaType: "movie", tmdbId: 1 };
+const page = (items: unknown[], total: number) => ({ list: { id: ID, name: "Weekend picks" }, items, total, pageSize: 20 });
+
+afterEach(() => vi.clearAllMocks());
+
+describe("ListView", () => {
+  it("redirects to /auth when signed out, before reading the list", async () => {
+    getCurrentUser.mockResolvedValue(null);
+    await expect(ListView({ id: ID, page: 1 })).rejects.toThrow("REDIRECT:/auth");
+    expect(getListPage).not.toHaveBeenCalled();
+  });
+
+  it("calls notFound for an unknown or foreign list", async () => {
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    getListPage.mockResolvedValue(null);
+    await expect(ListView({ id: ID, page: 1 })).rejects.toThrow("NOT_FOUND");
+  });
+
+  it("redirects a page past the end to the last page", async () => {
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    getListPage.mockResolvedValue(page([], 45));
+    await expect(ListView({ id: ID, page: 9 })).rejects.toThrow(`REDIRECT:/lists/${ID}?page=3`);
+  });
+
+  it("renders the name as h1, the actions and the grid", async () => {
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    getListPage.mockResolvedValue(page([row, row], 2));
+    render(await ListView({ id: ID, page: 1 }));
+    expect(getListPage).toHaveBeenCalledWith(ID, 1);
+    expect(screen.getByRole("heading", { level: 1, name: "Weekend picks" })).toBeInTheDocument();
+    expect(screen.getByTestId("actions")).toHaveTextContent("Weekend picks");
+    expect(screen.getByTestId("grid")).toHaveTextContent(`${ID}:2`);
+    expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
+  });
+
+  it("paginates past 20 titles", async () => {
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    getListPage.mockResolvedValue(page([row], 45));
+    render(await ListView({ id: ID, page: 1 }));
+    expect(screen.getByTestId("pagination")).toHaveTextContent("3");
+  });
+
+  it("shows an empty state for an empty list", async () => {
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    getListPage.mockResolvedValue(page([], 0));
+    render(await ListView({ id: ID, page: 1 }));
+    expect(screen.getByText(/^This list is empty\./)).toBeInTheDocument();
+    expect(screen.queryByTestId("grid")).not.toBeInTheDocument();
+  });
+});
