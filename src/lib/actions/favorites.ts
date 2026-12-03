@@ -8,8 +8,8 @@ import type { Favorite } from "@prisma/client";
 const toggleFavoriteSchema = z.object({
   mediaType: z.enum(["movie", "tv"]),
   tmdbId: z.number().int().positive(),
-  title: z.string().min(1),
-  posterPath: z.string().nullable(),
+  title: z.string().min(1).max(300),
+  posterPath: z.string().regex(/^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|svg)$/).nullable(),
 });
 
 export interface ToggleFavoriteInput {

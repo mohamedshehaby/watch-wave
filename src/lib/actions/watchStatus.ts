@@ -18,8 +18,8 @@ const statusSchema = z.enum(["watchlist", "watched"]);
 const setSchema = z.object({
   mediaType: mediaTypeSchema,
   tmdbId: tmdbIdSchema,
-  title: z.string().min(1),
-  posterPath: z.string().nullable(),
+  title: z.string().min(1).max(300),
+  posterPath: z.string().regex(/^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|svg)$/).nullable(),
   status: statusSchema.nullable(),
 });
 const pageSchema = z.number().int().min(1).catch(1);

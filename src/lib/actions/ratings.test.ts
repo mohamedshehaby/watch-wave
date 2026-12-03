@@ -72,6 +72,17 @@ describe("setRating", () => {
     await expect(setRating({ ...media, value: v })).resolves.toEqual({ value: v });
   });
 
+  it.each([
+    ["a 301-character title", { title: "x".repeat(301) }],
+    ["a non-TMDB poster URL", { posterPath: "https://example.com/a.jpg" }],
+    ["a path with a slash inside", { posterPath: "/a/b.jpg" }],
+  ])("rejects %s, even signed out, without touching the db", async (_name, bad) => {
+    mockCurrentUserId.mockResolvedValue(null);
+    await expect(setRating({ ...media, ...bad, value: 5 })).rejects.toThrow();
+    expect(mockUpsert).not.toHaveBeenCalled();
+    expect(mockDeleteMany).not.toHaveBeenCalled();
+  });
+
   it("rejects an invalid tmdbId, an empty title and an unknown mediaType", async () => {
     await expect(setRating({ ...media, tmdbId: 0, value: 5 })).rejects.toThrow();
     await expect(setRating({ ...media, title: "", value: 5 })).rejects.toThrow();

@@ -76,6 +76,16 @@ describe("setWatchStatus", () => {
     expectDbUntouched();
   });
 
+  it.each([
+    ["a 301-character title", { title: "x".repeat(301) }],
+    ["a non-TMDB poster URL", { posterPath: "https://example.com/a.jpg" }],
+    ["a path with a slash inside", { posterPath: "/a/b.jpg" }],
+  ])("rejects %s, even signed out, without touching the db", async (_name, bad) => {
+    mockCurrentUserId.mockResolvedValue(null);
+    await expect(setWatchStatus({ ...media, ...bad, status: "watched" })).rejects.toThrow();
+    expectDbUntouched();
+  });
+
   it("rejects an unknown status", async () => {
     await expect(setWatchStatus({ ...media, status: "rated" as never })).rejects.toThrow();
     expectDbUntouched();

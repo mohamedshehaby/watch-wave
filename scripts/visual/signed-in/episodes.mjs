@@ -110,15 +110,13 @@ export default async function episodesChecks({ page, base, test }) {
       const mark = page.getByRole('button', { name: 'Mark as watched', exact: true });
       await mark.waitFor({ timeout: T });
       await writeAndWait(() => mark.click());
-      const done = page.getByRole('button', { name: 'Watched', exact: true });
+      const done = page.getByRole('button', { name: 'Mark as unwatched', exact: true });
       await done.waitFor({ timeout: T });
-      if ((await done.getAttribute('aria-pressed')) !== 'true') fail('aria-pressed not true');
       await reload();
       await done.waitFor({ timeout: T });
-      if ((await done.getAttribute('aria-pressed')) !== 'true') fail('aria-pressed not true after reload');
       await go(S1);
       await waitProgress('2 of 10 watched');
-      return 'Watched, pressed, persisted; season reads 2 of 10';
+      return 'Mark as unwatched shown, persisted; season reads 2 of 10';
     });
 
     await test('episodes: series progress line', async () => {
@@ -207,7 +205,7 @@ export default async function episodesChecks({ page, base, test }) {
       if (await p.locator('[data-season-progress]').count()) fail('season progress rendered signed out');
       if (await p.getByRole('checkbox').count()) fail('checkbox rendered signed out');
       await settle(EP(2));
-      if (await p.getByRole('button', { name: /^(Mark as watched|Watched)$/ }).count()) fail('episode toggle rendered signed out');
+      if (await p.getByRole('button', { name: /^(Mark as watched|Mark as unwatched)$/ }).count()) fail('episode toggle rendered signed out');
       await settle(`/series/${SHOW}`);
       if (await p.locator('[data-series-progress]').count()) fail('series progress rendered signed out');
       await settle('/');

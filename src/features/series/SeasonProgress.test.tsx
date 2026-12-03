@@ -57,11 +57,12 @@ describe("SeasonProgress", () => {
     expect(setSeason).toHaveBeenCalledWith(1, [1, 2, 3, 4], false);
   });
 
-  it("disables the bulk button while the season mutation is pending, so a double click cannot undo itself", () => {
+  it("marks the bulk button aria-disabled while pending and ignores a second click", () => {
     state.isPending = true;
     render(<SeasonProgress showId={1} seasonNumber={1} episodes={eps} />);
     const button = screen.getByRole("button", { name: "Mark season watched" });
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toBeDisabled();
     fireEvent.click(button);
     fireEvent.click(button);
     expect(setSeason).not.toHaveBeenCalled();

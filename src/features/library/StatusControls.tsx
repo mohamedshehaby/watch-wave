@@ -2,12 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FaBookmark, FaCircleCheck, FaRegBookmark, FaRegCircleCheck } from "react-icons/fa6";
+import { saveFailedToast } from "@/features/common/saveFailedToast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getWatchStatus, setWatchStatus } from "@/lib/actions/watchStatus";
 import type { LibraryMedia, WatchStateValue } from "@/lib/types";
 
 const BUTTON =
-  "flex size-11 items-center justify-center rounded-full bg-black/50 text-xl text-white transition hover:bg-black/70 disabled:cursor-not-allowed disabled:opacity-70";
+  "flex size-11 items-center justify-center rounded-full bg-black/50 text-xl text-white transition hover:bg-black/70 aria-disabled:cursor-not-allowed aria-disabled:opacity-70";
 
 export default function StatusControls({ mediaType, tmdbId, title, posterPath }: LibraryMedia) {
   const { user } = useCurrentUser();
@@ -35,6 +36,7 @@ export default function StatusControls({ mediaType, tmdbId, title, posterPath }:
     },
     onError: (_e, _next, context) => {
       if (context) queryClient.setQueryData(queryKey, context.previous);
+      saveFailedToast();
     },
     onSuccess: (result, _next, context) => {
       if ("error" in result) {
@@ -48,7 +50,10 @@ export default function StatusControls({ mediaType, tmdbId, title, posterPath }:
 
   if (!user || status === undefined) return null;
 
-  const toggle = (value: WatchStateValue) => mutate(status === value ? null : value);
+  const toggle = (value: WatchStateValue) => {
+    if (isPending) return;
+    mutate(status === value ? null : value);
+  };
   const onList = status === "watchlist";
   const watched = status === "watched";
 
@@ -56,9 +61,8 @@ export default function StatusControls({ mediaType, tmdbId, title, posterPath }:
     <>
       <button
         type="button"
-        aria-pressed={onList}
         aria-label={onList ? "Remove from watchlist" : "Add to watchlist"}
-        disabled={isPending}
+        aria-disabled={isPending || undefined}
         onClick={() => toggle("watchlist")}
         className={BUTTON}
       >
@@ -66,9 +70,8 @@ export default function StatusControls({ mediaType, tmdbId, title, posterPath }:
       </button>
       <button
         type="button"
-        aria-pressed={watched}
         aria-label={watched ? "Mark as unwatched" : "Mark as watched"}
-        disabled={isPending}
+        aria-disabled={isPending || undefined}
         onClick={() => toggle("watched")}
         className={BUTTON}
       >

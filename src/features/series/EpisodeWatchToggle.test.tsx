@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: vi.fn() }));
 import EpisodeWatchToggle from "@/features/series/EpisodeWatchToggle";
 
 const setEpisode = vi.fn();
@@ -51,12 +52,12 @@ describe("EpisodeWatchToggle", () => {
     expect(setEpisode).toHaveBeenLastCalledWith(1, 3, false);
   });
 
-  it("page: reads Mark as watched, then Watched", () => {
+  it("page: reads Mark as watched, then Mark as unwatched, without aria-pressed", () => {
     const { unmount } = render(<EpisodeWatchToggle {...props} variant="page" />);
-    expect(screen.getByRole("button", { name: "Mark as watched" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Mark as watched" })).not.toHaveAttribute("aria-pressed");
     unmount();
     state.watched = new Set(["1:3"]);
     render(<EpisodeWatchToggle {...props} variant="page" />);
-    expect(screen.getByRole("button", { name: "Watched" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Mark as unwatched" })).not.toHaveAttribute("aria-pressed");
   });
 });

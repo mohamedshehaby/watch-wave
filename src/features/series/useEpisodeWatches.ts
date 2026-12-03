@@ -6,6 +6,7 @@ import {
   setEpisodeWatched,
   setSeasonWatched,
 } from "@/lib/actions/episodes";
+import { saveFailedToast } from "@/features/common/saveFailedToast";
 import { episodeKey } from "./episodeKey";
 
 type Watched = { seasonNumber: number; episodeNumber: number }[];
@@ -50,6 +51,7 @@ export function useEpisodeWatches(showId: number) {
     },
     onError: (_e: unknown, _v: V, context?: { previous?: Watched }) => {
       queryClient.setQueryData(queryKey, context?.previous);
+      saveFailedToast();
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });

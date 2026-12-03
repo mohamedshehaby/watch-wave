@@ -83,6 +83,17 @@ describe("toggleFavorite", () => {
     ).rejects.toThrow();
   });
 
+  it.each([
+    ["a 301-character title", { title: "x".repeat(301) }],
+    ["a non-TMDB poster URL", { posterPath: "https://example.com/a.jpg" }],
+    ["a path with a slash inside", { posterPath: "/a/b.jpg" }],
+  ])("rejects %s, even signed out, without touching the db", async (_name, bad) => {
+    mockGetServerSession.mockResolvedValue(null);
+    await expect(toggleFavorite({ mediaType: "movie", tmdbId: 1, title: "T", posterPath: "/p.jpg", ...bad })).rejects.toThrow();
+    expect(mockFindUniqueFavorite).not.toHaveBeenCalled();
+    expect(mockCreateFavorite).not.toHaveBeenCalled();
+  });
+
   it("rejects an empty title", async () => {
     mockGetServerSession.mockResolvedValue({ user: { email: "a@b.com" } });
     await expect(
