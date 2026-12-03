@@ -12,6 +12,14 @@ declare module "next-auth" {
     interface Session {
         // Our User.id, copied from the JWT subject by the session callback.
         user?: DefaultSession["user"] & { id?: string };
+        // The JWT's iat (seconds), compared with User.passwordChangedAt to end sessions after a reset.
+        issuedAt?: number;
+    }
+}
+
+declare module "next-auth/jwt" {
+    interface JWT {
+        signedInAt?: number;
     }
 }
 
@@ -69,10 +77,17 @@ export const authOptions: NextAuthOptions = {
         signIn: paths.auth(),
     }, session: {strategy: "jwt"}, secret: process.env.NEXTAUTH_SECRET, adapter: PrismaAdapter(db),
     callbacks: {
+        // `iat` cannot date the sign-in: next-auth re-encodes the JWT, with a fresh iat, on every session
+        // read. So stamp the sign-in time once; currentUserId/getCurrentUser compare it with passwordChangedAt.
+        jwt({token, user}) {
+            if (user) token.signedInAt = Math.floor(Date.now() / 1000);
+            return token;
+        },
         // next-auth v4 sets token.sub = user.id at sign-in for all three providers: credentials returns
         // our row, and with an adapter OAuth's user is the adapter's User row, not the provider profile.
         session({session, token}) {
             if (session.user) session.user.id = token.sub;
+            if (typeof token.signedInAt === "number") session.issuedAt = token.signedInAt;
             return session;
         },
     },

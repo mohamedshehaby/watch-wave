@@ -4,6 +4,9 @@ import { z } from "zod";
 import db from "@/lib/db";
 import bcrypt from "bcrypt";
 import { User } from "@prisma/client";
+import { after } from "next/server";
+import { passwordSchema } from "@/lib/authSchemas";
+import { sendVerificationEmail } from "@/lib/authEmails";
 
 export interface CreateAccountFormState {
   errors: {
@@ -20,9 +23,7 @@ const createAccountSchema = z.object({
     .string()
     .min(8, { message: "Name must be at least 8 characters long" }),
   email: z.email({ message: "Email must be a valid email address" }),
-  password: z
-    .string()
-    .min(8, { message: "Password must be at least 8 characters long" }),
+  password: passwordSchema,
 });
 
 export async function createAccount(
@@ -55,15 +56,16 @@ export async function createAccount(
 
   try {
     const hashedPassword = await bcrypt.hash(result.data.password, 10);
-    await db.user.create({
+    // emailVerified stays null until the emailed link is opened (soft gate: sign-in is never blocked).
+    const user = await db.user.create({
       data: {
         email: result.data.email,
         name: result.data.name,
         hashedPassword,
         image: "",
-        emailVerified: new Date(),
       },
     });
+    after(() => sendVerificationEmail(user.id, result.data.email));
   } catch {
     // Never echo the raw error: a Prisma unique-constraint message would name the field and value.
     return {

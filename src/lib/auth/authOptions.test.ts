@@ -93,8 +93,28 @@ describe("session callback", () => {
     const out = await authOptions.callbacks!.session!({ session, token: { sub: "u1" } } as never);
     expect(out.user).toEqual({ name: "Ada", email: "a@b.com", id: "u1" });
   });
+  it("copies the sign-in time (seconds) onto session.issuedAt, ignoring iat, which next-auth refreshes on every read", async () => {
+    const out = await authOptions.callbacks!.session!({ session: { ...session, user: { ...session.user } }, token: { sub: "u1", iat: 9999, signedInAt: 1234 } } as never);
+    expect(out.issuedAt).toBe(1234);
+  });
+  it("leaves issuedAt undefined for a token minted before signedInAt existed", async () => {
+    const out = await authOptions.callbacks!.session!({ session: { ...session, user: { ...session.user } }, token: { sub: "u1", iat: 9999 } } as never);
+    expect(out.issuedAt).toBeUndefined();
+  });
   it("leaves id undefined for a token with no subject", async () => {
     const out = await authOptions.callbacks!.session!({ session: { ...session, user: { ...session.user } }, token: {} } as never);
     expect((out.user as { id?: string }).id).toBeUndefined();
+  });
+});
+
+describe("jwt callback", () => {
+  it("stamps signedInAt once, at sign-in", async () => {
+    const before = Math.floor(Date.now() / 1000);
+    const out = await authOptions.callbacks!.jwt!({ token: { sub: "u1" }, user: { id: "u1" } } as never);
+    expect(out.signedInAt).toBeGreaterThanOrEqual(before);
+  });
+  it("keeps the original signedInAt on later reads", async () => {
+    const out = await authOptions.callbacks!.jwt!({ token: { sub: "u1", signedInAt: 42 } } as never);
+    expect(out.signedInAt).toBe(42);
   });
 });

@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockFindUnique, mockCreate, mockRedirect } = vi.hoisted(() => ({
+const { mockFindUnique, mockCreate, mockRedirect, mockSendVerification, afterCallbacks } = vi.hoisted(() => ({
   mockFindUnique: vi.fn(),
   mockCreate: vi.fn(),
   mockRedirect: vi.fn(),
+  mockSendVerification: vi.fn(),
+  afterCallbacks: [] as (() => unknown)[],
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -13,6 +15,8 @@ vi.mock("bcrypt", () => ({
   default: { hash: vi.fn().mockResolvedValue("hashed") },
 }));
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
+vi.mock("next/server", () => ({ after: (fn: () => unknown) => afterCallbacks.push(fn) }));
+vi.mock("@/lib/authEmails", () => ({ sendVerificationEmail: mockSendVerification }));
 
 import { createAccount } from "./createAccount";
 
@@ -28,7 +32,10 @@ const valid = {
   password: "correct-horse",
 };
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  afterCallbacks.length = 0;
+});
 
 describe("createAccount", () => {
   it("creates the user and returns success without redirecting", async () => {
@@ -45,6 +52,24 @@ describe("createAccount", () => {
       }),
     });
     expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("leaves the new account unverified and sends one verification email after the response", async () => {
+    mockFindUnique.mockResolvedValue(null);
+    mockCreate.mockResolvedValue({ id: "u9", email: "ada@example.com" });
+    await createAccount({ errors: {} }, form(valid));
+    expect(mockCreate.mock.calls[0][0].data).not.toHaveProperty("emailVerified");
+    expect(mockSendVerification).not.toHaveBeenCalled();
+    for (const fn of afterCallbacks.splice(0)) await fn();
+    expect(mockSendVerification).toHaveBeenCalledTimes(1);
+    expect(mockSendVerification).toHaveBeenCalledWith("u9", "ada@example.com");
+  });
+
+  it("sends no verification email when the insert fails", async () => {
+    mockFindUnique.mockResolvedValue(null);
+    mockCreate.mockRejectedValue(new Error("boom"));
+    await createAccount({ errors: {} }, form(valid));
+    expect(afterCallbacks).toHaveLength(0);
   });
 
   it("returns 'Email already exists' with no success flag and creates nothing", async () => {

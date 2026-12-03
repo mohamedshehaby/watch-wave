@@ -33,6 +33,9 @@ const withQuery = (base: string, search: string) => (search ? `${base}?${search}
 export const paths = {
   home: () => "/",
   auth: () => "/auth",
+  forgotPassword: () => "/auth/forgot",
+  resetPassword: (token: string) => `/auth/reset?token=${encodeURIComponent(token)}`,
+  verifyEmail: (token: string) => `/auth/verify?token=${encodeURIComponent(token)}`,
   profiles: () => "/profiles",
   favorites: () => "/favorites",
   movies: (list?: string) => (list ? `/movies?list=${list}` : "/movies"),
