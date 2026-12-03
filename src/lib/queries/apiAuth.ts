@@ -11,17 +11,16 @@ export type CurrentUser = Omit<User, "hashedPassword">;
 
 const getCachedCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await getServerSession(authOptions);
+  const id = session?.user?.id;
 
-  if (!session || !session.user) {
+  if (!id) {
     return null;
   }
 
   // Null (not a redirect) when the row is gone, e.g. the account was deleted
   // in another browser: the caller treats it as signed out and keeps a way out.
   return db.user.findUnique({
-    where: {
-      email: session.user.email || "",
-    },
+    where: { id },
     omit: { hashedPassword: true },
   });
 });

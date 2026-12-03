@@ -6,7 +6,41 @@ import {compare} from "bcrypt";
 import {paths} from "@/app/paths";
 import {PrismaAdapter} from "@next-auth/prisma-adapter";
 
-import {NextAuthOptions} from "next-auth";
+import {DefaultSession, NextAuthOptions} from "next-auth";
+
+declare module "next-auth" {
+    interface Session {
+        // Our User.id, copied from the JWT subject by the session callback.
+        user?: DefaultSession["user"] & { id?: string };
+    }
+}
+
+// One message for every credentials failure, so sign-in cannot tell which emails have accounts.
+export const INVALID_CREDENTIALS = "Invalid email or password";
+
+// bcrypt hash (cost 10, same as sign-up) of a random value nobody knows. Compared against when the
+// user is missing or OAuth-only, so a miss costs the same bcrypt time as a wrong password.
+const DUMMY_HASH = "$2b$10$AuSB28H7o/NLI4At3GI8W.4isggXO1WsnMjRUxYA.wn5VXhq9jSci";
+
+export async function authorizeCredentials(credentials: Record<"email" | "password", string> | undefined) {
+    if (!credentials?.email || !credentials?.password) {
+        throw new Error(INVALID_CREDENTIALS);
+    }
+
+    const user = await db.user.findUnique({
+        where: {email: credentials.email},
+        select: {id: true, name: true, email: true, image: true, hashedPassword: true},
+    });
+
+    const isCorrectPassword = await compare(credentials.password, user?.hashedPassword ?? DUMMY_HASH);
+
+    if (!user?.hashedPassword || !isCorrectPassword) {
+        throw new Error(INVALID_CREDENTIALS);
+    }
+
+    const {hashedPassword: _, ...safeUser} = user;
+    return safeUser;
+}
 
 export const authOptions: NextAuthOptions = {
     providers: [GithubProvider({
@@ -22,31 +56,16 @@ export const authOptions: NextAuthOptions = {
                 }, password: {
                     label: "Password", type: "password",
                 },
-            }, async authorize(credentials) {
-                console.log("running");
-                if (!credentials?.email || !credentials?.password) {
-                    throw new Error("Email and password required");
-                }
-
-                const user = await db.user.findUnique({
-                    where: {
-                        email: credentials.email,
-                    },
-                });
-
-                if (!user || !user.hashedPassword) {
-                    throw new Error("Email does not exist");
-                }
-
-                const isCorrectPassword = await compare(credentials.password, user.hashedPassword,);
-
-                if (!isCorrectPassword) {
-                    throw new Error("Incorrect password");
-                }
-
-                return user;
-            },
-        }),], debug: process.env.NODE_ENV === "development", pages: {
+            }, authorize: authorizeCredentials,
+        }),], pages: {
         signIn: paths.auth(),
     }, session: {strategy: "jwt"}, secret: process.env.NEXTAUTH_SECRET, adapter: PrismaAdapter(db),
+    callbacks: {
+        // next-auth v4 sets token.sub = user.id at sign-in for all three providers: credentials returns
+        // our row, and with an adapter OAuth's user is the adapter's User row, not the provider profile.
+        session({session, token}) {
+            if (session.user) session.user.id = token.sub;
+            return session;
+        },
+    },
 };

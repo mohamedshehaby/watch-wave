@@ -5,11 +5,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { signIn } from "next-auth/react";
 import { paths } from "@/app/paths";
-import { useRouter } from "next/navigation";
 import { FaGithub } from "react-icons/fa6";
 import { useMutation } from "@tanstack/react-query";
 import LabeledTextField from "@/features/auth/LabeledTextField";
 import { PRIMARY_SUBMIT_BUTTON_CLASSES } from "@/features/auth/FormSubmitButton";
+
+const INVALID_CREDENTIALS = "Invalid email or password";
 
 const LoginSchema = z.object({
   email: z.email({ message: "Email must be a valid email address" }),
@@ -21,8 +22,6 @@ const LoginSchema = z.object({
 type LoginSchemaType = z.infer<typeof LoginSchema>;
 
 function LoginForm() {
-  const router = useRouter();
-
   const {
     isPending,
     data: result,
@@ -32,18 +31,16 @@ function LoginForm() {
       const result = await signIn("credentials", {
         email,
         password,
-        redirect: true,
-        callbackUrl: paths.home(),
+        redirect: false,
       });
 
-      if (!result?.error) {
-        router.push(paths.home());
-        return {
-          error: null,
-        };
-      } else {
-        return result;
+      if (result?.error) {
+        // Whatever the server said, show one message: it must not reveal whether the email exists.
+        return { error: INVALID_CREDENTIALS };
       }
+      // Full load, not router.push: useCurrentUser caches the signed-out user with staleTime Infinity.
+      window.location.assign(paths.home());
+      return { error: null };
     },
   });
 

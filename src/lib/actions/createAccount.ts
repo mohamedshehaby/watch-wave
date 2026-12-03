@@ -64,20 +64,13 @@ export async function createAccount(
         emailVerified: new Date(),
       },
     });
-  } catch (err) {
-    if (err instanceof Error) {
-      return {
-        errors: {
-          _form: [err.message],
-        },
-      };
-    } else {
-      return {
-        errors: {
-          _form: ["An unknown error occurred"],
-        },
-      };
-    }
+  } catch {
+    // Never echo the raw error: a Prisma unique-constraint message would name the field and value.
+    return {
+      errors: {
+        _form: ["Could not create account. Please try again."],
+      },
+    };
   }
 
   return { errors: {}, success: true };

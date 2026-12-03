@@ -115,10 +115,10 @@ export default async function accountChecks({ page, base, test }) {
         form: { csrfToken, email, password, json: 'true' },
         maxRedirects: 0,
       });
-      // Leans on the distinct "Email does not exist" message; if that is ever unified, assert `error=` only.
+      // Every credentials failure carries the one generic message (no account enumeration).
       if (retry.status() !== 401) throw new Error(`re-sign-in POST returned ${retry.status()}, want 401`);
       const retryUrl = String((await retry.json()).url ?? '');
-      if (!retryUrl.includes('error=Email%20does%20not%20exist')) throw new Error('re-sign-in error is not "Email does not exist"');
+      if (!retryUrl.includes('error=Invalid%20email%20or%20password')) throw new Error('re-sign-in error is not "Invalid email or password"');
       const session = await (await ctx.request.get(base + '/api/auth/session')).json();
       if (session && session.user) throw new Error('deleted account could still sign in');
       return 'signed up, landed signed in, deleted, signed out, /profiles 307, re-sign-in refused';

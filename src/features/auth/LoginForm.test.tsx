@@ -1,0 +1,52 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+const { mockSignIn } = vi.hoisted(() => ({ mockSignIn: vi.fn() }));
+vi.mock("next-auth/react", () => ({ signIn: mockSignIn }));
+
+import LoginForm from "./LoginForm";
+import { paths } from "@/app/paths";
+
+const assign = vi.fn();
+
+async function submit() {
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <LoginForm />
+    </QueryClientProvider>,
+  );
+  await user.type(screen.getByLabelText("Email"), "ada@example.com");
+  await user.type(screen.getByLabelText("Password"), "a-test-value");
+  await user.click(screen.getByRole("button", { name: "Login" }));
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal("location", { assign });
+});
+
+describe("LoginForm", () => {
+  it.each(["Invalid email or password", "CredentialsSignin", "Email does not exist"])(
+    "shows only the generic message for error %s",
+    async (error) => {
+      mockSignIn.mockResolvedValue({ ok: false, error });
+      await submit();
+      expect(await screen.findByText("Invalid email or password")).toBeTruthy();
+      if (error !== "Invalid email or password") expect(screen.queryByText(error)).toBeNull();
+      expect(assign).not.toHaveBeenCalled();
+    },
+  );
+
+  it("signs in without a redirect and loads home on success", async () => {
+    mockSignIn.mockResolvedValue({ ok: true, error: null });
+    await submit();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(paths.home()));
+    expect(mockSignIn).toHaveBeenCalledWith(
+      "credentials",
+      expect.objectContaining({ email: "ada@example.com", redirect: false }),
+    );
+  });
+});
