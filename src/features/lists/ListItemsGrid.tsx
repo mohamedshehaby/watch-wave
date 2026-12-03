@@ -1,0 +1,35 @@
+import React from "react";
+import type { CustomListItem } from "@prisma/client";
+import MediaCard from "@/features/media/MediaCard";
+import RemoveFromListButton from "@/features/lists/RemoveFromListButton";
+import { getDetailsSettled } from "@/lib/tmdb/details";
+import type { MediaType } from "@/lib/types";
+
+async function ListItemsGrid({ listId, items: rows }: { listId: string; items: CustomListItem[] }) {
+  const items = await getDetailsSettled(rows, "list item");
+
+  if (items.length === 0) {
+    return <p className="text-white/60">Could not load these titles right now.</p>;
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+      {items.map(({ row, media }) => (
+        <div key={row.id} className="flex flex-col gap-2">
+          <MediaCard media={media} />
+          <RemoveFromListButton
+            listId={listId}
+            media={{
+              mediaType: row.mediaType as MediaType,
+              tmdbId: row.tmdbId,
+              title: row.title,
+              posterPath: row.posterPath,
+            }}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default ListItemsGrid;

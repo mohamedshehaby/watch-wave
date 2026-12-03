@@ -17,7 +17,8 @@ const ERRORS = {
 type Props = {
   /** The title to put in the new list (the hero popover's "New list"). */
   add?: LibraryMedia;
-  onCreated: (list: { id: string; name: string }) => void;
+  /** Defaults to refreshing the server page (the /lists index). */
+  onCreated?: (list: { id: string; name: string }) => void;
   className?: string;
 };
 
@@ -34,7 +35,8 @@ export default function NewListForm({ add, onCreated, className }: Props) {
       if ("list" in result) {
         setName("");
         setError(null);
-        onCreated(result.list);
+        if (onCreated) onCreated(result.list);
+        else router.refresh();
         return;
       }
       if (result.error === "unauthenticated") {
