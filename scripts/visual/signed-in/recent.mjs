@@ -23,16 +23,20 @@ export default async function recentChecks({ page, base, test }) {
       before = await page.evaluate((k) => localStorage.getItem(k), KEY);
 
       // getCurrentUser is a server action too, so match the record POST by its body (this movie's summary).
-      const wrote = page.waitForResponse(
-        (r) => {
-          const q = r.request();
-          const body = q.method() === 'POST' && 'next-action' in q.headers() ? q.postData() || '' : '';
-          return body.includes(`"id":${ID}`) && body.includes('"mediaType"');
-        },
-        { timeout: 15000 },
-      ).catch(() => { throw new Error(`no record POST for /movies/${ID} within 15s`); });
-      await page.goto(base + `/movies/${ID}`, { waitUntil: 'load' });
-      await wrote;
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          (r) => {
+            const q = r.request();
+            const body = q.method() === 'POST' && 'next-action' in q.headers() ? q.postData() || '' : '';
+            return body.includes(`"id":${ID}`) && body.includes('"mediaType"');
+          },
+          { timeout: 15000 },
+        ).catch(() => { throw new Error(`no record POST for /movies/${ID} within 15s`); }),
+        page.goto(base + `/movies/${ID}`, { waitUntil: 'load' }),
+      ]);
+      // The row can already exist from an earlier run, so the write itself must report success.
+      if (response.status() !== 200) throw new Error(`record POST answered ${response.status()}`);
+      if (!(await response.text()).includes('"ok":true')) throw new Error('record POST did not answer {"ok":true}');
 
       await page.goto(base + '/', { waitUntil: 'load' });
       const row = page.getByRole('heading', { name: 'Recently Viewed' }).locator('xpath=../..');

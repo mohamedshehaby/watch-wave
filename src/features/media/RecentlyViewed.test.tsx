@@ -129,8 +129,13 @@ describe("RecentlyViewed — session", () => {
     seed([item({ id: 9, title: "Local Only" })]);
     mockUseCurrentUser.mockReturnValue(signedIn());
     mockGetRecentViews.mockRejectedValue(new Error("db down"));
-    const { container } = renderWithQuery(<RecentlyViewed />);
-    await waitFor(() => expect(mockGetRecentViews).toHaveBeenCalled());
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { container } = render(
+      <QueryClientProvider client={client}>
+        <RecentlyViewed />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(client.getQueryCache().getAll()[0]?.state.status).toBe("error"));
     expect(container).toBeEmptyDOMElement();
   });
 

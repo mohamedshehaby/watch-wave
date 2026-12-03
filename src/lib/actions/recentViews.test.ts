@@ -111,6 +111,12 @@ describe("recordRecentView", () => {
     expect(mockUpsert).not.toHaveBeenCalled();
   });
 
+  it("accepts null poster and backdrop paths", async () => {
+    mockCurrentUserId.mockResolvedValue("user1");
+    mockFindMany.mockResolvedValue([]);
+    await expect(recordRecentView({ ...media(), posterPath: null, backdropPath: null })).resolves.toEqual({ ok: true });
+  });
+
   it("throws on malformed input even when signed out", async () => {
     mockCurrentUserId.mockResolvedValue(null);
     await expect(recordRecentView({ ...media(), id: -1 })).rejects.toThrow();
