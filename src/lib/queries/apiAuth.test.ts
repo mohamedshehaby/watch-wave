@@ -22,7 +22,7 @@ describe("getCurrentUser", () => {
     expect(mockFindUnique).not.toHaveBeenCalled();
   });
 
-  it("returns null without querying when the session carries no id (pre-id session)", async () => {
+  it("returns null without querying when the session carries no id (defensive: next-auth v4 always sets sub)", async () => {
     mockSession.mockResolvedValue({ user: { email: "a@b.com" } });
     expect(await getCurrentUser()).toBeNull();
     expect(mockFindUnique).not.toHaveBeenCalled();

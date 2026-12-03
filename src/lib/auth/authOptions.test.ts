@@ -50,6 +50,34 @@ describe("authorizeCredentials", () => {
     await expect(authorizeCredentials(undefined)).rejects.toThrow(INVALID_CREDENTIALS);
   });
 
+  it("hides a database error behind the generic message and logs it without the credentials", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockFindUnique.mockRejectedValue(new Error("Can't reach database server at `db-host.example.internal:5432`"));
+    await expect(authorizeCredentials(creds)).rejects.toThrow(new Error(INVALID_CREDENTIALS));
+    expect(err).toHaveBeenCalled();
+    const logged = JSON.stringify(err.mock.calls, (_k, v) => (v instanceof Error ? v.message : v));
+    expect(logged).not.toContain(creds.email);
+    expect(logged).not.toContain(creds.password);
+    err.mockRestore();
+  });
+
+  it("hides a compare error (corrupt hash) behind the generic message", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockFindUnique.mockResolvedValue(row);
+    mockCompare.mockRejectedValue(new Error("Invalid salt version"));
+    await expect(authorizeCredentials(creds)).rejects.toThrow(new Error(INVALID_CREDENTIALS));
+    err.mockRestore();
+  });
+
+  it("does not log an ordinary wrong-password failure", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockFindUnique.mockResolvedValue(row);
+    mockCompare.mockResolvedValue(false);
+    await expect(authorizeCredentials(creds)).rejects.toThrow(new Error(INVALID_CREDENTIALS));
+    expect(err).not.toHaveBeenCalled();
+    err.mockRestore();
+  });
+
   it("logs nothing", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     mockFindUnique.mockResolvedValue(null);

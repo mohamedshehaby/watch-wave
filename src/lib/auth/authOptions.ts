@@ -27,12 +27,20 @@ export async function authorizeCredentials(credentials: Record<"email" | "passwo
         throw new Error(INVALID_CREDENTIALS);
     }
 
-    const user = await db.user.findUnique({
-        where: {email: credentials.email},
-        select: {id: true, name: true, email: true, image: true, hashedPassword: true},
-    });
-
-    const isCorrectPassword = await compare(credentials.password, user?.hashedPassword ?? DUMMY_HASH);
+    let user, isCorrectPassword;
+    try {
+        user = await db.user.findUnique({
+            where: {email: credentials.email},
+            select: {id: true, name: true, email: true, image: true, hashedPassword: true},
+        });
+        isCorrectPassword = await compare(credentials.password, user?.hashedPassword ?? DUMMY_HASH);
+    } catch (err) {
+        // NextAuth copies error.message into the redirect URL, and a Prisma error can name the DB host.
+        // Log only name/code: Prisma messages can echo the query, i.e. the email.
+        const {name, code} = (err ?? {}) as { name?: string; code?: string };
+        console.error("credentials authorize failed", {name, code});
+        throw new Error(INVALID_CREDENTIALS);
+    }
 
     if (!user?.hashedPassword || !isCorrectPassword) {
         throw new Error(INVALID_CREDENTIALS);
