@@ -2,6 +2,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import GithubProvider from "next-auth/providers/github";
 import GoogleProvider from "next-auth/providers/google";
 import db from "@/lib/db";
+import {findUserByEmail} from "@/lib/auth/findUserByEmail";
 import {compare} from "bcrypt";
 import {paths} from "@/app/paths";
 import {PrismaAdapter} from "@next-auth/prisma-adapter";
@@ -36,19 +37,10 @@ export async function authorizeCredentials(credentials: Record<"email" | "passwo
         throw new Error(INVALID_CREDENTIALS);
     }
 
-    // New accounts store the email trimmed and lowercased; older ones as typed. Look the normalised form up
-    // and, only for input that differs from it, the exact typed form too (legacy mixed-case rows). Both run
-    // whenever the input differs, so timing does not depend on which row exists.
-    const typed = credentials.email;
-    const normalised = typed.trim().toLowerCase();
-    const select = {id: true, name: true, email: true, image: true, hashedPassword: true};
     let user, isCorrectPassword;
     try {
-        const [byNormalised, byTyped] = await Promise.all([
-            db.user.findUnique({where: {email: normalised}, select}),
-            typed === normalised ? null : db.user.findUnique({where: {email: typed}, select}),
-        ]);
-        user = byNormalised ?? byTyped;
+        // Same resolver as password reset, so both always land on the same account whatever the casing.
+        user = await findUserByEmail(credentials.email);
         isCorrectPassword = await compare(credentials.password, user?.hashedPassword ?? DUMMY_HASH);
     } catch (err) {
         // NextAuth copies error.message into the redirect URL, and a Prisma error can name the DB host.

@@ -17,6 +17,7 @@ vi.mock("bcrypt", () => ({
 }));
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => afterCallbacks.push(fn) }));
+vi.mock("@/lib/auth/findUserByEmail", () => ({ findUserByEmail: mockFindFirst }));
 vi.mock("@/lib/authEmails", () => ({ sendVerificationEmail: mockSendVerification, clientIp: async () => "203.0.113.9" }));
 
 import { createAccount } from "./createAccount";
@@ -71,9 +72,7 @@ describe("createAccount", () => {
     mockFindFirst.mockResolvedValue(null);
     mockCreate.mockResolvedValue({ id: "u9" });
     await createAccount({ errors: {} }, form({ ...valid, email: "  Ada@Example.COM " }));
-    expect(mockFindFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { email: { equals: "ada@example.com", mode: "insensitive" } } }),
-    );
+    expect(mockFindFirst).toHaveBeenCalledWith("ada@example.com");
     expect(mockCreate.mock.calls[0][0].data.email).toBe("ada@example.com");
   });
 

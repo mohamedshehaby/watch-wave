@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockFindUnique, mockCompare } = vi.hoisted(() => ({
-  mockFindUnique: vi.fn(),
+const { mockFindUser, mockCompare } = vi.hoisted(() => ({
+  mockFindUser: vi.fn(),
   mockCompare: vi.fn(),
 }));
 
-vi.mock("@/lib/db", () => ({ default: { user: { findUnique: mockFindUnique } } }));
+vi.mock("@/lib/db", () => ({ default: {} }));
+vi.mock("@/lib/auth/findUserByEmail", () => ({ findUserByEmail: mockFindUser }));
 vi.mock("bcrypt", () => ({ compare: mockCompare }));
 vi.mock("@next-auth/prisma-adapter", () => ({ PrismaAdapter: () => ({}) }));
 
@@ -18,57 +19,28 @@ beforeEach(() => vi.resetAllMocks());
 
 describe("authorizeCredentials", () => {
   it("returns the user, without its hash, on a correct password", async () => {
-    mockFindUnique.mockResolvedValue(row);
+    mockFindUser.mockResolvedValue(row);
     mockCompare.mockResolvedValue(true);
     expect(await authorizeCredentials(creds)).toEqual({ id: "u1", name: "Ada", email: "a@b.com", image: null });
     expect(mockCompare).toHaveBeenCalledWith("a-test-value", "$2b$10$real");
   });
 
-  it("looks a lowercase email up once, lowercased", async () => {
-    mockFindUnique.mockResolvedValue(row);
+  it("resolves the account through the shared case-insensitive resolver, once, with the typed email", async () => {
+    mockFindUser.mockResolvedValue(row);
     mockCompare.mockResolvedValue(true);
-    await authorizeCredentials({ email: "a@b.com", password: "x-test-value" });
-    expect(mockFindUnique).toHaveBeenCalledTimes(1);
-    expect(mockFindUnique.mock.calls[0][0].where).toEqual({ email: "a@b.com" });
-  });
-
-  it("signs a new (lowercase-stored) user in whatever case they type", async () => {
-    mockFindUnique.mockImplementation(({ where }) => Promise.resolve(where.email === "a@b.com" ? row : null));
-    mockCompare.mockResolvedValue(true);
-    expect(await authorizeCredentials({ email: " A@B.com ", password: "x-test-value" })).toMatchObject({ id: "u1" });
-  });
-
-  it("still signs in a legacy mixed-case user typing their email exactly as stored", async () => {
-    const legacy = { ...row, id: "legacy", email: "Ada@B.com" };
-    mockFindUnique.mockImplementation(({ where }) => Promise.resolve(where.email === "Ada@B.com" ? legacy : null));
-    mockCompare.mockResolvedValue(true);
-    expect(await authorizeCredentials({ email: "Ada@B.com", password: "x-test-value" })).toMatchObject({ id: "legacy" });
-  });
-
-  it("prefers the lowercase row when both exist, and runs both lookups for mixed-case input so timing is the same", async () => {
-    const legacy = { ...row, id: "legacy", email: "Ada@B.com", hashedPassword: "$2b$10$legacy" };
-    mockFindUnique.mockImplementation(({ where }) => Promise.resolve(where.email === "Ada@B.com" ? legacy : { ...row, email: "ada@b.com" }));
-    mockCompare.mockResolvedValue(true);
-    expect(await authorizeCredentials({ email: "Ada@B.com", password: "x-test-value" })).toMatchObject({ id: "u1" });
-    expect(mockFindUnique).toHaveBeenCalledTimes(2);
-  });
-
-  it("an unknown mixed-case email still costs one dummy compare and gets the generic message", async () => {
-    mockFindUnique.mockResolvedValue(null);
-    mockCompare.mockResolvedValue(false);
-    await expect(authorizeCredentials({ email: "No@Body.com", password: "x-test-value" })).rejects.toThrow(INVALID_CREDENTIALS);
-    expect(mockFindUnique).toHaveBeenCalledTimes(2);
-    expect(mockCompare).toHaveBeenCalledTimes(1);
+    await authorizeCredentials({ email: "Bob@X.com", password: "x-test-value" });
+    expect(mockFindUser).toHaveBeenCalledTimes(1);
+    expect(mockFindUser).toHaveBeenCalledWith("Bob@X.com");
   });
 
   it("rejects a wrong password with the generic message", async () => {
-    mockFindUnique.mockResolvedValue(row);
+    mockFindUser.mockResolvedValue(row);
     mockCompare.mockResolvedValue(false);
     await expect(authorizeCredentials(creds)).rejects.toThrow(INVALID_CREDENTIALS);
   });
 
   it("rejects an unknown email with the same message, after a dummy bcrypt compare", async () => {
-    mockFindUnique.mockResolvedValue(null);
+    mockFindUser.mockResolvedValue(null);
     mockCompare.mockResolvedValue(false);
     await expect(authorizeCredentials(creds)).rejects.toThrow(INVALID_CREDENTIALS);
     expect(mockCompare).toHaveBeenCalledTimes(1);
@@ -76,7 +48,7 @@ describe("authorizeCredentials", () => {
   });
 
   it("rejects an OAuth-only user (no hashedPassword) the same way, even if compare were to pass", async () => {
-    mockFindUnique.mockResolvedValue({ ...row, hashedPassword: null });
+    mockFindUser.mockResolvedValue({ ...row, hashedPassword: null });
     mockCompare.mockResolvedValue(true);
     await expect(authorizeCredentials(creds)).rejects.toThrow(INVALID_CREDENTIALS);
     expect(mockCompare).toHaveBeenCalledTimes(1);
@@ -89,7 +61,7 @@ describe("authorizeCredentials", () => {
 
   it("hides a database error behind the generic message and logs it without the credentials", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
-    mockFindUnique.mockRejectedValue(new Error("Can't reach database server at `db-host.example.internal:5432`"));
+    mockFindUser.mockRejectedValue(new Error("Can't reach database server at `db-host.example.internal:5432`"));
     await expect(authorizeCredentials(creds)).rejects.toThrow(new Error(INVALID_CREDENTIALS));
     expect(err).toHaveBeenCalled();
     const logged = JSON.stringify(err.mock.calls, (_k, v) => (v instanceof Error ? v.message : v));
@@ -100,7 +72,7 @@ describe("authorizeCredentials", () => {
 
   it("hides a compare error (corrupt hash) behind the generic message", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
-    mockFindUnique.mockResolvedValue(row);
+    mockFindUser.mockResolvedValue(row);
     mockCompare.mockRejectedValue(new Error("Invalid salt version"));
     await expect(authorizeCredentials(creds)).rejects.toThrow(new Error(INVALID_CREDENTIALS));
     err.mockRestore();
@@ -108,7 +80,7 @@ describe("authorizeCredentials", () => {
 
   it("does not log an ordinary wrong-password failure", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
-    mockFindUnique.mockResolvedValue(row);
+    mockFindUser.mockResolvedValue(row);
     mockCompare.mockResolvedValue(false);
     await expect(authorizeCredentials(creds)).rejects.toThrow(new Error(INVALID_CREDENTIALS));
     expect(err).not.toHaveBeenCalled();
@@ -117,7 +89,7 @@ describe("authorizeCredentials", () => {
 
   it("logs nothing", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    mockFindUnique.mockResolvedValue(null);
+    mockFindUser.mockResolvedValue(null);
     await authorizeCredentials(creds).catch(() => {});
     expect(log).not.toHaveBeenCalled();
     log.mockRestore();

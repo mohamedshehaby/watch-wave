@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { paths } from "@/app/paths";
 import { allowAuthEmail, consumeToken, issueToken } from "@/lib/authTokens";
+import { findUserByEmail } from "@/lib/auth/findUserByEmail";
 import db from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/metadata";
@@ -31,15 +32,8 @@ export async function clientIp(): Promise<string | null> {
 export async function processPasswordResetRequest(email: string, ip: string | null): Promise<void> {
   try {
     if (!(await allowAuthEmail({ email, ip }))) return;
-    // Older accounts stored the email as typed and Postgres @unique is case-sensitive, so case variants can
-    // coexist. Pick deterministically: the oldest row with a password, else the oldest row.
-    const rows = await db.user.findMany({
-      where: { email: { equals: email, mode: "insensitive" } },
-      orderBy: { createdAt: "asc" },
-      select: { id: true, email: true, hashedPassword: true },
-      take: 10,
-    });
-    const user = rows.find((r) => r.hashedPassword) ?? rows[0];
+    // Same resolver as sign-in, so a reset always changes the password of the account sign-in will use.
+    const user = await findUserByEmail(email);
     if (!user?.email) return;
     if (!user.hashedPassword) {
       await sendEmail({

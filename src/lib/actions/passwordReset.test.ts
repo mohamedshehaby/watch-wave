@@ -14,6 +14,7 @@ const m = vi.hoisted(() => ({
   allowAuthEmail: vi.fn(),
   hash: vi.fn(),
   currentUserId: vi.fn(),
+  findUserByEmail: vi.fn(),
 }));
 
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => m.afterCallbacks.push(fn) }));
@@ -29,6 +30,7 @@ vi.mock("@/lib/authTokens", async (orig) => ({
 }));
 vi.mock("bcrypt", () => ({ default: { hash: m.hash } }));
 vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: m.currentUserId }));
+vi.mock("@/lib/auth/findUserByEmail", () => ({ findUserByEmail: m.findUserByEmail }));
 
 import { requestPasswordReset, resendVerification, resetPassword } from "./passwordReset";
 import { hashToken } from "@/lib/authTokens";
@@ -68,19 +70,17 @@ describe("requestPasswordReset", () => {
 
   it("answers before looking anything up, so timing cannot reveal whether the account exists", async () => {
     expect(await requestPasswordReset({}, form({ email: "ada@example.com" }))).toEqual(GENERIC);
-    expect(m.db.user.findMany).not.toHaveBeenCalled();
+    expect(m.findUserByEmail).not.toHaveBeenCalled();
     expect(m.allowAuthEmail).not.toHaveBeenCalled();
     expect(m.afterCallbacks).toHaveLength(1);
   });
 
   it("emails a reset link built from siteUrl() to a password account, matching the email case-insensitively", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch.example");
-    m.db.user.findMany.mockResolvedValue([known]);
+    m.findUserByEmail.mockResolvedValue(known);
     expect(await requestPasswordReset({}, form({ email: " ada@example.com " }))).toEqual(GENERIC);
     await runAfter();
-    expect(m.db.user.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { email: { equals: "ada@example.com", mode: "insensitive" } } }),
-    );
+    expect(m.findUserByEmail).toHaveBeenCalledWith("ada@example.com");
     expect(m.allowAuthEmail).toHaveBeenCalledWith({ email: "ada@example.com", ip: "203.0.113.9" });
     expect(m.issueToken).toHaveBeenCalledWith("u1", "RESET_PASSWORD");
     expect(m.sendEmail).toHaveBeenCalledTimes(1);
@@ -91,7 +91,7 @@ describe("requestPasswordReset", () => {
   });
 
   it("gives an unknown email the same answer and sends nothing", async () => {
-    m.db.user.findMany.mockResolvedValue([]);
+    m.findUserByEmail.mockResolvedValue(null);
     expect(await requestPasswordReset({}, form({ email: "nobody@example.com" }))).toEqual(GENERIC);
     await runAfter();
     expect(m.sendEmail).not.toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe("requestPasswordReset", () => {
   });
 
   it("gives an OAuth-only account the same answer and emails it a no-password notice, with no token", async () => {
-    m.db.user.findMany.mockResolvedValue([{ ...known, hashedPassword: null }]);
+    m.findUserByEmail.mockResolvedValue({ ...known, hashedPassword: null });
     expect(await requestPasswordReset({}, form({ email: "ada@example.com" }))).toEqual(GENERIC);
     await runAfter();
     expect(m.issueToken).not.toHaveBeenCalled();
@@ -112,13 +112,13 @@ describe("requestPasswordReset", () => {
     m.allowAuthEmail.mockResolvedValue(false);
     expect(await requestPasswordReset({}, form({ email: "ada@example.com" }))).toEqual(GENERIC);
     await runAfter();
-    expect(m.db.user.findMany).not.toHaveBeenCalled();
+    expect(m.findUserByEmail).not.toHaveBeenCalled();
     expect(m.sendEmail).not.toHaveBeenCalled();
   });
 
   it("throttles by email alone when no client IP header is present", async () => {
     m.headers.clear();
-    m.db.user.findMany.mockResolvedValue([]);
+    m.findUserByEmail.mockResolvedValue(null);
     await requestPasswordReset({}, form({ email: "ada@example.com" }));
     await runAfter();
     expect(m.allowAuthEmail).toHaveBeenCalledWith({ email: "ada@example.com", ip: null });
@@ -126,7 +126,7 @@ describe("requestPasswordReset", () => {
 
   it("swallows a database failure after the response, logging no email or token", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
-    m.db.user.findMany.mockRejectedValue(Object.assign(new Error("db at host ada@example.com"), { code: "P1001" }));
+    m.findUserByEmail.mockRejectedValue(Object.assign(new Error("db at host ada@example.com"), { code: "P1001" }));
     expect(await requestPasswordReset({}, form({ email: "ada@example.com" }))).toEqual(GENERIC);
     await expect(runAfter()).resolves.toBeUndefined();
     expect(JSON.stringify(err.mock.calls)).not.toMatch(/ada@example|TTTT/);

@@ -6,6 +6,7 @@ import bcrypt from "bcrypt";
 import { after } from "next/server";
 import { passwordSchema } from "@/lib/authSchemas";
 import { clientIp, sendVerificationEmail } from "@/lib/authEmails";
+import { findUserByEmail } from "@/lib/auth/findUserByEmail";
 
 export interface CreateAccountFormState {
   errors: {
@@ -40,11 +41,8 @@ export async function createAccount(
     };
   }
 
-  // Case-insensitive: older accounts were stored as typed.
-  const existingUser = await db.user.findFirst({
-    where: { email: { equals: result.data.email, mode: "insensitive" } },
-    select: { id: true },
-  });
+  // Case-insensitive, via the resolver sign-in uses: older accounts were stored as typed.
+  const existingUser = await findUserByEmail(result.data.email);
 
   if (existingUser) {
     return {
