@@ -88,6 +88,7 @@ export default async function episodesChecks({ page, base, test }) {
         await go(S1);
         await waitProgress('1 of 10 watched');
         const hit = checkbox1().locator('xpath=ancestor::*[@data-slot="checkbox-content"][1]');
+        await hit.scrollIntoViewIfNeeded(); // page.mouse clicks use viewport coordinates
         const box = await hit.boundingBox();
         if (!box || box.width < 24 || box.height < 24) fail(`hit area is ${box && `${box.width}x${box.height}`}, under 24x24`);
         const ctl = await hit.locator('[data-slot="checkbox-control"]').boundingBox();
