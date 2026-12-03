@@ -20,12 +20,12 @@ export default async function watchlistChecks({ page, base, test }) {
   // Click, then wait for the setWatchStatus POST itself (next-action, body carries the tmdb id and a status
   // field; getWatchStatus and the session lookup are also next-action POSTs but have no status field),
   // then for the buttons to leave their pending/disabled state. The optimistic flip alone proves nothing.
-  const clickAndSettle = async (loc) => {
+  const clickAndSettle = async (loc, id = '969681') => {
     const posted = page.waitForResponse(
       (r) => {
         const q = r.request();
         const body = q.postData() || '';
-        return q.method() === 'POST' && 'next-action' in q.headers() && body.includes('969681') && body.includes('"status"');
+        return q.method() === 'POST' && 'next-action' in q.headers() && body.includes(id) && body.includes('"status"');
       },
       { timeout: 15000 },
     );
@@ -71,6 +71,26 @@ export default async function watchlistChecks({ page, base, test }) {
       await page.reload({ waitUntil: 'load' });
       await shown(btn('Remove from watchlist'));
       return 'pressed, still pressed after reload';
+    });
+
+    await test('W2s: series Add to watchlist persists across reload', async () => {
+      await open(SERIES);
+      try {
+        await shown(add());
+        await clickAndSettle(add(), '51025');
+        await shown(btn('Remove from watchlist'));
+        await page.reload({ waitUntil: 'load' });
+        await shown(btn('Remove from watchlist'));
+      } finally {
+        // The outer reset() only cleans the movie; remove the series entry here.
+        await open(SERIES);
+        await add().or(btn('Remove from watchlist')).waitFor({ timeout: 15000 });
+        if (await btn('Remove from watchlist').count()) {
+          await clickAndSettle(btn('Remove from watchlist'), '51025');
+          await shown(add());
+        }
+      }
+      return 'series pressed, still pressed after reload, removed';
     });
 
     await test('W3: Mark as watched replaces the watchlist status', async () => {

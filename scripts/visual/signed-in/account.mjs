@@ -111,10 +111,14 @@ export default async function accountChecks({ page, base, test }) {
       if (res.status() !== 307) throw new Error(`signed-out /profiles returned ${res.status()}, want 307`);
       // The 307 only proves the cookie is gone; prove the row is gone by trying the same credentials again.
       const { csrfToken } = await (await ctx.request.get(base + '/api/auth/csrf')).json();
-      await ctx.request.post(base + '/api/auth/callback/credentials', {
+      const retry = await ctx.request.post(base + '/api/auth/callback/credentials', {
         form: { csrfToken, email, password, json: 'true' },
         maxRedirects: 0,
       });
+      // Leans on the distinct "Email does not exist" message; if that is ever unified, assert `error=` only.
+      if (retry.status() !== 401) throw new Error(`re-sign-in POST returned ${retry.status()}, want 401`);
+      const retryUrl = String((await retry.json()).url ?? '');
+      if (!retryUrl.includes('error=Email%20does%20not%20exist')) throw new Error('re-sign-in error is not "Email does not exist"');
       const session = await (await ctx.request.get(base + '/api/auth/session')).json();
       if (session && session.user) throw new Error('deleted account could still sign in');
       return 'signed up, landed signed in, deleted, signed out, /profiles 307, re-sign-in refused';

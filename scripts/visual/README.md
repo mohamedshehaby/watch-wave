@@ -382,3 +382,9 @@ check files exist.
   page (viewport reset to 1440x900 unless given) and may return a detail string. A throw is a FAIL;
   console errors fail a check, as in `behavior.mjs`. A check that needs a signed-out session opens its own
   context via `page.context().browser().newContext()`.
+- **Home rows, Rated tab and hero layout.** `signed-in/home.mjs` checks the two "Because you liked"
+  rows, their order, that a rated title leaves its row, home overflow at 390/768/1440 and the Rated
+  tab; it writes its own `Rating` rows through Prisma (guarded by `seedAllowed`, dev branch only)
+  and removes them again in a `finally`. `signed-in/hero-layout.mjs` rates each detail page 10 (the
+  widest control state), checks that the hero buttons, Share, the heart and the title text never
+  overlap or leave the viewport at 390/768/1440, and clears the ratings afterwards.

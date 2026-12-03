@@ -732,6 +732,14 @@ await test('38. /profiles signed out redirects to /auth', D, async (page) => {
   return `307 -> ${location}`;
 });
 
+await test('39. signed-out home has no personalised rows', D, async (page) => {
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.getByRole('heading', { level: 2, name: 'Trending This Week', exact: true }).waitFor({ timeout: 20000 });
+  const bad = (await page.locator('h2').allTextContents()).filter((t) => /Because you liked|Continue watching/i.test(t));
+  if (bad.length) throw new Error(`personalised headings signed out: ${bad.join(' | ')}`);
+  return 'no Because-you-liked or Continue-watching headings';
+});
+
 await browser.close();
 
 let failed = 0;
