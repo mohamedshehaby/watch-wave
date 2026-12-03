@@ -110,15 +110,20 @@ export async function setListMembership(
     const existing = await db.customListItem.findUnique({ where: key, select: { id: true } });
     if (!existing) return { error: "limit" };
   }
-  await db.$transaction([
-    db.customListItem.upsert({
-      where: key,
-      create: { listId, ...media },
-      update: { title: media.title, posterPath: media.posterPath },
-    }),
-    // Adding counts as touching the list, so /lists sorts it first.
-    db.customList.updateMany({ where: { id: listId, userId }, data: { updatedAt: new Date() } }),
-  ]);
+  try {
+    await db.$transaction([
+      db.customListItem.upsert({
+        where: key,
+        create: { listId, ...media },
+        update: { title: media.title, posterPath: media.posterPath },
+      }),
+      // Adding counts as touching the list, so /lists sorts it first.
+      db.customList.updateMany({ where: { id: listId, userId }, data: { updatedAt: new Date() } }),
+    ]);
+  } catch (e) {
+    // A concurrent add of the same title won the insert race: the title is in the list either way.
+    if (!isDuplicate(e)) throw e;
+  }
   return { member: true };
 }
 
@@ -170,7 +175,8 @@ export async function getListPage(
 ): Promise<{ list: { id: string; name: string }; items: CustomListItem[]; total: number; pageSize: number } | null> {
   const parsedId = listIdSchema.safeParse(listId);
   if (!parsedId.success) return null;
-  const safePage = pageSchema.parse(page);
+  // No list holds more than MAX_LIST_ITEMS, so never skip past its last possible page.
+  const safePage = Math.min(pageSchema.parse(page), Math.ceil(MAX_LIST_ITEMS / LIST_PAGE_SIZE));
   const userId = await currentUserId();
   if (!userId) return null;
 

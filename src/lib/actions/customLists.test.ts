@@ -216,6 +216,16 @@ describe("setListMembership", () => {
     expect(m.transaction).toHaveBeenCalledTimes(1);
   });
 
+  it("a concurrent add that loses the unique race still answers member: true", async () => {
+    m.transaction.mockRejectedValue(p2002());
+    await expect(setListMembership({ listId: LIST, member: true, ...media })).resolves.toEqual({ member: true });
+  });
+
+  it("rethrows any other write error", async () => {
+    m.transaction.mockRejectedValue(new Error("db down"));
+    await expect(setListMembership({ listId: LIST, member: true, ...media })).rejects.toThrow("db down");
+  });
+
   it("answers limit when a full list does not already hold the title", async () => {
     m.list.findFirst.mockResolvedValue({ _count: { items: 500 } });
     m.item.findUnique.mockResolvedValue(null);
@@ -326,6 +336,14 @@ describe("getListPage", () => {
       take: 20,
     });
     expect(m.item.count).toHaveBeenCalledWith({ where });
+  });
+
+  it("clamps the page to the last page a full list can have (25)", async () => {
+    m.list.findFirst.mockResolvedValue({ id: LIST, name: "A" });
+    m.item.findMany.mockResolvedValue([]);
+    m.item.count.mockResolvedValue(0);
+    await getListPage(LIST, 1e9);
+    expect(m.item.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 480, take: 20 }));
   });
 
   it("treats a bad page as page 1", async () => {
