@@ -75,6 +75,7 @@ function NavbarAuthAvatar() {
             if (key === "account") router.push(paths.profiles());
             if (key === "favorites") router.push(paths.favorites());
             if (key === "watchlist") router.push(paths.watchlist());
+            if (key === "lists") router.push(paths.lists());
           }}
         >
           <Dropdown.Item
@@ -110,6 +111,14 @@ function NavbarAuthAvatar() {
             textValue="Watchlist"
           >
             <span>Watchlist</span>
+          </Dropdown.Item>
+
+          <Dropdown.Item
+            className="gap-2 rounded-[8px] px-2 py-1.5"
+            id="lists"
+            textValue="Lists"
+          >
+            <span>Lists</span>
           </Dropdown.Item>
 
           <Dropdown.Item

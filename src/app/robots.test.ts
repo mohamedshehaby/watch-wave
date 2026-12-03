@@ -11,12 +11,12 @@ describe("robots", () => {
     expect(rule).toEqual({
       userAgent: "*",
       allow: "/",
-      disallow: ["/api/", "/auth", "/profiles", "/favorites", "/watchlist"],
+      disallow: ["/api/", "/auth", "/profiles", "/favorites", "/watchlist", "/lists"],
     });
   });
 
   it("disallows /watchlist alongside /favorites", () => {
-    expect(robots().rules).toMatchObject({ disallow: ["/api/", "/auth", "/profiles", "/favorites", "/watchlist"] });
+    expect(robots().rules).toMatchObject({ disallow: ["/api/", "/auth", "/profiles", "/favorites", "/watchlist", "/lists"] });
   });
 
   it("points at the sitemap on the configured origin", () => {
