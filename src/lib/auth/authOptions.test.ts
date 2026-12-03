@@ -95,11 +95,11 @@ describe("session callback", () => {
   });
   it("copies the sign-in time (seconds) onto session.issuedAt, ignoring iat, which next-auth refreshes on every read", async () => {
     const out = await authOptions.callbacks!.session!({ session: { ...session, user: { ...session.user } }, token: { sub: "u1", iat: 9999, signedInAt: 1234 } } as never);
-    expect(out.issuedAt).toBe(1234);
+    expect((out as { issuedAt?: number }).issuedAt).toBe(1234);
   });
   it("leaves issuedAt undefined for a token minted before signedInAt existed", async () => {
     const out = await authOptions.callbacks!.session!({ session: { ...session, user: { ...session.user } }, token: { sub: "u1", iat: 9999 } } as never);
-    expect(out.issuedAt).toBeUndefined();
+    expect((out as { issuedAt?: number }).issuedAt).toBeUndefined();
   });
   it("leaves id undefined for a token with no subject", async () => {
     const out = await authOptions.callbacks!.session!({ session: { ...session, user: { ...session.user } }, token: {} } as never);

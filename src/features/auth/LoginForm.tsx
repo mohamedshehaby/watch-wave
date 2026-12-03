@@ -4,6 +4,7 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { signIn } from "next-auth/react";
+import Link from "next/link";
 import { paths } from "@/app/paths";
 import { FaGithub } from "react-icons/fa6";
 import { useMutation } from "@tanstack/react-query";
@@ -76,6 +77,9 @@ function LoginForm() {
           isInvalid={!!errors.password}
           errorMessage={errors.password?.message}
         />
+        <Link className="-mt-2 self-end text-sm text-neutral-400 hover:underline" href={paths.forgotPassword()}>
+          Forgot password?
+        </Link>
 
         <p className="text-danger">{result?.error}</p>
 

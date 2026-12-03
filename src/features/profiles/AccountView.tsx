@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Container from "@/components/Container";
 import AccountNameForm from "@/features/profiles/AccountNameForm";
 import AccountDangerZone from "@/features/profiles/AccountDangerZone";
+import VerifyEmailBanner from "@/features/profiles/VerifyEmailBanner";
 import { paths } from "@/app/paths";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { getLibraryCounts } from "@/lib/actions/account";
@@ -25,6 +26,9 @@ async function AccountView() {
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
       <h1 className="text-3xl font-semibold">Account</h1>
+
+      {/* OAuth users are vouched for by their provider and never see this. */}
+      {user.hasPassword && !user.emailVerified && <VerifyEmailBanner />}
 
       <div className="flex items-center gap-4">
         {/* Plain markup: HeroUI's dot-notation parts are client exports and cannot be used from a Server Component. */}
