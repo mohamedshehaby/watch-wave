@@ -740,6 +740,22 @@ await test('39. signed-out home has no personalised rows', D, async (page) => {
   return 'no Because-you-liked or Continue-watching headings';
 });
 
+await test('40. custom lists: /lists and /lists/<id> redirect to /auth signed out; no list control on a detail hero', D, async (page) => {
+  const out = [];
+  for (const path of ['/lists', '/lists/cjld2cjxh0000qzrmn831i7rn', '/lists/not-a-cuid?page=2']) {
+    const res = await page.request.get(base + path, { maxRedirects: 0 });
+    const location = res.headers()['location'] || '';
+    if (res.status() !== 307 || !location.endsWith('/auth')) throw new Error(`${path}: ${res.status()} -> ${location}`);
+    out.push(`${path} 307`);
+  }
+  await page.goto(base + '/movies/969681', { waitUntil: 'load' });
+  await page.getByRole('button', { name: 'Share', exact: true }).waitFor({ timeout: 15000 });
+  await page.waitForTimeout(1500);
+  const n = await page.getByRole('button', { name: /^(Add to list|In \d+ lists?\. Change lists)$/ }).count();
+  if (n !== 0) throw new Error(`${n} list triggers visible signed out`);
+  return `${out.join(', ')}; movie hero has 0 list triggers`;
+});
+
 await browser.close();
 
 let failed = 0;

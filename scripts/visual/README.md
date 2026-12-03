@@ -390,3 +390,10 @@ check files exist.
   and removes them again in a `finally`. `signed-in/hero-layout.mjs` rates each detail page 10 (the
   widest control state), checks that the hero buttons, Share, the heart and the title text never
   overlap or leave the viewport at 390/768/1440, and clears the ratings afterwards.
+  It waits for the custom-lists trigger too, so that button is in the measured row.
+- **Custom lists.** `signed-in/lists.mjs` creates a list named `e2e list <timestamp>` from the movie
+  hero's "Add to list" popover, then checks persistence, the `/lists` card and `/lists/[id]`, a page
+  past the end redirecting to the last page, rename, a case-only duplicate name being refused, hero
+  uncheck/check, the list page's Remove, the popover at 390px, real 404s for unknown and malformed ids,
+  and Delete list. Every action click is preceded by an armed `waitForResponse` for its server-action
+  POST; a `finally` deletes every list whose name starts with `e2e list ` (case-insensitive).

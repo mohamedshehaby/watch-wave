@@ -24,6 +24,8 @@ export default async function heroLayout({ page, base, test }) {
     if (res.status() !== 200) throw new Error(`${path} returned ${res.status()}`);
     await watchlist().waitFor({ timeout: 15000 });
     await anyTrigger().first().waitFor({ timeout: 15000 });
+    // The custom-lists trigger loads on its own query; measure only once it is in the row.
+    await page.getByRole('button', { name: /^(Add to list|In \d+ lists?\. Change lists)$/ }).first().waitFor({ timeout: 15000 });
   };
   // Arm the wait for the setRating POST (next-action, body carries this id and the value) before the click.
   const withWrite = async (id, value, action) => {
