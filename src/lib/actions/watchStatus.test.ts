@@ -155,6 +155,7 @@ describe("getWatchStatusCounts", () => {
     count.mockImplementation(async ({ where }) => (where.status === "WATCHLIST" ? 12 : 48));
     expect(await getWatchStatusCounts()).toEqual({ watchlist: 12, watched: 48 });
     expect(count).toHaveBeenCalledWith({ where: { userId: "user1", status: "WATCHLIST" } });
+    expect(count).toHaveBeenCalledWith({ where: { userId: "user1", status: "WATCHED" } });
   });
 });
 
