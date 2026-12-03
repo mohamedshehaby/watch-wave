@@ -116,6 +116,13 @@ describe("toggleFavorite", () => {
       toggleFavorite({ mediaType: "movie", tmdbId: 1, title: "", posterPath: null }),
     ).rejects.toThrow();
   });
+
+  it("parses before the session check: an empty title throws even signed out", async () => {
+    mockGetServerSession.mockResolvedValue(null);
+    await expect(
+      toggleFavorite({ mediaType: "movie", tmdbId: 1, title: "", posterPath: null }),
+    ).rejects.toThrow();
+  });
 });
 
 describe("getFavorites", () => {
