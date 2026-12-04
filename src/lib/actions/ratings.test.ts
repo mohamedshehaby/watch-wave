@@ -22,7 +22,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-import { getRating, getRatingMap, getRatings, setRating } from "@/lib/actions/ratings";
+import { getRating, getRatingMap, getRatingSeeds, getRatings, setRating } from "@/lib/actions/ratings";
 
 const media = { mediaType: "movie", tmdbId: 969681, title: "T", posterPath: "/p.jpg" } as const;
 const key = { userId_mediaType_tmdbId: { userId: "user1", mediaType: "movie", tmdbId: 969681 } };
@@ -153,5 +153,33 @@ describe("getRatingMap", () => {
       { mediaType: "tv", tmdbId: 51025, value: 3 },
     ]);
     await expect(getRatingMap()).resolves.toEqual({ "movie:969681": 8, "tv:51025": 3 });
+  });
+
+  it("selects only the three columns the map needs", async () => {
+    mockFindMany.mockResolvedValue([]);
+    await getRatingMap();
+    expect(mockFindMany).toHaveBeenCalledWith({
+      where: { userId: "user1" },
+      select: { mediaType: true, tmdbId: true, value: true },
+    });
+  });
+});
+
+describe("getRatingSeeds", () => {
+  it("returns [] when signed out, without touching the db", async () => {
+    mockCurrentUserId.mockResolvedValue(null);
+    await expect(getRatingSeeds(2)).resolves.toEqual([]);
+    expect(mockFindMany).not.toHaveBeenCalled();
+  });
+
+  it("asks for only the newest N ratings of at least 8, with the seed columns", async () => {
+    mockFindMany.mockResolvedValue([]);
+    await getRatingSeeds(2);
+    expect(mockFindMany).toHaveBeenCalledWith({
+      where: { userId: "user1", value: { gte: 8 } },
+      orderBy: { updatedAt: "desc" },
+      take: 2,
+      select: { mediaType: true, tmdbId: true, title: true, value: true },
+    });
   });
 });

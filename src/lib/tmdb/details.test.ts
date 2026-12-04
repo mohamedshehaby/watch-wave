@@ -9,6 +9,22 @@ vi.mock("./series", () => ({ getTvShowDetails: (id: number) => getTvShowDetails(
 afterEach(() => vi.clearAllMocks());
 
 describe("getDetailsSettled", () => {
+  it("never runs more than 8 lookups at once and still returns every row in order", async () => {
+    let inFlight = 0;
+    let peak = 0;
+    getMovieDetails.mockImplementation(async (id: number) => {
+      inFlight++;
+      peak = Math.max(peak, inFlight);
+      await new Promise((r) => setTimeout(r, 1));
+      inFlight--;
+      return { id };
+    });
+    const rows = Array.from({ length: 50 }, (_, i) => ({ mediaType: "movie", tmdbId: i }));
+    const out = await getDetailsSettled(rows, "favorite");
+    expect(peak).toBe(8);
+    expect(out.map((o) => o.row.tmdbId)).toEqual(rows.map((r) => r.tmdbId));
+  });
+
   it("routes movies and tv to their fetchers and keeps row order", async () => {
     getMovieDetails.mockResolvedValue({ id: 1 });
     getTvShowDetails.mockResolvedValue({ id: 2 });

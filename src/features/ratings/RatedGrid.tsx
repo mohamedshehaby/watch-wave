@@ -1,13 +1,12 @@
 import React from "react";
 import MediaCard from "@/features/media/MediaCard";
-import { getRatings } from "@/lib/actions/ratings";
+import type { Rating } from "@prisma/client";
 import { getDetailsSettled } from "@/lib/tmdb/details";
 import RatingBadge from "./RatingBadge";
 
 const EMPTY = <p className="text-white/60">You haven&apos;t rated anything yet.</p>;
 
-export default async function RatedGrid() {
-  const rows = await getRatings();
+export default async function RatedGrid({ rows }: { rows: Rating[] }) {
   if (rows.length === 0) return EMPTY;
 
   const items = (await getDetailsSettled(rows, "rating")).map(({ row, media }) => ({

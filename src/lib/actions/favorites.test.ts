@@ -145,6 +145,20 @@ describe("getFavorites", () => {
   });
 });
 
+describe("getFavorites(take)", () => {
+  it("passes take through so a caller can read only the newest few", async () => {
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
+    mockFindUniqueUser.mockResolvedValue({ id: "user1" });
+    mockFindManyFavorite.mockResolvedValue([]);
+    await getFavorites(3);
+    expect(mockFindManyFavorite).toHaveBeenCalledWith({
+      where: { userId: "user1" },
+      orderBy: { createdAt: "desc" },
+      take: 3,
+    });
+  });
+});
+
 describe("getFavoriteKeys", () => {
   it("returns [] when signed out", async () => {
     mockGetServerSession.mockResolvedValue(null);
