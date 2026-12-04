@@ -4,7 +4,7 @@ import bcrypt from "bcrypt";
 import { after } from "next/server";
 import { z } from "zod";
 import { currentUserId } from "@/lib/auth/currentUserId";
-import { consumeToken, hashToken, isWellFormedToken } from "@/lib/authTokens";
+import { clearSignInFailures, consumeToken, hashToken, isWellFormedToken } from "@/lib/authTokens";
 import { clientIp, logFailure, processPasswordResetRequest, sendVerificationEmail } from "@/lib/authEmails";
 import { passwordSchema } from "@/lib/authSchemas";
 import db from "@/lib/db";
@@ -49,24 +49,31 @@ export async function resetPassword(_prev: ResetPasswordState, formData: FormDat
 
   const hashedPassword = await bcrypt.hash(password.data, 10);
   const now = new Date();
-  let reset: boolean;
+  let reset: { email: string | null } | null;
   try {
     // Consume and write in one transaction: if the write fails, the link stays usable.
     reset = await db.$transaction(async (tx) => {
       const userId = await consumeToken(token, "RESET_PASSWORD", tx);
-      if (!userId) return false;
+      if (!userId) return null;
       // passwordChangedAt ends every session signed in before now (see currentUserId).
-      await tx.user.update({ where: { id: userId }, data: { hashedPassword, passwordChangedAt: now } });
+      const user = await tx.user.update({
+        where: { id: userId },
+        data: { hashedPassword, passwordChangedAt: now },
+        select: { email: true },
+      });
       // Opening the emailed link proves the inbox, so a reset also verifies.
       await tx.user.updateMany({ where: { id: userId, emailVerified: null }, data: { emailVerified: now } });
       await tx.authToken.deleteMany({ where: { userId, purpose: "RESET_PASSWORD" } });
-      return true;
+      return user;
     });
   } catch (err) {
     logFailure("password reset", err);
     return { errors: { _form: ["Could not reset your password. Please try again."] } };
   }
   if (!reset) return { errors: { _form: [INVALID_LINK] } };
+  // A user locked out by someone else's guessing recovers through the reset. Best effort, after the commit:
+  // a failure only leaves the old failures counted until their window ends.
+  if (reset.email) await clearSignInFailures(reset.email).catch((err) => logFailure("sign-in counter clear", err));
   return { done: true, errors: {} };
 }
 
