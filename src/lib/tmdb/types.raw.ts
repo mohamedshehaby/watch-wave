@@ -70,6 +70,7 @@ export interface RawTvDetails extends Omit<RawTvSummary, "genre_ids"> {
   seasons: RawSeason[];
   number_of_episodes: number;
   number_of_seasons: number;
+  episode_run_time: number[];
   tagline: string | null;
 }
 

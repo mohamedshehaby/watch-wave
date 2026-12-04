@@ -406,3 +406,10 @@ check files exist.
   signed-out 404s that need no rows: 41 (malformed tokens, no query; their `noindex`/`no-referrer`
   headers; `/lists` still 307) and 42 (an unknown well-formed token, which reads `shareToken`, so the
   server's database must have migration `20261204120000_list_share_token`, or the page answers 500).
+- **Stats.** `signed-in/stats.mjs` reads `/stats` (this year), marks the movie hero watched and rates it
+  7, then expects the movies tile up by one, a non-zero hours tile (it streams in after the TMDB pass)
+  and the rating-7 bin up by one; it switches the year select to "All time", and follows the Account
+  page's "See your stats" link and the avatar menu's "Stats" item. Tiles carry `data-stat`/`data-value`;
+  a rating bin carries `data-rating-bin`/`data-count` whether it renders as the chart's screen-reader
+  table or, below 3 ratings, as a visible list. It writes only through the hero controls and puts the
+  movie back to unwatched and unrated in a `finally`.

@@ -75,4 +75,6 @@ export const paths = {
   list: (id: string, page?: number) => withPage(`/lists/${id}`, page),
   // A list's public, read-only link; short because it goes in chat messages.
   sharedList: (token: string, page?: number) => withPage(`/l/${token}`, page),
+  // No year = the route's default (the current year).
+  stats: (year?: number | "all") => (year === undefined ? "/stats" : `/stats?year=${year}`),
 };

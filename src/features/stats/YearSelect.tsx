@@ -1,0 +1,50 @@
+"use client";
+import React from "react";
+import { useRouter } from "next/navigation";
+import { Label, ListBox, Select } from "@heroui/react";
+import { nextStatsHref } from "@/lib/stats";
+
+/** URL-driven like DiscoverFilters: holds no state; a choice pushes the period's href. */
+export default function YearSelect({
+  value,
+  years,
+  currentYear,
+}: {
+  value: string;
+  years: number[];
+  currentYear: number;
+}) {
+  const router = useRouter();
+  const options = [{ id: "all", label: "All time" }, ...years.map((y) => ({ id: String(y), label: String(y) }))];
+
+  return (
+    <div data-filter="year" className="w-[150px]">
+      <Select
+        className="w-full"
+        value={value}
+        placeholder="Year"
+        onChange={(next) => {
+          // HeroUI's Select onChange hands back `Key | Key[] | null`.
+          const key = Array.isArray(next) ? next[0] : next;
+          if (key != null && String(key) !== value) router.push(nextStatsHref(String(key), currentYear));
+        }}
+      >
+        <Label>Year</Label>
+        <Select.Trigger>
+          <Select.Value />
+          <Select.Indicator />
+        </Select.Trigger>
+        <Select.Popover>
+          <ListBox>
+            {options.map((o) => (
+              <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
+                {o.label}
+                <ListBox.ItemIndicator />
+              </ListBox.Item>
+            ))}
+          </ListBox>
+        </Select.Popover>
+      </Select>
+    </div>
+  );
+}

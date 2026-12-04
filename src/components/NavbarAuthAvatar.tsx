@@ -123,6 +123,15 @@ function NavbarAuthAvatar() {
 
           <Dropdown.Item
             className="gap-2 rounded-[8px] px-2 py-1.5"
+            href={paths.stats()}
+            id="stats"
+            textValue="Stats"
+          >
+            <span>Stats</span>
+          </Dropdown.Item>
+
+          <Dropdown.Item
+            className="gap-2 rounded-[8px] px-2 py-1.5"
             id="logout"
             textValue="Log Out"
             variant="danger"

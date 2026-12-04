@@ -90,6 +90,12 @@ describe("paths", () => {
     expect(paths.watchlist("watched", 2)).toBe("/watchlist?tab=watched&page=2");
   });
 
+  it("builds the stats route, omitting the default year", () => {
+    expect(paths.stats()).toBe("/stats");
+    expect(paths.stats(2025)).toBe("/stats?year=2025");
+    expect(paths.stats("all")).toBe("/stats?year=all");
+  });
+
   it("builds the lists index and a list page, omitting page 1", () => {
     expect(paths.lists()).toBe("/lists");
     expect(paths.list("ckabc123")).toBe("/lists/ckabc123");

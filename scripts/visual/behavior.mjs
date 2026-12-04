@@ -785,6 +785,17 @@ await test('42. shared list links: an unknown well-formed token is a real 404', 
   return `${path} 404`;
 });
 
+await test('44. /stats redirects to /auth signed out, for any ?year=', D, async (page) => {
+  const out = [];
+  for (const path of ['/stats', '/stats?year=2025', '/stats?year=all']) {
+    const res = await page.request.get(base + path, { maxRedirects: 0 });
+    const location = res.headers()['location'] || '';
+    if (res.status() !== 307 || !location.endsWith('/auth')) throw new Error(`${path}: ${res.status()} -> ${location}`);
+    out.push(`${path} 307`);
+  }
+  return out.join(', ');
+});
+
 await browser.close();
 
 let failed = 0;
