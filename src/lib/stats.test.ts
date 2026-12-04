@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_MOVIES,
   MAX_SEASON_FETCHES,
+  MAX_SEASONS_PER_SHOW,
   MAX_SHOWS,
+  capNote,
   computeHours,
   countStats,
   estimateNote,
+  failedNote,
   genreTitles,
+  hoursNotes,
   missingNote,
   monthBuckets,
   nextStatsHref,
@@ -17,12 +21,10 @@ import {
   ratingHistogram,
   seasonKey,
   splitHours,
-  topRated,
   topSeries,
   yearOptions,
   type EpisodeRow,
   type Fetched,
-  type RatingRow,
   type StatsRows,
   type WatchedRow,
 } from "@/lib/stats";
@@ -33,13 +35,18 @@ const show = (tmdbId: number, iso = "2026-06-01T12:00:00Z"): WatchedRow => ({ me
 const ep = (showId: number, seasonNumber: number, episodeNumber: number, iso = "2026-06-01T12:00:00Z"): EpisodeRow => ({
   showId, seasonNumber, episodeNumber, watchedAt: at(iso),
 });
-const rating = (tmdbId: number, value: number, iso = "2026-06-01T12:00:00Z"): RatingRow => ({
-  mediaType: "movie", tmdbId, title: `T${tmdbId}`, posterPath: null, value, updatedAt: at(iso),
+const rows = (over: Partial<StatsRows> = {}): StatsRows => ({
+  watched: [], episodes: [], ratings: [], topRated: [], favorites: 0, ...over,
 });
-const rows = (over: Partial<StatsRows> = {}): StatsRows => ({ watched: [], episodes: [], ratings: [], favorites: 0, ...over });
 const fetched = (over: Partial<Fetched> = {}): Fetched => ({ movies: new Map(), shows: new Map(), seasons: new Map(), ...over });
 const season = (runtimes: (number | null)[]) => runtimes.map((runtime, i) => ({ episodeNumber: i + 1, runtime }));
 const hours = (r: StatsRows, f: Fetched) => computeHours(r, planFetches(r), f);
+
+describe("TMDB caps", () => {
+  it("stay at 200 movies, 60 shows, 3 seasons per show and 60 seasons", () => {
+    expect([MAX_MOVIES, MAX_SHOWS, MAX_SEASONS_PER_SHOW, MAX_SEASON_FETCHES]).toEqual([200, 60, 3, 60]);
+  });
+});
 
 describe("parseStatsYear", () => {
   it("accepts all and any year from 2000 to the current one", () => {
@@ -87,7 +94,7 @@ describe("countStats", () => {
     const r = rows({
       watched: [movie(1), movie(2), show(10)],
       episodes: [ep(10, 1, 1), ep(10, 1, 2), ep(20, 3, 1)],
-      ratings: [rating(1, 8)],
+      ratings: [8],
       favorites: 4,
     });
     expect(countStats(r)).toEqual({
@@ -121,17 +128,6 @@ describe("monthBuckets", () => {
   });
 });
 
-describe("topRated", () => {
-  it("keeps ratings of 9 and 10, newest first, at most 6", () => {
-    const r = [
-      rating(1, 9, "2026-01-01T00:00:00Z"),
-      rating(2, 8, "2026-09-01T00:00:00Z"),
-      ...[3, 4, 5, 6, 7, 8].map((id) => rating(id, 10, `2026-0${id}-02T00:00:00Z`)),
-    ];
-    expect(topRated(r).map((x) => x.tmdbId)).toEqual([8, 7, 6, 5, 4, 3]);
-  });
-});
-
 describe("rankGenres", () => {
   it("counts titles per genre, breaks ties by name and folds the rest into Other", () => {
     const titles = [
@@ -152,6 +148,15 @@ describe("rankGenres", () => {
       { name: "Other", count: 2 },
     ]);
   });
+  it("counts each title once in Other, however many of its genres fall there", () => {
+    const top = ["Action", "Animation", "Comedy", "Crime", "Drama", "Family", "History", "Music"];
+    const titles = [...top.map((g) => [g]), ...top.map((g) => [g]), ["Mystery", "Western"], ["Action", "War"]];
+    expect(rankGenres(titles)).toEqual([
+      { name: "Action", count: 3 },
+      ...top.slice(1).map((name) => ({ name, count: 2 })),
+      { name: "Other", count: 2 },
+    ]);
+  });
   it("needs no Other for eight genres or fewer", () => {
     expect(rankGenres([["Drama"], ["Drama", "Crime"]])).toEqual([
       { name: "Drama", count: 2 },
@@ -165,6 +170,7 @@ describe("planFetches", () => {
     const watched = Array.from({ length: MAX_MOVIES + 5 }, (_, i) => movie(i + 1));
     const plan = planFetches(rows({ watched }));
     expect(plan.movies).toEqual(watched.slice(0, MAX_MOVIES).map((m) => m.tmdbId));
+    expect(plan.totals).toEqual({ movies: MAX_MOVIES + 5, shows: 0 });
   });
 
   it(`fetches at most ${MAX_SHOWS} shows, started or finished, newest activity first, each once`, () => {
@@ -177,6 +183,7 @@ describe("planFetches", () => {
     expect(plan.shows.slice(0, 3)).toEqual([1063, 7, 1062]);
     expect(new Set(plan.shows).size).toBe(MAX_SHOWS);
     expect(plan.shows).not.toContain(1000);
+    expect(plan.totals).toEqual({ movies: 0, shows: MAX_SHOWS + 5 });
   });
 
   it("fetches each show's three most-watched seasons, then stops at 60 seasons overall", () => {
@@ -202,11 +209,74 @@ describe("planFetches", () => {
   });
 });
 
+describe("capNote", () => {
+  const many = (n: number, make: (id: number) => WatchedRow) => Array.from({ length: n }, (_, i) => make(i + 1));
+
+  it("is null when nothing was left out", () => {
+    expect(capNote(planFetches(rows({ watched: [movie(1), show(2)] })))).toBeNull();
+  });
+
+  it("names the caps that left titles out", () => {
+    const watched = [...many(MAX_MOVIES + 1, movie), ...many(MAX_SHOWS + 1, (id) => show(1000 + id))];
+    expect(capNote(planFetches(rows({ watched })))).toBe("Based on your 200 most recent movies and 60 most recent series.");
+    expect(capNote(planFetches(rows({ watched: many(MAX_MOVIES + 1, movie) })))).toBe("Based on your 200 most recent movies.");
+  });
+
+  it("only names series for the series row", () => {
+    const watched = [...many(MAX_MOVIES + 1, movie), ...many(MAX_SHOWS + 1, (id) => show(1000 + id))];
+    expect(capNote(planFetches(rows({ watched })), true)).toBe("Based on your 60 most recent series.");
+    expect(capNote(planFetches(rows({ watched: many(MAX_MOVIES + 1, movie) })), true)).toBeNull();
+  });
+});
+
 describe("computeHours", () => {
-  it("sums exact movie runtimes and counts movies without one as missing", () => {
+  it("sums exact movie runtimes; a movie TMDB returned without one has no runtime, a failed lookup failed", () => {
     const r = rows({ watched: [movie(1), movie(2), movie(3)] });
     const f = fetched({ movies: new Map([[1, { runtime: 120, genres: [] }], [2, { runtime: null, genres: [] }]]) });
-    expect(hours(r, f)).toMatchObject({ minutes: 120, movies: 3, missingMovies: 2, estimatedMovies: 0 });
+    expect(hours(r, f)).toMatchObject({ minutes: 120, movies: 3, missingMovies: 1, failedMovies: 1, estimatedMovies: 0 });
+  });
+
+  it("counts everything as failed, and nothing as missing, when every lookup failed", () => {
+    const r = rows({ watched: [movie(1), movie(2), show(9)], episodes: [ep(7, 1, 1), ep(7, 1, 2), ep(8, 2, 1)] });
+    expect(hours(r, fetched())).toEqual({
+      minutes: 0, movies: 2, episodes: 3,
+      estimatedMovies: 0, estimatedEpisodes: 0, missingMovies: 0, missingEpisodes: 0, failedMovies: 2, failedEpisodes: 3,
+    });
+  });
+
+  it("tells an episode TMDB returned without any runtime apart from one whose lookups failed", () => {
+    const r = rows({ episodes: [ep(2, 1, 1), ep(3, 1, 1), ep(4, 1, 1), ep(5, 1, 1)] });
+    const f = fetched({
+      // Show 2: season and details came back without a runtime. Shows 3-5: the season lookup failed;
+      // show 3's details came back without one, show 4's failed too, show 5's carry an episodeRunTime.
+      seasons: new Map([[seasonKey(2, 1), season([null])]]),
+      shows: new Map([
+        [2, { episodeRunTime: null, genres: [] }],
+        [3, { episodeRunTime: null, genres: [] }],
+        [5, { episodeRunTime: 40, genres: [] }],
+      ]),
+    });
+    expect(hours(r, f)).toMatchObject({ minutes: 40, estimatedEpisodes: 1, missingEpisodes: 1, failedEpisodes: 2 });
+  });
+
+  it("estimates a show whose seasons the season budget left out at the fetched shows' mean", () => {
+    // Shows 1-20 use up the 60 season lookups (3 seasons each, newest activity first); show 21 is still in
+    // the plan, but none of its seasons is, and its details carry no episodeRunTime.
+    const minute = (i: number) => new Date(Date.UTC(2026, 0, 1, 0, 59 - i)).toISOString();
+    const episodes = [
+      ...Array.from({ length: 20 }, (_, i) => [1, 2, 3].map((n) => ep(i + 1, n, 1, minute(i)))).flat(),
+      ep(21, 1, 1, minute(30)),
+    ];
+    const plan = planFetches(rows({ episodes }));
+    expect(plan.shows).toContain(21);
+    expect(plan.seasons.some((s) => s.showId === 21)).toBe(false);
+    const f = fetched({
+      seasons: new Map(plan.seasons.map((s) => [seasonKey(s.showId, s.seasonNumber), season([30])])),
+      shows: new Map([[21, { episodeRunTime: null, genres: [] }]]),
+    });
+    expect(computeHours(rows({ episodes }), plan, f)).toMatchObject({
+      minutes: 60 * 30 + 30, estimatedEpisodes: 1, missingEpisodes: 0, failedEpisodes: 0,
+    });
   });
 
   it(`estimates movies past the ${MAX_MOVIES}-movie cap at the fetched mean`, () => {
@@ -273,8 +343,11 @@ describe("computeHours", () => {
   });
 });
 
-describe("estimateNote and missingNote", () => {
-  const base = { minutes: 0, movies: 0, episodes: 0, estimatedMovies: 0, estimatedEpisodes: 0, missingMovies: 0, missingEpisodes: 0 };
+describe("hours notes", () => {
+  const base = {
+    minutes: 0, movies: 0, episodes: 0, estimatedMovies: 0, estimatedEpisodes: 0,
+    missingMovies: 0, missingEpisodes: 0, failedMovies: 0, failedEpisodes: 0,
+  };
 
   it("says how many rows use an average runtime, or nothing when all are exact", () => {
     expect(estimateNote({ ...base, episodes: 2000, estimatedEpisodes: 140 })).toBe(
@@ -295,6 +368,29 @@ describe("estimateNote and missingNote", () => {
     );
     expect(missingNote({ ...base, missingMovies: 1 })).toBe("1 movie had no runtime and is not counted.");
     expect(missingNote(base)).toBeNull();
+  });
+
+  it("says how many rows could not be loaded", () => {
+    expect(failedNote({ ...base, failedMovies: 2, failedEpisodes: 1 })).toBe(
+      "2 movies and 1 episode could not be loaded and are not counted.",
+    );
+    expect(failedNote({ ...base, failedEpisodes: 1 })).toBe("1 episode could not be loaded and is not counted.");
+    expect(failedNote(base)).toBeNull();
+  });
+
+  it("explains the tilde with estimates and failed lookups, and lists every note in the muted line", () => {
+    const h = { ...base, episodes: 10, estimatedEpisodes: 4, failedMovies: 1, missingEpisodes: 2 };
+    expect(hoursNotes(h)).toEqual({
+      approx: "Estimated: 4 of 10 episodes use an average runtime. 1 movie could not be loaded and is not counted.",
+      line:
+        "Estimated: 4 of 10 episodes use an average runtime. 1 movie could not be loaded and is not counted. " +
+        "2 episodes had no runtime and are not counted.",
+    });
+    expect(hoursNotes({ ...base, missingMovies: 1 })).toEqual({
+      approx: null,
+      line: "1 movie had no runtime and is not counted.",
+    });
+    expect(hoursNotes(base)).toEqual({ approx: null, line: null });
   });
 });
 

@@ -16,7 +16,6 @@ import YearSelect from "@/features/stats/YearSelect";
 import { getStatsRows, getStatsYearRange } from "@/lib/actions/stats";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import {
-  TOP_RATED_MIN,
   countStats,
   formatCount,
   monthBuckets,
@@ -96,7 +95,7 @@ async function StatsView({ year: rawYear }: { year?: string | string[] }) {
   // being reported as unhandled.
   details?.catch(() => {});
   const months = year !== "all" && hasHours ? monthBuckets(rows) : null;
-  const hasTopRated = rows.ratings.some((r) => r.value >= TOP_RATED_MIN);
+  const hasTopRated = rows.topRated.length > 0;
 
   return (
     <Container className="flex flex-col gap-10 pt-24 lg:pt-32">
@@ -140,7 +139,7 @@ async function StatsView({ year: rawYear }: { year?: string | string[] }) {
           {counts.ratings > 0 && (
             <section className="flex flex-col gap-4">
               <Heading as="h2">Your ratings</Heading>
-              <RatingHistogram histogram={ratingHistogram(rows.ratings.map((r) => r.value))} />
+              <RatingHistogram histogram={ratingHistogram(rows.ratings)} />
             </section>
           )}
         </div>
@@ -157,10 +156,10 @@ async function StatsView({ year: rawYear }: { year?: string | string[] }) {
         <div className="grid gap-10 lg:grid-cols-2">
           {details && counts.episodes > 0 && (
             <Suspense fallback={<PosterRowSkeleton />}>
-              <TopSeriesSection episodes={rows.episodes} details={details} />
+              <TopSeriesSection episodes={rows.episodes} plan={plan} details={details} />
             </Suspense>
           )}
-          <TopRatedRow ratings={rows.ratings} />
+          <TopRatedRow ratings={rows.topRated} />
         </div>
       )}
     </Container>

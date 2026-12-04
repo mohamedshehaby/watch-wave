@@ -48,9 +48,9 @@ vi.mock("@/features/stats/YearSelect", () => ({
 }));
 
 const at = new Date("2026-03-01T00:00:00Z");
-const empty: StatsRows = { watched: [], episodes: [], ratings: [], favorites: 0 };
+const empty: StatsRows = { watched: [], episodes: [], ratings: [], topRated: [], favorites: 0 };
 const rating = (tmdbId: number, value: number) => ({
-  mediaType: "movie", tmdbId, title: `Title ${tmdbId}`, posterPath: null, value, updatedAt: at,
+  mediaType: "movie", tmdbId, title: `Title ${tmdbId}`, posterPath: null, value,
 });
 const full: StatsRows = {
   watched: [
@@ -63,7 +63,8 @@ const full: StatsRows = {
     { showId: 10, seasonNumber: 1, episodeNumber: 2, watchedAt: at },
     { showId: 11, seasonNumber: 2, episodeNumber: 1, watchedAt: new Date("2026-05-01T00:00:00Z") },
   ],
-  ratings: [rating(5, 9), rating(6, 4)],
+  ratings: [9, 4],
+  topRated: [rating(5, 9)],
   favorites: 4,
 };
 const tile = (container: HTMLElement, stat: string) =>
@@ -152,7 +153,7 @@ describe("StatsView", () => {
   });
 
   it("hides hours, genres and top series, and calls TMDB for nothing, when only ratings exist", async () => {
-    getStatsRows.mockResolvedValue({ ...empty, ratings: [rating(5, 9)] });
+    getStatsRows.mockResolvedValue({ ...empty, ratings: [9], topRated: [rating(5, 9)] });
     const { container } = render(await StatsView({}));
     expect(getStatsDetails).not.toHaveBeenCalled();
     expect(screen.queryByTestId("hours-tile")).toBeNull();

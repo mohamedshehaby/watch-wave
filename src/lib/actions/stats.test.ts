@@ -27,16 +27,18 @@ beforeEach(() => {
 describe("getStatsRows", () => {
   it("returns empty rows signed out without querying", async () => {
     mockUserId.mockResolvedValue(null);
-    expect(await getStatsRows(2026)).toEqual({ watched: [], episodes: [], ratings: [], favorites: 0 });
+    expect(await getStatsRows(2026)).toEqual({ watched: [], episodes: [], ratings: [], topRated: [], favorites: 0 });
     expect(watchStatus.findMany).not.toHaveBeenCalled();
     expect(favorite.count).not.toHaveBeenCalled();
   });
 
   it("reads each table narrowly for the user and the UTC year", async () => {
     const watched = [{ mediaType: "movie", tmdbId: 1, updatedAt: new Date("2026-02-01") }];
+    const top = [{ mediaType: "tv", tmdbId: 7, title: "T", posterPath: null, value: 10 }];
     watchStatus.findMany.mockResolvedValue(watched);
+    rating.findMany.mockImplementation(async (args: { take?: number }) => (args.take ? top : [{ value: 8 }, { value: 10 }]));
     favorite.count.mockResolvedValue(3);
-    expect(await getStatsRows(2026)).toEqual({ watched, episodes: [], ratings: [], favorites: 3 });
+    expect(await getStatsRows(2026)).toEqual({ watched, episodes: [], ratings: [8, 10], topRated: top, favorites: 3 });
     expect(watchStatus.findMany).toHaveBeenCalledWith({
       where: { userId: "u1", status: "WATCHED", updatedAt: range2026 },
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
@@ -46,10 +48,14 @@ describe("getStatsRows", () => {
       where: { userId: "u1", watchedAt: range2026 },
       select: { showId: true, seasonNumber: true, episodeNumber: true, watchedAt: true },
     });
+    // Every rating's value for the histogram; title and poster only for the six newest 9s and 10s.
+    expect(rating.findMany).toHaveBeenCalledTimes(2);
+    expect(rating.findMany).toHaveBeenCalledWith({ where: { userId: "u1", updatedAt: range2026 }, select: { value: true } });
     expect(rating.findMany).toHaveBeenCalledWith({
-      where: { userId: "u1", updatedAt: range2026 },
+      where: { userId: "u1", updatedAt: range2026, value: { gte: 9 } },
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-      select: { mediaType: true, tmdbId: true, title: true, posterPath: true, value: true, updatedAt: true },
+      take: 6,
+      select: { mediaType: true, tmdbId: true, title: true, posterPath: true, value: true },
     });
     expect(favorite.count).toHaveBeenCalledWith({ where: { userId: "u1", createdAt: range2026 } });
   });

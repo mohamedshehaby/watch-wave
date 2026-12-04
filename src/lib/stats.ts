@@ -22,18 +22,26 @@ export const MONTH_CHART_MIN = 2; // months with activity
 export type StatsYear = number | "all";
 export type WatchedRow = { mediaType: string; tmdbId: number; updatedAt: Date };
 export type EpisodeRow = { showId: number; seasonNumber: number; episodeNumber: number; watchedAt: Date };
-export type RatingRow = {
-  mediaType: string;
-  tmdbId: number;
-  title: string;
-  posterPath: string | null;
-  value: number;
-  updatedAt: Date;
+export type RatingRow = { mediaType: string; tmdbId: number; title: string; posterPath: string | null; value: number };
+/**
+ * One period's rows: WATCHED statuses newest first, every rating's value, the newest TOP_RATED ratings of
+ * TOP_RATED_MIN or more (title and poster are read for those only), and the favorites count.
+ */
+export type StatsRows = {
+  watched: WatchedRow[];
+  episodes: EpisodeRow[];
+  ratings: number[];
+  topRated: RatingRow[];
+  favorites: number;
 };
-/** One period's rows: WATCHED statuses and ratings newest first, plus the favorites count. */
-export type StatsRows = { watched: WatchedRow[]; episodes: EpisodeRow[]; ratings: RatingRow[]; favorites: number };
 
-export type FetchPlan = { movies: number[]; shows: number[]; seasons: { showId: number; seasonNumber: number }[] };
+export type FetchPlan = {
+  movies: number[];
+  shows: number[];
+  seasons: { showId: number; seasonNumber: number }[];
+  /** Movies and shows (started or finished) in the period, before the caps. */
+  totals: { movies: number; shows: number };
+};
 /** Successful TMDB lookups only; a failed one is simply absent. */
 export type Fetched = {
   movies: Map<number, { runtime: number | null; genres: string[] }>;
@@ -46,8 +54,12 @@ export type Hours = {
   episodes: number;
   estimatedMovies: number;
   estimatedEpisodes: number;
+  /** TMDB returned the title without any runtime. */
   missingMovies: number;
   missingEpisodes: number;
+  /** A lookup failed (or there was nothing fetched to estimate from), so the row is not counted. */
+  failedMovies: number;
+  failedEpisodes: number;
 };
 
 export const formatCount = (n: number) => new Intl.NumberFormat("en-US").format(n);
@@ -60,6 +72,7 @@ export const MONTH_NAMES = [
   "July", "August", "September", "October", "November", "December",
 ] as const;
 const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
+const positive = (minutes: number | null | undefined) => (minutes && minutes > 0 ? minutes : null);
 const isMovie = (row: WatchedRow) => row.mediaType === "movie";
 export const seasonKey = (showId: number, seasonNumber: number) => `${showId}:${seasonNumber}`;
 
@@ -117,13 +130,6 @@ export function monthBuckets(rows: StatsRows): { episodes: number; movies: numbe
   return months;
 }
 
-export function topRated(ratings: RatingRow[]): RatingRow[] {
-  return ratings
-    .filter((r) => r.value >= TOP_RATED_MIN)
-    .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
-    .slice(0, TOP_RATED);
-}
-
 /** Each title counts once per genre; ranked by title count, ties by name; past TOP_GENRES folded into "Other". */
 export function rankGenres(titles: string[][]): { name: string; count: number }[] {
   const counts = new Map<string, number>();
@@ -132,7 +138,9 @@ export function rankGenres(titles: string[][]): { name: string; count: number }[
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "en"));
   if (ranked.length <= TOP_GENRES) return ranked;
-  const other = ranked.slice(TOP_GENRES).reduce((n, g) => n + g.count, 0);
+  // Like every row, "Other" counts titles: one with two genres past the top counts once.
+  const top = new Set(ranked.slice(0, TOP_GENRES).map((g) => g.name));
+  const other = titles.filter((genres) => genres.some((g) => !top.has(g))).length;
   return [...ranked.slice(0, TOP_GENRES), { name: "Other", count: other }];
 }
 
@@ -152,7 +160,8 @@ export function genreTitles(plan: FetchPlan, fetched: Fetched): string[][] {
  * watched episodes, MAX_SEASON_FETCHES in all.
  */
 export function planFetches(rows: StatsRows): FetchPlan {
-  const movies = rows.watched.filter(isMovie).slice(0, MAX_MOVIES).map((m) => m.tmdbId);
+  const allMovies = rows.watched.filter(isMovie);
+  const movies = allMovies.slice(0, MAX_MOVIES).map((m) => m.tmdbId);
 
   const activity = new Map<number, number>();
   const perSeason = new Map<number, Map<number, number>>();
@@ -175,26 +184,46 @@ export function planFetches(rows: StatsRows): FetchPlan {
       .slice(0, MAX_SEASONS_PER_SHOW)
       .map(([seasonNumber]) => ({ showId, seasonNumber })),
   );
-  return { movies, shows, seasons: seasons.slice(0, MAX_SEASON_FETCHES) };
+  return {
+    movies,
+    shows,
+    seasons: seasons.slice(0, MAX_SEASON_FETCHES),
+    totals: { movies: allMovies.length, shows: activity.size },
+  };
+}
+
+/** "Based on your 200 most recent movies and 60 most recent series." when a cap left titles out, else null. */
+export function capNote(plan: FetchPlan, seriesOnly = false): string | null {
+  const parts = [
+    !seriesOnly && plan.totals.movies > plan.movies.length && `${formatCount(plan.movies.length)} most recent movies`,
+    plan.totals.shows > plan.shows.length && `${formatCount(plan.shows.length)} most recent series`,
+  ].filter((part): part is string => typeof part === "string");
+  return parts.length ? `Based on your ${joinAnd(parts)}.` : null;
 }
 
 /**
- * Minutes watched. Movies: TMDB runtime; past the cap, the mean of the fetched runtimes. Episodes: the
- * episode's own runtime; else the mean of known runtimes in the show's fetched seasons; else the show's
- * episodeRunTime; a show past the cap uses the mean runtime of the fetched shows. Anything else is missing.
+ * Minutes watched, and how each row was counted.
+ * - Movies: TMDB runtime; past the cap, the mean of the fetched runtimes.
+ * - Episodes: the episode's own runtime; else its show's (the mean of the show's fetched seasons, else its
+ *   episodeRunTime); a show past the cap, or one none of whose seasons fit the season budget, takes the mean
+ *   of the fetched shows. Those are estimates.
+ * - "missing" only when TMDB returned the title without any runtime; a failed lookup (or nothing fetched to
+ *   estimate from) is "failed", never "missing".
  * Finished series add nothing: episodes are the only source of series hours.
  */
 export function computeHours(rows: StatsRows, plan: FetchPlan, fetched: Fetched): Hours {
   const out: Hours = {
-    minutes: 0, movies: rows.watched.filter(isMovie).length, episodes: rows.episodes.length,
-    estimatedMovies: 0, estimatedEpisodes: 0, missingMovies: 0, missingEpisodes: 0,
+    minutes: 0, movies: plan.totals.movies, episodes: rows.episodes.length,
+    estimatedMovies: 0, estimatedEpisodes: 0, missingMovies: 0, missingEpisodes: 0, failedMovies: 0, failedEpisodes: 0,
   };
 
   const known: number[] = [];
   for (const id of plan.movies) {
-    const runtime = fetched.movies.get(id)?.runtime;
-    if (runtime && runtime > 0) known.push(runtime);
-    else out.missingMovies++;
+    const movie = fetched.movies.get(id);
+    const runtime = positive(movie?.runtime);
+    if (runtime) known.push(runtime);
+    else if (movie) out.missingMovies++;
+    else out.failedMovies++;
   }
   out.minutes = known.reduce((a, b) => a + b, 0);
   const rest = out.movies - plan.movies.length;
@@ -202,36 +231,46 @@ export function computeHours(rows: StatsRows, plan: FetchPlan, fetched: Fetched)
   if (rest > 0 && movieMean) {
     out.minutes += rest * movieMean;
     out.estimatedMovies = rest;
-  } else if (rest > 0) out.missingMovies += rest;
+  } else if (rest > 0) out.failedMovies += rest;
 
-  const seasonRuntimes = new Map<number, number[]>();
+  // Per show with planned seasons: the runtimes those seasons returned, and whether any of them failed.
+  const seasonsOf = new Map<number, { runtimes: number[]; failed: boolean }>();
   for (const { showId, seasonNumber } of plan.seasons) {
-    const runtimes = (fetched.seasons.get(seasonKey(showId, seasonNumber)) ?? []).flatMap((e) =>
-      e.runtime && e.runtime > 0 ? [e.runtime] : [],
-    );
-    seasonRuntimes.set(showId, [...(seasonRuntimes.get(showId) ?? []), ...runtimes]);
+    const entry = seasonsOf.get(showId) ?? { runtimes: [], failed: false };
+    const season = fetched.seasons.get(seasonKey(showId, seasonNumber));
+    if (!season) entry.failed = true;
+    for (const e of season ?? []) {
+      const runtime = positive(e.runtime);
+      if (runtime) entry.runtimes.push(runtime);
+    }
+    seasonsOf.set(showId, entry);
   }
   const showRuntime = new Map(
-    plan.shows.map((id) => [id, mean(seasonRuntimes.get(id) ?? []) ?? fetched.shows.get(id)?.episodeRunTime ?? null]),
+    plan.shows.map((id) => [id, mean(seasonsOf.get(id)?.runtimes ?? []) ?? positive(fetched.shows.get(id)?.episodeRunTime)]),
   );
   const fetchedShowsMean = mean(Array.from(showRuntime.values()).filter((m): m is number => m !== null));
 
   for (const e of rows.episodes) {
-    const own = fetched.seasons.get(seasonKey(e.showId, e.seasonNumber))?.find((x) => x.episodeNumber === e.episodeNumber)?.runtime;
-    if (own && own > 0) {
+    const own = positive(
+      fetched.seasons.get(seasonKey(e.showId, e.seasonNumber))?.find((x) => x.episodeNumber === e.episodeNumber)?.runtime,
+    );
+    if (own) {
       out.minutes += own;
       continue;
     }
-    const estimate = showRuntime.has(e.showId) ? showRuntime.get(e.showId) : fetchedShowsMean;
+    const seasons = seasonsOf.get(e.showId);
+    // No planned season (past the show cap, or the season budget ran out): the fetched shows' mean.
+    const estimate = showRuntime.get(e.showId) ?? (seasons ? null : fetchedShowsMean);
     if (estimate) {
       out.minutes += estimate;
       out.estimatedEpisodes++;
-    } else out.missingEpisodes++;
+    } else if (seasons && !seasons.failed && fetched.shows.has(e.showId)) out.missingEpisodes++;
+    else out.failedEpisodes++;
   }
   return out;
 }
 
-/** The "~" tooltip text, or null when every counted minute is exact. */
+/** The estimate part of the "~" explanation, or null when no counted minute is estimated. */
 export function estimateNote(h: Hours): string | null {
   const parts = [
     h.estimatedEpisodes && `${formatCount(h.estimatedEpisodes)} of ${plural(h.episodes, "episode")}`,
@@ -242,14 +281,18 @@ export function estimateNote(h: Hours): string | null {
   return `Estimated: ${parts.join(" and ")} ${one ? "uses" : "use"} an average runtime.`;
 }
 
-export function missingNote(h: Hours): string | null {
-  const parts = [
-    h.missingMovies && plural(h.missingMovies, "movie"),
-    h.missingEpisodes && plural(h.missingEpisodes, "episode"),
-  ].filter(Boolean);
+const notCounted = (movies: number, episodes: number, why: string): string | null => {
+  const parts = [movies && plural(movies, "movie"), episodes && plural(episodes, "episode")].filter(Boolean);
   if (!parts.length) return null;
-  const one = h.missingMovies + h.missingEpisodes === 1;
-  return `${parts.join(" and ")} had no runtime and ${one ? "is" : "are"} not counted.`;
+  return `${parts.join(" and ")} ${why} and ${movies + episodes === 1 ? "is" : "are"} not counted.`;
+};
+export const missingNote = (h: Hours) => notCounted(h.missingMovies, h.missingEpisodes, "had no runtime");
+export const failedNote = (h: Hours) => notCounted(h.failedMovies, h.failedEpisodes, "could not be loaded");
+
+/** `approx` explains the "~" (estimates, failed lookups); `line` holds every note, for the muted line. */
+export function hoursNotes(h: Hours): { approx: string | null; line: string | null } {
+  const approx = [estimateNote(h), failedNote(h)].filter(Boolean).join(" ") || null;
+  return { approx, line: [approx, missingNote(h)].filter(Boolean).join(" ") || null };
 }
 
 /** Whole hours, rounded down; days only above 48 hours. */

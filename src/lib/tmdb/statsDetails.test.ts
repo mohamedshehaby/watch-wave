@@ -34,6 +34,7 @@ describe("getStatsDetails", () => {
       movies: [1, 2, 3, 4, 5, 6],
       shows: [20, 21, 22],
       seasons: [{ showId: 20, seasonNumber: 1 }, { showId: 20, seasonNumber: 2 }, { showId: 21, seasonNumber: 1 }],
+      totals: { movies: 6, shows: 3 },
     });
 
     expect(peak).toBe(8);
@@ -49,7 +50,12 @@ describe("getStatsDetails", () => {
     vi.mocked(getTvShowDetails).mockResolvedValue({ id: 7 } as never);
     vi.mocked(getSeasonDetails).mockRejectedValue(new Error("down"));
 
-    const out = await getStatsDetails({ movies: [1], shows: [7], seasons: [{ showId: 7, seasonNumber: 3 }] });
+    const out = await getStatsDetails({
+      movies: [1],
+      shows: [7],
+      seasons: [{ showId: 7, seasonNumber: 3 }],
+      totals: { movies: 1, shows: 1 },
+    });
 
     expect(out.movies.size).toBe(0);
     expect(out.shows.size).toBe(1);
@@ -58,7 +64,7 @@ describe("getStatsDetails", () => {
   });
 
   it("calls TMDB for nothing when the plan is empty", async () => {
-    const out = await getStatsDetails({ movies: [], shows: [], seasons: [] });
+    const out = await getStatsDetails({ movies: [], shows: [], seasons: [], totals: { movies: 0, shows: 0 } });
     expect(out.movies.size + out.shows.size + out.seasons.size).toBe(0);
     expect(getMovieDetails).not.toHaveBeenCalled();
     expect(getTvShowDetails).not.toHaveBeenCalled();
