@@ -50,19 +50,20 @@ export function nextSeasonWithEpisodes(
 
 /**
  * First aired regular episode after `last`, found by number comparison (not list
- * position) so a removed or renumbered last-watched episode still resolves.
+ * position) so a removed or renumbered last-watched episode still resolves. Its air
+ * date comes along for the "New episode" badge.
  */
 export function nextEpisodeToWatch(
   last: EpisodeRef,
   seasons: { seasonNumber: number; episodes: AirableEpisode[] }[],
   today: string,
-): EpisodeRef | null {
+): (EpisodeRef & Pick<AirableEpisode, "airDate">) | null {
   const candidates = seasons
     .filter((season) => season.seasonNumber > 0)
     .flatMap((season) =>
       season.episodes
         .filter((e) => e.episodeNumber >= 1 && isAired(e.airDate, today))
-        .map((e) => ({ seasonNumber: season.seasonNumber, episodeNumber: e.episodeNumber })),
+        .map((e) => ({ seasonNumber: season.seasonNumber, episodeNumber: e.episodeNumber, airDate: e.airDate })),
     )
     .filter(
       (c) =>

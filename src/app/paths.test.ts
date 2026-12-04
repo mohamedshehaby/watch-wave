@@ -74,6 +74,10 @@ describe("paths", () => {
     expect(paths.favorites()).toBe("/favorites");
   });
 
+  it("builds the upcoming episodes route", () => {
+    expect(paths.upcoming()).toBe("/upcoming");
+  });
+
   it("builds the popular people route with an optional page", () => {
     expect(paths.people()).toBe("/people");
     expect(paths.people(1)).toBe("/people");

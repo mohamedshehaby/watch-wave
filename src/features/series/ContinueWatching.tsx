@@ -6,11 +6,11 @@ import { getLastWatchedPerShow } from "@/lib/actions/episodes";
 import { posterUrl } from "@/lib/tmdb/images";
 import { getSeasonDetails } from "@/lib/tmdb/seasons";
 import { getTvShowDetails } from "@/lib/tmdb/series";
+import { isNewEpisode } from "@/lib/upcoming";
 import {
   nextEpisodeToWatch,
   nextSeasonWithEpisodes,
   todayIso,
-  type EpisodeRef,
 } from "@/features/series/nextEpisode";
 
 const DISPLAY = 6;
@@ -25,14 +25,15 @@ async function resolveCard(last: Last, today: string) {
     getTvShowDetails(showId),
     getSeasonDetails(showId, last.seasonNumber),
   ]);
-  let next: EpisodeRef | null = nextEpisodeToWatch(last, [season], today);
+  let next = nextEpisodeToWatch(last, [season], today);
   if (!next) {
     const n = nextSeasonWithEpisodes(show.seasons, last.seasonNumber);
     if (n !== null) {
       next = nextEpisodeToWatch(last, [await getSeasonDetails(showId, n)], today);
     }
   }
-  return next && { show, next };
+  // The badge needs no extra request: the episode's date came with the season already fetched.
+  return next && { show, next, isNew: isNewEpisode(next.airDate, last.watchedAt, today) };
 }
 
 async function loadCards() {
@@ -64,13 +65,13 @@ async function ContinueWatching() {
     <section data-continue-watching className="flex flex-col gap-4">
       <Heading as="h2">Continue Watching</Heading>
       <ul className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 scrollbar-none">
-        {cards.map(({ show, next }) => {
+        {cards.map(({ show, next, isNew }) => {
           const src = posterUrl(show.posterPath, "w342");
           return (
             <li key={show.id} className="shrink-0">
               <Link
                 href={paths.episode(show.id, next.seasonNumber, next.episodeNumber)}
-                className="group flex w-[160px] shrink-0 flex-col gap-2 text-foreground"
+                className="group relative flex w-[160px] shrink-0 flex-col gap-2 text-foreground"
               >
                 <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[14px] bg-[#27272a] shadow-nextui-md">
                   {src ? (
@@ -93,6 +94,12 @@ async function ContinueWatching() {
                     {`S${next.seasonNumber} · E${next.episodeNumber}`}
                   </span>
                 </div>
+                {/* Last in the link so "New episode" ends its accessible name; drawn on the poster's corner. */}
+                {isNew && (
+                  <span className="absolute left-2 top-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white shadow-md">
+                    New episode
+                  </span>
+                )}
               </Link>
             </li>
           );
