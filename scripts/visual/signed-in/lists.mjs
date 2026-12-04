@@ -1,4 +1,4 @@
-// Custom lists, signed in: the hero "Add to list" popover, /lists and /lists/[id].
+// Custom lists, signed in: the hero "Add to list" popover, /lists, /lists/[id] and sharing (/l/<token>).
 // The RTL tests stub HeroUI's Popover and AlertDialog, so this is the only coverage of the real overlays.
 // Every list it makes is named with PREFIX and deleted in `finally`, even when a check failed.
 const MOVIE = '/movies/969681';
@@ -6,12 +6,14 @@ const PREFIX = 'e2e list ';
 const NAME = `${PREFIX}${Date.now()}`;
 const RENAMED = `${NAME} renamed`;
 const UNKNOWN_CUID = 'cjld2cjxh0000qzrmn831i7rn';
+const SHARED_PATH = /^\/l\/[A-Za-z0-9_-]{43}$/;
 
 export default async function lists({ page, base, test }) {
   const trigger = () => page.getByRole('button', { name: /^(Add to list|In \d+ lists?\. Change lists)$/ });
   const dialog = () => page.getByRole('dialog', { name: 'Your lists', exact: true });
   const box = (name) => dialog().getByRole('checkbox', { name, exact: true });
   let listId = null;
+  let sharedLink = null; // the list's current public link, once sharing is on
   // "Add to list" -> 0, "In N list(s). Change lists" -> N; and back.
   const membership = (label) => Number(/^In (\d+) lists?\./.exec(label ?? '')?.[1] ?? 0);
   const memberLabel = (n) => (n === 0 ? 'Add to list' : `In ${n} ${n === 1 ? 'list' : 'lists'}. Change lists`);
@@ -61,6 +63,29 @@ export default async function lists({ page, base, test }) {
       { timeout: 10000 },
     );
   };
+  // Sharing lives on /lists/[id]. HeroUI's switch input is visually hidden, so click its label text.
+  const shareSwitch = () => page.getByRole('switch', { name: 'Share with a link', exact: true });
+  const shareField = () => page.getByLabel('Share link', { exact: true });
+  const shareOn = async () => {
+    await withAction(['"enabled":true', listId], () => page.getByText('Share with a link', { exact: true }).click());
+    await shareField().waitFor({ timeout: 10000 });
+    const link = await shareField().inputValue();
+    const u = new URL(link);
+    if (u.origin !== new URL(base).origin || !SHARED_PATH.test(u.pathname) || u.search) throw new Error(`share link ${link}`);
+    if (!(await shareSwitch().isChecked())) throw new Error('switch is off after sharing');
+    return link;
+  };
+  // A fresh browser context has no cookies: a signed-out stranger.
+  const asStranger = async (fn) => {
+    const ctx = await page.context().browser().newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      return await fn(await ctx.newPage());
+    } finally {
+      await ctx.close();
+    }
+  };
+  const strangerStatus = (url) => asStranger(async (p) => (await p.goto(url, { waitUntil: 'load' })).status());
+
   const deleteVia = async (id) => {
     await openOk(`/lists/${id}`);
     await page.getByRole('button', { name: 'Delete list', exact: true }).click();
@@ -157,6 +182,84 @@ export default async function lists({ page, base, test }) {
       return 'removed (list empty), re-added (movie listed)';
     });
 
+    await test('lists: sharing on gives a link a signed-out stranger can open, read-only and anonymous', async () => {
+      if (!listId) throw new Error('no list id');
+      await openOk('/profiles');
+      const owner = (await page.getByLabel('Name', { exact: true }).inputValue()).trim();
+      if (!owner) throw new Error('could not read the owner name from /profiles');
+      await openOk(`/lists/${listId}`);
+      if (await shareSwitch().isChecked()) throw new Error('a new list is already shared');
+      if (await shareField().count()) throw new Error('share link shown while sharing is off');
+      sharedLink = await shareOn();
+      return asStranger(async (p) => {
+        let res = await p.goto(sharedLink, { waitUntil: 'load' });
+        if (res.status() === 500) {
+          await p.waitForTimeout(3000);
+          res = await p.goto(sharedLink, { waitUntil: 'load' });
+        }
+        if (res.status() !== 200) throw new Error(`shared link returned ${res.status()}`);
+        const h = res.headers();
+        if (!/noindex/.test(h['x-robots-tag'] ?? '')) throw new Error(`X-Robots-Tag ${h['x-robots-tag']}`);
+        if (h['referrer-policy'] !== 'no-referrer') throw new Error(`Referrer-Policy ${h['referrer-policy']}`);
+        await p.getByRole('heading', { level: 1, name: RENAMED, exact: true }).waitFor({ timeout: 15000 });
+        const title = await p.title();
+        if (title !== `${RENAMED} | Watch Wave`) throw new Error(`title "${title}"`);
+        const robots = await p.locator('meta[name="robots"]').evaluateAll((ms) => ms.map((m) => m.getAttribute('content')));
+        if (!robots.some((c) => /noindex/.test(c ?? ''))) throw new Error(`robots meta ${JSON.stringify(robots)}`);
+        await p.locator(`a[href="${MOVIE}"]`).first().waitFor({ timeout: 15000 });
+        await p.getByText('1 title · A list on Watch Wave', { exact: true }).waitFor({ timeout: 5000 });
+        // Read-only: no list, favorite, rating, watch-status or Remove control, and no way back to the owner's page.
+        const controls = await p
+          .getByRole('button', { name: /^(Add to list|In \d+ lists?\. Change lists|Add to favorites|Remove from favorites|Remove .+ from this list|Add to watchlist|Mark as watched)$/ })
+          .count();
+        if (controls) throw new Error(`${controls} library controls on the shared page`);
+        if (await p.getByRole('link', { name: 'Edit list', exact: true }).count()) throw new Error('Edit list shown to a stranger');
+        // Nothing about the owner anywhere in the response (HTML and the inline RSC payload).
+        const body = await res.text();
+        for (const secret of [owner, listId]) if (body.includes(secret)) throw new Error('owner name or list id in the shared page');
+        return `200 "${title}", movie card, noindex, no-referrer, no controls, no owner name or list id`;
+      });
+    });
+
+    await test('lists: the owner sees an Edit list link on the shared page; /lists marks the list Shared', async () => {
+      if (!listId || !sharedLink) throw new Error('no shared list');
+      await openOk(new URL(sharedLink).pathname);
+      const edit = page.getByRole('link', { name: 'Edit list', exact: true });
+      await edit.waitFor({ timeout: 15000 });
+      if ((await edit.getAttribute('href')) !== `/lists/${listId}`) throw new Error(`Edit list -> ${await edit.getAttribute('href')}`);
+      if (await page.getByRole('button', { name: /^(Add to favorites|Remove from favorites)$/ }).count()) throw new Error('heart on a shared card');
+      await openOk('/lists');
+      const card = page.getByRole('link', { name: new RegExp(`^${NAME}`) });
+      await card.waitFor({ timeout: 15000 });
+      if (!/Shared/.test((await card.textContent()) ?? '')) throw new Error('no Shared chip on the card');
+      return 'Edit list -> private page; Shared chip on /lists';
+    });
+
+    await test('lists: turning sharing off asks first, then the link is a 404', async () => {
+      if (!listId || !sharedLink) throw new Error('no shared list');
+      await openOk(`/lists/${listId}`);
+      await page.getByText('Share with a link', { exact: true }).click();
+      const confirm = page.getByRole('alertdialog');
+      await confirm.waitFor({ timeout: 5000 });
+      await withAction(['"enabled":false', listId], () => confirm.getByRole('button', { name: 'Stop sharing', exact: true }).click());
+      await shareField().waitFor({ state: 'detached', timeout: 10000 });
+      if (await shareSwitch().isChecked()) throw new Error('switch still on');
+      const status = await strangerStatus(sharedLink);
+      if (status !== 404) throw new Error(`revoked link returned ${status}`);
+      return 'confirmed; field gone; old link 404';
+    });
+
+    await test('lists: turning sharing on again gives a new link; the old one stays a 404', async () => {
+      if (!listId || !sharedLink) throw new Error('no shared list');
+      const old = sharedLink;
+      await openOk(`/lists/${listId}`);
+      sharedLink = await shareOn();
+      if (sharedLink === old) throw new Error('same link after off and on');
+      const [oldStatus, newStatus] = [await strangerStatus(old), await strangerStatus(sharedLink)];
+      if (oldStatus !== 404 || newStatus !== 200) throw new Error(`old ${oldStatus}, new ${newStatus}`);
+      return 'new link 200, old link 404';
+    });
+
     await test('lists: Remove on the list page takes the movie out', async () => {
       if (!listId) throw new Error('no list id');
       await openOk(`/lists/${listId}`);
@@ -198,7 +301,9 @@ export default async function lists({ page, base, test }) {
       if (await page.getByRole('link', { name: new RegExp(`^${NAME}`) }).count()) throw new Error('deleted list still on /lists');
       const res = await open(`/lists/${id}`);
       if (res.status() !== 404) throw new Error(`deleted list returned ${res.status()}`);
-      return 'deleted; gone from /lists; 404';
+      // Deleting a shared list kills its link too.
+      if (sharedLink && (await strangerStatus(sharedLink)) !== 404) throw new Error('deleted list\'s shared link still answers');
+      return `deleted; gone from /lists; 404${sharedLink ? '; shared link 404' : ''}`;
     });
   } finally {
     // Delete every list this run (or an earlier crashed run) left behind.
