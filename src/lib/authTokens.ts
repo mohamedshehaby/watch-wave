@@ -75,26 +75,68 @@ export const AUTH_LIMITS = {
 } as const;
 const THROTTLE_RETENTION_MS = HOUR;
 
+/**
+ * The unit an IP is throttled by: an IPv4 address as is (also when IPv4-mapped, ::ffff:a.b.c.d), an IPv6
+ * address by its /64, since one client routinely holds a whole /64 and could rotate through it. Anything
+ * unparseable is returned unchanged.
+ */
+export function ipBucket(raw: string): string {
+  const ip = raw.trim().replace(/%.*$/, "").toLowerCase();
+  if (!ip.includes(":")) return ip;
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(ip);
+  if (mapped) return mapped[1];
+  // A trailing dotted quad (e.g. 64:ff9b::1.2.3.4) stands for the last two hextets.
+  const v6 = ip.replace(/(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/, (_, a, b, c, d) =>
+    `${((+a << 8) | +b).toString(16)}:${((+c << 8) | +d).toString(16)}`,
+  );
+  const halves = v6.split("::");
+  if (halves.length > 2) return raw;
+  const part = (h: string) => (h ? h.split(":") : []);
+  const [head, tail] = [part(halves[0]), part(halves[1] ?? "")];
+  const missing = 8 - head.length - tail.length;
+  if (halves.length === 1 ? missing !== 0 : missing < 1) return raw;
+  const hextets = [...head, ...Array(halves.length === 2 ? missing : 0).fill("0"), ...tail];
+  if (!hextets.every((h) => /^[0-9a-f]{1,4}$/.test(h))) return raw;
+  return `${hextets.slice(0, 4).map((h) => parseInt(h, 16).toString(16)).join(":")}::/64`;
+}
+
 const emailKey = (purpose: string, email: string) => `${purpose}:${hashToken(email.trim().toLowerCase())}`;
-const ipKey = (purpose: string, ip: string) => `${purpose}:${hashToken(ip)}`;
+const ipKey = (purpose: string, ip: string) => `${purpose}:${hashToken(ipBucket(ip))}`;
+
+export const PRUNE_ONE_IN = 50;
 
 /**
- * Sliding-window throttle on the AuthEmailRequest table: refuses if any key is at its limit, else records
- * one row per key. Keys are purpose-prefixed hashes, so the table holds no raw email or IP. Every call
- * first prunes rows older than the longest window, so the table never holds more than an hour of traffic.
- * ponytail: count-then-insert is not atomic; a burst of parallel requests can overshoot by a few.
- * ponytail: the prune scans createdAt without an index; fine while an hour of rows is small.
+ * Deletes rows older than the longest window on about 1 call in PRUNE_ONE_IN: createdAt has no index of its
+ * own, so a scan per request would be waste. Rows past their window are never counted anyway, so pruning
+ * late only costs space; the table still holds little more than an hour of traffic.
  */
+export async function pruneThrottle(random: () => number = Math.random): Promise<void> {
+  if (random() >= 1 / PRUNE_ONE_IN) return;
+  await db.authEmailRequest.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - THROTTLE_RETENTION_MS) } } });
+}
+
 type Rule = { key: string; limit: number; windowMs: number };
 
+/**
+ * Sliding-window throttle on the AuthEmailRequest table. Insert first, then count (own rows included), so a
+ * parallel burst cannot all see a low count: whoever counts sees every row already inserted. Over the limit,
+ * it deletes exactly the rows it inserted and refuses, so refused attempts do not count. Keys are
+ * purpose-prefixed hashes, so the table holds no raw email or IP.
+ */
 async function consume(rules: Rule[]): Promise<boolean> {
+  await pruneThrottle();
   const now = Date.now();
-  await db.authEmailRequest.deleteMany({ where: { createdAt: { lt: new Date(now - THROTTLE_RETENTION_MS) } } });
+  const rows = await db.authEmailRequest.createManyAndReturn({
+    data: rules.map(({ key }) => ({ key })),
+    select: { id: true },
+  });
   for (const { key, limit, windowMs } of rules) {
     const count = await db.authEmailRequest.count({ where: { key, createdAt: { gt: new Date(now - windowMs) } } });
-    if (count >= limit) return false;
+    if (count > limit) {
+      await db.authEmailRequest.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
+      return false;
+    }
   }
-  await db.authEmailRequest.createMany({ data: rules.map(({ key }) => ({ key })) });
   return true;
 }
 
