@@ -756,7 +756,7 @@ await test('40. custom lists: /lists and /lists/<id> redirect to /auth signed ou
   return `${out.join(', ')}; movie hero has 0 list triggers`;
 });
 
-await test('41. /stats redirects to /auth signed out, for any ?year=', D, async (page) => {
+await test('44. /stats redirects to /auth signed out, for any ?year=', D, async (page) => {
   const out = [];
   for (const path of ['/stats', '/stats?year=2025', '/stats?year=all']) {
     const res = await page.request.get(base + path, { maxRedirects: 0 });
