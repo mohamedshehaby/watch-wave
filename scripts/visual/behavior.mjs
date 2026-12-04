@@ -732,7 +732,7 @@ await test('38. /profiles signed out redirects to /auth', D, async (page) => {
   return `307 -> ${location}`;
 });
 
-await test('41. /upcoming signed out ends at /auth; the series hero is unchanged signed out', D, async (page) => {
+await test('43. /upcoming signed out ends at /auth; the series hero is unchanged signed out', D, async (page) => {
   // /upcoming has a loading.tsx (it cannot 404), so, like /watchlist, its signed-out redirect can arrive
   // after a streamed 200 (meta refresh / client redirect) instead of as a 307: assert where it ends.
   await page.goto(base + '/upcoming', { waitUntil: 'load' });
