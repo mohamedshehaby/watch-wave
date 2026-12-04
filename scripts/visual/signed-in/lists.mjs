@@ -192,12 +192,10 @@ export default async function lists({ page, base, test }) {
       if (await shareField().count()) throw new Error('share link shown while sharing is off');
       sharedLink = await shareOn();
       return asStranger(async (p) => {
-        let res = await p.goto(sharedLink, { waitUntil: 'load' });
-        if (res.status() === 500) {
-          await p.waitForTimeout(3000);
-          res = await p.goto(sharedLink, { waitUntil: 'load' });
-        }
-        if (res.status() !== 200) throw new Error(`shared link returned ${res.status()}`);
+        // No retry: the owner's pages above already woke the database, so a 500 here is a real failure
+        // (e.g. the list_share_token migration missing) and must not be masked.
+        const res = await p.goto(sharedLink, { waitUntil: 'load' });
+        if (res.status() !== 200) throw new Error(`shared link answered ${res.status()} on the first visit (no retry)`);
         const h = res.headers();
         if (!/noindex/.test(h['x-robots-tag'] ?? '')) throw new Error(`X-Robots-Tag ${h['x-robots-tag']}`);
         if (h['referrer-policy'] !== 'no-referrer') throw new Error(`Referrer-Policy ${h['referrer-policy']}`);
@@ -223,7 +221,9 @@ export default async function lists({ page, base, test }) {
 
     await test('lists: the owner sees an Edit list link on the shared page; /lists marks the list Shared', async () => {
       if (!listId || !sharedLink) throw new Error('no shared list');
-      await openOk(new URL(sharedLink).pathname);
+      // Not openOk: its retry on a 500 would mask a broken shared route.
+      const res = await page.goto(sharedLink, { waitUntil: 'load' });
+      if (res.status() !== 200) throw new Error(`owner's visit to the shared link answered ${res.status()} (no retry)`);
       const edit = page.getByRole('link', { name: 'Edit list', exact: true });
       await edit.waitFor({ timeout: 15000 });
       if ((await edit.getAttribute('href')) !== `/lists/${listId}`) throw new Error(`Edit list -> ${await edit.getAttribute('href')}`);
