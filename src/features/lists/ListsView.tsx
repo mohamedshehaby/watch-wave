@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Chip } from "@heroui/react";
 import Container from "@/components/Container";
 import { paths } from "@/app/paths";
 import NewListForm from "@/features/lists/NewListForm";
@@ -46,6 +47,11 @@ async function ListsView() {
               <span className="text-sm text-muted">
                 {list.itemCount} {list.itemCount === 1 ? "title" : "titles"}
               </span>
+              {list.shared && (
+                <Chip className="self-start" size="sm" variant="secondary">
+                  Shared
+                </Chip>
+              )}
             </Link>
           ))}
         </div>

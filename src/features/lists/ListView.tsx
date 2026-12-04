@@ -5,6 +5,7 @@ import Pagination from "@/components/Pagination";
 import { paths } from "@/app/paths";
 import ListHeaderActions from "@/features/lists/ListHeaderActions";
 import ListItemsGrid from "@/features/lists/ListItemsGrid";
+import ShareListControl from "@/features/lists/ShareListControl";
 import { getListPage } from "@/lib/actions/customLists";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 
@@ -26,6 +27,7 @@ async function ListView({ id, page }: { id: string; page: number }) {
       <div className="flex flex-col gap-4">
         <h1 className="break-words text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{list.name}</h1>
         <ListHeaderActions listId={list.id} name={list.name} />
+        <ShareListControl listId={list.id} name={list.name} token={list.shareToken} />
       </div>
       {items.length === 0 ? (
         <p className="py-16 text-center text-white/60">
