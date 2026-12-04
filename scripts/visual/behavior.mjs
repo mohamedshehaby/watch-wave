@@ -732,6 +732,25 @@ await test('38. /profiles signed out redirects to /auth', D, async (page) => {
   return `307 -> ${location}`;
 });
 
+await test('41. /upcoming signed out ends at /auth; the series hero is unchanged signed out', D, async (page) => {
+  // /upcoming has a loading.tsx (it cannot 404), so, like /watchlist, its signed-out redirect can arrive
+  // after a streamed 200 (meta refresh / client redirect) instead of as a 307: assert where it ends.
+  await page.goto(base + '/upcoming', { waitUntil: 'load' });
+  await page.waitForURL((u) => u.pathname === '/auth', { timeout: 15000 });
+  await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor({ timeout: 10000 });
+  // The series mapper gained status/last/next airings; the signed-out hero must still be Share + heart only.
+  const res = await page.goto(base + '/series/1399', { waitUntil: 'load' });
+  if (!res || res.status() !== 200) throw new Error(`/series/1399 returned ${res ? res.status() : 'nothing'}`);
+  await page.getByRole('button', { name: 'Share', exact: true }).waitFor({ timeout: 15000 });
+  await page.locator('button[aria-label="Add to favorites"]').first().waitFor({ timeout: 15000 });
+  await page.waitForTimeout(1500);
+  const controls = await page
+    .getByRole('button', { name: /^(Add to watchlist|Mark as watched|Rate this title|Add to list)$/ })
+    .count();
+  if (controls) throw new Error(`${controls} library control(s) on the signed-out series hero`);
+  return '/upcoming -> /auth; /series/1399 hero: Share + heart, no library controls';
+});
+
 await test('39. signed-out home has no personalised rows', D, async (page) => {
   await page.goto(base + '/', { waitUntil: 'load' });
   await page.getByRole('heading', { level: 2, name: 'Trending This Week', exact: true }).waitFor({ timeout: 20000 });
