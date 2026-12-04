@@ -148,17 +148,20 @@ model RecentView {
 }
 
 model CustomList {
-  id        String           @id @default(cuid())
-  userId    String
-  name      String           @db.VarChar(60)
+  id         String           @id @default(cuid())
+  userId     String
+  name       String           @db.VarChar(60)
   // listNameKey(name), written only by src/lib/actions/customLists.ts; TEXT because
   // lower-casing can lengthen a string ("İ" -> "i̇"). The
   // unique key on it makes list names unique per user ignoring case.
-  nameKey   String
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
-  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  items     CustomListItem[]
+  nameKey    String
+  // Null = private. setListSharing sets 32 random bytes, base64url (43 chars), and /l/<shareToken> shows the
+  // list read-only to anyone. Stored plain so the owner can copy the link again; off and on mints a new one.
+  shareToken String?          @unique
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items      CustomListItem[]
 
   @@unique([userId, nameKey])
   @@index([userId, updatedAt])
