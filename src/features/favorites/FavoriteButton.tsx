@@ -16,6 +16,8 @@ interface FavoriteButtonProps {
   posterPath: string | null;
   initialIsFavorite: boolean;
   size?: "sm" | "md";
+  /** Off on /favorites, where a refresh would drop a just-un-hearted card (no undo, focus lost). */
+  refreshOnSave?: boolean;
 }
 
 const SIZE_CLASSES: Record<NonNullable<FavoriteButtonProps["size"]>, string> = {
@@ -28,7 +30,7 @@ interface MutationContext {
 }
 
 function FavoriteButton({
-  mediaType, tmdbId, title, posterPath, initialIsFavorite, size = "sm",
+  mediaType, tmdbId, title, posterPath, initialIsFavorite, size = "sm", refreshOnSave = true,
 }: FavoriteButtonProps) {
   const router = useRouter();
   const [isFavorite, setIsFavorite] = useState(initialIsFavorite);
@@ -49,7 +51,7 @@ function FavoriteButton({
         return;
       }
       setIsFavorite(result.isFavorite);
-      router.refresh();
+      if (refreshOnSave) router.refresh();
     },
     onError: (_error, _vars, context) => {
       if (context) setIsFavorite(context.previous);

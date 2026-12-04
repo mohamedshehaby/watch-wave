@@ -20,11 +20,15 @@ export function isAired(airDate: string | null, today: string): boolean {
 /**
  * Episodes a bulk "mark watched" may include. Dated episodes follow their date. TMDB often omits dates
  * for old shows, so an undated episode counts as aired when a later-numbered one has aired, and a season
- * with no dates at all counts as aired. An undated episode before only future ones stays unaired.
- * ponytail: an announced-but-undated future season would read as aired; needs show status to tell apart.
+ * with no dated episodes counts as aired only when the season's own air date is today or earlier (an
+ * announced season has a null or future date). An undated episode before only future ones stays unaired.
  */
-export function airedEpisodes<T extends AirableEpisode>(episodes: T[], today: string): T[] {
-  if (episodes.every((e) => !e.airDate)) return episodes;
+export function airedEpisodes<T extends AirableEpisode>(
+  episodes: T[],
+  today: string,
+  seasonAirDate: string | null,
+): T[] {
+  if (episodes.every((e) => !e.airDate)) return isAired(seasonAirDate, today) ? episodes : [];
   return episodes.filter((e) =>
     e.airDate
       ? isAired(e.airDate, today)

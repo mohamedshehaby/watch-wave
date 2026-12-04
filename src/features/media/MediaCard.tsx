@@ -20,10 +20,12 @@ function MediaCard({
   media,
   initialIsFavorite,
   userRating,
+  refreshOnSave,
 }: {
   media: MediaSummary;
   initialIsFavorite?: boolean;
   userRating?: number;
+  refreshOnSave?: boolean;
 }) {
   const src = backdropUrl(media.backdropPath, "w500");
 
@@ -51,6 +53,7 @@ function MediaCard({
               posterPath={media.posterPath}
               initialIsFavorite={initialIsFavorite}
               size="sm"
+              refreshOnSave={refreshOnSave}
             />
           </div>
         )}

@@ -4,9 +4,9 @@ import { episodeKey } from "./episodeKey";
 import { airedEpisodes, todayIso, type AirableEpisode } from "./nextEpisode";
 import { useEpisodeWatches } from "./useEpisodeWatches";
 
-type Props = { showId: number; seasonNumber: number; episodes: AirableEpisode[] };
+type Props = { showId: number; seasonNumber: number; seasonAirDate: string | null; episodes: AirableEpisode[] };
 
-export default function SeasonProgress({ showId, seasonNumber, episodes }: Props) {
+export default function SeasonProgress({ showId, seasonNumber, seasonAirDate, episodes }: Props) {
   const { ready, watched, isPending, setSeason } = useEpisodeWatches(showId);
   const listed = episodes.filter((e) => e.episodeNumber >= 1);
   if (!ready || seasonNumber < 1 || listed.length === 0) return null;
@@ -15,7 +15,7 @@ export default function SeasonProgress({ showId, seasonNumber, episodes }: Props
   const m = listed.length;
   const n = listed.filter(isWatched).length;
   const today = todayIso();
-  const aired = airedEpisodes(listed, today);
+  const aired = airedEpisodes(listed, today, seasonAirDate);
   const allDone = n > 0 && aired.every(isWatched);
 
   return (

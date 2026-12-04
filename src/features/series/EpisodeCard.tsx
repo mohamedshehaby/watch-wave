@@ -19,7 +19,7 @@ function EpisodeCard({
   const airDate = formatDate(episode.airDate);
 
   return (
-    <div className="relative">
+    <div className="group/ep relative">
       <Link
         href={paths.episode(seriesId, episode.seasonNumber, episode.episodeNumber)}
         className="group flex flex-col gap-4 rounded-[14px] bg-[#27272a]/40 p-3 text-foreground transition hover:bg-[#27272a] sm:flex-row"
@@ -41,8 +41,8 @@ function EpisodeCard({
         </div>
 
         <div className="flex min-w-0 flex-col gap-2">
-          {/* sm:pr-8 clears the corner watch checkbox, which sits over this column from sm up. */}
-          <div className="flex items-baseline gap-3 sm:pr-8">
+          {/* Clears the corner watch checkbox (sm up) only when it renders, so signed-out layout is untouched. */}
+          <div className="flex items-baseline gap-3 sm:group-has-[input]/ep:pr-8">
             <span className="text-lg font-semibold text-white/40">{episode.episodeNumber}</span>
             <h3 className="truncate text-lg font-medium text-white/90">{episode.name}</h3>
           </div>

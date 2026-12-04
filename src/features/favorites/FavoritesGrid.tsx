@@ -27,6 +27,7 @@ async function FavoritesGrid({
           media={media}
           key={`${media.mediaType}-${media.id}`}
           initialIsFavorite
+          refreshOnSave={false}
           userRating={ratingMap[`${media.mediaType}:${media.id}`]}
         />
       ))}

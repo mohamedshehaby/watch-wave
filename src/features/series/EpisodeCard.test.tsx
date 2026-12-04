@@ -15,9 +15,11 @@ const episode: Episode = {
 };
 
 describe("EpisodeCard", () => {
-  it("reserves room for the corner watch checkbox beside the title from sm up", () => {
-    render(<EpisodeCard seriesId={1} episode={episode} />);
+  it("reserves room beside the title from sm up, only when the watch checkbox is rendered", () => {
+    const { container } = render(<EpisodeCard seriesId={1} episode={episode} />);
     const row = screen.getByText(episode.name).parentElement!;
-    expect(row.className).toContain("sm:pr-8");
+    expect(row.className).toContain("sm:group-has-[input]/ep:pr-8");
+    expect(row.className).not.toMatch(/(^|\s)sm:pr-8/);
+    expect(container.firstElementChild!.className).toContain("group/ep");
   });
 });

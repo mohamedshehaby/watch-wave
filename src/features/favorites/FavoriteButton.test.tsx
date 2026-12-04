@@ -66,6 +66,15 @@ describe("FavoriteButton", () => {
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   });
 
+  it("does not refresh when refreshOnSave is false (the /favorites grid keeps an un-hearted card)", async () => {
+    mockToggle.mockResolvedValue({ isFavorite: false });
+    renderButton({ initialIsFavorite: true, refreshOnSave: false });
+    fireEvent.click(screen.getByRole("button", { name: "Remove from favorites" }));
+    await waitFor(() => expect(mockToggle).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add to favorites" })).toBeInTheDocument());
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("rolls back and opens the auth modal when unauthenticated", async () => {
     mockToggle.mockResolvedValue({ error: "unauthenticated" });
     renderButton();

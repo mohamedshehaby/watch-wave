@@ -158,6 +158,34 @@ describe("useEpisodeWatches", () => {
     expect(getWatchedEpisodes).toHaveBeenCalledTimes(2);
   });
 
+  it("two hook instances, interleaved edits, one error result: one refetch and one refresh in total", async () => {
+    let resolveA!: (v: { watched: boolean } | { error: "unauthenticated" }) => void;
+    let resolveB!: (v: { watched: boolean }) => void;
+    vi.mocked(setEpisodeWatched)
+      .mockReturnValueOnce(new Promise((r) => (resolveA = r)))
+      .mockReturnValueOnce(new Promise((r) => (resolveB = r)));
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const a = renderHook(() => useEpisodeWatches(SHOW), { wrapper });
+    const b = renderHook(() => useEpisodeWatches(SHOW), { wrapper });
+    await waitFor(() => expect(a.result.current.ready && b.result.current.ready).toBe(true));
+    const reads = vi.mocked(getWatchedEpisodes).mock.calls.length;
+    act(() => a.result.current.setEpisode(1, 3, true));
+    act(() => b.result.current.setEpisode(1, 4, true));
+    await act(async () => {
+      resolveB({ watched: true }); // success first, while A is still pending
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(refresh).not.toHaveBeenCalled();
+    await act(async () => {
+      resolveA({ error: "unauthenticated" }); // the last to settle is the error one
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(getWatchedEpisodes).mock.calls.length - reads).toBe(1);
+  });
+
   it("refetches for a different signed-in user", async () => {
     const { rerender } = await readyHook();
     expect(getWatchedEpisodes).toHaveBeenCalledTimes(1);
