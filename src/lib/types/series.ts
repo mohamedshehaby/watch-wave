@@ -25,6 +25,9 @@ export interface TvShowDetails extends TvShowSummary {
   /** TMDB's `episode_run_time`, first non-zero entry, in minutes; often null. */
   episodeRunTime: number | null;
   tagline: string | null;
+  status: string;
+  lastEpisode: EpisodeAiring | null;
+  nextEpisode: EpisodeAiring | null;
   creators: CrewMember[];
   networks: Network[];
 }
@@ -40,6 +43,9 @@ export interface Episode {
   stillPath: string | null;
   rating: number;
 }
+
+/** TMDB's last_episode_to_air / next_episode_to_air, regular seasons only. */
+export type EpisodeAiring = Pick<Episode, "seasonNumber" | "episodeNumber" | "name" | "airDate" | "stillPath">;
 
 export interface SeasonDetails extends Season {
   episodes: Episode[];

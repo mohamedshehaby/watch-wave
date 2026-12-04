@@ -34,6 +34,11 @@ export function formatDate(iso: string | null | undefined): string | null {
   });
 }
 
+/** Today's date as UTC `YYYY-MM-DD`, comparable with TMDB air dates (which carry no time or zone). */
+export function todayIso(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
 /** 139 -> "2h 19m"; 45 -> "45m"; 120 -> "2h"; null/undefined/<=0 -> null. */
 export function formatRuntime(minutes: number | null | undefined): string | null {
   if (!minutes || minutes <= 0) return null;

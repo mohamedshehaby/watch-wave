@@ -391,6 +391,10 @@ check files exist.
   widest control state), checks that the hero buttons, Share, the heart and the title text never
   overlap or leave the viewport at 390/768/1440, and clears the ratings afterwards.
   It waits for the custom-lists trigger too, so that button is in the measured row.
+- **Upcoming episodes.** `signed-in/upcoming.mjs` is read-only: it opens the avatar menu, checks the
+  "Upcoming" entry reaches `/upcoming` without a full page load, then checks the page shows either
+  sections ("Recently aired", "This week", "Later", in that order) or the empty state, never both, and
+  that every row links to an episode page. Air dates are live TMDB data, so it asserts structure only.
 - **Custom lists.** `signed-in/lists.mjs` creates a list named `e2e list <timestamp>` from the movie
   hero's "Add to list" popover, then checks persistence, the `/lists` card and `/lists/[id]`, a page
   past the end redirecting to the last page, rename, a case-only duplicate name being refused, hero

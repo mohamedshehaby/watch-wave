@@ -38,6 +38,7 @@ export const paths = {
   verifyEmail: (token: string) => `/auth/verify?token=${encodeURIComponent(token)}`,
   profiles: () => "/profiles",
   favorites: () => "/favorites",
+  upcoming: () => "/upcoming",
   movies: (list?: string) => (list ? `/movies?list=${list}` : "/movies"),
   series: (list?: string) => (list ? `/series?list=${list}` : "/series"),
   movieDetails: (id: Id) => `/movies/${id}`,

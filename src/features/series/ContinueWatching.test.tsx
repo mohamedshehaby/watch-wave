@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import ContinueWatching from "@/features/series/ContinueWatching";
 
 const { getLastWatchedPerShow, getTvShowDetails, getSeasonDetails } = vi.hoisted(() => ({
@@ -66,6 +66,28 @@ describe("ContinueWatching", () => {
       "src", "https://image.tmdb.org/t/p/w342/p1399.jpg",
     );
     expect(getSeasonDetails).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks a card whose next episode aired after the last watch and before today, at the end of its link name", async () => {
+    vi.setSystemTime(new Date("2026-12-03T12:00:00Z"));
+    const dates: Record<string, string> = { "1399:3": "2026-12-02", "8:2": "2026-12-03" };
+    getLastWatchedPerShow.mockResolvedValue([last(1399, 1, 2), last(7, 1, 1), last(8, 1, 1)]);
+    getSeasonDetails.mockImplementation(async (id: number, n: number) => ({
+      seasonNumber: n,
+      episodes: [1, 2, 3].map((episodeNumber) => ({
+        episodeNumber, airDate: dates[`${id}:${episodeNumber}`] ?? "2020-01-01",
+      })),
+    }));
+    await renderRow();
+    const [fresh, old, today] = screen.getAllByRole("link");
+    expect(fresh).toHaveAttribute("href", "/series/1399/season/1/episode/3");
+    expect(within(fresh).getByText("New episode")).toBeInTheDocument();
+    expect(fresh).toHaveAccessibleName(/New episode$/);
+    expect(old).toHaveAttribute("href", "/series/7/season/1/episode/2");
+    expect(old).not.toHaveTextContent("New episode");
+    // Dated today (UTC) and listed, but no pill: it may not be out yet in a viewer's evening west of UTC.
+    expect(today).toHaveAttribute("href", "/series/8/season/1/episode/2");
+    expect(today).not.toHaveTextContent("New episode");
   });
 
   it("rolls to the next season with a second fetch, never a third", async () => {

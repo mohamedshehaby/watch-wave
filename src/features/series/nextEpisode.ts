@@ -7,11 +7,6 @@ export interface EpisodeRef {
 
 export type AirableEpisode = Pick<Episode, "episodeNumber" | "airDate">;
 
-/** Today's date as UTC `YYYY-MM-DD`, comparable with TMDB air dates. */
-export function todayIso(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
-}
-
 /** An episode counts as aired once it has a date and that date is today or earlier. */
 export function isAired(airDate: string | null, today: string): boolean {
   return !!airDate && airDate <= today;
@@ -50,19 +45,20 @@ export function nextSeasonWithEpisodes(
 
 /**
  * First aired regular episode after `last`, found by number comparison (not list
- * position) so a removed or renumbered last-watched episode still resolves.
+ * position) so a removed or renumbered last-watched episode still resolves. Its air
+ * date comes along for the "New episode" badge.
  */
 export function nextEpisodeToWatch(
   last: EpisodeRef,
   seasons: { seasonNumber: number; episodes: AirableEpisode[] }[],
   today: string,
-): EpisodeRef | null {
+): (EpisodeRef & Pick<AirableEpisode, "airDate">) | null {
   const candidates = seasons
     .filter((season) => season.seasonNumber > 0)
     .flatMap((season) =>
       season.episodes
         .filter((e) => e.episodeNumber >= 1 && isAired(e.airDate, today))
-        .map((e) => ({ seasonNumber: season.seasonNumber, episodeNumber: e.episodeNumber })),
+        .map((e) => ({ seasonNumber: season.seasonNumber, episodeNumber: e.episodeNumber, airDate: e.airDate })),
     )
     .filter(
       (c) =>

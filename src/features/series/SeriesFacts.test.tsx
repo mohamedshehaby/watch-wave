@@ -8,6 +8,7 @@ const show = (over: Partial<TvShowDetails> = {}): TvShowDetails => ({
   episodeRunTime: null,
   releaseDate: "2005-09-14", rating: 6, genres: [], originalTitle: "Paradise Hotel", homepage: null,
   productionCompanies: [], seasons: [], numberOfEpisodes: 992, numberOfSeasons: 22, tagline: "",
+  status: "Returning Series", lastEpisode: null, nextEpisode: null,
   creators: [], networks: [], ...over,
 });
 

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatRuntime, initials, listTitle } from "@/lib/utils";
+import { formatDate, formatRuntime, initials, listTitle, todayIso } from "@/lib/utils";
+
+describe("todayIso", () => {
+  it("is the UTC calendar date of an instant", () => {
+    expect(todayIso(new Date("2026-12-02T23:59:59Z"))).toBe("2026-12-02");
+    expect(todayIso(new Date("2026-12-03T00:00:00Z"))).toBe("2026-12-03");
+  });
+});
 
 describe("listTitle", () => {
   it("turns a snake_case list kind into a title with a lowercase second word", () => {

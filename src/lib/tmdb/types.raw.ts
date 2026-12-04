@@ -68,6 +68,9 @@ export interface RawTvDetails extends Omit<RawTvSummary, "genre_ids"> {
   homepage: string | null;
   production_companies: RawProductionCompany[];
   seasons: RawSeason[];
+  status: string;
+  last_episode_to_air: RawEpisode | null;
+  next_episode_to_air: RawEpisode | null;
   number_of_episodes: number;
   number_of_seasons: number;
   episode_run_time: number[];

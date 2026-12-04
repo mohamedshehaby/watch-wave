@@ -1,8 +1,9 @@
 import { getMovieDetails } from "./movies";
 import { getTvShowDetails } from "./series";
-import type { MediaSummary } from "@/lib/types";
+import type { MovieDetails, TvShowDetails } from "@/lib/types";
 
 type Row = { mediaType: string; tmdbId: number };
+type Details = MovieDetails | TvShowDetails;
 
 const CONCURRENCY = 8;
 
@@ -38,8 +39,8 @@ export async function mapSettled<T, R>(
 export async function getDetailsSettled<R extends Row>(
   rows: R[],
   what: string,
-): Promise<{ row: R; media: MediaSummary }[]> {
-  const out = await mapSettled<R, MediaSummary>(
+): Promise<{ row: R; media: Details }[]> {
+  const out = await mapSettled<R, Details>(
     rows,
     (row) => (row.mediaType === "movie" ? getMovieDetails(row.tmdbId) : getTvShowDetails(row.tmdbId)),
     (row) => `${what} ${row.mediaType}:${row.tmdbId}`,

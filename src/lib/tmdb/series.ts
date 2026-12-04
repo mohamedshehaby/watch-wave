@@ -33,6 +33,15 @@ export function mapTvShowSummary(raw: RawTvSummary, genres: GenreMap): TvShowSum
   };
 }
 
+// Season 0 and episodes below 1 are never trackable (as in episode tracking), so such an airing is null.
+function mapAiring(e: RawTvDetailsWithCredits["next_episode_to_air"]): TvShowDetails["nextEpisode"] {
+  if (!e || e.season_number < 1 || e.episode_number < 1) return null;
+  return {
+    seasonNumber: e.season_number, episodeNumber: e.episode_number, name: e.name,
+    airDate: e.air_date || null, stillPath: e.still_path,
+  };
+}
+
 export function mapTvShowDetails(raw: RawTvDetailsWithCredits): TvShowDetails {
   return {
     mediaType: "tv",
@@ -57,6 +66,9 @@ export function mapTvShowDetails(raw: RawTvDetailsWithCredits): TvShowDetails {
     numberOfSeasons: raw.number_of_seasons,
     episodeRunTime: raw.episode_run_time?.find((minutes) => minutes > 0) ?? null,
     tagline: raw.tagline,
+    status: raw.status,
+    lastEpisode: mapAiring(raw.last_episode_to_air),
+    nextEpisode: mapAiring(raw.next_episode_to_air),
     // TMDB sends created_by without a `job`; CREATOR_JOB supplies one so a
     // series' creators and a movie's crew share the CrewMember type and the
     // same KeyCrew grouping.

@@ -1,7 +1,8 @@
 "use client";
 import { Button, ProgressBar } from "@heroui/react";
 import { episodeKey } from "./episodeKey";
-import { airedEpisodes, todayIso, type AirableEpisode } from "./nextEpisode";
+import { todayIso } from "@/lib/utils";
+import { airedEpisodes, type AirableEpisode } from "./nextEpisode";
 import { useEpisodeWatches } from "./useEpisodeWatches";
 
 type Props = { showId: number; seasonNumber: number; seasonAirDate: string | null; episodes: AirableEpisode[] };

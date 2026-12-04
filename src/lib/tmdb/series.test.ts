@@ -62,6 +62,38 @@ describe("mapTvShowDetails episodeRunTime", () => {
   });
 });
 
+describe("mapTvShowDetails status and airings", () => {
+  it("maps an ended show: status, its finale as the last airing, nothing next", () => {
+    const show = mapTvShowDetails(rawGot);
+    expect(show.status).toBe("Ended");
+    expect(show.nextEpisode).toBeNull();
+    expect(show.lastEpisode).toEqual({
+      seasonNumber: 8, episodeNumber: 6, name: "The Iron Throne", airDate: "2019-05-19",
+      stillPath: "/zBi2O5EJfgTS6Ae0HdAYLm9o2nf.jpg",
+    });
+  });
+
+  it("maps a scheduled next episode (hand-edited copy of the returning 51025)", () => {
+    const next = { ...rawDetails.last_episode_to_air!, episode_number: 44, name: "Episode 44", air_date: "2026-12-10" };
+    const show = mapTvShowDetails({ ...rawDetails, next_episode_to_air: next });
+    expect(show.status).toBe("Returning Series");
+    expect(show.lastEpisode).toMatchObject({ seasonNumber: 22, episodeNumber: 43, airDate: "2026-03-14" });
+    expect(show.nextEpisode).toEqual({
+      seasonNumber: 22, episodeNumber: 44, name: "Episode 44", airDate: "2026-12-10", stillPath: null,
+    });
+  });
+
+  it("drops a season-0 or episode-0 airing and turns an empty date into null", () => {
+    const base = rawGot.last_episode_to_air!;
+    const special = mapTvShowDetails({ ...rawGot, last_episode_to_air: { ...base, season_number: 0 } });
+    expect(special.lastEpisode).toBeNull();
+    const zero = mapTvShowDetails({ ...rawGot, next_episode_to_air: { ...base, episode_number: 0 } });
+    expect(zero.nextEpisode).toBeNull();
+    const undated = mapTvShowDetails({ ...rawGot, next_episode_to_air: { ...base, air_date: "" } });
+    expect(undated.nextEpisode).toMatchObject({ seasonNumber: 8, episodeNumber: 6, airDate: null });
+  });
+});
+
 describe("mapTvShowDetails creators and networks", () => {
   it("maps created_by to CrewMember rows with the synthetic Creator job", () => {
     const show = mapTvShowDetails(rawGot);
