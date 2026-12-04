@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -144,6 +144,15 @@ describe("ShareListControl", () => {
     rerender(null);
     expect(toggle()).not.toBeChecked();
     expect(linkField()).not.toBeInTheDocument();
+  });
+
+  it("keeps focus on the switch when a new token arrives (adopted in place, not remounted)", () => {
+    const { rerender } = setup(TOKEN);
+    act(() => toggle().focus());
+    expect(toggle()).toHaveFocus();
+    rerender(NEW_TOKEN);
+    expect(linkField()).toHaveValue(link(NEW_TOKEN));
+    expect(toggle()).toHaveFocus();
   });
 
   it("an unchanged server token never clobbers this tab's own toggle, pending or answered", async () => {
