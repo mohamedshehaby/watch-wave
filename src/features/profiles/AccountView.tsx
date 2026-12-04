@@ -62,6 +62,9 @@ async function AccountView() {
           </Link>
         ))}
       </div>
+      <Link className="-mt-5 self-start text-sm text-white underline-offset-4 hover:underline" href={paths.stats()}>
+        See your stats
+      </Link>
 
       <AccountNameForm initialName={name} />
       <AccountDangerZone email={user.email ?? ""} />
