@@ -11,6 +11,10 @@ vi.mock("@/lib/db", () => ({ default: db }));
 
 import {
   allowAuthEmail,
+  allowSignIn,
+  allowSignUp,
+  AUTH_LIMITS,
+  clearSignInFailures,
   consumeToken,
   EMAIL_LIMIT_PER_HOUR,
   hashToken,
@@ -152,5 +156,96 @@ describe("allowAuthEmail", () => {
     // No IP known: only the email is counted and recorded.
     expect(db.authEmailRequest.count).toHaveBeenCalledTimes(1);
     expect(db.authEmailRequest.createMany.mock.calls[0][0].data).toHaveLength(1);
+  });
+});
+
+describe("auth limits", () => {
+  it("keeps every window within the one-hour retention the pruning uses", () => {
+    for (const { windowMs } of Object.values(AUTH_LIMITS)) expect(windowMs).toBeLessThanOrEqual(60 * 60 * 1000);
+  });
+});
+
+describe("allowSignIn", () => {
+  const { signInPerEmail, signInPerIp } = AUTH_LIMITS;
+
+  it("allows and records the attempt per email and per IP, under purpose-prefixed hashed keys", async () => {
+    db.authEmailRequest.count.mockResolvedValue(0);
+    expect(await allowSignIn("Ada@Example.com ", "203.0.113.9")).toBe(true);
+    expect(db.authEmailRequest.createMany.mock.calls[0][0].data).toEqual([
+      { key: `signin-email:${hashToken("ada@example.com")}` },
+      { key: `signin-ip:${hashToken("203.0.113.9")}` },
+    ]);
+    expect(JSON.stringify(db.authEmailRequest.createMany.mock.calls)).not.toMatch(/ada|203\.0/i);
+  });
+
+  it("counts each key over its own window", async () => {
+    db.authEmailRequest.count.mockResolvedValue(0);
+    const before = Date.now();
+    await allowSignIn("a@b.com", "1.2.3.4");
+    for (const [{ where }] of db.authEmailRequest.count.mock.calls) {
+      const window = where.key.startsWith("signin-email:") ? signInPerEmail.windowMs : signInPerIp.windowMs;
+      expect(before - where.createdAt.gt.getTime()).toBeGreaterThanOrEqual(window - 5);
+      expect(before - where.createdAt.gt.getTime()).toBeLessThan(window + 5000);
+    }
+  });
+
+  it("refuses, recording nothing, once the email is at its limit", async () => {
+    db.authEmailRequest.count.mockImplementation(({ where }) =>
+      Promise.resolve(where.key.startsWith("signin-email:") ? signInPerEmail.limit : 0),
+    );
+    expect(await allowSignIn("a@b.com", "1.2.3.4")).toBe(false);
+    expect(db.authEmailRequest.createMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses once the IP is at its limit", async () => {
+    db.authEmailRequest.count.mockImplementation(({ where }) =>
+      Promise.resolve(where.key.startsWith("signin-ip:") ? signInPerIp.limit : 0),
+    );
+    expect(await allowSignIn("a@b.com", "1.2.3.4")).toBe(false);
+  });
+
+  it("does not share counters with the auth-email throttle", async () => {
+    db.authEmailRequest.count.mockImplementation(({ where }) =>
+      Promise.resolve(where.key.startsWith("email:") || where.key.startsWith("ip:") ? 1000 : 0),
+    );
+    expect(await allowSignIn("a@b.com", "1.2.3.4")).toBe(true);
+  });
+
+  it("prunes rows older than the longest window", async () => {
+    db.authEmailRequest.count.mockResolvedValue(0);
+    const before = Date.now();
+    await allowSignIn("a@b.com", null);
+    const lt = db.authEmailRequest.deleteMany.mock.calls[0][0].where.createdAt.lt.getTime();
+    expect(before - lt).toBeGreaterThanOrEqual(60 * 60 * 1000 - 5);
+    // No IP known: the email alone is counted.
+    expect(db.authEmailRequest.createMany.mock.calls[0][0].data).toHaveLength(1);
+  });
+});
+
+describe("clearSignInFailures", () => {
+  it("deletes only that email's sign-in rows", async () => {
+    await clearSignInFailures(" ADA@example.com");
+    expect(db.authEmailRequest.deleteMany).toHaveBeenCalledWith({
+      where: { key: `signin-email:${hashToken("ada@example.com")}` },
+    });
+  });
+});
+
+describe("allowSignUp", () => {
+  it("allows and records per IP", async () => {
+    db.authEmailRequest.count.mockResolvedValue(0);
+    expect(await allowSignUp("203.0.113.9")).toBe(true);
+    expect(db.authEmailRequest.createMany.mock.calls[0][0].data).toEqual([{ key: `signup-ip:${hashToken("203.0.113.9")}` }]);
+  });
+
+  it("refuses at the limit", async () => {
+    db.authEmailRequest.count.mockResolvedValue(AUTH_LIMITS.signUpPerIp.limit);
+    expect(await allowSignUp("203.0.113.9")).toBe(false);
+    expect(db.authEmailRequest.createMany).not.toHaveBeenCalled();
+  });
+
+  it("allows without touching the table when the IP is unknown", async () => {
+    expect(await allowSignUp(null)).toBe(true);
+    expect(db.authEmailRequest.count).not.toHaveBeenCalled();
   });
 });

@@ -6,6 +6,9 @@ import {findUserByEmail} from "@/lib/auth/findUserByEmail";
 import {compare} from "bcrypt";
 import {paths} from "@/app/paths";
 import {PrismaAdapter} from "@next-auth/prisma-adapter";
+import {allowSignIn, clearSignInFailures} from "@/lib/authTokens";
+import {clientIp} from "@/lib/authEmails";
+import {TOO_MANY_ATTEMPTS} from "@/lib/authSchemas";
 
 import {DefaultSession, NextAuthOptions} from "next-auth";
 
@@ -32,27 +35,42 @@ export const INVALID_CREDENTIALS = "Invalid email or password";
 // user is missing or OAuth-only, so a miss costs the same bcrypt time as a wrong password.
 const DUMMY_HASH = "$2b$10$AuSB28H7o/NLI4At3GI8W.4isggXO1WsnMjRUxYA.wn5VXhq9jSci";
 
+// Log only name/code: Prisma messages can echo the query, i.e. the email.
+function logError(what: string, err: unknown) {
+    const {name, code} = (err ?? {}) as { name?: string; code?: string };
+    console.error(`${what} failed`, {name, code});
+}
+
 export async function authorizeCredentials(credentials: Record<"email" | "password", string> | undefined) {
     if (!credentials?.email || !credentials?.password) {
         throw new Error(INVALID_CREDENTIALS);
     }
 
-    let user, isCorrectPassword;
+    let allowed, user, isCorrectPassword;
     try {
-        // Same resolver as password reset, so both always land on the same account whatever the casing.
-        user = await findUserByEmail(credentials.email);
-        isCorrectPassword = await compare(credentials.password, user?.hashedPassword ?? DUMMY_HASH);
+        // Throttle first: a refused attempt costs no lookup and no bcrypt, the same for any email.
+        allowed = await allowSignIn(credentials.email, await clientIp());
+        if (allowed) {
+            // Same resolver as password reset, so both always land on the same account whatever the casing.
+            user = await findUserByEmail(credentials.email);
+            isCorrectPassword = await compare(credentials.password, user?.hashedPassword ?? DUMMY_HASH);
+        }
     } catch (err) {
         // NextAuth copies error.message into the redirect URL, and a Prisma error can name the DB host.
-        // Log only name/code: Prisma messages can echo the query, i.e. the email.
-        const {name, code} = (err ?? {}) as { name?: string; code?: string };
-        console.error("credentials authorize failed", {name, code});
+        logError("credentials authorize", err);
         throw new Error(INVALID_CREDENTIALS);
     }
+
+    // Distinct from INVALID_CREDENTIALS so the user knows to wait; it says nothing about whether the
+    // account exists, because the per-email counter fills for any typed address.
+    if (!allowed) throw new Error(TOO_MANY_ATTEMPTS);
 
     if (!user?.hashedPassword || !isCorrectPassword) {
         throw new Error(INVALID_CREDENTIALS);
     }
+
+    // Best effort: a failed clear only leaves old failures counted until their window ends.
+    await clearSignInFailures(credentials.email).catch((err) => logError("sign-in counter clear", err));
 
     const {hashedPassword: _, ...safeUser} = user;
     return safeUser;

@@ -18,9 +18,12 @@ vi.mock("bcrypt", () => ({
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => afterCallbacks.push(fn) }));
 vi.mock("@/lib/auth/findUserByEmail", () => ({ findUserByEmail: mockFindFirst }));
+const mockAllowSignUp = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/authTokens", () => ({ allowSignUp: mockAllowSignUp }));
 vi.mock("@/lib/authEmails", () => ({ sendVerificationEmail: mockSendVerification, clientIp: async () => "203.0.113.9" }));
 
 import { createAccount } from "./createAccount";
+import { TOO_MANY_ATTEMPTS } from "@/lib/authSchemas";
 
 function form(fields: { name: string; email: string; password: string }) {
   const data = new FormData();
@@ -37,6 +40,32 @@ const valid = {
 beforeEach(() => {
   vi.clearAllMocks();
   afterCallbacks.length = 0;
+  mockAllowSignUp.mockResolvedValue(true);
+});
+
+describe("createAccount rate limit", () => {
+  it("checks the client IP before looking the email up", async () => {
+    mockFindFirst.mockResolvedValue(null);
+    await createAccount({ errors: {} }, form(valid));
+    expect(mockAllowSignUp).toHaveBeenCalledWith("203.0.113.9");
+    expect(mockAllowSignUp.mock.invocationCallOrder[0]).toBeLessThan(mockFindFirst.mock.invocationCallOrder[0]);
+  });
+
+  it.each([["a taken email", { id: "x" }], ["a free email", null]])(
+    "throttled: answers %s with the same rate-limit message and creates nothing",
+    async (_label, existing) => {
+      mockAllowSignUp.mockResolvedValue(false);
+      mockFindFirst.mockResolvedValue(existing);
+      expect(await createAccount({ errors: {} }, form(valid))).toEqual({ errors: { _form: [TOO_MANY_ATTEMPTS] } });
+      expect(mockFindFirst).not.toHaveBeenCalled();
+      expect(mockCreate).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not count a submission that fails validation", async () => {
+    await createAccount({ errors: {} }, form({ ...valid, email: "nope" }));
+    expect(mockAllowSignUp).not.toHaveBeenCalled();
+  });
 });
 
 describe("createAccount", () => {

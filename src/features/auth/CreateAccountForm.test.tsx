@@ -12,6 +12,7 @@ vi.mock("next-auth/react", () => ({ signIn: mockSignIn }));
 
 import CreateAccountForm from "./CreateAccountForm";
 import { paths } from "@/app/paths";
+import { TOO_MANY_ATTEMPTS } from "@/lib/authSchemas";
 
 const assign = vi.fn();
 
@@ -38,6 +39,13 @@ describe("CreateAccountForm submit", () => {
     expect(await screen.findByText("Email already exists")).toBeTruthy();
     expect(mockSignIn).not.toHaveBeenCalled();
     expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("shows the rate-limit message and does not sign in", async () => {
+    mockCreateAccount.mockResolvedValue({ errors: { _form: [TOO_MANY_ATTEMPTS] } });
+    await fillAndSubmit();
+    expect(await screen.findByText(TOO_MANY_ATTEMPTS)).toBeTruthy();
+    expect(mockSignIn).not.toHaveBeenCalled();
   });
 
   it("signs in with the submitted credentials and goes home on success", async () => {
