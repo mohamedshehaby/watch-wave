@@ -22,6 +22,8 @@ export interface TvShowDetails extends TvShowSummary {
   seasons: Season[];
   numberOfEpisodes: number;
   numberOfSeasons: number;
+  /** TMDB's `episode_run_time`, first non-zero entry, in minutes; often null. */
+  episodeRunTime: number | null;
   tagline: string | null;
   creators: CrewMember[];
   networks: Network[];

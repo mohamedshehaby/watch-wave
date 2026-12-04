@@ -73,4 +73,6 @@ export const paths = {
   network: (id: Id, page?: number) => withPage(`/networks/${id}`, page),
   lists: () => "/lists",
   list: (id: string, page?: number) => withPage(`/lists/${id}`, page),
+  // No year = the route's default (the current year).
+  stats: (year?: number | "all") => (year === undefined ? "/stats" : `/stats?year=${year}`),
 };

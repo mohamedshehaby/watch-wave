@@ -55,6 +55,7 @@ export function mapTvShowDetails(raw: RawTvDetailsWithCredits): TvShowDetails {
     })),
     numberOfEpisodes: raw.number_of_episodes,
     numberOfSeasons: raw.number_of_seasons,
+    episodeRunTime: raw.episode_run_time?.find((minutes) => minutes > 0) ?? null,
     tagline: raw.tagline,
     // TMDB sends created_by without a `job`; CREATOR_JOB supplies one so a
     // series' creators and a movie's crew share the CrewMember type and the

@@ -6,34 +6,43 @@ type Row = { mediaType: string; tmdbId: number };
 
 const CONCURRENCY = 8;
 
-// Fetches details for each library row, at most CONCURRENCY at a time (a library can hold hundreds of
-// rows); a failed lookup is warned about once and dropped.
-export async function getDetailsSettled<R extends Row>(
-  rows: R[],
-  what: string,
-): Promise<{ row: R; media: MediaSummary }[]> {
-  const settled = new Array<PromiseSettledResult<MediaSummary>>(rows.length);
+// Runs `fn` over every item, at most CONCURRENCY at a time (a library can hold hundreds of rows), and keeps
+// input order; a failure is warned about once (`<describe(item)> unavailable`) and dropped.
+export async function mapSettled<T, R>(
+  items: T[],
+  fn: (item: T) => Promise<R>,
+  describe: (item: T) => string,
+): Promise<{ item: T; value: R }[]> {
+  const settled = new Array<PromiseSettledResult<R>>(items.length);
   let next = 0;
   const worker = async () => {
-    while (next < rows.length) {
+    while (next < items.length) {
       const i = next++;
-      const row = rows[i];
       try {
-        const value = await (row.mediaType === "movie"
-          ? getMovieDetails(row.tmdbId)
-          : getTvShowDetails(row.tmdbId));
-        settled[i] = { status: "fulfilled", value };
+        settled[i] = { status: "fulfilled", value: await fn(items[i]) };
       } catch (reason) {
         settled[i] = { status: "rejected", reason };
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, rows.length) }, worker));
-  const out: { row: R; media: MediaSummary }[] = [];
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, worker));
+  const out: { item: T; value: R }[] = [];
   settled.forEach((result, i) => {
-    const row = rows[i];
-    if (result.status === "fulfilled") out.push({ row, media: result.value });
-    else console.warn(`${what} ${row.mediaType}:${row.tmdbId} unavailable`, result.reason);
+    if (result.status === "fulfilled") out.push({ item: items[i], value: result.value });
+    else console.warn(`${describe(items[i])} unavailable`, result.reason);
   });
   return out;
+}
+
+// Fetches details for each library row through mapSettled.
+export async function getDetailsSettled<R extends Row>(
+  rows: R[],
+  what: string,
+): Promise<{ row: R; media: MediaSummary }[]> {
+  const out = await mapSettled<R, MediaSummary>(
+    rows,
+    (row) => (row.mediaType === "movie" ? getMovieDetails(row.tmdbId) : getTvShowDetails(row.tmdbId)),
+    (row) => `${what} ${row.mediaType}:${row.tmdbId}`,
+  );
+  return out.map(({ item, value }) => ({ row: item, media: value }));
 }

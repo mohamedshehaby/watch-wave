@@ -47,6 +47,21 @@ describe("mapTvShowDetails", () => {
   });
 });
 
+describe("mapTvShowDetails episodeRunTime", () => {
+  it("takes the first episode_run_time entry", () => {
+    expect(mapTvShowDetails(rawDetails).episodeRunTime).toBe(32);
+  });
+
+  it("is null when TMDB sends an empty list", () => {
+    expect(mapTvShowDetails(rawGot).episodeRunTime).toBeNull();
+  });
+
+  it("skips zero entries", () => {
+    expect(mapTvShowDetails({ ...rawDetails, episode_run_time: [0, 45, 50] }).episodeRunTime).toBe(45);
+    expect(mapTvShowDetails({ ...rawDetails, episode_run_time: [0] }).episodeRunTime).toBeNull();
+  });
+});
+
 describe("mapTvShowDetails creators and networks", () => {
   it("maps created_by to CrewMember rows with the synthetic Creator job", () => {
     const show = mapTvShowDetails(rawGot);

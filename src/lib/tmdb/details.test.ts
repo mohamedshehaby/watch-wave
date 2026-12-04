@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getDetailsSettled } from "./details";
+import { getDetailsSettled, mapSettled } from "./details";
 
 const getMovieDetails = vi.fn();
 const getTvShowDetails = vi.fn();
@@ -7,6 +7,38 @@ vi.mock("./movies", () => ({ getMovieDetails: (id: number) => getMovieDetails(id
 vi.mock("./series", () => ({ getTvShowDetails: (id: number) => getTvShowDetails(id) }));
 
 afterEach(() => vi.clearAllMocks());
+
+describe("mapSettled", () => {
+  it("keeps input order, never runs more than 8 at once, and drops failures with one warning each", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let inFlight = 0;
+    let peak = 0;
+    const items = Array.from({ length: 30 }, (_, i) => i);
+    const out = await mapSettled(
+      items,
+      async (n) => {
+        inFlight++;
+        peak = Math.max(peak, inFlight);
+        // Later items finish first, so order can only come from the index bookkeeping.
+        await new Promise((r) => setTimeout(r, 30 - n));
+        inFlight--;
+        if (n % 10 === 3) throw new Error(`boom ${n}`);
+        return n * 2;
+      },
+      (n) => `item ${n}`,
+    );
+    expect(peak).toBe(8);
+    expect(out.map((o) => o.item)).toEqual(items.filter((n) => n % 10 !== 3));
+    expect(out.every((o) => o.value === o.item * 2)).toBe(true);
+    expect(warn.mock.calls.map((c) => c[0])).toEqual(["item 3 unavailable", "item 13 unavailable", "item 23 unavailable"]);
+  });
+
+  it("returns an empty list for no items without calling fn", async () => {
+    const fn = vi.fn();
+    expect(await mapSettled([], fn, String)).toEqual([]);
+    expect(fn).not.toHaveBeenCalled();
+  });
+});
 
 describe("getDetailsSettled", () => {
   it("never runs more than 8 lookups at once and still returns every row in order", async () => {
