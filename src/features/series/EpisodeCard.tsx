@@ -41,7 +41,8 @@ function EpisodeCard({
         </div>
 
         <div className="flex min-w-0 flex-col gap-2">
-          <div className="flex items-baseline gap-3">
+          {/* sm:pr-8 clears the corner watch checkbox, which sits over this column from sm up. */}
+          <div className="flex items-baseline gap-3 sm:pr-8">
             <span className="text-lg font-semibold text-white/40">{episode.episodeNumber}</span>
             <h3 className="truncate text-lg font-medium text-white/90">{episode.name}</h3>
           </div>

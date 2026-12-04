@@ -1,4 +1,6 @@
 "use client";
+import { useRef } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import {
@@ -15,6 +17,8 @@ type Edit = { seasonNumber: number; episodeNumbers: number[]; watched: boolean }
 export function useEpisodeWatches(showId: number) {
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const saved = useRef(false);
   const queryKey = ["episode-watches", user?.id, showId];
 
   const { data } = useQuery({
@@ -27,6 +31,7 @@ export function useEpisodeWatches(showId: number) {
   const options = <V extends Edit>(
     run: (v: V) => Promise<object>,
   ) => ({
+    mutationKey: ["episode-watches", showId],
     mutationFn: run,
     onMutate: async (v: V) => {
       await queryClient.cancelQueries({ queryKey });
@@ -53,7 +58,15 @@ export function useEpisodeWatches(showId: number) {
       queryClient.setQueryData(queryKey, context?.previous);
       saveFailedToast();
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+    // Only the last settling edit refetches: an earlier refetch would return a server snapshot without
+    // the still-pending edits and bounce them off the screen. isMutating still counts this one.
+    onSettled: (result?: object, error?: unknown) => {
+      if (!error && result && !("error" in result)) saved.current = true;
+      if (queryClient.isMutating({ mutationKey: ["episode-watches", showId] }) > 1) return;
+      if (saved.current) router.refresh();
+      saved.current = false;
+      return queryClient.invalidateQueries({ queryKey });
+    },
   });
 
   const episode = useMutation(

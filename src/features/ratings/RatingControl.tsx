@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Popover } from "@heroui/react";
 import { FaRegStar, FaStar } from "react-icons/fa6";
@@ -17,6 +18,7 @@ export default function RatingControl(props: LibraryMedia) {
   const { mediaType, tmdbId, title, posterPath } = props;
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const key = ["rating", user?.id, mediaType, tmdbId];
 
@@ -46,6 +48,7 @@ export default function RatingControl(props: LibraryMedia) {
         queryClient.invalidateQueries({ queryKey: ["user"] });
       } else {
         queryClient.setQueryData(key, result.value);
+        router.refresh();
       }
     },
   });

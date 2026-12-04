@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Checkbox, Popover, toast } from "@heroui/react";
 import { MdPlaylistAdd, MdPlaylistAddCheck } from "react-icons/md";
@@ -23,6 +24,7 @@ export default function AddToListControl(media: LibraryMedia) {
   const { mediaType, tmdbId } = media;
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const key = ["listsForTitle", user?.id, mediaType, tmdbId];
 
@@ -51,7 +53,10 @@ export default function AddToListControl(media: LibraryMedia) {
       saveFailedToast();
     },
     onSuccess: (result, _v, ctx) => {
-      if (!("error" in result)) return;
+      if (!("error" in result)) {
+        router.refresh();
+        return;
+      }
       queryClient.setQueryData(key, ctx?.previous);
       if (result.error === "unauthenticated") void queryClient.invalidateQueries({ queryKey: ["user"] });
       else if (result.error === "notFound") void queryClient.invalidateQueries({ queryKey: key });

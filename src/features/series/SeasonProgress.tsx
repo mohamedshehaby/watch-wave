@@ -1,7 +1,7 @@
 "use client";
 import { Button, ProgressBar } from "@heroui/react";
 import { episodeKey } from "./episodeKey";
-import { isAired, todayIso, type AirableEpisode } from "./nextEpisode";
+import { airedEpisodes, todayIso, type AirableEpisode } from "./nextEpisode";
 import { useEpisodeWatches } from "./useEpisodeWatches";
 
 type Props = { showId: number; seasonNumber: number; episodes: AirableEpisode[] };
@@ -15,7 +15,7 @@ export default function SeasonProgress({ showId, seasonNumber, episodes }: Props
   const m = listed.length;
   const n = listed.filter(isWatched).length;
   const today = todayIso();
-  const aired = listed.filter((e) => isAired(e.airDate, today));
+  const aired = airedEpisodes(listed, today);
   const allDone = n > 0 && aired.every(isWatched);
 
   return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FaBookmark, FaCircleCheck, FaRegBookmark, FaRegCircleCheck } from "react-icons/fa6";
 import { saveFailedToast } from "@/features/common/saveFailedToast";
@@ -13,6 +14,7 @@ const BUTTON =
 export default function StatusControls({ mediaType, tmdbId, title, posterPath }: LibraryMedia) {
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const queryKey = ["watchStatus", mediaType, tmdbId];
 
   const { data: status } = useQuery({
@@ -45,6 +47,7 @@ export default function StatusControls({ mediaType, tmdbId, title, posterPath }:
         return;
       }
       queryClient.setQueryData(queryKey, result.status);
+      router.refresh(); // drops router-cached /watchlist, /favorites, home rows so Back is not stale
     },
   });
 

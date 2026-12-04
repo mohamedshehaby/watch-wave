@@ -5,6 +5,8 @@ import FavoriteButton from "@/features/favorites/FavoriteButton";
 import { toggleFavorite } from "@/lib/actions/favorites";
 import { saveFailedToast } from "@/features/common/saveFailedToast";
 
+const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/actions/favorites", () => ({ toggleFavorite: vi.fn() }));
 vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: vi.fn() }));
 vi.mock("@/features/auth/AuthModal", () => ({
@@ -52,6 +54,16 @@ describe("FavoriteButton", () => {
         mediaType: "movie", tmdbId: 969681, title: "Test Movie", posterPath: null,
       }),
     );
+  });
+
+  it("refreshes the router cache after a confirmed toggle only", async () => {
+    mockToggle.mockResolvedValueOnce({ error: "unauthenticated" }).mockResolvedValueOnce({ isFavorite: true });
+    renderButton();
+    fireEvent.click(screen.getByRole("button", { name: "Add to favorites" }));
+    await waitFor(() => expect(screen.getByTestId("auth-modal")).toBeInTheDocument());
+    expect(refresh).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Add to favorites" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   });
 
   it("rolls back and opens the auth modal when unauthenticated", async () => {

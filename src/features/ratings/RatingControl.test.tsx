@@ -7,6 +7,8 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getRating, setRating } from "@/lib/actions/ratings";
 import { saveFailedToast } from "@/features/common/saveFailedToast";
 
+const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
 vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: vi.fn() }));
 vi.mock("@/lib/actions/ratings", () => ({ getRating: vi.fn(), setRating: vi.fn() }));
@@ -121,6 +123,19 @@ describe("RatingControl", () => {
       posterPath: null,
       value: 9,
     });
+  });
+
+  it("refreshes the router cache after a confirmed save, not after an error result", async () => {
+    vi.mocked(getRating).mockResolvedValue(null);
+    vi.mocked(setRating).mockResolvedValueOnce({ error: "unauthenticated" }).mockResolvedValueOnce({ value: 9 });
+    mount();
+    await screen.findByRole("button", { name: "Rate this title" });
+    fireEvent.click(screen.getByRole("button", { name: "Rate 9 out of 10" }));
+    await waitFor(() => expect(setRating).toHaveBeenCalledTimes(1));
+    await screen.findByRole("button", { name: "Rate this title" });
+    expect(refresh).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Rate 9 out of 10" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   });
 
   it("clears with value: null and returns to the outline trigger", async () => {

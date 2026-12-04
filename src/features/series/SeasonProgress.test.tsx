@@ -50,6 +50,15 @@ describe("SeasonProgress", () => {
     expect(setSeason).toHaveBeenCalledWith(1, [1, 2, 3], true);
   });
 
+  it("lets a season of undated episodes be bulk-marked", () => {
+    const undated = [1, 2].map((episodeNumber) => ({ episodeNumber, airDate: null }));
+    render(<SeasonProgress showId={1} seasonNumber={1} episodes={undated} />);
+    const b = screen.getByRole("button", { name: "Mark season watched" });
+    expect(b).toBeEnabled();
+    fireEvent.click(b);
+    expect(setSeason).toHaveBeenCalledWith(1, [1, 2], true);
+  });
+
   it("offers Mark season unwatched once every aired episode is watched", () => {
     state.watched = new Set(["1:1", "1:2", "1:3"]);
     render(<SeasonProgress showId={1} seasonNumber={1} episodes={eps} />);

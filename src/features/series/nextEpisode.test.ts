@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  airedEpisodes,
   isAired,
   nextEpisodeToWatch,
   nextSeasonWithEpisodes,
@@ -19,6 +20,35 @@ describe("nextEpisode", () => {
     expect(isAired(null, TODAY)).toBe(false);
     expect(isAired("", TODAY)).toBe(false);
     expect(todayIso(new Date("2026-12-02T23:59:59Z"))).toBe("2026-12-02");
+  });
+  it("airedEpisodes: a dated episode follows its date", () => {
+    const e = [
+      { episodeNumber: 1, airDate: "2026-12-01" },
+      { episodeNumber: 2, airDate: "2026-12-03" },
+    ];
+    expect(airedEpisodes(e, TODAY).map((x) => x.episodeNumber)).toEqual([1]);
+  });
+  it("airedEpisodes: an undated episode counts when a later episode has aired", () => {
+    const e = [
+      { episodeNumber: 1, airDate: null },
+      { episodeNumber: 2, airDate: "2020-01-01" },
+      { episodeNumber: 3, airDate: null },
+    ];
+    expect(airedEpisodes(e, TODAY).map((x) => x.episodeNumber)).toEqual([1, 2]);
+  });
+  it("airedEpisodes: an undated episode before only future episodes is not aired", () => {
+    const e = [
+      { episodeNumber: 1, airDate: null },
+      { episodeNumber: 2, airDate: "2027-01-01" },
+    ];
+    expect(airedEpisodes(e, TODAY)).toEqual([]);
+  });
+  it("airedEpisodes: a season with no dates at all counts as aired (TMDB omits dates for old shows)", () => {
+    const e = [
+      { episodeNumber: 1, airDate: null },
+      { episodeNumber: 2, airDate: "" },
+    ];
+    expect(airedEpisodes(e, TODAY)).toHaveLength(2);
   });
   it("nextSeasonWithEpisodes skips empty seasons, ignores list order, never returns season 0", () => {
     const seasons = [

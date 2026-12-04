@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { FaHeart, FaRegHeart } from "react-icons/fa6";
 import { cn } from "@/lib/utils";
@@ -29,6 +30,7 @@ interface MutationContext {
 function FavoriteButton({
   mediaType, tmdbId, title, posterPath, initialIsFavorite, size = "sm",
 }: FavoriteButtonProps) {
+  const router = useRouter();
   const [isFavorite, setIsFavorite] = useState(initialIsFavorite);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
@@ -47,6 +49,7 @@ function FavoriteButton({
         return;
       }
       setIsFavorite(result.isFavorite);
+      router.refresh();
     },
     onError: (_error, _vars, context) => {
       if (context) setIsFavorite(context.previous);

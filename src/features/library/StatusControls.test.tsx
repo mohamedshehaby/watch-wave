@@ -7,6 +7,8 @@ import { getWatchStatus, setWatchStatus } from "@/lib/actions/watchStatus";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { saveFailedToast } from "@/features/common/saveFailedToast";
 
+const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/actions/watchStatus", () => ({ getWatchStatus: vi.fn(), setWatchStatus: vi.fn() }));
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
 vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: vi.fn() }));
@@ -124,6 +126,18 @@ describe("StatusControls", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Mark as watched" }));
     expect(setWatchStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes the router cache only after a confirmed save (Back shows fresh server pages)", async () => {
+    vi.mocked(getWatchStatus).mockResolvedValue(null);
+    vi.mocked(setWatchStatus).mockResolvedValueOnce({ error: "unauthenticated" }).mockResolvedValueOnce({ status: "watchlist" });
+    renderControls();
+    fireEvent.click(await screen.findByRole("button", { name: "Add to watchlist" }));
+    await button("Add to watchlist");
+    await waitFor(() => expect(setWatchStatus).toHaveBeenCalledTimes(1));
+    expect(refresh).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Add to watchlist" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   });
 
   it("rolls back when the mutation rejects", async () => {
