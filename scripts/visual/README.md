@@ -397,3 +397,10 @@ check files exist.
   uncheck/check, the list page's Remove, the popover at 390px, real 404s for unknown and malformed ids,
   and Delete list. Every action click is preceded by an armed `waitForResponse` for its server-action
   POST; a `finally` deletes every list whose name starts with `e2e list ` (case-insensitive).
+- **Stats.** `signed-in/stats.mjs` reads `/stats` (this year), marks the movie hero watched and rates it
+  7, then expects the movies tile up by one, a non-zero hours tile (it streams in after the TMDB pass)
+  and the rating-7 bin up by one; it switches the year select to "All time", and follows the Account
+  page's "See your stats" link and the avatar menu's "Stats" item. Tiles carry `data-stat`/`data-value`;
+  a rating bin carries `data-rating-bin`/`data-count` whether it renders as the chart's screen-reader
+  table or, below 3 ratings, as a visible list. It writes only through the hero controls and puts the
+  movie back to unwatched and unrated in a `finally`.

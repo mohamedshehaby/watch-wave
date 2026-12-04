@@ -756,6 +756,17 @@ await test('40. custom lists: /lists and /lists/<id> redirect to /auth signed ou
   return `${out.join(', ')}; movie hero has 0 list triggers`;
 });
 
+await test('41. /stats redirects to /auth signed out, for any ?year=', D, async (page) => {
+  const out = [];
+  for (const path of ['/stats', '/stats?year=2025', '/stats?year=all']) {
+    const res = await page.request.get(base + path, { maxRedirects: 0 });
+    const location = res.headers()['location'] || '';
+    if (res.status() !== 307 || !location.endsWith('/auth')) throw new Error(`${path}: ${res.status()} -> ${location}`);
+    out.push(`${path} 307`);
+  }
+  return out.join(', ');
+});
+
 await browser.close();
 
 let failed = 0;
