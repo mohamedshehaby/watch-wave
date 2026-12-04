@@ -22,13 +22,23 @@ vi.mock("@/features/lists/ListItemsGrid", () => ({
 vi.mock("@/features/lists/ListHeaderActions", () => ({
   default: ({ name }: { name: string }) => <div data-testid="actions">{name}</div>,
 }));
+vi.mock("@/features/lists/ShareListControl", () => ({
+  default: ({ listId, name, token }: { listId: string; name: string; token: string | null }) => (
+    <div data-testid="share">{`${listId}:${name}:${token}`}</div>
+  ),
+}));
 vi.mock("@/components/Pagination", () => ({
   default: ({ total }: { total: number }) => <div data-testid="pagination">{total}</div>,
 }));
 
 const ID = "cjld2cjxh0000qzrmn831i7rn";
 const row = { mediaType: "movie", tmdbId: 1 };
-const page = (items: unknown[], total: number) => ({ list: { id: ID, name: "Weekend picks" }, items, total, pageSize: 20 });
+const page = (items: unknown[], total: number, shareToken: string | null = null) => ({
+  list: { id: ID, name: "Weekend picks", shareToken },
+  items,
+  total,
+  pageSize: 20,
+});
 
 afterEach(() => vi.clearAllMocks());
 
@@ -60,6 +70,17 @@ describe("ListView", () => {
     expect(screen.getByTestId("actions")).toHaveTextContent("Weekend picks");
     expect(screen.getByTestId("grid")).toHaveTextContent(`${ID}:2`);
     expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
+  });
+
+  it("gives the share control the list's id, name and current share token", async () => {
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    getListPage.mockResolvedValue(page([row], 1));
+    const { unmount } = render(await ListView({ id: ID, page: 1 }));
+    expect(screen.getByTestId("share")).toHaveTextContent(`${ID}:Weekend picks:null`);
+    unmount();
+    getListPage.mockResolvedValue(page([row], 1, "t".repeat(43)));
+    render(await ListView({ id: ID, page: 1 }));
+    expect(screen.getByTestId("share")).toHaveTextContent(`${ID}:Weekend picks:${"t".repeat(43)}`);
   });
 
   it("paginates past 20 titles", async () => {

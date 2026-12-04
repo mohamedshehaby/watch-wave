@@ -19,6 +19,13 @@ describe("robots", () => {
     expect(robots().rules).toMatchObject({ disallow: ["/api/", "/auth", "/profiles", "/favorites", "/watchlist", "/lists"] });
   });
 
+  it("keeps /lists out but lets crawlers fetch shared links (/l/), which noindex keeps out of search", () => {
+    const { disallow } = robots().rules as { disallow: string[] };
+    expect(disallow).toContain("/lists");
+    // robots.txt rules are prefixes: none may match a shared link, or chat apps get no link preview.
+    expect(disallow.filter((rule) => "/l/AbC-_0123456789abcdefghijklmnopqrstuvwxyzAB?page=2".startsWith(rule))).toEqual([]);
+  });
+
   it("points at the sitemap on the configured origin", () => {
     expect(robots().sitemap).toBe("https://watch-wave.example/sitemap.xml");
   });

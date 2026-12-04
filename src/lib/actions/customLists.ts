@@ -1,5 +1,6 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { Prisma, type CustomListItem } from "@prisma/client";
 import { currentUserId } from "@/lib/auth/currentUserId";
@@ -8,6 +9,7 @@ import {
   LIST_PAGE_SIZE,
   MAX_LIST_ITEMS,
   MAX_LISTS,
+  clampListPage,
   listIdSchema,
   listNameKey,
   listNameSchema,
@@ -29,7 +31,7 @@ const createSchema = z.object({ name: listNameSchema, add: mediaSchema.optional(
 const renameSchema = z.object({ listId: listIdSchema, name: listNameSchema });
 const deleteSchema = z.object({ listId: listIdSchema });
 const membershipSchema = mediaSchema.extend({ listId: listIdSchema, member: z.boolean() });
-const pageSchema = z.number().int().min(1).catch(1);
+const sharingSchema = z.object({ listId: listIdSchema, enabled: z.boolean() });
 
 const isDuplicate = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
 
@@ -127,6 +129,33 @@ export async function setListMembership(
   return { member: true };
 }
 
+/**
+ * Turns the list's public link (/l/<token>) on or off. On mints 32 random bytes only when the list has no
+ * token, so a double submit never mints two and both answers carry the stored one; off clears it, and the
+ * link 404s on the next request. Off then on gives a new link: an old copy never comes back.
+ * updateMany sets @updatedAt, so a list you share or unshare moves to the top of /lists, like any edit.
+ */
+export async function setListSharing(input: {
+  listId: string;
+  enabled: boolean;
+}): Promise<{ token: string | null } | Unauthenticated | { error: "notFound" }> {
+  const { listId, enabled } = sharingSchema.parse(input);
+  const userId = await currentUserId();
+  if (!userId) return { error: "unauthenticated" };
+
+  const where = { id: listId, userId };
+  if (!enabled) {
+    const { count } = await db.customList.updateMany({ where, data: { shareToken: null } });
+    return count ? { token: null } : { error: "notFound" };
+  }
+  await db.customList.updateMany({
+    where: { ...where, shareToken: null },
+    data: { shareToken: randomBytes(32).toString("base64url") },
+  });
+  const list = await db.customList.findFirst({ where, select: { shareToken: true } });
+  return list ? { token: list.shareToken } : { error: "notFound" };
+}
+
 export async function getListsForTitle(mediaType: MediaType, tmdbId: number): Promise<ListForTitle[]> {
   const type = mediaTypeSchema.parse(mediaType);
   const id = tmdbIdSchema.parse(tmdbId);
@@ -157,6 +186,7 @@ export async function getLists(): Promise<ListSummary[]> {
     select: {
       id: true,
       name: true,
+      shareToken: true,
       _count: { select: { items: true } },
       items: { orderBy: [{ addedAt: "desc" }, { id: "desc" }], take: 4, select: { posterPath: true } },
     },
@@ -166,21 +196,29 @@ export async function getLists(): Promise<ListSummary[]> {
     name: r.name,
     itemCount: r._count.items,
     posters: r.items.map((i) => i.posterPath),
+    shared: r.shareToken !== null,
   }));
 }
 
 export async function getListPage(
   listId: string,
   page: number,
-): Promise<{ list: { id: string; name: string }; items: CustomListItem[]; total: number; pageSize: number } | null> {
+): Promise<{
+  list: { id: string; name: string; shareToken: string | null };
+  items: CustomListItem[];
+  total: number;
+  pageSize: number;
+} | null> {
   const parsedId = listIdSchema.safeParse(listId);
   if (!parsedId.success) return null;
-  // No list holds more than MAX_LIST_ITEMS, so never skip past its last possible page.
-  const safePage = Math.min(pageSchema.parse(page), Math.ceil(MAX_LIST_ITEMS / LIST_PAGE_SIZE));
+  const safePage = clampListPage(page);
   const userId = await currentUserId();
   if (!userId) return null;
 
-  const list = await db.customList.findFirst({ where: { id: parsedId.data, userId }, select: { id: true, name: true } });
+  const list = await db.customList.findFirst({
+    where: { id: parsedId.data, userId },
+    select: { id: true, name: true, shareToken: true },
+  });
   if (!list) return null;
 
   const where = { listId: list.id, list: { userId } };

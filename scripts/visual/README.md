@@ -397,3 +397,12 @@ check files exist.
   uncheck/check, the list page's Remove, the popover at 390px, real 404s for unknown and malformed ids,
   and Delete list. Every action click is preceded by an armed `waitForResponse` for its server-action
   POST; a `finally` deletes every list whose name starts with `e2e list ` (case-insensitive).
+  Sharing: it turns "Share with a link" on, opens the link in a fresh (signed-out) context and checks
+  200, the `<h1>` and `<title>`, the movie card, `noindex` (meta and `X-Robots-Tag`), `no-referrer`, no
+  library controls, no "Edit list", and neither the owner's name (read from `/profiles`) nor the list id
+  anywhere in the response; the owner's "Edit list" link and the `/lists` "Shared" chip; off through
+  the "Stop sharing?" dialog makes the link a 404; on again gives a different link while the old one
+  stays a 404; after Delete list the last link is a 404 too. `behavior.mjs` checks 41 and 42 cover the
+  signed-out 404s that need no rows: 41 (malformed tokens, no query; their `noindex`/`no-referrer`
+  headers; `/lists` still 307) and 42 (an unknown well-formed token, which reads `shareToken`, so the
+  server's database must have migration `20261204120000_list_share_token`, or the page answers 500).

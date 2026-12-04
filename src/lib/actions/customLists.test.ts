@@ -34,6 +34,7 @@ import {
   getListsForTitle,
   renameList,
   setListMembership,
+  setListSharing,
 } from "@/lib/actions/customLists";
 
 const LIST = "cjld2cjxh0000qzrmn831i7rn";
@@ -63,6 +64,8 @@ describe("signed out", () => {
     await expect(renameList({ listId: LIST, name: "A" })).resolves.toEqual(u);
     await expect(deleteList({ listId: LIST })).resolves.toEqual(u);
     await expect(setListMembership({ listId: LIST, member: true, ...media })).resolves.toEqual(u);
+    await expect(setListSharing({ listId: LIST, enabled: true })).resolves.toEqual(u);
+    await expect(setListSharing({ listId: LIST, enabled: false })).resolves.toEqual(u);
     for (const fn of allMocks()) expect(fn).not.toHaveBeenCalled();
   });
 
@@ -85,6 +88,8 @@ describe("input is parsed before the session is read", () => {
     ["membership with empty title", () => setListMembership({ listId: LIST, member: true, ...media, title: "" })],
     ["membership with a person", () => setListMembership({ listId: LIST, member: true, ...media, mediaType: "person" as "movie" })],
     ["membership with a non-boolean member", () => setListMembership({ listId: LIST, member: "yes" as unknown as boolean, ...media })],
+    ["sharing with a non-cuid id", () => setListSharing({ listId: "../x", enabled: true })],
+    ["sharing with a non-boolean enabled", () => setListSharing({ listId: LIST, enabled: "yes" as unknown as boolean })],
   ])("%s throws", async (_n, call) => {
     m.currentUserId.mockResolvedValue(null);
     await expect(call()).rejects.toThrow();
@@ -257,6 +262,45 @@ describe("setListMembership", () => {
   });
 });
 
+describe("setListSharing", () => {
+  const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+  const written = (call = 0) => m.list.updateMany.mock.calls[call][0];
+
+  it("on: mints a 43-char base64url token only for the user's unshared list, then reads back the stored one", async () => {
+    m.list.findFirst.mockImplementation(async () => ({ shareToken: written().data.shareToken }));
+    const result = await setListSharing({ listId: LIST, enabled: true });
+    expect(written()).toEqual({ where: { id: LIST, userId: "user1", shareToken: null }, data: { shareToken: expect.stringMatching(TOKEN) } });
+    expect(m.list.findFirst).toHaveBeenCalledWith({ where: { id: LIST, userId: "user1" }, select: { shareToken: true } });
+    expect(result).toEqual({ token: written().data.shareToken });
+  });
+
+  it("on again is idempotent: the existing token is returned, never replaced", async () => {
+    m.list.updateMany.mockResolvedValue({ count: 0 });
+    m.list.findFirst.mockResolvedValue({ shareToken: "existing-token" });
+    await expect(setListSharing({ listId: LIST, enabled: true })).resolves.toEqual({ token: "existing-token" });
+  });
+
+  it("mints a fresh random token each time a list goes from off to on", async () => {
+    m.list.findFirst.mockResolvedValue({ shareToken: "x" });
+    await setListSharing({ listId: LIST, enabled: true });
+    await setListSharing({ listId: LIST, enabled: true });
+    expect(written(0).data.shareToken).not.toBe(written(1).data.shareToken);
+  });
+
+  it("off: clears the token of the user's own list", async () => {
+    await expect(setListSharing({ listId: LIST, enabled: false })).resolves.toEqual({ token: null });
+    expect(m.list.updateMany).toHaveBeenCalledWith({ where: { id: LIST, userId: "user1" }, data: { shareToken: null } });
+    expect(m.list.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("answers notFound for another user's (or a missing) list, on or off", async () => {
+    m.list.updateMany.mockResolvedValue({ count: 0 });
+    m.list.findFirst.mockResolvedValue(null);
+    await expect(setListSharing({ listId: LIST, enabled: true })).resolves.toEqual({ error: "notFound" });
+    await expect(setListSharing({ listId: LIST, enabled: false })).resolves.toEqual({ error: "notFound" });
+  });
+});
+
 describe("getListsForTitle", () => {
   it("returns every list of the user with its count and whether it holds the title", async () => {
     m.list.findMany.mockResolvedValue([
@@ -286,17 +330,23 @@ describe("getListsForTitle", () => {
 });
 
 describe("getLists", () => {
-  it("returns the user's lists, last touched first, with up to 4 newest posters", async () => {
+  it("returns the user's lists, last touched first, with up to 4 newest posters and whether each is shared", async () => {
     m.list.findMany.mockResolvedValue([
-      { id: "a", name: "A", _count: { items: 5 }, items: [{ posterPath: "/1.jpg" }, { posterPath: null }] },
+      { id: "a", name: "A", shareToken: "t".repeat(43), _count: { items: 5 }, items: [{ posterPath: "/1.jpg" }, { posterPath: null }] },
+      { id: "b", name: "B", shareToken: null, _count: { items: 0 }, items: [] },
     ]);
-    await expect(getLists()).resolves.toEqual([{ id: "a", name: "A", itemCount: 5, posters: ["/1.jpg", null] }]);
+    // Only a boolean leaves the server: the token itself is not part of the index.
+    await expect(getLists()).resolves.toEqual([
+      { id: "a", name: "A", itemCount: 5, posters: ["/1.jpg", null], shared: true },
+      { id: "b", name: "B", itemCount: 0, posters: [], shared: false },
+    ]);
     expect(m.list.findMany).toHaveBeenCalledWith({
       where: { userId: "user1" },
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       select: {
         id: true,
         name: true,
+        shareToken: true,
         _count: { select: { items: true } },
         items: { orderBy: [{ addedAt: "desc" }, { id: "desc" }], take: 4, select: { posterPath: true } },
       },
@@ -314,16 +364,19 @@ describe("getListPage", () => {
   it("returns null for another user's list", async () => {
     m.list.findFirst.mockResolvedValue(null);
     await expect(getListPage(LIST, 1)).resolves.toBeNull();
-    expect(m.list.findFirst).toHaveBeenCalledWith({ where: { id: LIST, userId: "user1" }, select: { id: true, name: true } });
+    expect(m.list.findFirst).toHaveBeenCalledWith({
+      where: { id: LIST, userId: "user1" },
+      select: { id: true, name: true, shareToken: true },
+    });
     expect(m.item.findMany).not.toHaveBeenCalled();
   });
 
-  it("returns a page of items newest first, scoped through the owner", async () => {
-    m.list.findFirst.mockResolvedValue({ id: LIST, name: "A" });
+  it("returns a page of items newest first, scoped through the owner, with the list's share token", async () => {
+    m.list.findFirst.mockResolvedValue({ id: LIST, name: "A", shareToken: "tok" });
     m.item.findMany.mockResolvedValue([{ id: "i1" }]);
     m.item.count.mockResolvedValue(21);
     await expect(getListPage(LIST, 2)).resolves.toEqual({
-      list: { id: LIST, name: "A" },
+      list: { id: LIST, name: "A", shareToken: "tok" },
       items: [{ id: "i1" }],
       total: 21,
       pageSize: 20,

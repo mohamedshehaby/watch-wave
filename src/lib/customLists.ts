@@ -18,5 +18,9 @@ export const listNameKey = (name: string) => name.toLowerCase();
 // List ids are Prisma cuids, not numbers, so parseId does not apply.
 export const listIdSchema = z.cuid();
 
+// A bad page is page 1; no list holds more than MAX_LIST_ITEMS, so never skip past its last possible page.
+export const clampListPage = (page: number) =>
+  Math.min(z.number().int().min(1).catch(1).parse(page), Math.ceil(MAX_LIST_ITEMS / LIST_PAGE_SIZE));
+
 export type ListForTitle = { id: string; name: string; itemCount: number; hasTitle: boolean };
-export type ListSummary = { id: string; name: string; itemCount: number; posters: (string | null)[] };
+export type ListSummary = { id: string; name: string; itemCount: number; posters: (string | null)[]; shared: boolean };

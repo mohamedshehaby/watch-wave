@@ -1,5 +1,6 @@
 // Behaviour smoke tests for the HeroUI v3 migration.
 // Usage: node behavior.mjs [baseUrl=http://localhost:3100]
+import { randomBytes } from 'node:crypto';
 import { chromium } from 'playwright';
 
 const base = process.argv[2] || 'http://localhost:3100';
@@ -754,6 +755,34 @@ await test('40. custom lists: /lists and /lists/<id> redirect to /auth signed ou
   const n = await page.getByRole('button', { name: /^(Add to list|In \d+ lists?\. Change lists)$/ }).count();
   if (n !== 0) throw new Error(`${n} list triggers visible signed out`);
   return `${out.join(', ')}; movie hero has 0 list triggers`;
+});
+
+// Shared lists (/l/<token>). A positive check needs a shared list, i.e. database rows, so it lives in
+// signed-in/lists.mjs; these need none. 41 runs no query at all (the token fails the format check first).
+await test('41. shared list links: malformed tokens are a real 404 sent noindex and no-referrer; /lists still 307 signed out', D, async (page) => {
+  const out = [];
+  // Too short, too long, and the right length with a character base64url never uses.
+  for (const path of ['/l/x', `/l/${'a'.repeat(44)}`, `/l/${'a'.repeat(42)}!?page=2`]) {
+    const res = await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+    const h = res.headers();
+    if (res.status() !== 404) throw new Error(`${path} returned ${res.status()}`);
+    if (!/noindex/.test(h['x-robots-tag'] || '')) throw new Error(`${path} X-Robots-Tag: ${h['x-robots-tag']}`);
+    if (h['referrer-policy'] !== 'no-referrer') throw new Error(`${path} Referrer-Policy: ${h['referrer-policy']}`);
+    out.push(`${path} 404`);
+  }
+  const res = await page.request.get(base + '/lists', { maxRedirects: 0 });
+  const location = res.headers()['location'] || '';
+  if (res.status() !== 307 || !location.endsWith('/auth')) throw new Error(`/lists: ${res.status()} -> ${location}`);
+  return `${out.join(', ')} (noindex, no-referrer); /lists 307 -> /auth`;
+});
+
+// Looks the token up, so the server's database must have the 20261204120000_list_share_token migration:
+// without the column the lookup throws and the page answers 500 (app/l/error.tsx), not 404.
+await test('42. shared list links: an unknown well-formed token is a real 404', D, async (page) => {
+  const path = `/l/${randomBytes(32).toString('base64url')}`;
+  const res = await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+  if (res.status() !== 404) throw new Error(`${path} returned ${res.status()}`);
+  return `${path} 404`;
 });
 
 await browser.close();

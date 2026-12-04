@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LIST_NAME_MAX, listIdSchema, listNameKey, listNameSchema } from "@/lib/customLists";
+import { LIST_NAME_MAX, clampListPage, listIdSchema, listNameKey, listNameSchema } from "@/lib/customLists";
 
 describe("listNameSchema", () => {
   it("trims and keeps the name", () => {
@@ -58,11 +58,30 @@ describe("name normalisation", () => {
   });
 });
 
+describe("clampListPage", () => {
+  it("treats a bad page as 1 and never goes past the last page a full list can have (25)", () => {
+    expect(clampListPage(3)).toBe(3);
+    for (const bad of [0, -2, 1.5, Number.NaN]) expect(clampListPage(bad)).toBe(1);
+    expect(clampListPage(25)).toBe(25);
+    expect(clampListPage(1e9)).toBe(25);
+  });
+});
+
 describe("custom_lists migration", () => {
   it("stores nameKey as TEXT, so a lower-cased 60-char name never overflows", async () => {
     const { readFileSync } = await import("node:fs");
     const sql = readFileSync("prisma/migrations/20261203120000_custom_lists/migration.sql", "utf8");
     expect(sql).toMatch(/"nameKey" TEXT NOT NULL/);
     expect(sql).toMatch(/"name" VARCHAR\(60\) NOT NULL/);
+  });
+});
+
+describe("list_share_token migration", () => {
+  it("adds a nullable, unique shareToken with no default, so no existing list becomes shared", async () => {
+    const { readFileSync } = await import("node:fs");
+    const sql = readFileSync("prisma/migrations/20261204120000_list_share_token/migration.sql", "utf8");
+    expect(sql).toMatch(/ALTER TABLE "CustomList" ADD COLUMN\s+"shareToken" TEXT;/);
+    expect(sql).toMatch(/CREATE UNIQUE INDEX "CustomList_shareToken_key" ON "CustomList"\("shareToken"\);/);
+    expect(sql).not.toMatch(/DEFAULT|NOT NULL|DROP/);
   });
 });
