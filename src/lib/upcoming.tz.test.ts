@@ -29,6 +29,14 @@ describe("upcoming dates in New York", () => {
     expect(isNewEpisode("2026-12-04", lastWatch, today)).toBe(true);
   });
 
+  it("reads the last watch by its UTC date too", () => {
+    // 03:00 UTC on Dec 4 is still Dec 3 (22:00) in New York; the UTC day, Dec 4, is the one that counts.
+    const lastWatch = new Date("2026-12-04T03:00:00Z");
+    expect(lastWatch.getDate()).toBe(3);
+    expect(isNewEpisode("2026-12-04", lastWatch, "2026-12-05")).toBe(false);
+    expect(isNewEpisode("2026-12-05", lastWatch, "2026-12-06")).toBe(true);
+  });
+
   it("labels an air date with its own calendar day, not the viewer's", () => {
     expect(airDateLabel("2026-12-05")).toBe("Sat, Dec 5");
   });
