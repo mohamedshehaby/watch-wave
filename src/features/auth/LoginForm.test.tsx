@@ -40,6 +40,14 @@ describe("LoginForm", () => {
     },
   );
 
+  it("tells a rate-limited user to wait, instead of the generic message", async () => {
+    mockSignIn.mockResolvedValue({ ok: false, error: "Too many attempts. Try again in a few minutes." });
+    await submit();
+    expect(await screen.findByText("Too many attempts. Try again in a few minutes.")).toBeTruthy();
+    expect(screen.queryByText("Invalid email or password")).toBeNull();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
   it("links to the forgot-password page", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>

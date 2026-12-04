@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   issueToken: vi.fn(),
   consumeToken: vi.fn(),
   allowAuthEmail: vi.fn(),
+  clearSignInFailures: vi.fn(),
   hash: vi.fn(),
   currentUserId: vi.fn(),
   findUserByEmail: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock("@/lib/authTokens", async (orig) => ({
   issueToken: m.issueToken,
   consumeToken: m.consumeToken,
   allowAuthEmail: m.allowAuthEmail,
+  clearSignInFailures: m.clearSignInFailures,
 }));
 vi.mock("bcrypt", () => ({ default: { hash: m.hash } }));
 vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: m.currentUserId }));
@@ -61,6 +63,8 @@ beforeEach(() => {
   // Interactive transaction: run the callback with the same mocked client as `tx`.
   m.db.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(m.db));
   m.db.authToken.findUnique.mockResolvedValue({ id: "t1" });
+  m.db.user.update.mockResolvedValue({ email: "Ada@Example.com" });
+  m.clearSignInFailures.mockResolvedValue(undefined);
 });
 
 const GENERIC = { sent: true };
@@ -186,6 +190,34 @@ describe("resetPassword", () => {
     expect(data.passwordChangedAt).toBeInstanceOf(Date);
     expect(m.db.user.updateMany).toHaveBeenCalledWith({ where: { id: "u1", emailVerified: null }, data: { emailVerified: data.passwordChangedAt } });
     expect(m.db.authToken.deleteMany).toHaveBeenCalledWith({ where: { userId: "u1", purpose: "RESET_PASSWORD" } });
+  });
+
+  it("clears the account's sign-in throttle after the reset commits, so a locked-out user can recover", async () => {
+    let committed = false;
+    m.consumeToken.mockResolvedValue("u1");
+    m.db.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => {
+      const out = await fn(m.db);
+      committed = true;
+      return out;
+    });
+    m.clearSignInFailures.mockImplementation(async () => expect(committed).toBe(true));
+    await resetPassword({ errors: {} }, form({ token: TOKEN, password: "a-new-password" }));
+    expect(m.clearSignInFailures).toHaveBeenCalledWith("Ada@Example.com");
+  });
+
+  it("still succeeds when clearing the sign-in throttle fails", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    m.consumeToken.mockResolvedValue("u1");
+    m.clearSignInFailures.mockRejectedValue(new Error("db down"));
+    const res = await resetPassword({ errors: {} }, form({ token: TOKEN, password: "a-new-password" }));
+    expect(res).toEqual({ done: true, errors: {} });
+    err.mockRestore();
+  });
+
+  it("does not clear the throttle for a refused link", async () => {
+    m.consumeToken.mockResolvedValue(null);
+    await resetPassword({ errors: {} }, form({ token: TOKEN, password: "a-new-password" }));
+    expect(m.clearSignInFailures).not.toHaveBeenCalled();
   });
 
   it("does not consume outside the transaction: a failed write leaves the link usable", async () => {

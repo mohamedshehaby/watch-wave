@@ -21,9 +21,9 @@ const m = vi.hoisted(() => {
 vi.mock("@/lib/db", () => ({ default: { $queryRaw: m.queryRaw } }));
 vi.mock("bcrypt", () => ({ compare: m.compare }));
 vi.mock("@next-auth/prisma-adapter", () => ({ PrismaAdapter: () => ({}) }));
-vi.mock("next/headers", () => ({ headers: vi.fn() }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
-vi.mock("@/lib/authTokens", () => ({ issueToken: m.issueToken, consumeToken: vi.fn(), allowAuthEmail: async () => true }));
+vi.mock("@/lib/authTokens", () => ({ issueToken: m.issueToken, consumeToken: vi.fn(), allowAuthEmail: async () => true, allowSignIn: async () => true, clearSignInFailures: async () => {} }));
 
 import { authorizeCredentials, INVALID_CREDENTIALS } from "./authOptions";
 import { processPasswordResetRequest } from "@/lib/authEmails";

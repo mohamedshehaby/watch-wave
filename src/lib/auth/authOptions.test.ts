@@ -1,21 +1,30 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockFindUser, mockCompare } = vi.hoisted(() => ({
+const { mockFindUser, mockCompare, mockAllowSignIn, mockClearFailures } = vi.hoisted(() => ({
   mockFindUser: vi.fn(),
   mockCompare: vi.fn(),
+  mockAllowSignIn: vi.fn(),
+  mockClearFailures: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({ default: {} }));
 vi.mock("@/lib/auth/findUserByEmail", () => ({ findUserByEmail: mockFindUser }));
 vi.mock("bcrypt", () => ({ compare: mockCompare }));
 vi.mock("@next-auth/prisma-adapter", () => ({ PrismaAdapter: () => ({}) }));
+vi.mock("@/lib/authTokens", () => ({ allowSignIn: mockAllowSignIn, clearSignInFailures: mockClearFailures }));
+vi.mock("@/lib/authEmails", () => ({ clientIp: async () => "203.0.113.9" }));
 
 import { authOptions, authorizeCredentials, INVALID_CREDENTIALS } from "./authOptions";
+import { TOO_MANY_ATTEMPTS } from "@/lib/authSchemas";
 
 const creds = { email: "a@b.com", password: "a-test-value" };
 const row = { id: "u1", name: "Ada", email: "a@b.com", image: null, hashedPassword: "$2b$10$real" };
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  mockAllowSignIn.mockResolvedValue(true);
+  mockClearFailures.mockResolvedValue(undefined);
+});
 
 describe("authorizeCredentials", () => {
   it("returns the user, without its hash, on a correct password", async () => {
@@ -93,6 +102,58 @@ describe("authorizeCredentials", () => {
     await authorizeCredentials(creds).catch(() => {});
     expect(log).not.toHaveBeenCalled();
     log.mockRestore();
+  });
+});
+
+describe("authorizeCredentials rate limit", () => {
+  it("checks the throttle with the typed email and the client IP before anything else", async () => {
+    mockFindUser.mockResolvedValue(row);
+    mockCompare.mockResolvedValue(true);
+    await authorizeCredentials(creds);
+    expect(mockAllowSignIn).toHaveBeenCalledWith("a@b.com", "203.0.113.9");
+    expect(mockAllowSignIn.mock.invocationCallOrder[0]).toBeLessThan(mockFindUser.mock.invocationCallOrder[0]);
+  });
+
+  it.each([["an existing account", row], ["an unknown email", null]])(
+    "throttled: rejects %s with the same rate-limit message, without a lookup or bcrypt",
+    async (_label, user) => {
+      mockAllowSignIn.mockResolvedValue(false);
+      mockFindUser.mockResolvedValue(user);
+      await expect(authorizeCredentials(creds)).rejects.toThrow(new Error(TOO_MANY_ATTEMPTS));
+      expect(mockFindUser).not.toHaveBeenCalled();
+      expect(mockCompare).not.toHaveBeenCalled();
+    },
+  );
+
+  it("clears the email's failure counter after a successful sign-in", async () => {
+    mockFindUser.mockResolvedValue(row);
+    mockCompare.mockResolvedValue(true);
+    await authorizeCredentials(creds);
+    expect(mockClearFailures).toHaveBeenCalledWith("a@b.com");
+  });
+
+  it("keeps the counter after a wrong password", async () => {
+    mockFindUser.mockResolvedValue(row);
+    mockCompare.mockResolvedValue(false);
+    await expect(authorizeCredentials(creds)).rejects.toThrow(INVALID_CREDENTIALS);
+    expect(mockClearFailures).not.toHaveBeenCalled();
+  });
+
+  it("still signs in if clearing the counter fails", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockFindUser.mockResolvedValue(row);
+    mockCompare.mockResolvedValue(true);
+    mockClearFailures.mockRejectedValue(new Error("db down"));
+    expect(await authorizeCredentials(creds)).toMatchObject({ id: "u1" });
+    err.mockRestore();
+  });
+
+  it("hides a throttle database error behind the generic message", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockAllowSignIn.mockRejectedValue(new Error("db down"));
+    await expect(authorizeCredentials(creds)).rejects.toThrow(new Error(INVALID_CREDENTIALS));
+    expect(mockFindUser).not.toHaveBeenCalled();
+    err.mockRestore();
   });
 });
 

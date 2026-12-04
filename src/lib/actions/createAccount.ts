@@ -4,8 +4,9 @@ import { z } from "zod";
 import db from "@/lib/db";
 import bcrypt from "bcrypt";
 import { after } from "next/server";
-import { passwordSchema } from "@/lib/authSchemas";
-import { clientIp, sendVerificationEmail } from "@/lib/authEmails";
+import { passwordSchema, TOO_MANY_ATTEMPTS } from "@/lib/authSchemas";
+import { allowSignUp } from "@/lib/authTokens";
+import { clientIp, logFailure, sendVerificationEmail } from "@/lib/authEmails";
 import { findUserByEmail } from "@/lib/auth/findUserByEmail";
 
 export interface CreateAccountFormState {
@@ -41,6 +42,20 @@ export async function createAccount(
     };
   }
 
+  // Per-IP throttle before the lookup: "Email already exists" is an existence oracle, and this caps it.
+  const ip = await clientIp();
+  let allowed: boolean;
+  try {
+    allowed = await allowSignUp(ip);
+  } catch (err) {
+    // Fail closed: no throttle, no oracle.
+    logFailure("sign-up throttle", err);
+    return { errors: { _form: ["Could not create account. Please try again."] } };
+  }
+  if (!allowed) {
+    return { errors: { _form: [TOO_MANY_ATTEMPTS] } };
+  }
+
   // Case-insensitive, via the resolver sign-in uses: older accounts were stored as typed.
   const existingUser = await findUserByEmail(result.data.email);
 
@@ -52,7 +67,6 @@ export async function createAccount(
     };
   }
 
-  const ip = await clientIp();
   try {
     const hashedPassword = await bcrypt.hash(result.data.password, 10);
     // emailVerified stays null until the emailed link is opened (soft gate: sign-in is never blocked).

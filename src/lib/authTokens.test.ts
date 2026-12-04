@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { db } = vi.hoisted(() => ({
   db: {
     authToken: { deleteMany: vi.fn(), create: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
-    authEmailRequest: { deleteMany: vi.fn(), count: vi.fn(), createMany: vi.fn() },
+    authEmailRequest: { deleteMany: vi.fn(), count: vi.fn(), createManyAndReturn: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
@@ -11,6 +11,13 @@ vi.mock("@/lib/db", () => ({ default: db }));
 
 import {
   allowAuthEmail,
+  allowSignIn,
+  allowSignUp,
+  AUTH_LIMITS,
+  clearSignInFailures,
+  ipBucket,
+  pruneThrottle,
+  PRUNE_ONE_IN,
   consumeToken,
   EMAIL_LIMIT_PER_HOUR,
   hashToken,
@@ -24,7 +31,15 @@ beforeEach(() => {
   vi.resetAllMocks();
   db.authToken.deleteMany.mockReturnValue("delete-op");
   db.authToken.create.mockReturnValue("create-op");
+  // Never prune by chance mid-test; pruneThrottle is tested with an injected RNG.
+  vi.spyOn(Math, "random").mockReturnValue(0.5);
+  // Insert-first: hand back one id per inserted row.
+  db.authEmailRequest.createManyAndReturn.mockImplementation(({ data }) =>
+    Promise.resolve(data.map((_: unknown, i: number) => ({ id: `r${i}` }))),
+  );
 });
+
+const inserted = () => db.authEmailRequest.createManyAndReturn.mock.calls[0]?.[0].data;
 
 describe("hashToken", () => {
   it("is a deterministic SHA-256 hex digest, never the token itself", () => {
@@ -120,37 +135,206 @@ describe("consumeToken", () => {
 
 describe("allowAuthEmail", () => {
   it("allows and records a request under both limits, keyed by hashes, never the raw email or IP", async () => {
-    db.authEmailRequest.count.mockResolvedValue(0);
+    db.authEmailRequest.count.mockResolvedValue(1);
     expect(await allowAuthEmail({ email: "Ada@Example.com", ip: "203.0.113.9" })).toBe(true);
-    const { data } = db.authEmailRequest.createMany.mock.calls[0][0];
-    expect(data).toEqual([{ key: `email:${hashToken("ada@example.com")}` }, { key: `ip:${hashToken("203.0.113.9")}` }]);
-    expect(JSON.stringify(db.authEmailRequest.createMany.mock.calls)).not.toMatch(/ada|203\.0/i);
+    expect(inserted()).toEqual([{ key: `email:${hashToken("ada@example.com")}` }, { key: `ip:${hashToken("203.0.113.9")}` }]);
+    expect(JSON.stringify(db.authEmailRequest.createManyAndReturn.mock.calls)).not.toMatch(/ada|203\.0/i);
   });
 
-  it("refuses, and records nothing, once the email has hit its hourly limit", async () => {
+  it("refuses once the email is over its hourly limit (the count includes this request)", async () => {
     db.authEmailRequest.count.mockImplementation(({ where }) =>
-      Promise.resolve(where.key.startsWith("email:") ? EMAIL_LIMIT_PER_HOUR : 0),
-    );
-    expect(await allowAuthEmail({ email: "a@b.com", ip: "1.2.3.4" })).toBe(false);
-    expect(db.authEmailRequest.createMany).not.toHaveBeenCalled();
-  });
-
-  it("refuses once the IP has hit its hourly limit", async () => {
-    db.authEmailRequest.count.mockImplementation(({ where }) =>
-      Promise.resolve(where.key.startsWith("ip:") ? IP_LIMIT_PER_HOUR : 0),
+      Promise.resolve(where.key.startsWith("email:") ? EMAIL_LIMIT_PER_HOUR + 1 : 1),
     );
     expect(await allowAuthEmail({ email: "a@b.com", ip: "1.2.3.4" })).toBe(false);
   });
 
-  it("counts only the last hour and prunes older rows", async () => {
-    db.authEmailRequest.count.mockResolvedValue(0);
+  it("allows the request that reaches exactly the limit", async () => {
+    db.authEmailRequest.count.mockResolvedValue(EMAIL_LIMIT_PER_HOUR);
+    expect(await allowAuthEmail({ email: "a@b.com", ip: null })).toBe(true);
+  });
+
+  it("refuses once the IP is over its hourly limit", async () => {
+    db.authEmailRequest.count.mockImplementation(({ where }) =>
+      Promise.resolve(where.key.startsWith("ip:") ? IP_LIMIT_PER_HOUR + 1 : 1),
+    );
+    expect(await allowAuthEmail({ email: "a@b.com", ip: "1.2.3.4" })).toBe(false);
+  });
+
+  it("counts only the last hour, and only the email when no IP is known", async () => {
+    db.authEmailRequest.count.mockResolvedValue(1);
     const before = Date.now();
     await allowAuthEmail({ email: "a@b.com", ip: null });
     const since = db.authEmailRequest.count.mock.calls[0][0].where.createdAt.gt.getTime();
     expect(before - since).toBeGreaterThanOrEqual(60 * 60 * 1000 - 5);
-    expect(db.authEmailRequest.deleteMany).toHaveBeenCalledWith({ where: { createdAt: { lt: expect.any(Date) } } });
-    // No IP known: only the email is counted and recorded.
     expect(db.authEmailRequest.count).toHaveBeenCalledTimes(1);
-    expect(db.authEmailRequest.createMany.mock.calls[0][0].data).toHaveLength(1);
+    expect(inserted()).toHaveLength(1);
+  });
+});
+
+describe("auth limits", () => {
+  it("keeps every window within the one-hour retention the pruning uses", () => {
+    for (const { windowMs } of Object.values(AUTH_LIMITS)) expect(windowMs).toBeLessThanOrEqual(60 * 60 * 1000);
+  });
+});
+
+describe("throttle is insert-first (no burst bypass)", () => {
+  it("inserts this request's rows before counting", async () => {
+    db.authEmailRequest.count.mockResolvedValue(1);
+    await allowSignIn("a@b.com", "1.2.3.4");
+    const insertedAt = db.authEmailRequest.createManyAndReturn.mock.invocationCallOrder[0];
+    for (const order of db.authEmailRequest.count.mock.invocationCallOrder) expect(insertedAt).toBeLessThan(order);
+    expect(db.authEmailRequest.createManyAndReturn.mock.calls[0][0].select).toEqual({ id: true });
+  });
+
+  it("over the limit: deletes exactly the rows it inserted, by id, and refuses", async () => {
+    db.authEmailRequest.count.mockImplementation(({ where }) =>
+      Promise.resolve(where.key.startsWith("signin-ip:") ? AUTH_LIMITS.signInPerIp.limit + 1 : 1),
+    );
+    expect(await allowSignIn("a@b.com", "1.2.3.4")).toBe(false);
+    expect(db.authEmailRequest.deleteMany).toHaveBeenCalledTimes(1);
+    expect(db.authEmailRequest.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["r0", "r1"] } } });
+  });
+
+  it("under the limit: keeps its rows", async () => {
+    db.authEmailRequest.count.mockResolvedValue(1);
+    expect(await allowSignIn("a@b.com", "1.2.3.4")).toBe(true);
+    expect(db.authEmailRequest.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("a parallel burst cannot all pass: once the rows exist, every caller sees them", async () => {
+    // Simulate the table: each request inserts, then counts every row so far.
+    let rows = 0;
+    db.authEmailRequest.createManyAndReturn.mockImplementation(async ({ data }) => {
+      rows += 1;
+      return data.map((_: unknown, i: number) => ({ id: `r${rows}-${i}` }));
+    });
+    db.authEmailRequest.count.mockImplementation(async () => rows);
+    db.authEmailRequest.deleteMany.mockResolvedValue({ count: 1 });
+    const results = await Promise.all(Array.from({ length: 50 }, () => allowSignIn("a@b.com", null)));
+    expect(results.filter(Boolean).length).toBeLessThanOrEqual(AUTH_LIMITS.signInPerEmail.limit);
+  });
+});
+
+describe("pruneThrottle", () => {
+  it(`deletes rows older than the longest window about 1 in ${PRUNE_ONE_IN} calls`, async () => {
+    const before = Date.now();
+    await pruneThrottle(() => 0);
+    const lt = db.authEmailRequest.deleteMany.mock.calls[0][0].where.createdAt.lt.getTime();
+    expect(before - lt).toBeGreaterThanOrEqual(60 * 60 * 1000 - 5);
+    expect(before - lt).toBeLessThan(60 * 60 * 1000 + 5000);
+  });
+
+  it("does nothing on the other calls", async () => {
+    await pruneThrottle(() => 1 / PRUNE_ONE_IN);
+    await pruneThrottle(() => 0.99);
+    expect(db.authEmailRequest.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("is about 1 in 50", () => expect(PRUNE_ONE_IN).toBe(50));
+});
+
+describe("ipBucket", () => {
+  it.each([
+    ["203.0.113.9", "203.0.113.9"],
+    [" 203.0.113.9 ", "203.0.113.9"],
+    ["::ffff:203.0.113.9", "203.0.113.9"],
+    ["::FFFF:203.0.113.9", "203.0.113.9"],
+    ["2001:db8:85a3:1234:5678:8a2e:370:7334", "2001:db8:85a3:1234::/64"],
+    ["2001:0DB8:85a3:1234:ffff::1", "2001:db8:85a3:1234::/64"],
+    ["2001:db8::1", "2001:db8:0:0::/64"],
+    ["2001:db8:0:0:9::", "2001:db8:0:0::/64"],
+    ["::1", "0:0:0:0::/64"],
+    ["::", "0:0:0:0::/64"],
+    ["fe80::1%eth0", "fe80:0:0:0::/64"],
+    ["64:ff9b::203.0.113.9", "64:ff9b:0:0::/64"],
+  ])("%s -> %s", (ip, want) => expect(ipBucket(ip)).toBe(want));
+
+  it("puts two addresses of one /64 in the same bucket and different /64s apart", () => {
+    expect(ipBucket("2001:db8:1:2::a")).toBe(ipBucket("2001:db8:1:2:ffff:ffff:ffff:ffff"));
+    expect(ipBucket("2001:db8:1:2::a")).not.toBe(ipBucket("2001:db8:1:3::a"));
+  });
+
+  it("leaves something unparseable as it is", () => {
+    expect(ipBucket("not-an-ip")).toBe("not-an-ip");
+    expect(ipBucket("1::2::3")).toBe("1::2::3");
+  });
+});
+
+describe("allowSignIn", () => {
+  const { signInPerEmail, signInPerIp } = AUTH_LIMITS;
+
+  it("records the attempt per email and per IP, under purpose-prefixed hashed keys", async () => {
+    db.authEmailRequest.count.mockResolvedValue(1);
+    expect(await allowSignIn("Ada@Example.com ", "203.0.113.9")).toBe(true);
+    expect(inserted()).toEqual([
+      { key: `signin-email:${hashToken("ada@example.com")}` },
+      { key: `signin-ip:${hashToken("203.0.113.9")}` },
+    ]);
+    expect(JSON.stringify(db.authEmailRequest.createManyAndReturn.mock.calls)).not.toMatch(/ada|203\.0/i);
+  });
+
+  it("keys an IPv6 client by its /64", async () => {
+    db.authEmailRequest.count.mockResolvedValue(1);
+    await allowSignIn("a@b.com", "2001:db8:1:2::abcd");
+    expect(inserted()[1]).toEqual({ key: `signin-ip:${hashToken("2001:db8:1:2::/64")}` });
+  });
+
+  it("counts each key over its own window", async () => {
+    db.authEmailRequest.count.mockResolvedValue(1);
+    const before = Date.now();
+    await allowSignIn("a@b.com", "1.2.3.4");
+    for (const [{ where }] of db.authEmailRequest.count.mock.calls) {
+      const window = where.key.startsWith("signin-email:") ? signInPerEmail.windowMs : signInPerIp.windowMs;
+      expect(before - where.createdAt.gt.getTime()).toBeGreaterThanOrEqual(window - 5);
+      expect(before - where.createdAt.gt.getTime()).toBeLessThan(window + 5000);
+    }
+  });
+
+  it("refuses once the email is over its limit", async () => {
+    db.authEmailRequest.count.mockImplementation(({ where }) =>
+      Promise.resolve(where.key.startsWith("signin-email:") ? signInPerEmail.limit + 1 : 1),
+    );
+    expect(await allowSignIn("a@b.com", "1.2.3.4")).toBe(false);
+  });
+
+  it("does not share counters with the auth-email throttle", async () => {
+    db.authEmailRequest.count.mockImplementation(({ where }) =>
+      Promise.resolve(where.key.startsWith("email:") || where.key.startsWith("ip:") ? 1000 : 1),
+    );
+    expect(await allowSignIn("a@b.com", "1.2.3.4")).toBe(true);
+  });
+
+  it("counts only the email when no IP is known", async () => {
+    db.authEmailRequest.count.mockResolvedValue(1);
+    await allowSignIn("a@b.com", null);
+    expect(inserted()).toHaveLength(1);
+  });
+});
+
+describe("clearSignInFailures", () => {
+  it("deletes only that email's sign-in rows", async () => {
+    await clearSignInFailures(" ADA@example.com");
+    expect(db.authEmailRequest.deleteMany).toHaveBeenCalledWith({
+      where: { key: `signin-email:${hashToken("ada@example.com")}` },
+    });
+  });
+});
+
+describe("allowSignUp", () => {
+  it("allows and records per IP", async () => {
+    db.authEmailRequest.count.mockResolvedValue(1);
+    expect(await allowSignUp("203.0.113.9")).toBe(true);
+    expect(inserted()).toEqual([{ key: `signup-ip:${hashToken("203.0.113.9")}` }]);
+  });
+
+  it("refuses over the limit and removes its own row", async () => {
+    db.authEmailRequest.count.mockResolvedValue(AUTH_LIMITS.signUpPerIp.limit + 1);
+    expect(await allowSignUp("203.0.113.9")).toBe(false);
+    expect(db.authEmailRequest.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["r0"] } } });
+  });
+
+  it("allows without touching the table when the IP is unknown", async () => {
+    expect(await allowSignUp(null)).toBe(true);
+    expect(db.authEmailRequest.createManyAndReturn).not.toHaveBeenCalled();
   });
 });

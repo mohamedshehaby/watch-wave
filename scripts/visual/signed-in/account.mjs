@@ -1,4 +1,7 @@
 // Account page checks for the seeded user (E2E Tester). Selectors mirror src/features/profiles/*.
+// Rate limits (AUTH_LIMITS in src/lib/authTokens.ts): a full signed-in run makes 3 credentials sign-in
+// attempts (the runner's, the sign-up's auto sign-in, the deleted account's retry) and 1 sign-up from one
+// IP, against 30 per 15 min and 10 per hour. Keep it that way: an extra sign-up here costs harness runs.
 import { randomBytes } from 'node:crypto';
 
 export default async function accountChecks({ page, base, test }) {
@@ -29,7 +32,9 @@ export default async function accountChecks({ page, base, test }) {
     const emptySrc = await main.locator('img[src=""]').count();
     if (emptySrc) throw new Error(`${emptySrc} <img src=""> on the page`);
     await main.getByText('ET', { exact: true }).waitFor({ timeout: 5000 });
-    return 'name, 4 count links, initials ET, no empty img src';
+    // The seeded user is verified (seed-e2e-user.mjs sets emailVerified), so no banner.
+    if (await main.getByText('Verify your email', { exact: true }).count()) throw new Error('verified user sees the verify-email banner');
+    return 'name, 4 count links, initials ET, no empty img src, no verify banner';
   });
 
   await test('account: name edit persists', async () => {
@@ -101,6 +106,9 @@ export default async function accountChecks({ page, base, test }) {
       if (await p.getByRole('link', { name: 'Sign In', exact: true }).count()) throw new Error('Sign In still shown after sign-up');
 
       await p.goto(base + '/profiles', { waitUntil: 'load' });
+      // A brand-new credentials account is unverified until the emailed link is opened.
+      await p.locator('main').getByText('Verify your email', { exact: true }).waitFor({ timeout: 10000 });
+      await p.getByRole('button', { name: 'Resend verification email', exact: true }).waitFor({ timeout: 5000 });
       await p.getByRole('button', { name: 'Delete account', exact: true }).click();
       const dialog = p.getByRole('alertdialog');
       await dialog.getByLabel('Type your email to confirm').fill(email);
@@ -121,7 +129,7 @@ export default async function accountChecks({ page, base, test }) {
       if (!retryUrl.includes('error=Invalid%20email%20or%20password')) throw new Error('re-sign-in error is not "Invalid email or password"');
       const session = await (await ctx.request.get(base + '/api/auth/session')).json();
       if (session && session.user) throw new Error('deleted account could still sign in');
-      return 'signed up, landed signed in, deleted, signed out, /profiles 307, re-sign-in refused';
+      return 'signed up, landed signed in, verify banner shown, deleted, signed out, /profiles 307, re-sign-in refused';
     } finally {
       await ctx.close();
     }

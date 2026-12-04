@@ -10,6 +10,7 @@ import { FaGithub } from "react-icons/fa6";
 import { useMutation } from "@tanstack/react-query";
 import LabeledTextField from "@/features/auth/LabeledTextField";
 import { PRIMARY_SUBMIT_BUTTON_CLASSES } from "@/features/auth/FormSubmitButton";
+import { TOO_MANY_ATTEMPTS } from "@/lib/authSchemas";
 
 const INVALID_CREDENTIALS = "Invalid email or password";
 
@@ -36,8 +37,8 @@ function LoginForm() {
       });
 
       if (result?.error) {
-        // Whatever the server said, show one message: it must not reveal whether the email exists.
-        return { error: INVALID_CREDENTIALS };
+        // Rate limited (says nothing about existence), else one message whatever the server said.
+        return { error: result.error === TOO_MANY_ATTEMPTS ? TOO_MANY_ATTEMPTS : INVALID_CREDENTIALS };
       }
       // Full load, not router.push: useCurrentUser caches the signed-out user with staleTime Infinity.
       window.location.assign(paths.home());
