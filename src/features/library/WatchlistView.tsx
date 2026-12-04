@@ -5,7 +5,7 @@ import Pagination from "@/components/Pagination";
 import { paths } from "@/app/paths";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { getWatchStatusCounts, getWatchStatusPage } from "@/lib/actions/watchStatus";
-import { getRatingMap } from "@/lib/actions/ratings";
+import { getRatingMap, getRatings } from "@/lib/actions/ratings";
 import RatedGrid from "@/features/ratings/RatedGrid";
 import type { WatchlistTab } from "@/lib/types";
 import WatchStatusGrid from "./WatchStatusGrid";
@@ -26,11 +26,11 @@ async function WatchlistView({ tab, page }: { tab: WatchlistTab; page: number })
   if (!user) redirect(paths.auth());
 
   if (tab === "rated") {
-    const [counts, ratingMap] = await Promise.all([getWatchStatusCounts(), getRatingMap()]);
+    const [counts, rows] = await Promise.all([getWatchStatusCounts(), getRatings()]);
     return (
       <Shell>
-        <WatchlistTabBar tab={tab} counts={{ ...counts, rated: Object.keys(ratingMap).length }} />
-        <RatedGrid />
+        <WatchlistTabBar tab={tab} counts={{ ...counts, rated: rows.length }} />
+        <RatedGrid rows={rows} />
       </Shell>
     );
   }

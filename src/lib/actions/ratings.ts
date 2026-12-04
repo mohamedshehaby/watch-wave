@@ -56,6 +56,23 @@ export async function getRatings(): Promise<Rating[]> {
 }
 
 export async function getRatingMap(): Promise<Record<string, number>> {
-  const rows = await getRatings();
+  const userId = await currentUserId();
+  if (!userId) return {};
+  const rows = await db.rating.findMany({
+    where: { userId },
+    select: { mediaType: true, tmdbId: true, value: true },
+  });
   return Object.fromEntries(rows.map((r) => [`${r.mediaType}:${r.tmdbId}`, r.value]));
+}
+
+/** The newest `take` ratings of at least 8: all the home page's "Because you liked" seed picker reads. */
+export async function getRatingSeeds(take: number) {
+  const userId = await currentUserId();
+  if (!userId) return [];
+  return db.rating.findMany({
+    where: { userId, value: { gte: 8 } },
+    orderBy: { updatedAt: "desc" },
+    take,
+    select: { mediaType: true, tmdbId: true, title: true, value: true },
+  });
 }

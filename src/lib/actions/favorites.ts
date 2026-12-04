@@ -54,12 +54,13 @@ export async function toggleFavorite(input: ToggleFavoriteInput): Promise<Toggle
   return { isFavorite: true };
 }
 
-export async function getFavorites(): Promise<Favorite[]> {
+export async function getFavorites(take?: number): Promise<Favorite[]> {
   const userId = await currentUserId();
   if (!userId) return [];
   return db.favorite.findMany({
     where: { userId },
     orderBy: { createdAt: "desc" },
+    take,
   });
 }
 

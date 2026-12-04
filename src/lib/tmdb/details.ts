@@ -4,16 +4,31 @@ import type { MediaSummary } from "@/lib/types";
 
 type Row = { mediaType: string; tmdbId: number };
 
-// Fetches details for each library row in parallel; a failed lookup is warned about once and dropped.
+const CONCURRENCY = 8;
+
+// Fetches details for each library row, at most CONCURRENCY at a time (a library can hold hundreds of
+// rows); a failed lookup is warned about once and dropped.
 export async function getDetailsSettled<R extends Row>(
   rows: R[],
   what: string,
 ): Promise<{ row: R; media: MediaSummary }[]> {
-  const settled = await Promise.allSettled(
-    rows.map((row) =>
-      row.mediaType === "movie" ? getMovieDetails(row.tmdbId) : getTvShowDetails(row.tmdbId),
-    ),
-  );
+  const settled = new Array<PromiseSettledResult<MediaSummary>>(rows.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < rows.length) {
+      const i = next++;
+      const row = rows[i];
+      try {
+        const value = await (row.mediaType === "movie"
+          ? getMovieDetails(row.tmdbId)
+          : getTvShowDetails(row.tmdbId));
+        settled[i] = { status: "fulfilled", value };
+      } catch (reason) {
+        settled[i] = { status: "rejected", reason };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, rows.length) }, worker));
   const out: { row: R; media: MediaSummary }[] = [];
   settled.forEach((result, i) => {
     const row = rows[i];

@@ -1,11 +1,11 @@
 import React from "react";
 import MediaGrid from "@/features/media/MediaGrid";
 import { currentUserId } from "@/lib/auth/currentUserId";
-import { getRatings } from "@/lib/actions/ratings";
+import { getRatingMap, getRatingSeeds } from "@/lib/actions/ratings";
 import { getFavorites } from "@/lib/actions/favorites";
 import { getWatchedKeys } from "@/lib/actions/watchStatus";
 import { getMovieRecommendations, getTvRecommendations } from "@/lib/tmdb/recommendations";
-import { buildRows, pickSeeds, type Seed } from "@/lib/becauseYouLiked";
+import { buildRows, MAX_SEEDS, pickSeeds, SEED_MIN_RATING, type Seed } from "@/lib/becauseYouLiked";
 import type { MediaType } from "@/lib/types";
 
 // Prisma stores mediaType as a plain string; drop anything but movie/tv.
@@ -17,12 +17,22 @@ async function loadRows() {
   try {
     if (!(await currentUserId())) return null;
 
-    const [ratings, favorites, watched] = await Promise.all([
-      getRatings(),
-      getFavorites(),
+    // Reads are bounded to what the picker needs: the newest MAX_SEEDS ratings >= 8 (full rows), the
+    // key->value rating map (narrow select; feeds exclusion and the "rated below 8" favorite skip),
+    // and only enough newest favorites to survive skipping every low-rated one.
+    const [seedRows, ratingMap, watched] = await Promise.all([
+      getRatingSeeds(MAX_SEEDS),
+      getRatingMap(),
       getWatchedKeys(),
     ]);
-    const seeds = pickSeeds(ratings.filter(isMedia), favorites.filter(isMedia));
+    const lowRated = Object.entries(ratingMap)
+      .filter(([, value]) => value < SEED_MIN_RATING)
+      .map(([key, value]) => {
+        const [mediaType, id] = key.split(":");
+        return { mediaType, tmdbId: Number(id), title: "", value }; // title unused: never a seed
+      });
+    const favorites = await getFavorites(MAX_SEEDS + lowRated.length);
+    const seeds = pickSeeds([...seedRows, ...lowRated].filter(isMedia), favorites.filter(isMedia));
     if (seeds.length === 0) return null;
 
     const settled = await Promise.allSettled(
@@ -36,8 +46,7 @@ async function loadRows() {
       return { seed: seeds[i], items: [] };
     });
 
-    const rated = ratings.map((r) => `${r.mediaType}:${r.tmdbId}`);
-    const rows = buildRows(candidates, [...rated, ...watched]);
+    const rows = buildRows(candidates, [...Object.keys(ratingMap), ...watched]);
     if (rows.length === 0) return null;
 
     return rows;

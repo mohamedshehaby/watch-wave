@@ -17,8 +17,14 @@ vi.mock("@/lib/actions/watchStatus", () => ({
   getWatchStatusCounts: () => getWatchStatusCounts(),
 }));
 const getRatingMap = vi.fn();
-vi.mock("@/lib/actions/ratings", () => ({ getRatingMap: () => getRatingMap() }));
-vi.mock("@/features/ratings/RatedGrid", () => ({ default: () => <div data-testid="rated-grid" /> }));
+const getRatings = vi.fn();
+vi.mock("@/lib/actions/ratings", () => ({
+  getRatingMap: () => getRatingMap(),
+  getRatings: () => getRatings(),
+}));
+vi.mock("@/features/ratings/RatedGrid", () => ({
+  default: ({ rows }: { rows: unknown[] }) => <div data-testid="rated-grid">{rows.length}</div>,
+}));
 vi.mock("@/features/library/WatchStatusGrid", () => ({
   default: ({ items }: { items: unknown[] }) => <div data-testid="grid">{items.length}</div>,
 }));
@@ -42,6 +48,17 @@ const setup = (page: { items: unknown[]; total: number; pageSize: number }, coun
 afterEach(() => vi.clearAllMocks());
 
 describe("WatchlistView", () => {
+  it("rated tab reads the ratings once, hands the rows to the grid and counts them", async () => {
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    getWatchStatusCounts.mockResolvedValue({ watchlist: 1, watched: 2 });
+    getRatings.mockResolvedValue([row, { mediaType: "tv", tmdbId: 2 }]);
+    render(await WatchlistView({ tab: "rated", page: 1 }));
+    expect(getRatings).toHaveBeenCalledTimes(1);
+    expect(getRatingMap).not.toHaveBeenCalled();
+    expect(screen.getByTestId("rated-grid")).toHaveTextContent("2");
+    expect(screen.getByTestId("tabs").textContent).toContain('"rated":2');
+  });
+
   it("redirects to /auth when signed out, before reading any status", async () => {
     getCurrentUser.mockResolvedValue(null);
     await expect(WatchlistView({ tab: "watchlist", page: 1 })).rejects.toThrow("REDIRECT:/auth");
@@ -94,7 +111,7 @@ describe("WatchlistView", () => {
 
   it("renders RatedGrid and no status grid on tab=rated", async () => {
     setup({ items: [], total: 0, pageSize: 20 });
-    getRatingMap.mockResolvedValue({ "movie:1": 8 });
+    getRatings.mockResolvedValue([row]);
     render(await WatchlistView({ tab: "rated", page: 1 }));
     expect(screen.getByTestId("rated-grid")).toBeInTheDocument();
     expect(screen.queryByTestId("grid")).not.toBeInTheDocument();
@@ -104,6 +121,7 @@ describe("WatchlistView", () => {
 
   it("ignores page on the rated tab", async () => {
     setup({ items: [], total: 0, pageSize: 20 });
+    getRatings.mockResolvedValue([]);
     render(await WatchlistView({ tab: "rated", page: 3 }));
     expect(screen.getByTestId("rated-grid")).toBeInTheDocument();
     expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
