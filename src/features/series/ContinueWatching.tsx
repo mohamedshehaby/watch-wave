@@ -7,10 +7,10 @@ import { posterUrl } from "@/lib/tmdb/images";
 import { getSeasonDetails } from "@/lib/tmdb/seasons";
 import { getTvShowDetails } from "@/lib/tmdb/series";
 import { isNewEpisode } from "@/lib/upcoming";
+import { todayIso } from "@/lib/utils";
 import {
   nextEpisodeToWatch,
   nextSeasonWithEpisodes,
-  todayIso,
 } from "@/features/series/nextEpisode";
 
 const DISPLAY = 6;

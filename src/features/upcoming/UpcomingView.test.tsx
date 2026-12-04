@@ -57,6 +57,7 @@ describe("UpcomingView", () => {
   it("checks the 60 most recently active series as tv shows and says so when there are more", async () => {
     const ids = Array.from({ length: 61 }, (_, i) => i + 1);
     getFollowedShowIds.mockResolvedValue(ids);
+    getDetailsSettled.mockResolvedValue([tv(1, "Alpha", null)]);
     render(await UpcomingView());
     expect(getFollowedShowIds).toHaveBeenCalledWith(61);
     const [rows, what] = getDetailsSettled.mock.calls[0];
@@ -78,7 +79,7 @@ describe("UpcomingView", () => {
       "Recently aired", "This week", "Later",
     ]);
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
-      "Wed, Dec 2", "Today", "Wed, Dec 9", "Thu, Jan 14",
+      "Wed, Dec 2", "Fri, Dec 4", "Wed, Dec 9", "Thu, Jan 14",
     ]);
     expect(rowHrefs()).toEqual([
       "/series/1/season/2/episode/5",
@@ -100,7 +101,7 @@ describe("UpcomingView", () => {
     getWatchedEpisodeKeys.mockResolvedValue(["1:2:5"]);
     render(await UpcomingView());
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["This week"]);
-    expect(screen.getByRole("heading", { level: 3, name: "Tomorrow" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Sat, Dec 5" })).toBeInTheDocument();
     expect(rowHrefs()).toEqual(["/series/1/season/2/episode/6"]);
   });
 
@@ -111,6 +112,12 @@ describe("UpcomingView", () => {
     expect(screen.queryByRole("heading", { level: 2 })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Browse series" })).toHaveAttribute("href", "/series");
     expect(screen.getByRole("link", { name: "Your watchlist" })).toHaveAttribute("href", "/watchlist");
+  });
+
+  it("throws when series are followed but every lookup failed, so error.tsx offers Try again", async () => {
+    getFollowedShowIds.mockResolvedValue([1, 2]);
+    getDetailsSettled.mockResolvedValue([]);
+    await expect(UpcomingView()).rejects.toThrow("Could not load any followed series");
   });
 
   it("shows the empty state when nothing is followed", async () => {

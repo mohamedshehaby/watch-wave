@@ -84,11 +84,13 @@ describe("groupUpcoming", () => {
 describe("isNewEpisode", () => {
   const watched = new Date("2026-12-01T20:00:00Z");
 
-  it("is new only when it aired after the day of the last watch", () => {
+  it("is new only when it aired after the day of the last watch and before today (UTC)", () => {
     expect(isNewEpisode("2026-11-30", watched, TODAY)).toBe(false);
     expect(isNewEpisode("2026-12-01", watched, TODAY)).toBe(false);
     expect(isNewEpisode("2026-12-02", watched, TODAY)).toBe(true);
-    expect(isNewEpisode(TODAY, watched, TODAY)).toBe(true);
+    expect(isNewEpisode("2026-12-03", watched, TODAY)).toBe(true);
+    // Dated today: TMDB gives no air time, so it may not be out yet in a viewer's evening west of UTC.
+    expect(isNewEpisode(TODAY, watched, TODAY)).toBe(false);
   });
 
   it("is never new when undated, not aired yet, or older than 14 days", () => {
@@ -101,11 +103,10 @@ describe("isNewEpisode", () => {
 });
 
 describe("airDateLabel", () => {
-  it("says Today and Tomorrow, otherwise a short UTC date", () => {
-    expect(airDateLabel("2026-12-04", TODAY)).toBe("Today");
-    expect(airDateLabel("2026-12-05", TODAY)).toBe("Tomorrow");
-    expect(airDateLabel("2026-12-06", TODAY)).toBe("Sun, Dec 6");
-    expect(airDateLabel("2026-12-02", TODAY)).toBe("Wed, Dec 2");
-    expect(airDateLabel("2027-01-14", TODAY)).toBe("Thu, Jan 14");
+  it("is always the absolute UTC date, never Today or Tomorrow", () => {
+    expect(airDateLabel("2026-12-04")).toBe("Fri, Dec 4");
+    expect(airDateLabel("2026-12-05")).toBe("Sat, Dec 5");
+    expect(airDateLabel("2026-12-02")).toBe("Wed, Dec 2");
+    expect(airDateLabel("2027-01-14")).toBe("Thu, Jan 14");
   });
 });

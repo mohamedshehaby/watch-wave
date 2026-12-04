@@ -5,15 +5,15 @@ import { redirect } from "next/navigation";
 import Container from "@/components/Container";
 import Heading from "@/components/Heading";
 import { paths } from "@/app/paths";
-import { todayIso } from "@/features/series/nextEpisode";
 import { getFollowedShowIds, getWatchedEpisodeKeys } from "@/lib/actions/upcoming";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { getDetailsSettled } from "@/lib/tmdb/details";
 import { posterUrl } from "@/lib/tmdb/images";
 import { MAX_SHOWS, airDateLabel, groupUpcoming, watchedKey, type UpcomingEpisode } from "@/lib/upcoming";
+import { todayIso } from "@/lib/utils";
 
 /** One section; consecutive rows sharing a date sit under one date label. Renders nothing when empty. */
-function Section({ title, episodes, today }: { title: string; episodes: UpcomingEpisode[]; today: string }) {
+function Section({ title, episodes }: { title: string; episodes: UpcomingEpisode[] }) {
   if (episodes.length === 0) return null;
   const days: UpcomingEpisode[][] = [];
   for (const e of episodes) {
@@ -27,7 +27,7 @@ function Section({ title, episodes, today }: { title: string; episodes: Upcoming
       <Heading as="h2">{title}</Heading>
       {days.map((day) => (
         <div key={day[0].airDate} className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium text-white/60">{airDateLabel(day[0].airDate, today)}</h3>
+          <h3 className="text-sm font-medium text-white/60">{airDateLabel(day[0].airDate)}</h3>
           <ul className="flex flex-col gap-2">
             {day.map((e) => {
               const src = posterUrl(e.posterPath, "w92");
@@ -68,9 +68,10 @@ async function UpcomingView() {
     getDetailsSettled(ids.map((tmdbId) => ({ mediaType: "tv", tmdbId })), "upcoming"),
     getWatchedEpisodeKeys(ids),
   ]);
+  // Every lookup failed (a TMDB outage): error.tsx offers "Try again" instead of claiming nothing is new.
+  if (ids.length > 0 && details.length === 0) throw new Error("Could not load any followed series");
   const shows = details.flatMap(({ media }) => (media.mediaType === "tv" ? [media] : []));
-  const today = todayIso();
-  const { recent, thisWeek, later } = groupUpcoming(shows, new Set(watched), today);
+  const { recent, thisWeek, later } = groupUpcoming(shows, new Set(watched), todayIso());
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
@@ -89,9 +90,9 @@ async function UpcomingView() {
         </div>
       ) : (
         <>
-          <Section title="Recently aired" episodes={recent} today={today} />
-          <Section title="This week" episodes={thisWeek} today={today} />
-          <Section title="Later" episodes={later} today={today} />
+          <Section title="Recently aired" episodes={recent} />
+          <Section title="This week" episodes={thisWeek} />
+          <Section title="Later" episodes={later} />
         </>
       )}
       {followed.length > MAX_SHOWS && (

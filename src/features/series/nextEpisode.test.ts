@@ -4,7 +4,6 @@ import {
   isAired,
   nextEpisodeToWatch,
   nextSeasonWithEpisodes,
-  todayIso,
   type AirableEpisode,
 } from "./nextEpisode";
 
@@ -19,7 +18,6 @@ describe("nextEpisode", () => {
     expect(isAired("2026-12-03", TODAY)).toBe(false);
     expect(isAired(null, TODAY)).toBe(false);
     expect(isAired("", TODAY)).toBe(false);
-    expect(todayIso(new Date("2026-12-02T23:59:59Z"))).toBe("2026-12-02");
   });
   it("airedEpisodes: a dated episode follows its date", () => {
     const e = [

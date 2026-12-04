@@ -1,6 +1,5 @@
-import { episodeKey } from "@/features/series/episodeKey";
-import { isAired, todayIso } from "@/features/series/nextEpisode";
 import type { EpisodeAiring, TvShowDetails } from "@/lib/types";
+import { todayIso } from "@/lib/utils";
 
 /** Followed series checked per visit, most recently active first. */
 export const MAX_SHOWS = 60;
@@ -20,7 +19,7 @@ export interface UpcomingEpisode extends EpisodeAiring {
 }
 
 export const watchedKey = (showId: number, seasonNumber: number, episodeNumber: number) =>
-  `${showId}:${episodeKey(seasonNumber, episodeNumber)}`;
+  `${showId}:${seasonNumber}:${episodeNumber}`;
 
 /** `iso` moved by `days`, still a UTC `YYYY-MM-DD`. */
 const shift = (iso: string, days: number) => todayIso(new Date(Date.parse(iso) + days * 86_400_000));
@@ -59,16 +58,21 @@ export function groupUpcoming(shows: FollowedShow[], watchedKeys: Set<string>, t
   return { recent: recent.sort(byDate(-1)), thisWeek: thisWeek.sort(byDate(1)), later: later.sort(byDate(1)) };
 }
 
-/** Aired, within the last NEW_EPISODE_DAYS, and after the (UTC) day of the user's last watch of the show. */
+/**
+ * Dated before today (UTC), within the last NEW_EPISODE_DAYS, and after the (UTC) day of the user's last
+ * watch of the show. Strictly before today: TMDB gives a date but no air time, so an episode dated today
+ * may not be out yet in a viewer's evening west of UTC.
+ */
 export function isNewEpisode(airDate: string | null, lastWatchedAt: Date, today: string): boolean {
-  if (!airDate || !isAired(airDate, today)) return false;
+  if (!airDate || airDate >= today) return false;
   return airDate >= shift(today, -NEW_EPISODE_DAYS) && airDate > todayIso(lastWatchedAt);
 }
 
-/** "Today", "Tomorrow", else "Fri, Dec 6"; UTC so a date never shows as the day before west of UTC. */
-export function airDateLabel(airDate: string, today: string): string {
-  if (airDate === today) return "Today";
-  if (airDate === shift(today, 1)) return "Tomorrow";
+/**
+ * "Fri, Dec 6", always absolute: "Today"/"Tomorrow" by UTC date would be wrong all evening west of UTC.
+ * Formatted in UTC so the date never shows as the day before.
+ */
+export function airDateLabel(airDate: string): string {
   return new Date(airDate).toLocaleDateString("en-US", {
     weekday: "short", month: "short", day: "numeric", timeZone: "UTC",
   });

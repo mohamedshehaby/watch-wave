@@ -7,11 +7,6 @@ export interface EpisodeRef {
 
 export type AirableEpisode = Pick<Episode, "episodeNumber" | "airDate">;
 
-/** Today's date as UTC `YYYY-MM-DD`, comparable with TMDB air dates. */
-export function todayIso(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
-}
-
 /** An episode counts as aired once it has a date and that date is today or earlier. */
 export function isAired(airDate: string | null, today: string): boolean {
   return !!airDate && airDate <= today;
