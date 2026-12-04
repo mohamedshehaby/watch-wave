@@ -133,6 +133,7 @@ export async function setListMembership(
  * Turns the list's public link (/l/<token>) on or off. On mints 32 random bytes only when the list has no
  * token, so a double submit never mints two and both answers carry the stored one; off clears it, and the
  * link 404s on the next request. Off then on gives a new link: an old copy never comes back.
+ * updateMany sets @updatedAt, so a list you share or unshare moves to the top of /lists, like any edit.
  */
 export async function setListSharing(input: {
   listId: string;
