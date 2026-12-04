@@ -17,7 +17,8 @@ vi.mock("@/lib/actions/customLists", () => ({
   setListMembership: vi.fn(),
   createList: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
 
 // HeroUI's Popover needs matchMedia/ResizeObserver (absent in jsdom): stub it to always render
 // its content. Checkbox, TextField and Button stay real. The real popover is covered by
@@ -123,6 +124,18 @@ describe("AddToListControl", () => {
     expect(box("Horror")).toBeChecked();
     expect(setListMembership).toHaveBeenCalledWith({ listId: "b", member: true, ...props });
     d.resolve({ member: true });
+  });
+
+  it("refreshes the router cache after a confirmed change only", async () => {
+    vi.mocked(setListMembership).mockResolvedValueOnce({ error: "unauthenticated" }).mockResolvedValueOnce({ member: true });
+    mount();
+    await screen.findByRole("button", { name: "In 1 list. Change lists" });
+    fireEvent.click(box("Horror"));
+    await waitFor(() => expect(setListMembership).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(box("Horror")).not.toBeChecked());
+    expect(refresh).not.toHaveBeenCalled();
+    fireEvent.click(box("Horror"));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   });
 
   it("unchecking removes", async () => {

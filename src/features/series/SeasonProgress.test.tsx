@@ -27,17 +27,17 @@ afterEach(() => vi.useRealTimers());
 describe("SeasonProgress", () => {
   it("renders nothing until ready, for season 0, and with no listed episodes", () => {
     state.ready = false;
-    expect(render(<SeasonProgress showId={1} seasonNumber={1} episodes={eps} />).container).toBeEmptyDOMElement();
+    expect(render(<SeasonProgress showId={1} seasonNumber={1} seasonAirDate="2020-01-01" episodes={eps} />).container).toBeEmptyDOMElement();
     state.ready = true;
-    expect(render(<SeasonProgress showId={1} seasonNumber={0} episodes={eps} />).container).toBeEmptyDOMElement();
+    expect(render(<SeasonProgress showId={1} seasonNumber={0} seasonAirDate="2020-01-01" episodes={eps} />).container).toBeEmptyDOMElement();
     expect(
-      render(<SeasonProgress showId={1} seasonNumber={1} episodes={[eps[0]]} />).container,
+      render(<SeasonProgress showId={1} seasonNumber={1} seasonAirDate="2020-01-01" episodes={[eps[0]]} />).container,
     ).toBeEmptyDOMElement();
   });
 
   it("counts listed episodes only", () => {
     state.watched = new Set(["1:1", "1:0"]);
-    render(<SeasonProgress showId={1} seasonNumber={1} episodes={eps} />);
+    render(<SeasonProgress showId={1} seasonNumber={1} seasonAirDate="2020-01-01" episodes={eps} />);
     expect(screen.getByText("1 of 4 watched")).toBeInTheDocument();
     const bar = screen.getByRole("progressbar");
     expect(bar).toHaveAttribute("aria-valuenow", "1");
@@ -45,21 +45,38 @@ describe("SeasonProgress", () => {
   });
 
   it("marks only aired episodes", () => {
-    render(<SeasonProgress showId={1} seasonNumber={1} episodes={eps} />);
+    render(<SeasonProgress showId={1} seasonNumber={1} seasonAirDate="2020-01-01" episodes={eps} />);
     fireEvent.click(screen.getByRole("button", { name: "Mark season watched" }));
     expect(setSeason).toHaveBeenCalledWith(1, [1, 2, 3], true);
   });
 
+  const undated = [1, 2].map((episodeNumber) => ({ episodeNumber, airDate: null }));
+  it("lets an old season of undated episodes be bulk-marked", () => {
+    render(<SeasonProgress showId={1} seasonNumber={1} seasonAirDate="1999-05-01" episodes={undated} />);
+    const b = screen.getByRole("button", { name: "Mark season watched" });
+    expect(b).toBeEnabled();
+    fireEvent.click(b);
+    expect(setSeason).toHaveBeenCalledWith(1, [1, 2], true);
+  });
+
+  it.each([[null], ["2027-05-01"]])("keeps an announced season (season date %s) of undated episodes unmarkable", (d) => {
+    render(<SeasonProgress showId={1} seasonNumber={1} seasonAirDate={d} episodes={undated} />);
+    const b = screen.getByRole("button", { name: "Mark season watched" });
+    expect(b).toBeDisabled();
+    fireEvent.click(b);
+    expect(setSeason).not.toHaveBeenCalled();
+  });
+
   it("offers Mark season unwatched once every aired episode is watched", () => {
     state.watched = new Set(["1:1", "1:2", "1:3"]);
-    render(<SeasonProgress showId={1} seasonNumber={1} episodes={eps} />);
+    render(<SeasonProgress showId={1} seasonNumber={1} seasonAirDate="2020-01-01" episodes={eps} />);
     fireEvent.click(screen.getByRole("button", { name: "Mark season unwatched" }));
     expect(setSeason).toHaveBeenCalledWith(1, [1, 2, 3, 4], false);
   });
 
   it("marks the bulk button aria-disabled while pending and ignores a second click", () => {
     state.isPending = true;
-    render(<SeasonProgress showId={1} seasonNumber={1} episodes={eps} />);
+    render(<SeasonProgress showId={1} seasonNumber={1} seasonAirDate="2020-01-01" episodes={eps} />);
     const button = screen.getByRole("button", { name: "Mark season watched" });
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).not.toBeDisabled();
@@ -70,7 +87,7 @@ describe("SeasonProgress", () => {
 
   it("disables Mark season watched when nothing has aired", () => {
     const future = [1, 2].map((episodeNumber) => ({ episodeNumber, airDate: "2027-01-01" }));
-    render(<SeasonProgress showId={1} seasonNumber={1} episodes={future} />);
+    render(<SeasonProgress showId={1} seasonNumber={1} seasonAirDate="2020-01-01" episodes={future} />);
     expect(screen.getByRole("button", { name: "Mark season watched" })).toBeDisabled();
   });
 });

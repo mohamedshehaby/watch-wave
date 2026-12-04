@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { FaHeart, FaRegHeart } from "react-icons/fa6";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,8 @@ interface FavoriteButtonProps {
   posterPath: string | null;
   initialIsFavorite: boolean;
   size?: "sm" | "md";
+  /** Off on /favorites, where a refresh would drop a just-un-hearted card (no undo, focus lost). */
+  refreshOnSave?: boolean;
 }
 
 const SIZE_CLASSES: Record<NonNullable<FavoriteButtonProps["size"]>, string> = {
@@ -27,8 +30,9 @@ interface MutationContext {
 }
 
 function FavoriteButton({
-  mediaType, tmdbId, title, posterPath, initialIsFavorite, size = "sm",
+  mediaType, tmdbId, title, posterPath, initialIsFavorite, size = "sm", refreshOnSave = true,
 }: FavoriteButtonProps) {
+  const router = useRouter();
   const [isFavorite, setIsFavorite] = useState(initialIsFavorite);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
@@ -47,6 +51,7 @@ function FavoriteButton({
         return;
       }
       setIsFavorite(result.isFavorite);
+      if (refreshOnSave) router.refresh();
     },
     onError: (_error, _vars, context) => {
       if (context) setIsFavorite(context.previous);

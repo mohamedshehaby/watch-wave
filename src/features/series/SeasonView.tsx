@@ -80,6 +80,7 @@ async function SeasonView({
           <SeasonProgress
             showId={show.id}
             seasonNumber={parsed}
+            seasonAirDate={season.airDate}
             episodes={season.episodes.map(({ episodeNumber, airDate }) => ({ episodeNumber, airDate }))}
           />
         </div>

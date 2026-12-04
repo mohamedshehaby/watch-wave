@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import {
@@ -9,12 +10,16 @@ import {
 import { saveFailedToast } from "@/features/common/saveFailedToast";
 import { episodeKey } from "./episodeKey";
 
+// Per show, shared by every hook instance: a confirmed write happened and the router cache is not refreshed yet.
+const unrefreshed = new Set<number>();
+
 type Watched = { seasonNumber: number; episodeNumber: number }[];
 type Edit = { seasonNumber: number; episodeNumbers: number[]; watched: boolean };
 
 export function useEpisodeWatches(showId: number) {
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const queryKey = ["episode-watches", user?.id, showId];
 
   const { data } = useQuery({
@@ -27,6 +32,7 @@ export function useEpisodeWatches(showId: number) {
   const options = <V extends Edit>(
     run: (v: V) => Promise<object>,
   ) => ({
+    mutationKey: ["episode-watches", showId],
     mutationFn: run,
     onMutate: async (v: V) => {
       await queryClient.cancelQueries({ queryKey });
@@ -53,7 +59,15 @@ export function useEpisodeWatches(showId: number) {
       queryClient.setQueryData(queryKey, context?.previous);
       saveFailedToast();
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+    // Only the last settling edit refetches: an earlier refetch would return a server snapshot without
+    // the still-pending edits and bounce them off the screen. isMutating still counts this one.
+    onSettled: (result?: object, error?: unknown) => {
+      if (!error && result && !("error" in result)) unrefreshed.add(showId);
+      if (queryClient.isMutating({ mutationKey: ["episode-watches", showId] }) > 1) return;
+      if (unrefreshed.delete(showId)) router.refresh();
+      // Not returned: a settled edit must not stay pending, or a new edit's cancelQueries could swallow this refetch.
+      void queryClient.invalidateQueries({ queryKey });
+    },
   });
 
   const episode = useMutation(

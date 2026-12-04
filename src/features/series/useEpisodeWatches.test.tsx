@@ -3,6 +3,8 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
+const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/actions/episodes", () => ({
   getWatchedEpisodes: vi.fn(),
   setEpisodeWatched: vi.fn(),
@@ -130,6 +132,60 @@ describe("useEpisodeWatches", () => {
     expect(Array.from(result.current.watched).sort()).toEqual(["1:2", "1:3", "2:1"]);
   });
 
+  it("does not refetch while another edit is still in flight, so a confirmed edit cannot bounce the pending one", async () => {
+    let resolveA!: (v: { watched: boolean }) => void;
+    vi.mocked(setEpisodeWatched)
+      .mockReturnValueOnce(new Promise((r) => (resolveA = r)))
+      .mockReturnValueOnce(new Promise(() => {}));
+    const { result } = await readyHook();
+    act(() => result.current.setEpisode(1, 3, true));
+    act(() => result.current.setEpisode(1, 4, true));
+    await waitFor(() => expect(result.current.watched.has("1:4")).toBe(true));
+    await act(async () => {
+      resolveA({ watched: true });
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(getWatchedEpisodes).toHaveBeenCalledTimes(1);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(result.current.watched.has("1:4")).toBe(true);
+  });
+
+  it("refetches and refreshes the router cache once the last edit is confirmed", async () => {
+    vi.mocked(setSeasonWatched).mockResolvedValue({ count: 2 });
+    const { result } = await readyHook();
+    act(() => result.current.setSeason(1, [1, 2], true));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(getWatchedEpisodes).toHaveBeenCalledTimes(2);
+  });
+
+  it("two hook instances, interleaved edits, one error result: one refetch and one refresh in total", async () => {
+    let resolveA!: (v: { watched: boolean } | { error: "unauthenticated" }) => void;
+    let resolveB!: (v: { watched: boolean }) => void;
+    vi.mocked(setEpisodeWatched)
+      .mockReturnValueOnce(new Promise((r) => (resolveA = r)))
+      .mockReturnValueOnce(new Promise((r) => (resolveB = r)));
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const a = renderHook(() => useEpisodeWatches(SHOW), { wrapper });
+    const b = renderHook(() => useEpisodeWatches(SHOW), { wrapper });
+    await waitFor(() => expect(a.result.current.ready && b.result.current.ready).toBe(true));
+    const reads = vi.mocked(getWatchedEpisodes).mock.calls.length;
+    act(() => a.result.current.setEpisode(1, 3, true));
+    act(() => b.result.current.setEpisode(1, 4, true));
+    await act(async () => {
+      resolveB({ watched: true }); // success first, while A is still pending
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(refresh).not.toHaveBeenCalled();
+    await act(async () => {
+      resolveA({ error: "unauthenticated" }); // the last to settle is the error one
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(getWatchedEpisodes).mock.calls.length - reads).toBe(1);
+  });
+
   it("refetches for a different signed-in user", async () => {
     const { rerender } = await readyHook();
     expect(getWatchedEpisodes).toHaveBeenCalledTimes(1);
@@ -170,5 +226,6 @@ describe("useEpisodeWatches", () => {
     await failAndExpectSnapshot(() => resolve({ error: "unauthenticated" }));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["user"] });
     expect(saveFailedToast).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

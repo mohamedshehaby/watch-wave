@@ -1,13 +1,18 @@
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { toggleFavorite } from "@/lib/actions/favorites";
 import MediaCard from "@/features/media/MediaCard";
 import type { MediaSummary } from "@/lib/types";
 
 function renderWithQuery(ui: ReactElement) {
   return render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 }
+
+const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("@/lib/actions/favorites", () => ({ toggleFavorite: vi.fn() }));
 
 vi.mock("next/image", () => ({
   default: (props: Record<string, unknown>) => (
@@ -88,6 +93,15 @@ describe("MediaCard", () => {
   it("renders the favorite overlay reflecting initialIsFavorite when provided", () => {
     renderWithQuery(<MediaCard media={base} initialIsFavorite />);
     expect(screen.getByRole("button", { name: "Remove from favorites" })).toBeInTheDocument();
+  });
+
+  it.each([[true, 1], [false, 0]])("refreshOnSave=%s -> %i router refreshes after a heart toggle", async (flag, calls) => {
+    vi.mocked(toggleFavorite).mockResolvedValue({ isFavorite: false });
+    renderWithQuery(<MediaCard media={base} initialIsFavorite refreshOnSave={flag} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove from favorites" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add to favorites" })).toBeInTheDocument());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(refresh).toHaveBeenCalledTimes(calls);
   });
 
   it("keeps the favorite button out of the card's anchor, and clicking it does not navigate", () => {
