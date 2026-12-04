@@ -1,8 +1,9 @@
 import { getMovieDetails } from "./movies";
 import { getTvShowDetails } from "./series";
-import type { MediaSummary } from "@/lib/types";
+import type { MovieDetails, TvShowDetails } from "@/lib/types";
 
 type Row = { mediaType: string; tmdbId: number };
+type Details = MovieDetails | TvShowDetails;
 
 const CONCURRENCY = 8;
 
@@ -11,8 +12,8 @@ const CONCURRENCY = 8;
 export async function getDetailsSettled<R extends Row>(
   rows: R[],
   what: string,
-): Promise<{ row: R; media: MediaSummary }[]> {
-  const settled = new Array<PromiseSettledResult<MediaSummary>>(rows.length);
+): Promise<{ row: R; media: Details }[]> {
+  const settled = new Array<PromiseSettledResult<Details>>(rows.length);
   let next = 0;
   const worker = async () => {
     while (next < rows.length) {
@@ -29,7 +30,7 @@ export async function getDetailsSettled<R extends Row>(
     }
   };
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, rows.length) }, worker));
-  const out: { row: R; media: MediaSummary }[] = [];
+  const out: { row: R; media: Details }[] = [];
   settled.forEach((result, i) => {
     const row = rows[i];
     if (result.status === "fulfilled") out.push({ row, media: result.value });
