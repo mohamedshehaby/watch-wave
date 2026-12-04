@@ -6,7 +6,7 @@ import bcrypt from "bcrypt";
 import { after } from "next/server";
 import { passwordSchema, TOO_MANY_ATTEMPTS } from "@/lib/authSchemas";
 import { allowSignUp } from "@/lib/authTokens";
-import { clientIp, sendVerificationEmail } from "@/lib/authEmails";
+import { clientIp, logFailure, sendVerificationEmail } from "@/lib/authEmails";
 import { findUserByEmail } from "@/lib/auth/findUserByEmail";
 
 export interface CreateAccountFormState {
@@ -44,7 +44,15 @@ export async function createAccount(
 
   // Per-IP throttle before the lookup: "Email already exists" is an existence oracle, and this caps it.
   const ip = await clientIp();
-  if (!(await allowSignUp(ip))) {
+  let allowed: boolean;
+  try {
+    allowed = await allowSignUp(ip);
+  } catch (err) {
+    // Fail closed: no throttle, no oracle.
+    logFailure("sign-up throttle", err);
+    return { errors: { _form: ["Could not create account. Please try again."] } };
+  }
+  if (!allowed) {
     return { errors: { _form: [TOO_MANY_ATTEMPTS] } };
   }
 
