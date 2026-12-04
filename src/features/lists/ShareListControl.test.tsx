@@ -36,13 +36,16 @@ const TOKEN = "AbC-_0123456789abcdefghijklmnopqrstuvwxyzAB";
 const NEW_TOKEN = "zYx-_0123456789abcdefghijklmnopqrstuvwxyzAB";
 const link = (token: string) => `${window.location.origin}/l/${token}`;
 
+// rerender(t) re-renders with a new server token under the same QueryClient, as router.refresh() would.
 function setup(token: string | null) {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <ShareListControl listId={ID} name="Weekend picks" token={token} />
-    </QueryClientProvider>,
+  const client = new QueryClient();
+  const ui = (t: string | null) => (
+    <QueryClientProvider client={client}>
+      <ShareListControl listId={ID} name="Weekend picks" token={t} />
+    </QueryClientProvider>
   );
-  return userEvent.setup();
+  const { rerender } = render(ui(token));
+  return { user: userEvent.setup(), rerender: (t: string | null) => rerender(ui(t)) };
 }
 const toggle = () => screen.getByRole("switch", { name: "Share with a link" });
 const linkField = () => screen.queryByLabelText("Share link");
@@ -67,7 +70,7 @@ describe("ShareListControl", () => {
 
   it("turning on needs no confirmation, then shows the new link and refreshes the page", async () => {
     mockSetSharing.mockResolvedValue({ token: NEW_TOKEN });
-    const user = setup(null);
+    const { user } = setup(null);
     await user.click(toggle());
     await waitFor(() => expect(linkField()).toHaveValue(link(NEW_TOKEN)));
     expect(mockSetSharing).toHaveBeenCalledWith({ listId: ID, enabled: true });
@@ -78,7 +81,7 @@ describe("ShareListControl", () => {
   it("while a write is pending the switch reads as on, stays focusable but read-only, and ignores presses", async () => {
     let resolve!: (v: unknown) => void;
     mockSetSharing.mockReturnValue(new Promise((r) => (resolve = r)));
-    const user = setup(null);
+    const { user } = setup(null);
     await user.click(toggle());
     await waitFor(() => expect(toggle()).toHaveAttribute("aria-readonly", "true"));
     expect(toggle()).toBeChecked();
@@ -90,7 +93,7 @@ describe("ShareListControl", () => {
   });
 
   it("Copy link copies the link and confirms with a toast (jsdom has no navigator.share)", async () => {
-    const user = setup(TOKEN);
+    const { user } = setup(TOKEN);
     // userEvent.setup() installs its own clipboard stub; spy on that one.
     const writeText = vi.spyOn(navigator.clipboard, "writeText");
     await user.click(screen.getByRole("button", { name: "Copy link" }));
@@ -100,7 +103,7 @@ describe("ShareListControl", () => {
   });
 
   it("turning off asks first; Cancel keeps the link", async () => {
-    const user = setup(TOKEN);
+    const { user } = setup(TOKEN);
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     await user.click(toggle());
     expect(screen.getByRole("alertdialog")).toHaveTextContent("Stop sharing?");
@@ -114,7 +117,7 @@ describe("ShareListControl", () => {
 
   it("confirming Stop sharing turns it off and removes the link", async () => {
     mockSetSharing.mockResolvedValue({ token: null });
-    const user = setup(TOKEN);
+    const { user } = setup(TOKEN);
     await user.click(toggle());
     await user.click(screen.getByRole("button", { name: "Stop sharing" }));
     await waitFor(() => expect(linkField()).not.toBeInTheDocument());
@@ -125,7 +128,7 @@ describe("ShareListControl", () => {
 
   it("a failed write toasts and leaves sharing as it was", async () => {
     mockSetSharing.mockRejectedValue(new Error("boom"));
-    const user = setup(null);
+    const { user } = setup(null);
     await user.click(toggle());
     await waitFor(() => expect(mockSaveFailed).toHaveBeenCalledTimes(1));
     expect(toggle()).not.toBeChecked();
@@ -133,9 +136,35 @@ describe("ShareListControl", () => {
     expect(mockRefresh).not.toHaveBeenCalled();
   });
 
+  it("adopts a new token from the server, e.g. after another tab rotated or stopped the link", () => {
+    const { rerender } = setup(TOKEN);
+    rerender(NEW_TOKEN);
+    expect(toggle()).toBeChecked();
+    expect(linkField()).toHaveValue(link(NEW_TOKEN));
+    rerender(null);
+    expect(toggle()).not.toBeChecked();
+    expect(linkField()).not.toBeInTheDocument();
+  });
+
+  it("an unchanged server token never clobbers this tab's own toggle, pending or answered", async () => {
+    let resolve!: (v: unknown) => void;
+    mockSetSharing.mockReturnValue(new Promise((r) => (resolve = r)));
+    const { user, rerender } = setup(null);
+    await user.click(toggle());
+    await waitFor(() => expect(toggle()).toHaveAttribute("aria-readonly", "true"));
+    rerender(null);
+    expect(toggle()).toBeChecked();
+    resolve({ token: TOKEN });
+    await waitFor(() => expect(linkField()).toHaveValue(link(TOKEN)));
+    // The refresh has not landed yet, so the prop is still the old null: keep the answered token.
+    rerender(null);
+    expect(toggle()).toBeChecked();
+    expect(linkField()).toHaveValue(link(TOKEN));
+  });
+
   it.each([["unauthenticated"], ["notFound"]])("on %s refreshes, so the page redirects or 404s", async (error) => {
     mockSetSharing.mockResolvedValue({ error });
-    const user = setup(null);
+    const { user } = setup(null);
     await user.click(toggle());
     await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
     expect(mockSaveFailed).not.toHaveBeenCalled();

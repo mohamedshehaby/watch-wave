@@ -23,6 +23,14 @@ export default function ShareListControl({
   const router = useRouter();
   const hydrated = useIsHydrated();
   const [token, setToken] = useState(initialToken);
+  // Adopt the server's token when it changes (router.refresh() after another tab rotated or stopped the
+  // link), adjusting state during render rather than remounting, so focus stays. An unchanged prop never
+  // overwrites this tab's own answer, which can land before the refresh does.
+  const [serverToken, setServerToken] = useState(initialToken);
+  if (initialToken !== serverToken) {
+    setServerToken(initialToken);
+    setToken(initialToken);
+  }
   const [confirming, setConfirming] = useState(false);
 
   const { mutate, isPending, variables } = useMutation({
