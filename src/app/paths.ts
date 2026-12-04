@@ -73,4 +73,6 @@ export const paths = {
   network: (id: Id, page?: number) => withPage(`/networks/${id}`, page),
   lists: () => "/lists",
   list: (id: string, page?: number) => withPage(`/lists/${id}`, page),
+  // A list's public, read-only link; short because it goes in chat messages.
+  sharedList: (token: string, page?: number) => withPage(`/l/${token}`, page),
 };

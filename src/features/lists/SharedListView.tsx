@@ -1,0 +1,63 @@
+import React from "react";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import Container from "@/components/Container";
+import Pagination from "@/components/Pagination";
+import { paths } from "@/app/paths";
+import MediaCard from "@/features/media/MediaCard";
+import { LIST_PAGE_SIZE } from "@/lib/customLists";
+import { getSharedList, getSharedListPage } from "@/lib/queries/sharedList";
+import { getDetailsSettled } from "@/lib/tmdb/details";
+
+/**
+ * A shared list, read-only, for anyone with the link, signed in or not. Cards are plain MediaCards (no heart,
+ * no rating badge, no Remove) and nothing about the owner is shown; only the owner gets an "Edit list" link.
+ */
+async function SharedListView({ token, page }: { token: string; page: number }) {
+  // null for a malformed, unknown or revoked token: all the same 404.
+  const list = await getSharedList(token);
+  if (!list) notFound();
+
+  const pages = Math.ceil(list.total / LIST_PAGE_SIZE);
+  if (list.total > 0 && page > pages) redirect(paths.sharedList(token, pages));
+
+  const { items: rows, ownListId } = await getSharedListPage(token, page);
+  const items = await getDetailsSettled(rows, "shared list item");
+
+  return (
+    <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
+      <div className="flex flex-col gap-2">
+        <h1 className="break-words text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{list.name}</h1>
+        <p className="text-muted">
+          {list.total} {list.total === 1 ? "title" : "titles"} · A list on Watch Wave
+        </p>
+        {ownListId && (
+          <p className="text-sm text-muted">
+            You are sharing this list.{" "}
+            <Link href={paths.list(ownListId)} className="text-white underline underline-offset-4">
+              Edit list
+            </Link>
+          </p>
+        )}
+      </div>
+      {rows.length === 0 ? (
+        <p className="py-16 text-center text-white/60">This list is empty.</p>
+      ) : (
+        <>
+          {items.length === 0 ? (
+            <p className="text-white/60">Could not load these titles right now.</p>
+          ) : (
+            <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+              {items.map(({ row, media }) => (
+                <MediaCard key={`${row.mediaType}:${row.tmdbId}`} media={media} />
+              ))}
+            </div>
+          )}
+          {pages > 1 && <Pagination total={pages} />}
+        </>
+      )}
+    </Container>
+  );
+}
+
+export default SharedListView;

@@ -96,4 +96,11 @@ describe("paths", () => {
     expect(paths.list("ckabc123", 1)).toBe("/lists/ckabc123");
     expect(paths.list("ckabc123", 3)).toBe("/lists/ckabc123?page=3");
   });
+
+  it("builds a shared list's public link, omitting page 1", () => {
+    const token = "AbC-_0123456789abcdefghijklmnopqrstuvwxyzAB";
+    expect(paths.sharedList(token)).toBe(`/l/${token}`);
+    expect(paths.sharedList(token, 1)).toBe(`/l/${token}`);
+    expect(paths.sharedList(token, 3)).toBe(`/l/${token}?page=3`);
+  });
 });
