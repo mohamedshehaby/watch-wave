@@ -181,7 +181,7 @@
     {
       "slug": "movies-969681",
       "requestedPath": "/movies/969681",
-      "finalUrl": "http://localhost:3132/movies/969681",
+      "finalUrl": "http://localhost:3112/movies/969681",
       "title": "Spider-Man: Brand New Day | Watch Wave",
       "imgCount": 137,
       "linkCount": 66,
@@ -328,7 +328,7 @@
     {
       "slug": "movies-634649",
       "requestedPath": "/movies/634649",
-      "finalUrl": "http://localhost:3132/movies/634649",
+      "finalUrl": "http://localhost:3112/movies/634649",
       "title": "Spider-Man: No Way Home | Watch Wave",
       "imgCount": 74,
       "linkCount": 74,

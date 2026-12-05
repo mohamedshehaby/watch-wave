@@ -1,5 +1,6 @@
 import React, { Suspense } from "react";
 import { headers } from "next/headers";
+import WhereToWatchClear from "@/features/profiles/WhereToWatchClear";
 import WhereToWatchForm from "@/features/profiles/WhereToWatchForm";
 import { getProviderCatalogue, getProviderRegions } from "@/lib/tmdb/providers";
 import { regionName } from "@/lib/whereToWatch";
@@ -29,8 +30,23 @@ export async function WhereToWatchLoader({ user }: { user: SavedPrefs }) {
     console.warn("where-to-watch settings unavailable", e);
     return null;
   });
-  // The only place to edit these, so it says so rather than vanishing.
-  if (!data) return <p className="text-sm text-white/60">Couldn&apos;t load streaming services. Try again later.</p>;
+  // The only place to edit these, so it says so rather than vanishing. Clear needs no TMDB, so it stays.
+  if (!data) {
+    const n = user.watchProviderIds.length;
+    return (
+      <div className="flex max-w-xl flex-col gap-3">
+        <p className="text-sm text-white/60">Couldn&apos;t load streaming services. Try again later.</p>
+        {user.watchRegion && (
+          <>
+            <p className="text-sm text-white/60">{`Saved: ${user.watchRegion}, ${n} ${n === 1 ? "service" : "services"}`}</p>
+            <div>
+              <WhereToWatchClear />
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
   return <WhereToWatchForm {...data} />;
 }
 

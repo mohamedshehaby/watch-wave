@@ -10,6 +10,7 @@ vi.mock("@/lib/tmdb/providers", () => ({ getProviderRegions, getProviderCatalogu
 vi.mock("next/headers", () => ({
   headers: async () => new Headers(headerValue.country ? { "x-vercel-ip-country": headerValue.country } : {}),
 }));
+vi.mock("@/features/profiles/WhereToWatchClear", () => ({ default: () => <button type="button">Clear</button> }));
 vi.mock("@/features/profiles/WhereToWatchForm", () => ({
   default: (props: Record<string, unknown>) => <pre data-testid="form">{JSON.stringify(props)}</pre>,
 }));
@@ -77,5 +78,21 @@ describe("WhereToWatchLoader", () => {
     render(await WhereToWatchLoader({ user: user("GB", [8]) }));
     expect(screen.getByText("Couldn't load streaming services. Try again later.")).toBeInTheDocument();
     expect(screen.queryByTestId("form")).not.toBeInTheDocument();
+  });
+
+  it("keeps Clear and a summary reachable when TMDB fails and something is saved", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    getProviderRegions.mockRejectedValue(new Error("tmdb down"));
+    render(await WhereToWatchLoader({ user: user("GB", [8, 337]) }));
+    expect(screen.getByText("Couldn't load streaming services. Try again later.")).toBeInTheDocument();
+    expect(screen.getByText("Saved: GB, 2 services")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clear" })).toBeInTheDocument();
+  });
+
+  it("offers no Clear when TMDB fails and nothing is saved", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    getProviderRegions.mockRejectedValue(new Error("tmdb down"));
+    render(await WhereToWatchLoader({ user: user(null) }));
+    expect(screen.queryByRole("button", { name: "Clear" })).not.toBeInTheDocument();
   });
 });
