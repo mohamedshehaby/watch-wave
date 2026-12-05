@@ -44,6 +44,18 @@ describe("getCurrentUser", () => {
     expect(mockFindUnique).toHaveBeenCalledWith({ where: { id: "u1" } });
   });
 
+  it("passes the watch preferences through to the client user", async () => {
+    mockSession.mockResolvedValue({ user: { id: "u1" } });
+    mockFindUnique.mockResolvedValue({
+      id: "u1",
+      hashedPassword: null,
+      passwordChangedAt: null,
+      watchRegion: "GB",
+      watchProviderIds: [8, 337],
+    });
+    expect(await getCurrentUser()).toMatchObject({ watchRegion: "GB", watchProviderIds: [8, 337] });
+  });
+
   it("reports hasPassword false for an OAuth-only user", async () => {
     mockSession.mockResolvedValue({ user: { id: "u1" } });
     mockFindUnique.mockResolvedValue({ id: "u1", hashedPassword: null, passwordChangedAt: null });
