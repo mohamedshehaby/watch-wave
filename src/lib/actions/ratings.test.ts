@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockCurrentUserId, mockUpsert, mockDeleteMany, mockFindUnique, mockFindMany } = vi.hoisted(
+const { mockCurrentUserId, mockUpsert, mockDeleteMany, mockFindUnique, mockFindMany, mockCount } = vi.hoisted(
   () => ({
     mockCurrentUserId: vi.fn(),
     mockUpsert: vi.fn(),
     mockDeleteMany: vi.fn(),
     mockFindUnique: vi.fn(),
     mockFindMany: vi.fn(),
+    mockCount: vi.fn(),
   }),
 );
 
@@ -18,11 +19,12 @@ vi.mock("@/lib/db", () => ({
       deleteMany: mockDeleteMany,
       findUnique: mockFindUnique,
       findMany: mockFindMany,
+      count: mockCount,
     },
   },
 }));
 
-import { getRating, getRatingMap, getRatingSeeds, getRatings, setRating } from "@/lib/actions/ratings";
+import { getRating, getRatingMap, getRatingSeeds, getRatingsPage, setRating } from "@/lib/actions/ratings";
 
 const media = { mediaType: "movie", tmdbId: 969681, title: "T", posterPath: "/p.jpg" } as const;
 const key = { userId_mediaType_tmdbId: { userId: "user1", mediaType: "movie", tmdbId: 969681 } };
@@ -123,21 +125,35 @@ describe("getRating", () => {
   });
 });
 
-describe("getRatings", () => {
-  it("returns [] when signed out, without touching the db", async () => {
+describe("getRatingsPage", () => {
+  it("returns { items: [], total: 0, pageSize: 20 } when signed out, without touching the db", async () => {
     mockCurrentUserId.mockResolvedValue(null);
-    await expect(getRatings()).resolves.toEqual([]);
+    await expect(getRatingsPage(1)).resolves.toEqual({ items: [], total: 0, pageSize: 20 });
     expect(mockFindMany).not.toHaveBeenCalled();
+    expect(mockCount).not.toHaveBeenCalled();
   });
 
-  it("returns the user's ratings newest first", async () => {
+  it("returns one page of the user's ratings, newest first, with the user's total", async () => {
     const rows = [{ value: 8 }];
     mockFindMany.mockResolvedValue(rows);
-    await expect(getRatings()).resolves.toBe(rows);
+    mockCount.mockResolvedValue(45);
+    await expect(getRatingsPage(2)).resolves.toEqual({ items: rows, total: 45, pageSize: 20 });
     expect(mockFindMany).toHaveBeenCalledWith({
       where: { userId: "user1" },
-      orderBy: { updatedAt: "desc" },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      skip: 20,
+      take: 20,
     });
+    expect(mockCount).toHaveBeenCalledWith({ where: { userId: "user1" } });
+  });
+
+  it("falls back to page 1 for a non-positive or fractional page", async () => {
+    mockFindMany.mockResolvedValue([]);
+    mockCount.mockResolvedValue(0);
+    for (const page of [0, -3, 1.5, Number.NaN]) {
+      await getRatingsPage(page);
+      expect(mockFindMany).toHaveBeenLastCalledWith(expect.objectContaining({ skip: 0, take: 20 }));
+    }
   });
 });
 
