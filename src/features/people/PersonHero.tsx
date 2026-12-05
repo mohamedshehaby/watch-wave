@@ -15,7 +15,7 @@ function Fact({ label, value }: { label: string; value: string | null }) {
   );
 }
 
-function PersonHero({ person, links }: { person: Person; links?: React.ReactNode }) {
+function PersonHero({ person, links, action }: { person: Person; links?: React.ReactNode; action?: React.ReactNode }) {
   const src = profileUrl(person.profilePath, "h632");
 
   return (
@@ -31,7 +31,12 @@ function PersonHero({ person, links }: { person: Person; links?: React.ReactNode
       </div>
 
       <div className="flex min-w-0 flex-col gap-5">
-        <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{person.name}</h1>
+        {/* The action (Follow, signed in only) sits right of the name and wraps under it when the name leaves
+            no room. Rendering nothing leaves the <h1> alone in the row, laid out exactly as before. */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{person.name}</h1>
+          {action}
+        </div>
         <dl className="flex flex-wrap gap-x-8 gap-y-3">
           <Fact label="Known for" value={person.knownForDepartment} />
           <Fact label="Born" value={formatDate(person.birthday)} />
