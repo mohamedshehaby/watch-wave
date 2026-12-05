@@ -27,8 +27,8 @@ describe("parseCsv", () => {
   });
 
   it("strips one leading BOM only", () => {
-    expect(cells("﻿Const,Title\ntt1,X")[0]).toEqual(["Const", "Title"]);
-    expect(cells("﻿﻿a")[0]).toEqual(["﻿a"]);
+    expect(cells("\uFEFFConst,Title\ntt1,X")[0]).toEqual(["Const", "Title"]);
+    expect(cells("\uFEFF\uFEFFa")[0]).toEqual(["\uFEFFa"]);
   });
 
   it("adds no record for a trailing line break and skips blank lines", () => {
@@ -69,7 +69,7 @@ describe("parseCsv", () => {
 describe("toCsv", () => {
   it("quotes only cells that need it, doubles quotes, ends lines with CRLF and starts with a BOM", () => {
     expect(toCsv([["File", "Title"], ["ratings.csv", 'Say "hi", world'], ["a", "b\nc"]])).toBe(
-      '﻿File,Title\r\nratings.csv,"Say ""hi"", world"\r\na,"b\nc"\r\n',
+      '\uFEFFFile,Title\r\nratings.csv,"Say ""hi"", world"\r\na,"b\nc"\r\n',
     );
   });
 
@@ -80,15 +80,15 @@ describe("toCsv", () => {
     ["@SUM(A1)", "'@SUM(A1)"],
     ["\tTab", "'\tTab"],
   ])("defuses a formula-like cell %j", (cell, safe) => {
-    expect(toCsv([[cell]])).toBe(`﻿${safe}\r\n`);
+    expect(toCsv([[cell]])).toBe(`\uFEFF${safe}\r\n`);
   });
 
   it("quotes a defused cell that starts with CR", () => {
-    expect(toCsv([["\rx"]])).toBe('﻿"\'\rx"\r\n');
+    expect(toCsv([["\rx"]])).toBe('\uFEFF"\'\rx"\r\n');
   });
 
   it("leaves an = in the middle of a cell alone", () => {
-    expect(toCsv([["a=b", "1+1"]])).toBe("﻿a=b,1+1\r\n");
+    expect(toCsv([["a=b", "1+1"]])).toBe("\uFEFFa=b,1+1\r\n");
   });
 
   it("round-trips through parseCsv", () => {

@@ -325,7 +325,7 @@ describe("ImportFlow: the report", () => {
     expect(click).toHaveBeenCalledTimes(1);
     // Blob.text() would strip the BOM, which is the point of the check.
     const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(await saved!.arrayBuffer());
-    expect(text.startsWith("﻿File,Row,Title,Year,IMDb ID,Reason\r\n")).toBe(true);
+    expect(text.startsWith("\uFEFFFile,Row,Title,Year,IMDb ID,Reason\r\n")).toBe(true);
     expect(text).toContain("imdb-ratings.csv,5,'+1,2013,tt9999999,Not on TMDB\r\n");
     expect(text).toContain("watchlist.csv,3,Parasite,2019,,Several matches on TMDB\r\n");
     click.mockRestore();

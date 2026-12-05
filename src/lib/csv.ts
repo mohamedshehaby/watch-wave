@@ -82,5 +82,5 @@ export function toCsv(rows: string[][]): string {
     const value = FORMULA_START.test(raw) ? `'${raw}` : raw;
     return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
   };
-  return `﻿${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
+  return `\uFEFF${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
 }
