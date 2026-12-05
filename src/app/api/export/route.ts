@@ -125,14 +125,20 @@ const SECTIONS = {
 
 /**
  * The signed-in user's whole library as one JSON download ("Download your data"). 401 signed out, 429 past
- * the export throttle; every error is JSON and `no-store`. Everything is read before the first byte, so a
+ * the export throttle, 403 for a cross-site or same-site request (`Sec-Fetch-Site`); every error is JSON and `no-store`. Everything is read before the first byte, so a
  * failure is a clean 500, never a truncated file. The body is streamed: a heavy library passes Vercel's
  * 4.5 MB cap for buffered responses.
  * ponytail: whole tables are read into memory; page with a cursor if one account ever holds hundreds of
  * thousands of rows.
  */
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   try {
+    // A cross-site navigation would save the user's file and spend their export quota; no header (older
+    // browsers, a script) is allowed.
+    const site = request.headers.get("sec-fetch-site");
+    if (site !== null && site !== "same-origin" && site !== "none") {
+      return Response.json({ error: "forbidden" }, { status: 403, headers: UNCACHED });
+    }
     const userId = await currentUserId();
     if (!userId) return Response.json({ error: "unauthenticated" }, { status: 401, headers: UNCACHED });
     if (!(await allowExport(userId))) return Response.json({ error: "rateLimited" }, { status: 429, headers: UNCACHED });

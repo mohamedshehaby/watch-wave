@@ -21,6 +21,8 @@ vi.mock("@/lib/db", () => ({ default: db }));
 
 import { GET } from "@/app/api/export/route";
 
+const req = (site?: string) =>
+  new Request("http://localhost/api/export", { headers: site === undefined ? {} : { "sec-fetch-site": site } });
 const at = (iso: string) => new Date(iso);
 const reads = () => [db.user.findUnique, ...Object.values(db).flatMap((model) => ("findMany" in model ? [model.findMany] : []))];
 const SECRET_TOKEN = "AbC-_0123456789abcdefghijklmnopqrstuvwxyzAB";
@@ -38,7 +40,7 @@ afterEach(() => vi.useRealTimers());
 describe("GET /api/export: refusals", () => {
   it("answers 401 JSON when signed out, uncacheable, not a download, with no throttle or database read", async () => {
     mockCurrentUserId.mockResolvedValue(null);
-    const response = await GET();
+    const response = await GET(req());
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: "unauthenticated" });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -47,9 +49,25 @@ describe("GET /api/export: refusals", () => {
     for (const read of reads()) expect(read).not.toHaveBeenCalled();
   });
 
+  it.each(["cross-site", "same-site"])("answers 403 for a %s request, before the session, the throttle or any read", async (site) => {
+    const response = await GET(req(site));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "forbidden" });
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(mockCurrentUserId).not.toHaveBeenCalled();
+    expect(mockAllowExport).not.toHaveBeenCalled();
+    for (const read of reads()) expect(read).not.toHaveBeenCalled();
+  });
+
+  it.each(["same-origin", "none", undefined])("serves the file when Sec-Fetch-Site is %s", async (site) => {
+    const response = await GET(req(site));
+    expect(response.status).toBe(200);
+    expect(mockAllowExport).toHaveBeenCalledWith("user1");
+  });
+
   it("answers 429 when throttled, before reading the library", async () => {
     mockAllowExport.mockResolvedValue(false);
-    const response = await GET();
+    const response = await GET(req());
     expect(response.status).toBe(429);
     expect(await response.json()).toEqual({ error: "rateLimited" });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -64,7 +82,7 @@ describe("GET /api/export: refusals", () => {
   ])("answers a clean 500 JSON, never a partial file, when %s fails", async (_what, fail) => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     fail();
-    const response = await GET();
+    const response = await GET(req());
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: "internal" });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -76,7 +94,7 @@ describe("GET /api/export: refusals", () => {
 
 describe("GET /api/export: the file", () => {
   it("is a private, uncacheable JSON attachment named with the UTC date", async () => {
-    const response = await GET();
+    const response = await GET(req());
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("application/json; charset=utf-8");
     expect(response.headers.get("Content-Disposition")).toBe('attachment; filename="watch-wave-2026-12-05.json"');
@@ -86,7 +104,7 @@ describe("GET /api/export: the file", () => {
   });
 
   it("has the format, version 1 and every section for an empty library", async () => {
-    expect(await (await GET()).json()).toEqual({
+    expect(await (await GET(req())).json()).toEqual({
       format: "watch-wave-library",
       version: 1,
       exportedAt: "2026-12-05T23:30:00.000Z",
@@ -142,7 +160,7 @@ describe("GET /api/export: the file", () => {
 
   it("maps every section to the documented fields", async () => {
     libraryRows();
-    const file = await (await GET()).json();
+    const file = await (await GET(req())).json();
     expect(file.account).toEqual({
       name: "Sam", email: "sam@example.com", createdAt: "2026-03-01T10:00:00.000Z", watchRegion: "DE", watchProviderIds: [8, 337],
     });
@@ -177,7 +195,7 @@ describe("GET /api/export: the file", () => {
 
   it("never carries an internal id, the user id, a name key, a share token or a password hash", async () => {
     libraryRows();
-    const text = await (await GET()).text();
+    const text = await (await GET(req())).text();
     expect(text).not.toContain(SECRET_TOKEN);
     expect(text).not.toContain("$2b$");
     const keys = new Set<string>();
@@ -197,7 +215,7 @@ describe("GET /api/export: the file", () => {
   });
 
   it("reads only the signed-in user's rows, each section newest first", async () => {
-    await GET();
+    await GET(req());
     expect(db.user.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "user1" } }));
     for (const model of [db.rating, db.favorite, db.customList, db.episodeWatch, db.recentView, db.watchStatus, db.personFollow]) {
       for (const [args] of model.findMany.mock.calls) expect(args.where.userId).toBe("user1");
