@@ -82,14 +82,6 @@ export async function getWhereToWatch(
   };
 }
 
-export async function getMovieProviders(id: string | number): Promise<WatchProviders> {
-  return (await getWhereToWatch("movie", id, null)).providers;
-}
-
-export async function getTvShowProviders(id: string | number): Promise<WatchProviders> {
-  return (await getWhereToWatch("tv", id, null)).providers;
-}
-
 /** The ISO 3166-1 codes of the countries TMDB has watch data for. */
 export async function getProviderRegions(): Promise<string[]> {
   const raw = await tmdbFetch<RawProviderRegions>("/watch/providers/regions");

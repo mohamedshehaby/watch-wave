@@ -2,8 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import movieProvidersFixture from "./__fixtures__/movie-watch-providers-969681.json";
 import tvProvidersFixture from "./__fixtures__/tv-watch-providers-51025.json";
 import {
-  PROVIDER_REGION, getMovieProviders, getProviderCatalogue, getProviderRegions, getTvShowProviders,
-  getWhereToWatch, mapServiceOffers, mapWatchProviders,
+  PROVIDER_REGION, getProviderCatalogue, getProviderRegions, getWhereToWatch, mapServiceOffers, mapWatchProviders,
 } from "@/lib/tmdb/providers";
 import type { RawProviderList, RawWatchProviderResponse } from "@/lib/tmdb/types.raw";
 
@@ -60,18 +59,18 @@ describe("mapWatchProviders", () => {
 });
 
 describe("getters", () => {
-  it("getMovieProviders hits /movie/:id/watch/providers", async () => {
+  it("getWhereToWatch('movie') hits /movie/:id/watch/providers", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => rawMovie });
     vi.stubGlobal("fetch", fetchMock);
-    const providers = await getMovieProviders(969681);
+    const { providers } = await getWhereToWatch("movie", 969681, null);
     expect(String(fetchMock.mock.calls[0][0])).toContain("/movie/969681/watch/providers");
     expect(providers).toEqual({ link: null, flatrate: [], rent: [], buy: [] });
   });
 
-  it("getTvShowProviders hits /tv/:id/watch/providers and accepts a string id", async () => {
+  it("getWhereToWatch('tv') hits /tv/:id/watch/providers and accepts a string id", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => rawTv });
     vi.stubGlobal("fetch", fetchMock);
-    await getTvShowProviders("51025");
+    await getWhereToWatch("tv", "51025", null);
     expect(String(fetchMock.mock.calls[0][0])).toContain("/tv/51025/watch/providers");
   });
 });

@@ -19,9 +19,8 @@ import ShareButton from "@/features/common/ShareButton";
 import HeroLibraryControls from "@/features/library/HeroLibraryControls";
 import { getFavoriteKeys } from "@/lib/actions/favorites";
 import SeriesFacts from "@/features/series/SeriesFacts";
-import WatchProviders from "@/features/common/WatchProviders";
+import WhereToWatchSection from "@/features/common/WhereToWatchSection";
 import Reviews from "@/features/common/Reviews";
-import { getTvShowProviders } from "@/lib/tmdb/providers";
 import { getTvShowReviews } from "@/lib/tmdb/reviews";
 import RecordRecentlyViewed from "@/features/media/RecordRecentlyViewed";
 import CertificationBadge from "@/features/common/CertificationBadge";
@@ -43,14 +42,6 @@ async function SeriesCast({ id }: { id: string }) {
     return [];
   });
   return <CastRow cast={cast} />;
-}
-
-async function SeriesProviders({ id }: { id: string }) {
-  const providers = await getTvShowProviders(id).catch((e: unknown) => {
-    console.warn(`watch providers unavailable for tv ${id}`, e);
-    return { link: null, flatrate: [], rent: [], buy: [] };
-  });
-  return <WatchProviders providers={providers} />;
 }
 
 async function SeriesReviews({ id }: { id: string }) {
@@ -166,7 +157,7 @@ async function SeriesDetailsView({ id }: { id: string }) {
         </Suspense>
 
         <Suspense fallback={null}>
-          <SeriesProviders id={id} />
+          <WhereToWatchSection mediaType="tv" id={id} />
         </Suspense>
 
         <Suspense fallback={null}>
