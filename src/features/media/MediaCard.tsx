@@ -5,8 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { FaStar } from "react-icons/fa6";
 import { paths } from "@/app/paths";
-import { backdropUrl } from "@/lib/tmdb/images";
-import type { MediaSummary } from "@/lib/types";
+import { backdropUrl, logoUrl } from "@/lib/tmdb/images";
+import type { MediaSummary, WatchProvider } from "@/lib/types";
 import FavoriteButton from "@/features/favorites/FavoriteButton";
 import UserRatingBadge from "@/features/ratings/RatingBadge";
 
@@ -16,16 +16,48 @@ export function mediaHref(media: Pick<MediaSummary, "mediaType" | "id">) {
     : paths.seriesDetails(media.id);
 }
 
+/** Which of the user's services carry the title: up to three logos, then "+N"; one name for the whole badge. */
+function ServicesBadge({ providers }: { providers: WatchProvider[] }) {
+  const shown = providers.slice(0, 3);
+  return (
+    <span
+      role="img"
+      aria-label={`On your services: ${providers.map((p) => p.name).join(", ")}`}
+      className="inline-flex items-center gap-1 rounded-full bg-black/70 p-1"
+    >
+      {shown.map((provider) => {
+        const src = logoUrl(provider.logoPath, "w92");
+        return src ? (
+          <Image key={provider.id} width={20} height={20} alt="" className="h-5 w-5 rounded-[5px]" src={src} />
+        ) : (
+          <span
+            key={provider.id}
+            className="flex h-5 w-5 items-center justify-center rounded-[5px] bg-[#27272a] text-[10px] font-semibold text-white"
+          >
+            {provider.name.charAt(0)}
+          </span>
+        );
+      })}
+      {providers.length > shown.length && (
+        <span className="pr-1 text-xs font-semibold text-white">+{providers.length - shown.length}</span>
+      )}
+    </span>
+  );
+}
+
 function MediaCard({
   media,
   initialIsFavorite,
   userRating,
   refreshOnSave,
+  availableOn,
 }: {
   media: MediaSummary;
   initialIsFavorite?: boolean;
   userRating?: number;
   refreshOnSave?: boolean;
+  /** The user's services that carry the title (the Watchlist tab); top-right, so never with initialIsFavorite. */
+  availableOn?: WatchProvider[];
 }) {
   const src = backdropUrl(media.backdropPath, "w500");
 
@@ -42,6 +74,11 @@ function MediaCard({
         {userRating !== undefined && (
           <div className="pointer-events-none absolute left-2 top-2 z-20">
             <UserRatingBadge value={userRating} />
+          </div>
+        )}
+        {availableOn && availableOn.length > 0 && (
+          <div className="pointer-events-none absolute right-2 top-2 z-20">
+            <ServicesBadge providers={availableOn} />
           </div>
         )}
         {initialIsFavorite !== undefined && (

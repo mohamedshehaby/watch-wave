@@ -35,15 +35,16 @@ export async function mapSettled<T, R>(
   return out;
 }
 
+// One library row's details.
+export function getRowDetails(row: Row): Promise<Details> {
+  return row.mediaType === "movie" ? getMovieDetails(row.tmdbId) : getTvShowDetails(row.tmdbId);
+}
+
 // Fetches details for each library row through mapSettled.
 export async function getDetailsSettled<R extends Row>(
   rows: R[],
   what: string,
 ): Promise<{ row: R; media: Details }[]> {
-  const out = await mapSettled<R, Details>(
-    rows,
-    (row) => (row.mediaType === "movie" ? getMovieDetails(row.tmdbId) : getTvShowDetails(row.tmdbId)),
-    (row) => `${what} ${row.mediaType}:${row.tmdbId}`,
-  );
+  const out = await mapSettled<R, Details>(rows, getRowDetails, (row) => `${what} ${row.mediaType}:${row.tmdbId}`);
   return out.map(({ item, value }) => ({ row: item, media: value }));
 }
