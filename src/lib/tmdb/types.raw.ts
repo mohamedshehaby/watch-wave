@@ -115,9 +115,13 @@ export interface RawPerson {
   known_for_department: string | null;
 }
 
-/** One entry of /person/{id}/combined_credits.cast. Movie and TV entries share a shape but use different field names. */
+/**
+ * One entry of /person/{id}/combined_credits.cast or .crew. Movie and TV entries share a shape but use
+ * different field names; cast entries carry `character`, crew entries `job` and `department`.
+ */
 export interface RawCombinedCredit {
   id: number;
+  adult?: boolean;
   media_type: "movie" | "tv";
   title?: string;
   name?: string;
@@ -129,11 +133,14 @@ export interface RawCombinedCredit {
   vote_average: number;
   genre_ids: number[];
   character?: string | null;
+  job?: string;
+  department?: string;
 }
 
 export interface RawCombinedCredits {
   id: number;
   cast: RawCombinedCredit[];
+  crew: RawCombinedCredit[];
 }
 
 /** One entry of /tv/{id}/season/{n}.episodes, and the base of a single-episode response. */

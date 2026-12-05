@@ -22,7 +22,7 @@ export const watchedKey = (showId: number, seasonNumber: number, episodeNumber: 
   `${showId}:${seasonNumber}:${episodeNumber}`;
 
 /** `iso` moved by `days`, still a UTC `YYYY-MM-DD`. */
-const shift = (iso: string, days: number) => todayIso(new Date(Date.parse(iso) + days * 86_400_000));
+export const shift = (iso: string, days: number) => todayIso(new Date(Date.parse(iso) + days * 86_400_000));
 
 const byDate = (dir: 1 | -1) => (a: UpcomingEpisode, b: UpcomingEpisode) =>
   dir * a.airDate.localeCompare(b.airDate) ||

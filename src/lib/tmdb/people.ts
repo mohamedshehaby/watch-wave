@@ -4,7 +4,7 @@ import { mapKnownFor } from "./search";
 import type {
   RawCombinedCredit, RawCombinedCredits, RawPaginated, RawPerson, RawPersonSummary,
 } from "./types.raw";
-import type { Filmography, FilmographyCredit, Paginated, Person, PersonSummary } from "@/lib/types";
+import type { Filmography, FilmographyCredit, Paginated, Person, PersonCredit, PersonSummary } from "@/lib/types";
 
 export function mapPerson(raw: RawPerson): Person {
   return {
@@ -64,6 +64,29 @@ export function mapFilmography(raw: RawCombinedCredits, movieGenres: GenreMap, t
   };
 }
 
+function mapPersonCredit(raw: RawCombinedCredit) {
+  const isMovie = raw.media_type === "movie";
+  return {
+    mediaType: raw.media_type,
+    id: raw.id,
+    title: (isMovie ? raw.title : raw.name) ?? "",
+    posterPath: raw.poster_path,
+    date: (isMovie ? raw.release_date : raw.first_air_date) ?? "",
+    genreIds: raw.genre_ids ?? [],
+    adult: raw.adult === true,
+  };
+}
+
+/** Every cast and crew entry, flat and in TMDB's order: no dedupe, no genre names (the follow feed's input). */
+export function mapPersonCredits(raw: RawCombinedCredits): PersonCredit[] {
+  return [
+    ...raw.cast.map((c): PersonCredit => ({ kind: "cast", ...mapPersonCredit(c), character: c.character ?? "" })),
+    ...(raw.crew ?? []).map((c): PersonCredit => ({
+      kind: "crew", ...mapPersonCredit(c), job: c.job ?? "", department: c.department ?? "",
+    })),
+  ];
+}
+
 export async function getPerson(id: string | number): Promise<Person> {
   return mapPerson(await tmdbFetch<RawPerson>(`/person/${id}`));
 }
@@ -75,6 +98,11 @@ export async function getPersonFilmography(id: string | number): Promise<Filmogr
     tmdbFetch<RawCombinedCredits>(`/person/${id}/combined_credits`),
   ]);
   return mapFilmography(raw, movieGenres, tvGenres);
+}
+
+/** The same request as getPersonFilmography, so the person page and the follow feed share one cache entry. */
+export async function getPersonCredits(id: string | number): Promise<PersonCredit[]> {
+  return mapPersonCredits(await tmdbFetch<RawCombinedCredits>(`/person/${id}/combined_credits`));
 }
 
 /** One /person/popular row as the card-level `PersonSummary` the UI renders.
