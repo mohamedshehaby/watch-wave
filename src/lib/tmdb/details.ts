@@ -7,12 +7,13 @@ type Details = MovieDetails | TvShowDetails;
 
 const CONCURRENCY = 8;
 
-// Runs `fn` over every item, at most CONCURRENCY at a time (a library can hold hundreds of rows), and keeps
+// Runs `fn` over every item, at most `concurrency` at a time (a library can hold hundreds of rows), and keeps
 // input order; a failure is warned about once (`<describe(item)> unavailable`) and dropped.
 export async function mapSettled<T, R>(
   items: T[],
   fn: (item: T) => Promise<R>,
   describe: (item: T) => string,
+  concurrency = CONCURRENCY,
 ): Promise<{ item: T; value: R }[]> {
   const settled = new Array<PromiseSettledResult<R>>(items.length);
   let next = 0;
@@ -26,7 +27,7 @@ export async function mapSettled<T, R>(
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
   const out: { item: T; value: R }[] = [];
   settled.forEach((result, i) => {
     if (result.status === "fulfilled") out.push({ item: items[i], value: result.value });

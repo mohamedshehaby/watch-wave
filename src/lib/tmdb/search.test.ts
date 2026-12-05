@@ -2,12 +2,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import searchFixture from "./__fixtures__/search-multi-matrix-1.json";
 import movieGenresFixture from "./__fixtures__/genres-movie.json";
 import tvGenresFixture from "./__fixtures__/genres-tv.json";
+import crashFixture from "./__fixtures__/search-movie-crash.json";
+import crash2004Fixture from "./__fixtures__/search-movie-crash-2004.json";
+import duneFixture from "./__fixtures__/search-movie-dune.json";
+import { pickMovieMatch } from "@/lib/libraryImport";
 import { genreNames } from "@/lib/tmdb/genres";
 import {
   KIND_ORDER,
   countByKind,
   firstNonEmptyKind,
   mapSearchHit,
+  searchMovies,
   searchMulti,
 } from "@/lib/tmdb/search";
 import type { RawKnownFor, RawPaginated, RawSearchMultiResult } from "@/lib/tmdb/types.raw";
@@ -139,5 +144,65 @@ describe("searchMulti", () => {
     expect(result.page).toBe(rawSearch.page);
     expect(result.totalPages).toBe(rawSearch.total_pages);
     expect(result.totalResults).toBe(rawSearch.total_results);
+  });
+});
+
+describe("searchMovies", () => {
+  const stub = (body: unknown) => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => body });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  };
+  const params = (fetchMock: ReturnType<typeof vi.fn>) => new URL(String(fetchMock.mock.calls[0][0])).searchParams;
+
+  it("asks /search/movie for films released (in any form) in the year, adult titles excluded", async () => {
+    const fetchMock = stub(crash2004Fixture);
+    await searchMovies("Crash", 2004);
+    expect(new URL(String(fetchMock.mock.calls[0][0])).pathname).toBe("/3/search/movie");
+    expect(params(fetchMock).get("query")).toBe("Crash");
+    expect(params(fetchMock).get("year")).toBe("2004");
+    expect(params(fetchMock).get("include_adult")).toBe("false");
+    expect(params(fetchMock).has("primary_release_year")).toBe(false);
+  });
+
+  it("sends no year when there is none", async () => {
+    const fetchMock = stub(crashFixture);
+    await searchMovies("Crash");
+    expect(params(fetchMock).has("year")).toBe(false);
+  });
+
+  it("maps the first page to candidates", async () => {
+    stub(duneFixture);
+    const [first] = await searchMovies("Dune");
+    expect(first).toEqual({
+      mediaType: "movie", tmdbId: 438631, title: "Dune", originalTitle: "Dune",
+      posterPath: duneFixture.results[0].poster_path, year: 2021, voteCount: duneFixture.results[0].vote_count,
+    });
+  });
+
+  // The real searches behind the Letterboxd rules: a year search returns every film released that year,
+  // festival premieres included, and the match rules pick among them.
+  it("matches Paul Haggis's Crash (TIFF 2004, US 2005) for Crash (2004), not the obscure 2004 namesake", async () => {
+    stub(crash2004Fixture);
+    expect(pickMovieMatch("Crash", await searchMovies("Crash", 2004), 2004)).toMatchObject({
+      status: "matched", candidate: { tmdbId: 1640 },
+    });
+  });
+
+  it("tells the Dune remakes apart by year, and calls a yearless Dune or Crash ambiguous", async () => {
+    stub(duneFixture);
+    const dune = await searchMovies("Dune");
+    expect(pickMovieMatch("Dune", dune, 1984)).toMatchObject({ status: "matched", candidate: { tmdbId: 841 } });
+    expect(pickMovieMatch("Dune", dune, 2021)).toMatchObject({ status: "matched", candidate: { tmdbId: 438631 } });
+    expect(pickMovieMatch("Dune", dune)).toEqual({ status: "ambiguous" });
+    stub(crashFixture);
+    expect(pickMovieMatch("Crash", await searchMovies("Crash"))).toEqual({ status: "ambiguous" });
+  });
+
+  it("matches Cronenberg's Crash for 1996 from the yearless search (the fallback)", async () => {
+    stub(crashFixture);
+    expect(pickMovieMatch("Crash", await searchMovies("Crash"), 1996)).toMatchObject({
+      status: "matched", candidate: { tmdbId: 884 },
+    });
   });
 });

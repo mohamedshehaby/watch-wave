@@ -66,12 +66,18 @@ const MINUTE = 60 * 1000;
  *   spraying passwords across many emails.
  * - 10 sign-ups per IP / hour: "Email already exists" is an oracle; this holds it to 240 probes/day/IP
  *   while leaving room for a shared network and ~10 signed-in harness runs an hour.
+ * The same table throttles signed-in library work per user:
+ * - 150 import batches / hour: one 10,000-row file (100 batches), its retry pass and a smaller file; a batch
+ *   is at most 100 rows and 200 TMDB lookups, so one account causes at most 30,000 TMDB calls an hour.
+ * - 20 exports / hour: a whole-library read is the heaviest query a user can ask for.
  * Every window must stay within THROTTLE_RETENTION_MS, which is what the pruning keeps.
  */
 export const AUTH_LIMITS = {
   signInPerEmail: { limit: 10, windowMs: 15 * MINUTE },
   signInPerIp: { limit: 30, windowMs: 15 * MINUTE },
   signUpPerIp: { limit: 10, windowMs: HOUR },
+  importPerUser: { limit: 150, windowMs: HOUR },
+  exportPerUser: { limit: 20, windowMs: HOUR },
 } as const;
 const THROTTLE_RETENTION_MS = HOUR;
 
@@ -101,6 +107,7 @@ export function ipBucket(raw: string): string {
 }
 
 const emailKey = (purpose: string, email: string) => `${purpose}:${hashToken(email.trim().toLowerCase())}`;
+const userKey = (purpose: string, userId: string) => `${purpose}:${hashToken(userId)}`;
 const ipKey = (purpose: string, ip: string) => `${purpose}:${hashToken(ipBucket(ip))}`;
 
 export const PRUNE_ONE_IN = 50;
@@ -162,4 +169,14 @@ export async function clearSignInFailures(email: string): Promise<void> {
 /** Records a sign-up attempt per IP, or refuses it at the limit. Unthrottled when the IP is unknown. */
 export async function allowSignUp(ip: string | null): Promise<boolean> {
   return ip ? consume([{ key: ipKey("signup-ip", ip), ...AUTH_LIMITS.signUpPerIp }]) : true;
+}
+
+/** Records one import batch for the user, or refuses it at the hourly limit. A database error throws. */
+export function allowImportBatch(userId: string): Promise<boolean> {
+  return consume([{ key: userKey("import-user", userId), ...AUTH_LIMITS.importPerUser }]);
+}
+
+/** Records one library export for the user, or refuses it at the hourly limit. A database error throws. */
+export function allowExport(userId: string): Promise<boolean> {
+  return consume([{ key: userKey("export-user", userId), ...AUTH_LIMITS.exportPerUser }]);
 }

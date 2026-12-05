@@ -2,8 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import movieIdsFixture from "./__fixtures__/movie-external-ids-969681.json";
 import tvIdsFixture from "./__fixtures__/tv-external-ids-51025.json";
 import personIdsFixture from "./__fixtures__/person-external-ids-287.json";
+import findMovieFixture from "./__fixtures__/find-tt0113277.json";
+import findTvFixture from "./__fixtures__/find-tt0306414.json";
+import findEpisodeFixture from "./__fixtures__/find-tt0749451.json";
 import {
-  getMovieExternalIds, getPersonExternalIds, getTvExternalIds, mapExternalLinks,
+  findByImdbId, getMovieExternalIds, getPersonExternalIds, getTvExternalIds, mapExternalLinks,
 } from "@/lib/tmdb/externalIds";
 import type { RawExternalIds } from "@/lib/tmdb/types.raw";
 
@@ -82,4 +85,57 @@ describe("the getters", () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain("/person/287/external_ids");
     expect(links.homepage).toBeNull();
   });
+});
+
+describe("findByImdbId", () => {
+  it("asks /find for the IMDb id and maps a movie", async () => {
+    const fetchMock = stubJson(findMovieFixture);
+    expect(await findByImdbId("tt0113277")).toEqual({
+      movies: [{
+        mediaType: "movie", tmdbId: 949, title: "Heat", originalTitle: "Heat",
+        posterPath: findMovieFixture.movie_results[0].poster_path, year: 1995,
+        voteCount: findMovieFixture.movie_results[0].vote_count,
+      }],
+      tv: [],
+      episode: false,
+    });
+    const url = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(url.pathname).toBe("/3/find/tt0113277");
+    expect(url.searchParams.get("external_source")).toBe("imdb_id");
+  });
+
+  it("maps a series from tv_results, using name and first_air_date", async () => {
+    stubJson(findTvFixture);
+    const found = await findByImdbId("tt0306414");
+    expect(found.movies).toEqual([]);
+    expect(found.tv).toEqual([{
+      mediaType: "tv", tmdbId: 1438, title: "The Wire", originalTitle: "The Wire",
+      posterPath: findTvFixture.tv_results[0].poster_path, year: 2002,
+      voteCount: findTvFixture.tv_results[0].vote_count,
+    }]);
+    expect(found.episode).toBe(false);
+  });
+
+  it("flags an id that is only an episode", async () => {
+    stubJson(findEpisodeFixture);
+    expect(await findByImdbId("tt0749451")).toEqual({ movies: [], tv: [], episode: true });
+  });
+
+  it("tolerates missing arrays, titles and dates", async () => {
+    stubJson({ movie_results: [{ id: 5 }] });
+    expect(await findByImdbId("tt0000005")).toEqual({
+      movies: [{ mediaType: "movie", tmdbId: 5, title: "", originalTitle: "", posterPath: null, year: null, voteCount: 0 }],
+      tv: [],
+      episode: false,
+    });
+  });
+
+  it.each(["nm0000093", "tt", "tt12345678901", "tt0113277/../x", "../tt0113277"])(
+    "refuses %j before it reaches the URL path",
+    async (id) => {
+      const fetchMock = stubJson(findMovieFixture);
+      await expect(findByImdbId(id)).rejects.toThrow();
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
 });

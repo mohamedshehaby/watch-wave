@@ -1,6 +1,8 @@
 import { tmdbFetch } from "./client";
-import type { RawExternalIds } from "./types.raw";
-import type { ExternalLinks } from "@/lib/types";
+import { mapMovieCandidate, yearOf } from "./search";
+import type { RawExternalIds, RawFindResponse, RawTvResult } from "./types.raw";
+import { IMDB_ID, type FindResult } from "@/lib/libraryImport";
+import type { ExternalLinks, ImportCandidate } from "@/lib/types";
 
 const IMDB_BASE = "https://www.imdb.com";
 const FACEBOOK_BASE = "https://www.facebook.com";
@@ -57,4 +59,27 @@ export async function getTvExternalIds(
 /** People have no homepage field in this app's Person type, so none is threaded through. */
 export async function getPersonExternalIds(id: string | number): Promise<ExternalLinks> {
   return mapExternalLinks(await tmdbFetch<RawExternalIds>(`/person/${id}/external_ids`));
+}
+
+function mapTvCandidate(raw: RawTvResult): ImportCandidate {
+  return {
+    mediaType: "tv",
+    tmdbId: raw.id,
+    title: raw.name ?? "",
+    originalTitle: raw.original_name ?? "",
+    posterPath: raw.poster_path ?? null,
+    year: yearOf(raw.first_air_date),
+    voteCount: raw.vote_count ?? 0,
+  };
+}
+
+/** What TMDB knows under an IMDb title id. The id is checked before it goes into the path. */
+export async function findByImdbId(imdbId: string): Promise<FindResult> {
+  if (!IMDB_ID.test(imdbId)) throw new Error("Not an IMDb title id");
+  const raw = await tmdbFetch<RawFindResponse>(`/find/${imdbId}`, { external_source: "imdb_id" });
+  return {
+    movies: (raw.movie_results ?? []).map(mapMovieCandidate),
+    tv: (raw.tv_results ?? []).map(mapTvCandidate),
+    episode: (raw.tv_episode_results ?? []).length > 0,
+  };
 }

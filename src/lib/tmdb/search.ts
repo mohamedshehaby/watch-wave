@@ -1,7 +1,7 @@
 import { tmdbFetch } from "./client";
 import { genreNames, getMovieGenreMap, getTvGenreMap, type GenreMap } from "./genres";
-import type { RawKnownFor, RawPaginated, RawSearchMultiResult } from "./types.raw";
-import { KIND_ORDER, type HitCounts, type Paginated, type SearchHit } from "@/lib/types";
+import type { RawKnownFor, RawMovieResult, RawPaginated, RawSearchMultiResult } from "./types.raw";
+import { KIND_ORDER, type HitCounts, type ImportCandidate, type Paginated, type SearchHit } from "@/lib/types";
 
 // Re-exported so existing consumers of this module keep working: these are
 // pure client-safe values (no TMDB client code), so they live in
@@ -107,4 +107,32 @@ export async function searchMulti(query: string, page = 1): Promise<Paginated<Se
     totalPages: raw.total_pages,
     totalResults: raw.total_results,
   };
+}
+
+/** "1995-12-15" -> 1995; null when TMDB has no date. */
+export function yearOf(date: string | undefined): number | null {
+  const year = Number(date?.slice(0, 4));
+  return year > 0 ? year : null;
+}
+
+export function mapMovieCandidate(raw: RawMovieResult): ImportCandidate {
+  return {
+    mediaType: "movie",
+    tmdbId: raw.id,
+    title: raw.title ?? "",
+    originalTitle: raw.original_title ?? "",
+    posterPath: raw.poster_path ?? null,
+    year: yearOf(raw.release_date),
+    voteCount: raw.vote_count ?? 0,
+  };
+}
+
+/**
+ * The first page of /search/movie for a Letterboxd row. `year` is TMDB's "released that year in any form"
+ * filter, not `primary_release_year`: Letterboxd dates a film by its first release (a festival premiere), and
+ * a primary-year search for Crash (2004) finds only an obscure namesake, not Paul Haggis's film (US 2005).
+ */
+export async function searchMovies(query: string, year?: number): Promise<ImportCandidate[]> {
+  const raw = await tmdbFetch<RawPaginated<RawMovieResult>>("/search/movie", { query, year, include_adult: "false" });
+  return raw.results.map(mapMovieCandidate);
 }

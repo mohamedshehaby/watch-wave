@@ -11,6 +11,8 @@ vi.mock("@/lib/db", () => ({ default: db }));
 
 import {
   allowAuthEmail,
+  allowExport,
+  allowImportBatch,
   allowSignIn,
   allowSignUp,
   AUTH_LIMITS,
@@ -336,5 +338,36 @@ describe("allowSignUp", () => {
   it("allows without touching the table when the IP is unknown", async () => {
     expect(await allowSignUp(null)).toBe(true);
     expect(db.authEmailRequest.createManyAndReturn).not.toHaveBeenCalled();
+  });
+});
+
+describe("allowImportBatch / allowExport", () => {
+  it("counts import batches per user, 150 an hour, under a hashed user key", async () => {
+    expect(AUTH_LIMITS.importPerUser).toEqual({ limit: 150, windowMs: 60 * 60 * 1000 });
+    db.authEmailRequest.count.mockResolvedValue(AUTH_LIMITS.importPerUser.limit);
+    expect(await allowImportBatch("user_1")).toBe(true);
+    expect(inserted()).toEqual([{ key: `import-user:${hashToken("user_1")}` }]);
+    expect(JSON.stringify(db.authEmailRequest.createManyAndReturn.mock.calls)).not.toContain("user_1");
+    const since = db.authEmailRequest.count.mock.calls[0][0].where.createdAt.gt.getTime();
+    expect(Date.now() - since).toBeGreaterThanOrEqual(60 * 60 * 1000 - 5);
+  });
+
+  it("refuses the 151st batch and removes its own row", async () => {
+    db.authEmailRequest.count.mockResolvedValue(AUTH_LIMITS.importPerUser.limit + 1);
+    expect(await allowImportBatch("user_1")).toBe(false);
+    expect(db.authEmailRequest.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["r0"] } } });
+  });
+
+  it("counts exports per user, 20 an hour, separately from imports", async () => {
+    expect(AUTH_LIMITS.exportPerUser).toEqual({ limit: 20, windowMs: 60 * 60 * 1000 });
+    db.authEmailRequest.count.mockResolvedValue(AUTH_LIMITS.exportPerUser.limit + 1);
+    expect(await allowExport("user_1")).toBe(false);
+    expect(inserted()).toEqual([{ key: `export-user:${hashToken("user_1")}` }]);
+  });
+
+  it("fails closed: a throttle database error throws", async () => {
+    db.authEmailRequest.createManyAndReturn.mockRejectedValue(new Error("db down"));
+    await expect(allowImportBatch("user_1")).rejects.toThrow("db down");
+    await expect(allowExport("user_1")).rejects.toThrow("db down");
   });
 });
