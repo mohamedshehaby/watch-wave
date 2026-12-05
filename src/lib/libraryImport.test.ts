@@ -315,7 +315,8 @@ describe("importBatches", () => {
       ratingsFile(lb(2, "cafe", 2001, 9)),
       listFile("watchlist", lb(2, "Café", 2001)),
     ]);
-    expect(covered).toEqual(new Set(["0:2", "2:2"]));
+    // Each covered row points at the ratings row whose outcome it shares in the report.
+    expect(covered).toEqual(new Map([["0:2", "1:2"], ["2:2", "3:2"]]));
     const sent = (file: number) => batches.filter((b) => b.file === file).flatMap((b) => b.rows.map((r) => r.row));
     expect(sent(0)).toEqual([3]);
     expect(sent(2)).toEqual([3]);

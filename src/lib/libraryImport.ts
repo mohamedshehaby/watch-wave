@@ -218,15 +218,18 @@ const identity = (row: ImportRow) =>
 /**
  * The batches to send, ratings files first, then watched, then watchlist (the result does not depend on the
  * order; it only makes progress readable). A watched row whose title is also in a ratings file of the same
- * import is not sent (the rating marks it watched): those are `covered`, keyed "<file index>:<row>".
+ * import is not sent (the rating marks it watched): `covered` maps it ("<file index>:<row>") to that ratings
+ * row, whose outcome the report gives it.
  */
 export function importBatches(
   files: { target: ImportTarget; rows: FileRow[] }[],
-): { batches: ImportBatch[]; covered: Set<string> } {
-  const rated = new Set(
-    files.filter((f) => f.target === "ratings").flatMap((f) => f.rows.flatMap((r) => (r.send ? [identity(r.send)] : []))),
-  );
-  const covered = new Set<string>();
+): { batches: ImportBatch[]; covered: Map<string, string> } {
+  const rated = new Map<string, string>();
+  files.forEach((f, file) => {
+    if (f.target !== "ratings") return;
+    for (const r of f.rows) if (r.send && !rated.has(identity(r.send))) rated.set(identity(r.send), `${file}:${r.row}`);
+  });
+  const covered = new Map<string, string>();
   const batches: ImportBatch[] = [];
   for (const target of ORDER) {
     files.forEach((f, file) => {
@@ -234,7 +237,8 @@ export function importBatches(
       const rows: ImportRow[] = [];
       for (const r of f.rows) {
         if (!r.send) continue;
-        if (target === "watched" && rated.has(identity(r.send))) covered.add(`${file}:${r.row}`);
+        const by = target === "watched" ? rated.get(identity(r.send)) : undefined;
+        if (by) covered.set(`${file}:${r.row}`, by);
         else rows.push(r.send);
       }
       for (let i = 0; i < rows.length; i += IMPORT_BATCH) batches.push({ file, target, rows: rows.slice(i, i + IMPORT_BATCH) });
