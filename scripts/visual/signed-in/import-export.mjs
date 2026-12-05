@@ -8,7 +8,7 @@ import { PrismaClient } from '@prisma/client';
 import { seedAllowed } from '../seed-guard.mjs';
 
 const FIXTURES = ['imdb-ratings.csv', 'ratings.csv', 'watchlist.csv'].map((name) =>
-  fileURLToPath(new URL(`../fixtures/${name}`, import.meta.url)),
+  fileURLToPath(new URL(`../fixtures/import/${name}`, import.meta.url)),
 );
 // Heat, The Wire, Crouching Tiger, Spirited Away, Parasite: no other module uses these.
 const KEYS = [['movie', 949], ['tv', 1438], ['movie', 146], ['movie', 129], ['movie', 496243]];
@@ -116,8 +116,10 @@ export default async function importExport({ page, base, test }) {
 
     await test('import: imports 5, finds 2 missing and skips 2, in 3 batches', async () => {
       await runImport();
-      const summary = page.getByRole('heading', { level: 2, name: 'Summary' });
-      if (!(await summary.evaluate((el) => el === document.activeElement))) throw new Error('focus is not on the summary');
+      // Focus moves in an effect after the report renders, so wait for it rather than read it once.
+      await page
+        .waitForFunction(() => document.activeElement?.id === 'import-summary', null, { timeout: 5000 })
+        .catch(() => { throw new Error('focus is not on the summary'); });
       const got = await expectCounts({ imported: 5, already: 0, kept: 0, notFound: 2, skipped: 2, failed: 0 });
       const table = page.getByRole('grid', { name: 'Titles not imported' });
       for (const reason of ['Not on TMDB', 'No match on TMDB', 'TV episode', 'Row couldn\'t be read']) {
@@ -134,7 +136,7 @@ export default async function importExport({ page, base, test }) {
       const name = download.suggestedFilename();
       if (!/^watch-wave-not-imported-\d{4}-\d{2}-\d{2}\.csv$/.test(name)) throw new Error(`file name ${name}`);
       const text = readFileSync(await download.path(), 'utf8');
-      if (!text.startsWith('﻿File,Row,Title,Year,IMDb ID,Reason\r\n')) throw new Error(`starts ${JSON.stringify(text.slice(0, 60))}`);
+      if (!text.startsWith('\uFEFFFile,Row,Title,Year,IMDb ID,Reason\r\n')) throw new Error(`starts ${JSON.stringify(text.slice(0, 60))}`);
       if (!text.includes('ratings.csv,3,"""Nonexistent"" Film, Part 2",2003,,No match on TMDB\r\n')) throw new Error('no quoted Nonexistent row');
       return `${name}: ${text.trim().split('\r\n').length - 1} rows`;
     });

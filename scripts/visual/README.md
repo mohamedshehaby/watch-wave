@@ -420,7 +420,7 @@ check files exist.
 - **Import and export.** `signed-in/import-export.mjs` (after `home.mjs`, before `lists.mjs`) checks `GET
   /api/export` (200, a `private, no-store`, `nosniff` JSON attachment named `watch-wave-<date>.json`,
   version 1 with every section), follows the account page's "Your data" link to `/import` without a full
-  page load, chooses the three CSVs in `scripts/visual/fixtures/` (`imdb-ratings.csv`, Letterboxd
+  page load, chooses the three CSVs in `scripts/visual/fixtures/import/` (`imdb-ratings.csv`, Letterboxd
   `ratings.csv` and `watchlist.csv`) with the real file input, and checks their kinds, counts and the real
   "Import as" Select default. Import must take 3 action POSTs and end at Imported 5, Not found 2 (an id TMDB
   doesn't know, and a quoted name with no match), Skipped 2 (a TV episode, an unreadable row), with focus
