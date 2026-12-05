@@ -282,7 +282,7 @@ export function pickMovieMatch(
   name: string,
   candidates: ImportCandidate[],
   year?: number,
-): { status: "matched"; candidate: ImportCandidate } | { status: "ambiguous" | "none" } {
+): { status: "matched"; candidate: ImportCandidate } | { status: "ambiguous" } | { status: "none" } {
   const wanted = normalizeTitle(name);
   const exact = titled(candidates).filter(
     (c) =>
