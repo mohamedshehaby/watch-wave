@@ -7,7 +7,22 @@ import MediaGrid from "@/features/media/MediaGrid";
 import { TmdbError } from "@/lib/tmdb/client";
 import { discoverMovies, discoverTvShows } from "@/lib/tmdb/discover";
 import { getMovieGenres, getTvGenres } from "@/lib/tmdb/genres";
+import { getCurrentUser } from "@/lib/queries/apiAuth";
+import { prefsOf, withServices } from "@/lib/whereToWatch";
 import type { DiscoverQuery, MediaType } from "@/lib/types";
+
+/**
+ * One genre page of titles. `services=mine` means the viewer's own country and services: resolved here, inside
+ * the grid's Suspense, and only when the flag is set, so the common path reads nothing. Signed out, or without
+ * services, the flag is ignored. A failed read throws to the route's error.tsx rather than showing an unfiltered
+ * grid under a switch that says on.
+ */
+export async function fetchGenrePage(mediaType: MediaType, genreId: number, query: DiscoverQuery) {
+  const watch = query.services ? (withServices(prefsOf(await getCurrentUser())) ?? undefined) : undefined;
+  return mediaType === "movie"
+    ? discoverMovies({ genreId, ...query, watch })
+    : discoverTvShows({ genreId, ...query, watch });
+}
 
 async function GenreGridView({
   mediaType,
@@ -45,13 +60,10 @@ async function GenreGridView({
         <MediaGrid
           title={heading}
           hideTitle
-          fetchItems={() =>
-            mediaType === "movie"
-              ? discoverMovies({ genreId, ...query })
-              : discoverTvShows({ genreId, ...query })
-          }
+          fetchItems={() => fetchGenrePage(mediaType, genreId, query)}
           displayCount={21}
           showPagination
+          emptyText="No titles match these filters."
         />
       </Suspense>
     </Container>

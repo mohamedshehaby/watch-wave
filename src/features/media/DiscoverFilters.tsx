@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Label, ListBox, Select } from "@heroui/react";
 import { paths } from "@/app/paths";
+import ServicesToggle from "@/features/media/ServicesToggle";
 import {
   DEFAULT_DISCOVER_QUERY,
   DISCOVER_LANGUAGES,
@@ -108,6 +109,8 @@ function DiscoverFilters({
     router.push(nextDiscoverHref(mediaType, genreId, query, patch));
 
   const sort = query.sort ?? DEFAULT_DISCOVER_QUERY.sort;
+  // Ignores `services`: on a shared ?services=mine link a signed-out visitor must not get a Reset for a filter
+  // that does nothing for them. Reset (the bare genre path) still clears it.
   const isFiltered =
     sort !== DEFAULT_DISCOVER_QUERY.sort ||
     query.year !== undefined ||
@@ -197,6 +200,13 @@ function DiscoverFilters({
           Reset filters
         </Link>
       )}
+
+      {/* Last, so nothing moves when it appears after hydration. */}
+      <ServicesToggle
+        on={query.services === "mine"}
+        onHref={nextDiscoverHref(mediaType, genreId, query, { services: "mine" })}
+        offHref={nextDiscoverHref(mediaType, genreId, query, { services: undefined })}
+      />
     </div>
   );
 }

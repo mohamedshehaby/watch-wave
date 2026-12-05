@@ -43,4 +43,15 @@ describe("MediaGrid", () => {
     expect(screen.queryByText("Action Movies")).not.toBeInTheDocument();
     expect(screen.getByText("See All")).toBeInTheDocument();
   });
+
+  it("says so when a page has no titles and emptyText is given", async () => {
+    const empty: Paginated<MediaSummary> = { items: [], page: 1, totalPages: 0, totalResults: 0 };
+    render(await MediaGrid({ title: "Action Movies", hideTitle: true, emptyText: "No titles match these filters.", fetchItems: () => Promise.resolve(empty) }));
+    expect(screen.getByText("No titles match these filters.")).toBeInTheDocument();
+  });
+
+  it("never shows emptyText when there are titles", async () => {
+    render(await MediaGrid({ title: "Action Movies", emptyText: "No titles match these filters.", fetchItems: () => Promise.resolve(page) }));
+    expect(screen.queryByText("No titles match these filters.")).not.toBeInTheDocument();
+  });
 });
