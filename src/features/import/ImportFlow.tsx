@@ -71,6 +71,9 @@ export default function ImportFlow() {
   });
   const summaryRef = React.useRef<HTMLHeadingElement>(null);
   const busy = phase === "running" || phase === "stopping";
+  // Resume re-sends the paused run's own queue, so its targets and files cannot change underneath it.
+  const locked = busy || phase === "paused";
+  const fileInput = React.useRef<HTMLInputElement>(null);
 
   const ready = React.useMemo(() => {
     const ok = files.flatMap((f, i) => (f.ok ? [{ ...f, target: choices[i] }] : []));
@@ -118,6 +121,18 @@ export default function ImportFlow() {
     setChoices(read.map((f) => (f.ok ? f.target : undefined)));
     setRun(null);
     setPhase("idle");
+  }
+
+  function startOver() {
+    const l = loop.current;
+    l.queue = [];
+    l.results = new Map();
+    setFiles([]);
+    setChoices([]);
+    setRun(null);
+    setResults(new Map());
+    setPhase("idle");
+    if (fileInput.current) fileInput.current.value = "";
   }
 
   function refreshLibrary() {
@@ -258,8 +273,9 @@ export default function ImportFlow() {
           accept=".csv,text/csv"
           aria-describedby="import-files-help"
           className="text-sm text-muted file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-default file:px-4 file:py-2 file:text-sm file:font-medium file:text-default-foreground hover:file:opacity-90 disabled:opacity-50"
-          disabled={busy}
+          disabled={locked}
           id="import-files"
+          ref={fileInput}
           multiple
           onChange={(event) => void choose(event)}
           type="file"
@@ -277,7 +293,7 @@ export default function ImportFlow() {
                 <span className="break-all font-medium">{file.name}</span>
                 {file.ok && (
                   <Chip size="sm" variant="secondary">
-                    {file.label}
+                    {file.source === "imdb" ? "IMDb" : "Letterboxd"} {choices[i] ?? "list"}
                   </Chip>
                 )}
               </div>
@@ -287,7 +303,7 @@ export default function ImportFlow() {
                   {file.warning && <p className="text-sm text-warning">{file.warning}</p>}
                   {!file.fixed && (
                     <ImportAs
-                      isDisabled={busy}
+                      isDisabled={locked}
                       onChange={(target) => setChoices((prev) => prev.map((c, j) => (j === i ? target : c)))}
                       value={choices[i]}
                     />
@@ -331,9 +347,14 @@ export default function ImportFlow() {
           <Alert.Content>
             <Alert.Title>{pauseCopy[pause.reason].title}</Alert.Title>
             <Alert.Description>{pauseCopy[pause.reason].description}</Alert.Description>
-            <Button className="mt-2 self-start" onPress={() => void drive()} size="sm" variant="secondary">
-              Resume
-            </Button>
+            <div className="mt-2 flex gap-2">
+              <Button onPress={() => void drive()} size="sm" variant="secondary">
+                Resume
+              </Button>
+              <Button onPress={startOver} size="sm" variant="ghost">
+                Start over
+              </Button>
+            </div>
           </Alert.Content>
         </Alert>
       )}

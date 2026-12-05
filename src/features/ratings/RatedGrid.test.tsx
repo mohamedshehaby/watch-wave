@@ -32,7 +32,7 @@ describe("RatedGrid", () => {
     expect(getTvShowDetails).not.toHaveBeenCalled();
   });
 
-  it("renders one card per rating in getRatings order", async () => {
+  it("renders one card per rating in the order of the rows it is given", async () => {
     render(await RatedGrid({ rows: rows as never }));
     expect(cards()).toEqual(["Show", "Movie"]);
   });

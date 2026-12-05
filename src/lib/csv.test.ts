@@ -4,6 +4,22 @@ import { CsvError, parseCsv, toCsv } from "./csv";
 const cells = (text: string) => parseCsv(text).map((r) => r.cells);
 const rows = (text: string) => parseCsv(text).map((r) => r.row);
 
+describe("parseCsv bounds", () => {
+  it("stops at maxRecords without reading the rest (a later damaged quote is never reached)", () => {
+    const parsed = parseCsv(`${"a\n".repeat(50)}"unterminated`, 5);
+    expect(parsed).toHaveLength(5);
+    expect(parsed[4].row).toBe(5);
+    expect(parseCsv("a\nb\nc", 3)).toHaveLength(3);
+  });
+
+  it("refuses a record of more than 256 cells and allows exactly 256", () => {
+    expect(parseCsv(Array(256).fill("a").join(","))[0].cells).toHaveLength(256);
+    expect(() => parseCsv(Array(257).fill("a").join(","))).toThrow(CsvError);
+    expect(() => parseCsv(",".repeat(100_000))).toThrow(CsvError);
+    expect(() => parseCsv(`h\n${Array(300).fill('"x"').join(",")}`)).toThrow(/row 2/);
+  });
+});
+
 describe("parseCsv", () => {
   it("splits plain records and numbers them from the header (row 1)", () => {
     expect(parseCsv("Name,Year\nHeat,1995\nUp,2009")).toEqual([

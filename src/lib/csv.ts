@@ -6,6 +6,8 @@ const COMMA = 44;
 const LF = 10;
 const CR = 13;
 
+const MAX_CELLS = 256;
+
 export class CsvError extends Error {
   constructor(readonly row: number) {
     super(`This file looks damaged (row ${row}).`);
@@ -17,9 +19,11 @@ export class CsvError extends Error {
  * Records with their row number as a spreadsheet shows them (header = 1), counted by record so a quoted line
  * break never shifts later numbers. Strips one leading BOM; a record ends at CRLF, LF or a lone CR; blank lines
  * are skipped. Quoted fields may hold commas, `""` and line breaks; unquoted ones are taken verbatim. An
- * unterminated quote, or text after a closing quote, throws a CsvError naming the record's row.
+ * unterminated quote, or text after a closing quote, throws a CsvError naming the record's row, and so does a
+ * record of more than MAX_CELLS cells. Parsing stops once `maxRecords` records are read, so a hostile file
+ * cannot grow memory without bound: the caller sees `maxRecords` records and knows there may be more.
  */
-export function parseCsv(input: string): { row: number; cells: string[] }[] {
+export function parseCsv(input: string, maxRecords = Infinity): { row: number; cells: string[] }[] {
   const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
   const out: { row: number; cells: string[] }[] = [];
   let cells: string[] = [];
@@ -27,8 +31,12 @@ export function parseCsv(input: string): { row: number; cells: string[] }[] {
     if (cells.length > 1 || cells[0] !== "") out.push({ row: out.length + 1, cells });
     cells = [];
   };
+  const add = (value: string) => {
+    if (cells.length >= MAX_CELLS) throw new CsvError(out.length + 1);
+    cells.push(value);
+  };
   let i = 0;
-  while (i < text.length) {
+  while (i < text.length && out.length < maxRecords) {
     if (text.charCodeAt(i) === QUOTE) {
       let value = "";
       let start = i + 1;
@@ -45,7 +53,7 @@ export function parseCsv(input: string): { row: number; cells: string[] }[] {
       }
       const next = text.charCodeAt(i);
       if (i < text.length && next !== COMMA && next !== LF && next !== CR) throw new CsvError(out.length + 1);
-      cells.push(value);
+      add(value);
     } else {
       let end = i;
       while (end < text.length) {
@@ -53,20 +61,20 @@ export function parseCsv(input: string): { row: number; cells: string[] }[] {
         if (c === COMMA || c === LF || c === CR) break;
         end++;
       }
-      cells.push(text.slice(i, end));
+      add(text.slice(i, end));
       i = end;
     }
     if (i >= text.length) break;
     const c = text.charCodeAt(i);
     if (c === COMMA) {
       i++;
-      if (i >= text.length) cells.push("");
+      if (i >= text.length) add("");
       continue;
     }
     i += c === CR && text.charCodeAt(i + 1) === LF ? 2 : 1;
     endRecord();
   }
-  if (cells.length) endRecord();
+  if (cells.length && out.length < maxRecords) endRecord();
   return out;
 }
 

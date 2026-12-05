@@ -83,7 +83,7 @@ export function analyzeImportFile(name: string, text: string, today: string): Im
   }
   let records;
   try {
-    records = parseCsv(text);
+    records = parseCsv(text, MAX_IMPORT_ROWS + 2);
   } catch (error) {
     if (error instanceof CsvError) return refuse(error.message);
     throw error;

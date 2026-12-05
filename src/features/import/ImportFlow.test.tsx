@@ -124,6 +124,14 @@ describe("ImportFlow: choosing files", () => {
     await waitFor(() => expect(mockImportRows).toHaveBeenCalledWith({ target: "watched", rows: expect.any(Array) }));
   });
 
+  it("the chip names the current Import as choice, not the file-name default", async () => {
+    const user = setup();
+    await choose(user, csv("watchlist.csv", lbWatchlist));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Import as" }), "watched");
+    expect(within(fileItem("watchlist.csv")).getByText("Letterboxd watched")).toBeInTheDocument();
+    expect(within(fileItem("watchlist.csv")).queryByText("Letterboxd watchlist")).not.toBeInTheDocument();
+  });
+
   it("choosing files again replaces the selection", async () => {
     const user = setup();
     await choose(user, csv("imdb-ratings.csv", imdbRatings));
@@ -187,6 +195,41 @@ describe("ImportFlow: running", () => {
     expect(within(alert).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/auth");
     expect(client.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["user"] });
     expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  describe("while paused", () => {
+    async function pause() {
+      mockImportRows.mockResolvedValueOnce({ error: "rateLimited" });
+      const user = setup();
+      await choose(user, csv("watchlist.csv", lbWatchlist));
+      await user.click(importButton());
+      const alert = await screen.findByRole("alert");
+      return { user, alert };
+    }
+
+    it("locks Import as and the file picker so Resume cannot contradict the select", async () => {
+      await pause();
+      expect(screen.getByRole("combobox", { name: "Import as" })).toBeDisabled();
+      expect(screen.getByLabelText("Choose CSV files")).toBeDisabled();
+    });
+
+    it("Start over discards the paused run and returns to the empty file choice", async () => {
+      const { user, alert } = await pause();
+      await user.click(within(alert).getByRole("button", { name: "Start over" }));
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.queryByText("watchlist.csv")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Import \d/ })).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Choose CSV files")).toBeEnabled();
+    });
+
+    it("offers Start over only while paused", async () => {
+      const user = setup();
+      await choose(user, csv("watchlist.csv", lbWatchlist));
+      expect(screen.queryByRole("button", { name: "Start over" })).not.toBeInTheDocument();
+      await user.click(importButton());
+      await screen.findByText("Import finished");
+      expect(screen.queryByRole("button", { name: "Start over" })).not.toBeInTheDocument();
+    });
   });
 
   it("pauses when rate limited, and Resume re-sends the same batch", async () => {

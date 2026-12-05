@@ -141,6 +141,20 @@ describe("analyzeImportFile: detection", () => {
     });
   });
 
+  it("refuses a huge file by the row limit without parsing all of it", () => {
+    expect(analyze("watched.csv", LB_LIST, ..."x\n".repeat(MAX_IMPORT_ROWS + 50).split("\n"), '"unterminated')).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("the limit is 10,000 per file"),
+    });
+  });
+
+  it("refuses a record with too many cells as damaged", () => {
+    expect(analyze("watched.csv", LB_LIST, ",".repeat(1000))).toMatchObject({
+      ok: false,
+      error: "This file looks damaged (row 2).",
+    });
+  });
+
   it("warns when the file was not UTF-8 (replacement characters), and still reads it", () => {
     const file = ok(analyze("watched.csv", LB_LIST, "2021-03-04,Am�lie,2001,x"));
     expect(file.warning).toBe("Some characters didn't read correctly, so accented titles may not match. Use the original export.");
