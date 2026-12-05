@@ -417,3 +417,20 @@ check files exist.
   a rating bin carries `data-rating-bin`/`data-count` whether it renders as the chart's screen-reader
   table or, below 3 ratings, as a visible list. It writes only through the hero controls and puts the
   movie back to unwatched and unrated in a `finally`.
+- **Where to watch.** `signed-in/where-to-watch.mjs` (filename order puts it last) drives the real
+  HeroUI Autocompletes on `/profiles#where-to-watch` (the RTL tests stub them): the form starts empty,
+  it chooses "United Kingdom" and "Netflix", saves with "Save country and services" (never plain
+  "Save", which `account.mjs` clicks for the name) and checks both survive a reload. Then
+  `/movies/634649` reads "Country: United Kingdom" with exactly one of a "Yours" row, "Not on your
+  services." or the no-data line; the genre page's "On my services" switch goes to `?services=mine`
+  (no `page`) and back to the bare URL, and a fresh signed-out context on that link sees the bare page;
+  it adds the movie to the watchlist from the hero and expects the Watchlist switch's summary line plus
+  either badged cards or "None of your watchlist titles are on your services."; finally "Clear" brings
+  back "Choose your services" and "Country: United States · Set your country". TMDB availability
+  changes daily, so it asserts structure only. A `finally` clears the settings and removes the
+  watchlist row it added; `seed-e2e-user.mjs` also resets both columns. `behavior.mjs` check 46 is the
+  signed-out half, with no rows: `/movies/genre/28?services=mine` answers 200 with the bare page's
+  first card, no `[data-filter="services"]`, switch, settings link or "Reset filters", and
+  `/movies/634649`'s providers section still shows the US logos with no "Country:" line. The module
+  needs migration `20261205130000_watch_preferences` on the server's database (every session lookup
+  reads the new `User` columns); check 46 does not, because signed out nothing reads them.
