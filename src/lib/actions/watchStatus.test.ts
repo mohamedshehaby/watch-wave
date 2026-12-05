@@ -16,6 +16,7 @@ vi.mock("@/lib/db", () => ({
 
 import {
   getWatchedKeys,
+  getWatchlistHead,
   getWatchStatus,
   getWatchStatusCounts,
   getWatchStatusPage,
@@ -165,6 +166,31 @@ describe("getWatchStatusPage", () => {
   it("rejects an unknown status", async () => {
     await expect(getWatchStatusPage("rated" as never, 1)).rejects.toThrow();
     expectDbUntouched();
+  });
+});
+
+describe("getWatchlistHead", () => {
+  it("reads nothing signed out", async () => {
+    mockCurrentUserId.mockResolvedValue(null);
+    expect(await getWatchlistHead(200)).toEqual([]);
+    expectDbUntouched();
+  });
+
+  it("reads the user's newest Watchlist rows in the page order, honouring take", async () => {
+    const rows = [{ id: "a" }, { id: "b" }];
+    findMany.mockResolvedValue(rows);
+    expect(await getWatchlistHead(2)).toBe(rows);
+    expect(findMany).toHaveBeenCalledWith({
+      where: { userId: "user1", status: "WATCHLIST" },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      take: 2,
+    });
+  });
+
+  it("never reads more than the scan cap, whatever a client asks for", async () => {
+    findMany.mockResolvedValue([]);
+    for (const take of [5000, 0, -1, 2.5, Number.NaN]) await getWatchlistHead(take);
+    for (const call of findMany.mock.calls) expect(call[0].take).toBe(200);
   });
 });
 

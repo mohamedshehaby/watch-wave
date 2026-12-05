@@ -1,3 +1,5 @@
+import type { WatchProvider } from "@/lib/types";
+
 /**
  * Where to watch: pure, client-safe rules. A signed-in user saves one country (`User.watchRegion`) and a set
  * of TMDB provider ids (`User.watchProviderIds`, written only by `setWatchPrefs`, deduped and sorted).
@@ -11,6 +13,9 @@ export const SERVICES_SCAN_MAX = 200;
 const SERVICES_PAGE_SIZE = 20;
 
 export type WatchPrefs = { region: string; providerIds: number[] };
+
+/** One service the settings form offers. */
+export type ServiceOption = Pick<WatchProvider, "id" | "name" | "logoPath">;
 
 /** The viewer's saved country and services, or null when no country is saved (ids alone count as none). */
 export function prefsOf(
