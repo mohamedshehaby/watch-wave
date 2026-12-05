@@ -59,7 +59,7 @@ async function FollowingView() {
                     key={person.personId}
                     className="flex items-center gap-3 rounded-[14px] bg-[#27272a]/40 p-2 pr-3"
                   >
-                    <Avatar className="shrink-0">
+                    <Avatar aria-hidden className="shrink-0">
                       {src && <Avatar.Image alt="" src={src} />}
                       <Avatar.Fallback>{initials(person.name)}</Avatar.Fallback>
                     </Avatar>

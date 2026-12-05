@@ -74,6 +74,8 @@ describe("FollowingView", () => {
     expect(items[0]).toHaveTextContent("Brad Pitt");
     expect(items[0]).toHaveTextContent("Acting");
     expect(items[1]).toHaveTextContent("CN"); // avatar initials (no photo)
+    // The avatar is decorative: the name link right beside it already says who this is.
+    expect(items[1].querySelector('[aria-hidden="true"]')).toHaveTextContent("CN");
     expect(items[1]).toHaveTextContent("Directing");
     const button = within(items[0]).getByRole("button", { name: "Following Brad Pitt. Unfollow" });
     expect(JSON.parse(button.getAttribute("data-props")!)).toEqual({ ...BRAD, initialFollowing: true, refreshOnSave: false });

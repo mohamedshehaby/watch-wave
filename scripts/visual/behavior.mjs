@@ -826,7 +826,7 @@ await test('45. /following redirects to /auth signed out; a person hero has no F
   // "Sign In" renders once the session lookup has answered "signed out" after hydration.
   await page.locator('nav a[href="/auth"]', { hasText: 'Sign In' }).first().waitFor({ timeout: 15000 });
   await page.waitForTimeout(1500);
-  const controls = await page.getByRole('button', { name: /^Follow(ing)?\b/ }).count();
+  const controls = await page.getByRole('button', { name: /^Follow/ }).count();
   if (controls) throw new Error(`${controls} Follow control(s) on the signed-out person hero`);
   // The <h1> sits alone in its row, so the signed-out layout is the pre-feature one.
   const row = await page.locator('h1').first().evaluate((h) => ({ name: h.textContent, siblings: h.parentElement.children.length }));
