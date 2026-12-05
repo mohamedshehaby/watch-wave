@@ -29,8 +29,18 @@ const watchStates = (userId: string, status: "WATCHLIST" | "WATCHED") =>
  */
 const SECTIONS = {
   account: async (userId: string) => {
-    const user = await db.user.findUnique({ where: { id: userId }, select: { name: true, email: true, createdAt: true } });
-    return user && { name: user.name, email: user.email, createdAt: user.createdAt };
+    const user = await db.user.findUnique({
+      where: { id: userId }, select: { name: true, email: true, createdAt: true, watchRegion: true, watchProviderIds: true },
+    });
+    return (
+      user && {
+        name: user.name,
+        email: user.email,
+        createdAt: user.createdAt,
+        watchRegion: user.watchRegion,
+        watchProviderIds: user.watchProviderIds,
+      }
+    );
   },
   ratings: async (userId: string) =>
     (
@@ -75,6 +85,20 @@ const SECTIONS = {
       createdAt: l.createdAt,
       updatedAt: l.updatedAt,
       items: l.items.map((i) => ({ ...titled(i), addedAt: i.addedAt })),
+    })),
+  following: async (userId: string) =>
+    (
+      await db.personFollow.findMany({
+        where: { userId },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { personId: true, name: true, profilePath: true, knownForDepartment: true, createdAt: true },
+      })
+    ).map((p) => ({
+      personId: p.personId,
+      name: p.name,
+      profilePath: p.profilePath,
+      knownForDepartment: p.knownForDepartment,
+      followedAt: p.createdAt,
     })),
   episodes: async (userId: string) =>
     (

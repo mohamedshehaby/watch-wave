@@ -12,6 +12,7 @@ const { mockCurrentUserId, mockAllowExport, db } = vi.hoisted(() => ({
     customList: { findMany: vi.fn() },
     episodeWatch: { findMany: vi.fn() },
     recentView: { findMany: vi.fn() },
+    personFollow: { findMany: vi.fn() },
   },
 }));
 vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: mockCurrentUserId }));
@@ -29,7 +30,7 @@ beforeEach(() => {
   vi.setSystemTime(at("2026-12-05T23:30:00.000Z"));
   mockCurrentUserId.mockResolvedValue("user1");
   mockAllowExport.mockResolvedValue(true);
-  db.user.findUnique.mockResolvedValue({ name: "Sam", email: "sam@example.com", createdAt: at("2026-03-01T10:00:00.000Z") });
+  db.user.findUnique.mockResolvedValue({ name: "Sam", email: "sam@example.com", createdAt: at("2026-03-01T10:00:00.000Z"), watchRegion: null, watchProviderIds: [] });
   for (const read of reads().slice(1)) read.mockResolvedValue([]);
 });
 afterEach(() => vi.useRealTimers());
@@ -89,12 +90,13 @@ describe("GET /api/export: the file", () => {
       format: "watch-wave-library",
       version: 1,
       exportedAt: "2026-12-05T23:30:00.000Z",
-      account: { name: "Sam", email: "sam@example.com", createdAt: "2026-03-01T10:00:00.000Z" },
+      account: { name: "Sam", email: "sam@example.com", createdAt: "2026-03-01T10:00:00.000Z", watchRegion: null, watchProviderIds: [] },
       ratings: [],
       watchlist: [],
       watched: [],
       favorites: [],
       lists: [],
+      following: [],
       episodes: [],
       recentlyViewed: [],
     });
@@ -105,7 +107,11 @@ describe("GET /api/export: the file", () => {
   const libraryRows = () => {
     db.user.findUnique.mockResolvedValue({
       ...internal, name: "Sam", email: "sam@example.com", hashedPassword: "$2b$10$hash", createdAt: at("2026-03-01T10:00:00.000Z"),
+      watchRegion: "DE", watchProviderIds: [8, 337],
     });
+    db.personFollow.findMany.mockResolvedValue([
+      { ...internal, personId: 138, name: "Quentin Tarantino", profilePath: "/qt.jpg", knownForDepartment: "Directing", createdAt: at("2026-06-01T00:00:00.000Z") },
+    ]);
     db.rating.findMany.mockResolvedValue([
       { ...internal, mediaType: "movie", tmdbId: 949, title: "Heat", posterPath: "/heat.jpg", value: 8, updatedAt: at("2019-05-01T12:00:00.000Z") },
     ]);
@@ -137,7 +143,12 @@ describe("GET /api/export: the file", () => {
   it("maps every section to the documented fields", async () => {
     libraryRows();
     const file = await (await GET()).json();
-    expect(file.account).toEqual({ name: "Sam", email: "sam@example.com", createdAt: "2026-03-01T10:00:00.000Z" });
+    expect(file.account).toEqual({
+      name: "Sam", email: "sam@example.com", createdAt: "2026-03-01T10:00:00.000Z", watchRegion: "DE", watchProviderIds: [8, 337],
+    });
+    expect(file.following).toEqual([
+      { personId: 138, name: "Quentin Tarantino", profilePath: "/qt.jpg", knownForDepartment: "Directing", followedAt: "2026-06-01T00:00:00.000Z" },
+    ]);
     expect(file.ratings).toEqual([
       { mediaType: "movie", tmdbId: 949, title: "Heat", posterPath: "/heat.jpg", rating: 8, ratedAt: "2019-05-01T12:00:00.000Z" },
     ]);
@@ -188,7 +199,7 @@ describe("GET /api/export: the file", () => {
   it("reads only the signed-in user's rows, each section newest first", async () => {
     await GET();
     expect(db.user.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "user1" } }));
-    for (const model of [db.rating, db.favorite, db.customList, db.episodeWatch, db.recentView, db.watchStatus]) {
+    for (const model of [db.rating, db.favorite, db.customList, db.episodeWatch, db.recentView, db.watchStatus, db.personFollow]) {
       for (const [args] of model.findMany.mock.calls) expect(args.where.userId).toBe("user1");
     }
     expect(db.watchStatus.findMany.mock.calls.map(([args]) => args.where)).toEqual([
@@ -200,6 +211,7 @@ describe("GET /api/export: the file", () => {
     expect(db.customList.findMany.mock.calls[0][0].orderBy[0]).toEqual({ updatedAt: "desc" });
     expect(db.customList.findMany.mock.calls[0][0].select.items.orderBy[0]).toEqual({ addedAt: "desc" });
     expect(db.episodeWatch.findMany.mock.calls[0][0].orderBy).toEqual([{ showId: "asc" }, { seasonNumber: "asc" }, { episodeNumber: "asc" }]);
+    expect(db.personFollow.findMany.mock.calls[0][0].orderBy[0]).toEqual({ createdAt: "desc" });
     expect(db.recentView.findMany.mock.calls[0][0]).toMatchObject({ orderBy: { viewedAt: "desc" }, take: 12 });
   });
 });
