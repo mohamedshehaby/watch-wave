@@ -391,10 +391,24 @@ check files exist.
   widest control state), checks that the hero buttons, Share, the heart and the title text never
   overlap or leave the viewport at 390/768/1440, and clears the ratings afterwards.
   It waits for the custom-lists trigger too, so that button is in the measured row.
+  It also follows Brad Pitt (`/people/287`; "Following" is the wider label) and checks, at the same
+  three widths, that the Follow button sits in the `<h1>`'s row without overlapping the name or the
+  photo, stays inside the viewport, adds no horizontal overflow and, when inline, leaves the row exactly
+  as tall as the `<h1>`; it unfollows again afterwards. Each of those steps is its own check, so a
+  failure there cannot skip the detail-page checks.
 - **Upcoming episodes.** `signed-in/upcoming.mjs` is read-only: it opens the avatar menu, checks the
   "Upcoming" entry reaches `/upcoming` without a full page load, then checks the page shows either
   sections ("Recently aired", "This week", "Later", in that order) or the empty state, never both, and
   that every row links to an episode page. Air dates are live TMDB data, so it asserts structure only.
+- **Following.** `signed-in/following.mjs` follows Brad Pitt from his hero (starting from "not
+  following" if an aborted run left a follow behind) and checks it survives a reload, that the avatar
+  menu's "Following" entry reaches `/following` without a full page load, that the page shows either
+  feed sections ("Recently released", then "Coming soon") or the empty line, never both, every row
+  linking to `/movies/<id>` or `/series/<id>`, and that he is listed under "People you follow (N)";
+  unfollowing from the list keeps his row (now "Follow") until a reload removes it. A `finally`
+  unfollows him whatever failed. Feed titles are live TMDB data, so it asserts structure only.
+  `behavior.mjs` check 45 covers the signed-out side: `/following` is a 307 to `/auth`, and the person
+  hero has no Follow control, its `<h1>` alone in its row.
 - **Custom lists.** `signed-in/lists.mjs` creates a list named `e2e list <timestamp>` from the movie
   hero's "Add to list" popover, then checks persistence, the `/lists` card and `/lists/[id]`, a page
   past the end redirecting to the last page, rename, a case-only duplicate name being refused, hero

@@ -62,6 +62,8 @@ function Section({ title, items }: { title: string; items: FeedItem[] }) {
  * instead of claiming nothing is new, and the people list below it still renders.
  */
 async function FollowFeed({ people, watched }: { people: FollowedPerson[]; watched: string[] }) {
+  // ponytail: reads each person's whole credit list (about 0.75 KB a credit) from the shared 24h cache; if
+  // the page gets slow, or before any home row uses it, cache each person's in-window credits only.
   const loaded = await mapSettled(people, (p) => getPersonCredits(p.personId), (p) => `following person ${p.personId}`);
 
   if (people.length > 0 && loaded.length === 0) {
