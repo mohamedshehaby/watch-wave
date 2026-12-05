@@ -48,4 +48,21 @@ describe("parseDiscoverQuery", () => {
     expect(parseDiscoverQuery({ page: "501" }, "movie").page).toBe(1);
     expect(parseDiscoverQuery({ page: "500" }, "movie").page).toBe(500);
   });
+  it("keeps services only when it is exactly mine, for movies and series", () => {
+    expect(parseDiscoverQuery({ services: "mine" }, "movie").services).toBe("mine");
+    expect(parseDiscoverQuery({ services: "mine" }, "tv").services).toBe("mine");
+    expect(parseDiscoverQuery({ services: ["mine", "yes"] }, "tv").services).toBe("mine");
+    for (const services of ["yes", "", "MINE", ["yes", "mine"]]) {
+      expect(parseDiscoverQuery({ services }, "movie").services).toBeUndefined();
+    }
+  });
+
+  it("parses services without touching the other fields", () => {
+    expect(parseDiscoverQuery({ services: "mine", sort: "newest", page: "2" }, "movie")).toEqual({
+      page: 2,
+      sort: "newest",
+      services: "mine",
+    });
+    expect(parseDiscoverQuery({ services: "yes", sort: "newest" }, "movie")).toEqual({ page: 1, sort: "newest" });
+  });
 });

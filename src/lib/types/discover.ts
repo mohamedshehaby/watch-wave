@@ -18,6 +18,8 @@ export interface DiscoverQuery {
   language?: string;
   /** Series only. */
   status?: TvStatusFilter;
+  /** Viewer-relative: narrow to the signed-in viewer's saved services; ignored signed out or without services. */
+  services?: "mine";
 }
 
 export const DISCOVER_SORTS: readonly DiscoverSort[] = ["popularity", "rating", "newest"];
