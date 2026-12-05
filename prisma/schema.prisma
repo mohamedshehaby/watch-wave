@@ -34,6 +34,7 @@ model User {
   recentViews       RecentView[]
   authTokens        AuthToken[]
   customLists       CustomList[]
+  personFollows     PersonFollow[]
 }
 
 model Account {
@@ -207,4 +208,20 @@ model AuthEmailRequest {
   createdAt DateTime @default(now())
 
   @@index([key, createdAt])
+}
+
+// A TMDB person the user follows (/following). name, profilePath and knownForDepartment are a snapshot
+// taken at follow time (refreshed on a re-follow); knownForDepartment drives which crew credits count.
+model PersonFollow {
+  id                 String   @id @default(cuid())
+  userId             String
+  personId           Int
+  name               String
+  profilePath        String?
+  knownForDepartment String?
+  createdAt          DateTime @default(now())
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, personId])
+  @@index([userId, createdAt])
 }
