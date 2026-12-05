@@ -21,13 +21,14 @@ vi.mock("@/lib/queries/apiAuth", () => ({
 vi.mock("@/lib/actions/account", () => ({
   getLibraryCounts: async () => ({ favorites: 1, watchlist: 2, watched: 3, ratings: 4 }),
 }));
-vi.mock("@/features/profiles/AccountNameForm", () => ({ default: () => <div data-testid="name-form" /> }));
-vi.mock("@/features/profiles/AccountDangerZone", () => ({ default: () => <div data-testid="danger-zone" /> }));
+vi.mock("@/features/profiles/AccountNameForm", () => ({ default: () => <div data-testid="name-form">name form</div> }));
+vi.mock("@/features/profiles/AccountDangerZone", () => ({ default: () => <div data-testid="danger-zone">danger zone</div> }));
 vi.mock("@/features/profiles/WhereToWatchSettings", () => ({
   default: ({ user }: { user: { watchRegion: string | null; watchProviderIds: number[] } }) => (
     <div data-testid="where-to-watch">{JSON.stringify([user.watchRegion, user.watchProviderIds])}</div>
   ),
 }));
+vi.mock("@/features/profiles/ExportButton", () => ({ default: () => <button type="button">Download your data</button> }));
 vi.mock("@/features/profiles/VerifyEmailBanner", () => ({ default: () => null }));
 
 describe("AccountView", () => {
@@ -42,5 +43,16 @@ describe("AccountView", () => {
     expect(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByTestId("where-to-watch")).toHaveTextContent('["GB",[8]]');
+  });
+
+  it("has a Your data section, between the name form and the danger zone, to import and to download", async () => {
+    render(await AccountView());
+    const section = screen.getByRole("region", { name: "Your data" });
+    expect(screen.getByRole("link", { name: "Import from IMDb or Letterboxd" })).toHaveAttribute("href", "/import");
+    expect(section).toContainElement(screen.getByRole("link", { name: "Import from IMDb or Letterboxd" }));
+    expect(section).toContainElement(screen.getByRole("button", { name: "Download your data" }));
+    const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(screen.getByText("name form"), section)).toBe(true);
+    expect(follows(section, screen.getByText("danger zone"))).toBe(true);
   });
 });

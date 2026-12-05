@@ -458,3 +458,20 @@ check files exist.
   `/movies/634649`'s providers section still shows the US logos with no "Country:" line. The module
   needs migration `20261205130000_watch_preferences` on the server's database (every session lookup
   reads the new `User` columns); check 46 does not, because signed out nothing reads them.
+- **Import and export.** `signed-in/import-export.mjs` (after `home.mjs`, before `lists.mjs`) checks `GET
+  /api/export` (200, a `private, no-store`, `nosniff` JSON attachment named `watch-wave-<date>.json`,
+  version 1 with every section), follows the account page's "Your data" link to `/import` without a full
+  page load, chooses the three CSVs in `scripts/visual/fixtures/import/` (`imdb-ratings.csv`, Letterboxd
+  `ratings.csv` and `watchlist.csv`) with the real file input, and checks their kinds, counts and the real
+  "Import as" Select default. Import must take 3 action POSTs and end at Imported 5, Not found 2 (an id
+  TMDB doesn't know, and a quoted name with no match), Skipped 2 (a TV episode, an unreadable row), with
+  focus on the summary; the not-imported CSV must start with the BOM and the header and quote the
+  `"""Nonexistent"" Film, Part 2"` row. Then Heat carries the "Your rating: 8 out of 10" badge on the
+  Rated tab, Watched holds the rated titles, Watchlist the list; the same files again give Already 5; and
+  "Download your data" on `/profiles` saves a file whose Heat rating has the fixture's
+  `2019-05-01T12:00:00.000Z`. The summary tiles carry `data-import-count`/`data-value`. Its titles (Heat,
+  The Wire, Crouching Tiger, Spirited Away, Parasite) are used by no other module; it deletes their
+  `Rating` and `WatchStatus` rows through Prisma before and after (guarded by `seedAllowed`, like
+  `home.mjs`). A run spends 2 exports and 6 import batches, far inside both hourly throttles.
+  `behavior.mjs` check 47 covers the signed-out side: `/import` is a 307 to `/auth`, and `/api/export` a
+  401 JSON `{ "error": "unauthenticated" }`, `no-store`, with no `Content-Disposition`.

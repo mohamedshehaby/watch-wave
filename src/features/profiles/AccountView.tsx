@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Container from "@/components/Container";
 import AccountNameForm from "@/features/profiles/AccountNameForm";
 import AccountDangerZone from "@/features/profiles/AccountDangerZone";
+import YourDataSection from "@/features/profiles/YourDataSection";
 import VerifyEmailBanner from "@/features/profiles/VerifyEmailBanner";
 import WhereToWatchSettings from "@/features/profiles/WhereToWatchSettings";
 import { paths } from "@/app/paths";
@@ -69,6 +70,7 @@ async function AccountView() {
 
       <AccountNameForm initialName={name} />
       <WhereToWatchSettings user={user} />
+      <YourDataSection />
       <AccountDangerZone email={user.email ?? ""} />
     </Container>
   );

@@ -112,6 +112,11 @@ describe("paths", () => {
     expect(paths.stats("all")).toBe("/stats?year=all");
   });
 
+  it("builds the import page and the library export route", () => {
+    expect(paths.importLibrary()).toBe("/import");
+    expect(paths.exportLibrary()).toBe("/api/export");
+  });
+
   it("builds the lists index and a list page, omitting page 1", () => {
     expect(paths.lists()).toBe("/lists");
     expect(paths.list("ckabc123")).toBe("/lists/ckabc123");

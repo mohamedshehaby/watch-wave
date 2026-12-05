@@ -7,6 +7,9 @@ import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
 import type { LibraryMedia, MediaType, Unauthenticated } from "@/lib/types";
 import type { Rating } from "@prisma/client";
 
+const PAGE_SIZE = 20;
+const pageSchema = z.number().int().min(1).catch(1);
+
 const setRatingSchema = z.object({
   mediaType: z.enum(["movie", "tv"]),
   tmdbId: z.number().int().positive(),
@@ -49,10 +52,24 @@ export async function getRating(mediaType: MediaType, tmdbId: number): Promise<n
   return row?.value ?? null;
 }
 
-export async function getRatings(): Promise<Rating[]> {
+/** One page of the Rated tab, newest first, plus the user's total (the tab count and the page count). */
+export async function getRatingsPage(
+  page: number,
+): Promise<{ items: Rating[]; total: number; pageSize: number }> {
+  const safePage = pageSchema.parse(page);
   const userId = await currentUserId();
-  if (!userId) return [];
-  return db.rating.findMany({ where: { userId }, orderBy: { updatedAt: "desc" } });
+  if (!userId) return { items: [], total: 0, pageSize: PAGE_SIZE };
+
+  const [items, total] = await Promise.all([
+    db.rating.findMany({
+      where: { userId },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      skip: (safePage - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    }),
+    db.rating.count({ where: { userId } }),
+  ]);
+  return { items, total, pageSize: PAGE_SIZE };
 }
 
 export async function getRatingMap(): Promise<Record<string, number>> {

@@ -1,0 +1,6 @@
+Const,Your Rating,Date Rated,Title,Original Title,URL,Title Type,IMDb Rating,Runtime (mins),Year,Genres,Num Votes,Release Date,Directors
+tt0113277,8,2019-05-01,Heat,Heat,https://www.imdb.com/title/tt0113277/,Movie,8.3,170,1995,"Action, Crime, Drama",721000,1995-12-15,Michael Mann
+tt0306414,9,2020-02-02,The Wire,The Wire,https://www.imdb.com/title/tt0306414/,TV Series,9.3,59,2002,"Crime, Drama, Thriller",380000,2002-06-02,
+tt0749451,8,2020-02-03,The Target,The Target,https://www.imdb.com/title/tt0749451/,TV Episode,8.1,62,2002,"Crime, Drama",9000,2002-06-02,Clark Johnson
+tt9999999999,7,2021-03-03,Unknown Title,Unknown Title,https://www.imdb.com/title/tt9999999999/,Movie,,,2021,,,,
+not-an-id,6,2021-03-04,Broken Row,Broken Row,,Movie,,,2021,,,,

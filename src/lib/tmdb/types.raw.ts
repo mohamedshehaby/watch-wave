@@ -439,3 +439,30 @@ export interface RawContentRatings {
   id: number;
   results: RawContentRating[];
 }
+
+/** The fields import matching reads from a /search/movie result or a /find movie_results entry. */
+export interface RawMovieResult {
+  id: number;
+  title?: string;
+  original_title?: string;
+  poster_path?: string | null;
+  release_date?: string;
+  vote_count?: number;
+}
+
+/** The fields import matching reads from a /find tv_results entry. */
+export interface RawTvResult {
+  id: number;
+  name?: string;
+  original_name?: string;
+  poster_path?: string | null;
+  first_air_date?: string;
+  vote_count?: number;
+}
+
+/** GET /find/{imdb_id}?external_source=imdb_id; the person and season arrays are not read. */
+export interface RawFindResponse {
+  movie_results?: RawMovieResult[];
+  tv_results?: RawTvResult[];
+  tv_episode_results?: unknown[];
+}

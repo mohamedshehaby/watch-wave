@@ -33,6 +33,25 @@ describe("mapSettled", () => {
     expect(warn.mock.calls.map((c) => c[0])).toEqual(["item 3 unavailable", "item 13 unavailable", "item 23 unavailable"]);
   });
 
+  it("never has more than `concurrency` calls in flight when one is given", async () => {
+    let inFlight = 0;
+    let peak = 0;
+    const out = await mapSettled(
+      Array.from({ length: 20 }, (_, i) => i),
+      async (n) => {
+        inFlight++;
+        peak = Math.max(peak, inFlight);
+        await new Promise((r) => setTimeout(r, 2));
+        inFlight--;
+        return n;
+      },
+      String,
+      4,
+    );
+    expect(peak).toBe(4);
+    expect(out.map((o) => o.value)).toEqual(Array.from({ length: 20 }, (_, i) => i));
+  });
+
   it("returns an empty list for no items without calling fn", async () => {
     const fn = vi.fn();
     expect(await mapSettled([], fn, String)).toEqual([]);

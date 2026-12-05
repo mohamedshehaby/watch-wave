@@ -5,7 +5,7 @@ import Pagination from "@/components/Pagination";
 import { paths } from "@/app/paths";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { getWatchlistHead, getWatchStatusCounts, getWatchStatusPage } from "@/lib/actions/watchStatus";
-import { getRatingMap, getRatings } from "@/lib/actions/ratings";
+import { getRatingMap, getRatingsPage } from "@/lib/actions/ratings";
 import { mapSettled } from "@/lib/tmdb/details";
 import { getWhereToWatch } from "@/lib/tmdb/providers";
 import { SERVICES_SCAN_MAX, prefsOf, servicesPage, withServices } from "@/lib/whereToWatch";
@@ -81,11 +81,14 @@ async function WatchlistView({ tab, page, services }: { tab: WatchlistTab; page:
   }
 
   if (tab === "rated") {
-    const [counts, rows] = await Promise.all([getWatchStatusCounts(), getRatings()]);
+    const [counts, { items, total, pageSize }] = await Promise.all([getWatchStatusCounts(), getRatingsPage(page)]);
+    if (items.length === 0 && total > 0) redirect(paths.watchlist(tab, Math.ceil(total / pageSize)));
+    const pages = Math.ceil(total / pageSize);
     return (
       <Shell>
-        <WatchlistTabBar tab={tab} counts={{ ...counts, rated: rows.length }} />
-        <RatedGrid rows={rows} />
+        <WatchlistTabBar tab={tab} counts={{ ...counts, rated: total }} />
+        <RatedGrid rows={items} />
+        {pages > 1 && <Pagination total={pages} />}
       </Shell>
     );
   }

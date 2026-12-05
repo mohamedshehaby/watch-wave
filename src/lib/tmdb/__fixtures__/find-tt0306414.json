@@ -1,0 +1,31 @@
+{
+  "movie_results": [],
+  "person_results": [],
+  "tv_results": [
+    {
+      "adult": false,
+      "backdrop_path": "/aQTtua5pG490fMfeKgtYg5B853e.jpg",
+      "genre_ids": [
+        80,
+        18
+      ],
+      "id": 1438,
+      "origin_country": [
+        "US"
+      ],
+      "original_language": "en",
+      "original_name": "The Wire",
+      "overview": "Told from the points of view of both the Baltimore homicide and narcotics detectives and their targets, the series captures a universe in which the national war on drugs has become a permanent, self-sustaining bureaucracy, and distinctions between good and evil are routinely obliterated.",
+      "popularity": 1468.7821,
+      "poster_path": "/4lbclFySvugI51fwsyxBTOm4DqK.jpg",
+      "first_air_date": "2002-06-02",
+      "softcore": false,
+      "name": "The Wire",
+      "vote_average": 8.639,
+      "vote_count": 2941,
+      "media_type": "tv"
+    }
+  ],
+  "tv_episode_results": [],
+  "tv_season_results": []
+}
