@@ -834,6 +834,37 @@ await test('45. /following redirects to /auth signed out; a person hero has no F
   return `/following 307 -> ${location}; /people/287: no Follow control, h1 alone in its row`;
 });
 
+// Where to watch, signed out (no writes). ?services=mine means the viewer's own services, and a signed-out
+// visitor has none: the page must be the bare one, with no switch, settings link or Reset (isFiltered ignores
+// services), and a detail page's public providers section must stay the US one with no personal line.
+await test('46. where to watch signed out: ?services=mine is the plain genre page; detail providers stay US', D, async (page) => {
+  const firstCard = async (path) => {
+    const res = await page.goto(base + path, { waitUntil: 'networkidle' });
+    if (!res || res.status() !== 200) throw new Error(`${path} returned ${res ? res.status() : 'nothing'}`);
+    await page.locator('h4.truncate').first().waitFor({ timeout: 20000 });
+    await page.waitForTimeout(1500);
+    return page.locator('h4.truncate').first().textContent();
+  };
+  const bare = await firstCard('/movies/genre/28');
+  const mine = await firstCard('/movies/genre/28?services=mine');
+  if (mine !== bare) throw new Error(`first card differs: "${bare}" vs "${mine}"`);
+  if (await page.locator('[data-filter="services"]').count()) throw new Error('services wrapper rendered signed out');
+  if (await page.getByRole('switch', { name: 'On my services' }).count()) throw new Error('"On my services" switch signed out');
+  if (await page.getByRole('link', { name: 'Choose your services' }).count()) throw new Error('"Choose your services" link signed out');
+  if (await page.getByRole('link', { name: 'Reset filters' }).count()) throw new Error('Reset filters shown for services alone');
+
+  const res = await page.goto(base + '/movies/634649', { waitUntil: 'networkidle' });
+  if (!res || res.status() !== 200) throw new Error(`/movies/634649 returned ${res ? res.status() : 'nothing'}`);
+  const section = page
+    .getByRole('heading', { level: 2, name: 'Where to watch', exact: true })
+    .locator('xpath=ancestor::section[1]');
+  await section.waitFor({ timeout: 20000 });
+  const logos = await section.locator('img').count();
+  if (logos < 1) throw new Error('no provider logos in the US section');
+  if (await section.getByText(/^Country:/).count()) throw new Error('personal "Country:" line signed out');
+  return `first card "${bare}" with and without ?services=mine; /movies/634649: ${logos} US logos, no Country line`;
+});
+
 await browser.close();
 
 let failed = 0;

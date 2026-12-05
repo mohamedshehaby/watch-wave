@@ -292,6 +292,16 @@ Follow-up, same program: `gallery.ts` now passes `include_image_language=en,null
 on every `/images` call, so series-51025's Images row renders and the slug is
 re-baselined with the rest of the merged branch.
 
+2026-12-05 — JustWatch credit: movies-634649 and movies-969681 re-baselined for the "Data by
+JustWatch" credit now shown at the right of the public "Where to watch" heading. Against a build of
+main (02a9afe) from the same fetch cache, that credit is the only change: 626 pixels in a 106x12
+box per image, same image sizes, every other slug byte-identical. Against the old committed images
+the two slugs also pick up live-data drift main already had (cast photos, a review, Similar and
+collection cards, a keyword; 969681 now has US providers, so its manifest gains the "Where to watch"
+heading). series-51025 is unchanged (no US providers). The other baselines were not touched: main's
+own build already fails 48 of them (TMDB drift since September plus later UI such as the sign-in
+form's extra link), which needs its own re-baseline.
+
 ## Live data drift
 
 Several pages render TMDB list/ranking endpoints server-side on every request, with
@@ -431,3 +441,20 @@ check files exist.
   a rating bin carries `data-rating-bin`/`data-count` whether it renders as the chart's screen-reader
   table or, below 3 ratings, as a visible list. It writes only through the hero controls and puts the
   movie back to unwatched and unrated in a `finally`.
+- **Where to watch.** `signed-in/where-to-watch.mjs` (filename order puts it last) drives the real
+  HeroUI Autocompletes on `/profiles#where-to-watch` (the RTL tests stub them): the form starts empty,
+  it chooses "United Kingdom" and "Netflix", saves with "Save country and services" (never plain
+  "Save", which `account.mjs` clicks for the name) and checks both survive a reload. Then
+  `/movies/634649` reads "Country: United Kingdom" with exactly one of a "Yours" row, "Not on your
+  services." or the no-data line; the genre page's "On my services" switch goes to `?services=mine`
+  (no `page`) and back to the bare URL, and a fresh signed-out context on that link sees the bare page;
+  it adds the movie to the watchlist from the hero and expects the Watchlist switch's summary line plus
+  either badged cards or "None of your watchlist titles are on your services."; finally "Clear" brings
+  back "Choose your services" and "Country: United States · Set your country". TMDB availability
+  changes daily, so it asserts structure only. A `finally` clears the settings and removes the
+  watchlist row it added; `seed-e2e-user.mjs` also resets both columns. `behavior.mjs` check 46 is the
+  signed-out half, with no rows: `/movies/genre/28?services=mine` answers 200 with the bare page's
+  first card, no `[data-filter="services"]`, switch, settings link or "Reset filters", and
+  `/movies/634649`'s providers section still shows the US logos with no "Country:" line. The module
+  needs migration `20261205130000_watch_preferences` on the server's database (every session lookup
+  reads the new `User` columns); check 46 does not, because signed out nothing reads them.

@@ -9,18 +9,38 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/lib/queries/apiAuth", () => ({
-  getCurrentUser: async () => ({ id: "u1", name: "Ada", email: "ada@example.com", hasPassword: false }),
+  getCurrentUser: async () => ({
+    id: "u1",
+    name: "Ada",
+    email: "ada@example.com",
+    hasPassword: false,
+    watchRegion: "GB",
+    watchProviderIds: [8],
+  }),
 }));
 vi.mock("@/lib/actions/account", () => ({
   getLibraryCounts: async () => ({ favorites: 1, watchlist: 2, watched: 3, ratings: 4 }),
 }));
-vi.mock("@/features/profiles/AccountNameForm", () => ({ default: () => null }));
-vi.mock("@/features/profiles/AccountDangerZone", () => ({ default: () => null }));
+vi.mock("@/features/profiles/AccountNameForm", () => ({ default: () => <div data-testid="name-form" /> }));
+vi.mock("@/features/profiles/AccountDangerZone", () => ({ default: () => <div data-testid="danger-zone" /> }));
+vi.mock("@/features/profiles/WhereToWatchSettings", () => ({
+  default: ({ user }: { user: { watchRegion: string | null; watchProviderIds: number[] } }) => (
+    <div data-testid="where-to-watch">{JSON.stringify([user.watchRegion, user.watchProviderIds])}</div>
+  ),
+}));
 vi.mock("@/features/profiles/VerifyEmailBanner", () => ({ default: () => null }));
 
 describe("AccountView", () => {
   it("links to the stats page next to the library counts", async () => {
     render(await AccountView());
     expect(screen.getByRole("link", { name: "See your stats" })).toHaveAttribute("href", "/stats");
+  });
+
+  it("puts the where-to-watch settings, with the user's prefs, between the name form and the danger zone", async () => {
+    render(await AccountView());
+    const order = ["name-form", "where-to-watch", "danger-zone"].map((id) => screen.getByTestId(id));
+    expect(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId("where-to-watch")).toHaveTextContent('["GB",[8]]');
   });
 });

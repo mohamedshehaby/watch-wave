@@ -3,6 +3,7 @@ import { getMovieGenreMap, getTvGenreMap } from "./genres";
 import { toPage as toMoviePage } from "./movies";
 import { toPage as toTvPage } from "./series";
 import type { RawMovieSummary, RawPaginated, RawTvSummary } from "./types.raw";
+import type { WatchPrefs } from "@/lib/whereToWatch";
 import {
   DEFAULT_DISCOVER_QUERY,
   type DiscoverQuery,
@@ -15,12 +16,16 @@ import {
 export interface DiscoverMovieParams extends DiscoverQuery {
   genreId?: number;
   keywordId?: number;
+  /** The viewer's resolved country and services (never read from the URL). */
+  watch?: WatchPrefs;
 }
 
 export interface DiscoverTvParams extends DiscoverQuery {
   genreId?: number;
   keywordId?: number;
   networkId?: number;
+  /** The viewer's resolved country and services (never read from the URL). */
+  watch?: WatchPrefs;
 }
 
 /** Vote floor sort=rating imposes so a single 10/10 vote cannot top the list. */
@@ -31,6 +36,9 @@ const MIN_RATING_VOTE_FLOOR = 100;
 /** TMDB with_status codes: 0 = Returning Series, 3 = Ended. */
 const TV_STATUS_CODES = { returning: 0, ended: 3 } as const;
 
+/** "On my services" = included with a subscription, or free with or without ads; rent and buy never count. */
+const SERVICE_MONETIZATION = "flatrate|free|ads";
+
 function today() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -39,11 +47,13 @@ function today() {
  * Pure DiscoverQuery -> TMDB /discover params mapper (spec §3.2).
  *
  * `sort=rating` and `minRating` both want a `vote_count.gte`; only one value
- * can be sent, so the larger (stricter) one wins.
+ * can be sent, so the larger (stricter) one wins. `query.services` is only a
+ * flag: the caller resolves it to the viewer's `watch` (or nothing).
  */
 export function discoverParams(
   query: DiscoverQuery,
   mediaType: MediaType,
+  watch?: WatchPrefs,
 ): Record<string, string | number | undefined> {
   const isMovie = mediaType === "movie";
   const sort = query.sort ?? DEFAULT_DISCOVER_QUERY.sort;
@@ -76,17 +86,24 @@ export function discoverParams(
 
   if (voteCountFloor !== undefined) params["vote_count.gte"] = voteCountFloor;
 
+  if (watch) {
+    params.watch_region = watch.region;
+    // Sorted so users with the same services share one cached /discover URL.
+    params.with_watch_providers = [...watch.providerIds].sort((a, b) => a - b).join("|");
+    params.with_watch_monetization_types = SERVICE_MONETIZATION;
+  }
+
   return params;
 }
 
 export async function discoverMovies(
   params: DiscoverMovieParams = {},
 ): Promise<Paginated<MovieSummary>> {
-  const { genreId, keywordId, ...query } = params;
+  const { genreId, keywordId, watch, ...query } = params;
   const [genres, raw] = await Promise.all([
     getMovieGenreMap(),
     tmdbFetch<RawPaginated<RawMovieSummary>>("/discover/movie", {
-      ...discoverParams(query, "movie"),
+      ...discoverParams(query, "movie", watch),
       with_genres: genreId,
       with_keywords: keywordId,
     }),
@@ -97,11 +114,11 @@ export async function discoverMovies(
 export async function discoverTvShows(
   params: DiscoverTvParams = {},
 ): Promise<Paginated<TvShowSummary>> {
-  const { genreId, keywordId, networkId, ...query } = params;
+  const { genreId, keywordId, networkId, watch, ...query } = params;
   const [genres, raw] = await Promise.all([
     getTvGenreMap(),
     tmdbFetch<RawPaginated<RawTvSummary>>("/discover/tv", {
-      ...discoverParams(query, "tv"),
+      ...discoverParams(query, "tv", watch),
       with_genres: genreId,
       with_keywords: keywordId,
       with_networks: networkId,

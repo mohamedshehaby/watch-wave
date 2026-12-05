@@ -14,8 +14,14 @@ export const metadata: Metadata = buildMetadata({
 export default async function WatchlistPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; page?: string }>;
+  searchParams: Promise<{ tab?: string; page?: string; services?: string | string[] }>;
 }) {
-  const { tab, page } = await searchParams;
-  return <WatchlistView tab={parseWatchlistTab(tab)} page={parsePage(page)} />;
+  const { tab, page, services } = await searchParams;
+  return (
+    <WatchlistView
+      tab={parseWatchlistTab(tab)}
+      page={parsePage(page)}
+      services={services === "mine" ? "mine" : undefined}
+    />
+  );
 }

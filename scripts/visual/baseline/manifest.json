@@ -183,21 +183,18 @@
       "requestedPath": "/movies/969681",
       "finalUrl": "http://localhost:3112/movies/969681",
       "title": "Spider-Man: Brand New Day | Watch Wave",
-      "imgCount": 116,
-      "linkCount": 64,
+      "imgCount": 137,
+      "linkCount": 66,
       "headings": [
         "Cast",
         "Trailers",
         "Images",
+        "Where to watch",
         "Reviews",
         "Keywords",
         "Spider-Man (MCU) Collection"
       ],
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 404 ()",
-        "Failed to load resource: the server responded with a status of 404 ()",
-        "Failed to load resource: the server responded with a status of 404 ()"
-      ],
+      "consoleErrors": [],
       "styles": {
         "bodyBackgroundColor": "lab(8.30603 0.618205 -2.16572)",
         "navBackgroundColor": "oklab(0 0 0 / 0.7)",
@@ -334,7 +331,7 @@
       "finalUrl": "http://localhost:3112/movies/634649",
       "title": "Spider-Man: No Way Home | Watch Wave",
       "imgCount": 74,
-      "linkCount": 73,
+      "linkCount": 74,
       "headings": [
         "Cast",
         "Trailers",

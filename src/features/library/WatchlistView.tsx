@@ -4,9 +4,13 @@ import Container from "@/components/Container";
 import Pagination from "@/components/Pagination";
 import { paths } from "@/app/paths";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
-import { getWatchStatusCounts, getWatchStatusPage } from "@/lib/actions/watchStatus";
+import { getWatchlistHead, getWatchStatusCounts, getWatchStatusPage } from "@/lib/actions/watchStatus";
 import { getRatingMap, getRatings } from "@/lib/actions/ratings";
+import { mapSettled } from "@/lib/tmdb/details";
+import { getWhereToWatch } from "@/lib/tmdb/providers";
+import { SERVICES_SCAN_MAX, prefsOf, servicesPage, withServices } from "@/lib/whereToWatch";
 import RatedGrid from "@/features/ratings/RatedGrid";
+import ServicesToggle from "@/features/media/ServicesToggle";
 import type { WatchlistTab } from "@/lib/types";
 import WatchStatusGrid from "./WatchStatusGrid";
 import WatchlistTabBar from "./WatchlistTabBar";
@@ -21,9 +25,60 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-async function WatchlistView({ tab, page }: { tab: WatchlistTab; page: number }) {
+async function WatchlistView({ tab, page, services }: { tab: WatchlistTab; page: number; services?: "mine" }) {
   const user = await getCurrentUser();
   if (!user) redirect(paths.auth());
+  // The Watchlist tab only; Watched and Rated are unchanged.
+  const prefs = tab === "watchlist" ? withServices(prefsOf(user)) : null;
+  const toggle = (on: boolean) =>
+    tab === "watchlist" && (
+      <ServicesToggle
+        on={on}
+        onHref={paths.watchlist("watchlist", 1, { services: "mine" })}
+        offHref={paths.watchlist()}
+        hasServices={prefs !== null}
+      />
+    );
+
+  if (services === "mine" && prefs) {
+    // "On my services": the newest SERVICES_SCAN_MAX titles, 8 lookups at a time; a failed lookup is left out
+    // (unknown is not "available"). The tab count stays the whole Watchlist.
+    const [counts, head, ratingMap] = await Promise.all([
+      getWatchStatusCounts(),
+      getWatchlistHead(SERVICES_SCAN_MAX),
+      getRatingMap(),
+    ]);
+    const scanned = await mapSettled(
+      head,
+      (row) => getWhereToWatch(row.mediaType === "movie" ? "movie" : "tv", row.tmdbId, prefs),
+      (row) => `watch providers ${row.mediaType}:${row.tmdbId}`,
+    );
+    const matches = scanned.filter(({ value }) => value.yours?.length).map(({ item }) => item);
+    const { items, pages, summary } = servicesPage(matches, counts.watchlist, page);
+    if (items.length === 0 && pages > 0) redirect(paths.watchlist("watchlist", pages, { services: "mine" }));
+
+    return (
+      <Shell>
+        <WatchlistTabBar tab={tab} counts={{ ...counts, rated: Object.keys(ratingMap).length }} />
+        <div className="flex flex-col gap-1">
+          {toggle(true)}
+          {counts.watchlist > 0 && <p className="text-sm text-white/60">{summary}</p>}
+        </div>
+        {items.length === 0 ? (
+          <p className="py-16 text-center text-white/60">
+            {counts.watchlist > 0
+              ? "None of your watchlist titles are on your services."
+              : WATCHLIST_TABS.find((t) => t.id === tab)?.emptyText}
+          </p>
+        ) : (
+          <>
+            <WatchStatusGrid items={items} ratingMap={ratingMap} prefs={prefs} />
+            {pages > 1 && <Pagination total={pages} />}
+          </>
+        )}
+      </Shell>
+    );
+  }
 
   if (tab === "rated") {
     const [counts, rows] = await Promise.all([getWatchStatusCounts(), getRatings()]);
@@ -50,11 +105,12 @@ async function WatchlistView({ tab, page }: { tab: WatchlistTab; page: number })
   return (
     <Shell>
       <WatchlistTabBar tab={tab} counts={{ ...counts, rated: Object.keys(ratingMap).length }} />
+      {toggle(false)}
       {items.length === 0 ? (
         <p className="py-16 text-center text-white/60">{emptyText}</p>
       ) : (
         <>
-          <WatchStatusGrid items={items} ratingMap={ratingMap} />
+          <WatchStatusGrid items={items} ratingMap={ratingMap} prefs={prefs} />
           {pages > 1 && <Pagination total={pages} />}
         </>
       )}

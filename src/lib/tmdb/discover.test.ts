@@ -77,6 +77,36 @@ describe("discoverParams", () => {
   });
 });
 
+describe("discoverParams with the viewer's services", () => {
+  const watch = { region: "GB", providerIds: [337, 8, 9] };
+
+  it("adds exactly the region, the sorted |-joined ids and the subscription/free/ads offers", () => {
+    const plain = discoverParams({}, "movie");
+    expect(discoverParams({}, "movie", watch)).toEqual({
+      ...plain,
+      watch_region: "GB",
+      with_watch_providers: "8|9|337",
+      with_watch_monetization_types: "flatrate|free|ads",
+    });
+  });
+
+  it("leaves today's output alone without watch, even when the query says services=mine", () => {
+    expect(discoverParams({ services: "mine" }, "tv")).toEqual(discoverParams({}, "tv"));
+    expect(discoverParams({ services: "mine" }, "tv")).not.toHaveProperty("watch_region");
+  });
+
+  it("combines with sort=rating and minRating", () => {
+    expect(discoverParams({ sort: "rating", minRating: 7 }, "tv", watch)).toMatchObject({
+      sort_by: "vote_average.desc",
+      "vote_count.gte": 200,
+      "vote_average.gte": 7,
+      watch_region: "GB",
+      with_watch_providers: "8|9|337",
+      with_watch_monetization_types: "flatrate|free|ads",
+    });
+  });
+});
+
 describe("discoverMovies", () => {
   it("fetches /discover/movie with the genre, sort and adult filters and maps a Paginated<MovieSummary>", async () => {
     const fetchMock = stubSequence([genresMovie, rawMovies]);
@@ -98,6 +128,18 @@ describe("discoverMovies", () => {
     const fetchMock = stubSequence([genresMovie, rawMovies]);
     await discoverMovies({ genreId: 28, page: 3 });
     expect(fetchMock.mock.calls.some((c) => String(c[0]).includes("page=3"))).toBe(true);
+  });
+
+  it("sends the resolved watch params, never the services flag itself", async () => {
+    const fetchMock = stubSequence([genresMovie, rawMovies]);
+    await discoverMovies({ genreId: 28, services: "mine", watch: { region: "SE", providerIds: [300, 76] } });
+    const url = decodeURIComponent(
+      fetchMock.mock.calls.map((c) => String(c[0])).find((u) => u.includes("/discover/movie"))!,
+    );
+    expect(url).toContain("watch_region=SE");
+    expect(url).toContain("with_watch_providers=76|300");
+    expect(url).toContain("with_watch_monetization_types=flatrate|free|ads");
+    expect(url).not.toContain("services=");
   });
 
   it("sends with_keywords when a keywordId is given and omits with_genres", async () => {

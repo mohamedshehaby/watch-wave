@@ -4,6 +4,7 @@ import { z } from "zod";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
 import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
+import { SERVICES_SCAN_MAX } from "@/lib/whereToWatch";
 import type { LibraryMedia, MediaType, Unauthenticated, WatchStateValue } from "@/lib/types";
 import type { WatchState, WatchStatus } from "@prisma/client";
 
@@ -24,6 +25,8 @@ const setSchema = z.object({
   status: statusSchema.nullable(),
 });
 const pageSchema = z.number().int().min(1).catch(1);
+// Callable from any client, so never more than the services scan needs.
+const headSchema = z.number().int().min(1).max(SERVICES_SCAN_MAX).catch(SERVICES_SCAN_MAX);
 
 export async function setWatchStatus(
   input: LibraryMedia & { status: WatchStateValue | null },
@@ -80,6 +83,19 @@ export async function getWatchStatusPage(
     db.watchStatus.count({ where }),
   ]);
   return { items, total, pageSize: PAGE_SIZE };
+}
+
+/** The newest `take` Watchlist rows, in getWatchStatusPage's order: what "On my services" scans. */
+export async function getWatchlistHead(take: number): Promise<WatchStatus[]> {
+  const safeTake = headSchema.parse(take);
+  const userId = await currentUserId();
+  if (!userId) return [];
+
+  return db.watchStatus.findMany({
+    where: { userId, status: TO_DB.watchlist },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    take: safeTake,
+  });
 }
 
 export async function getWatchStatusCounts(): Promise<{ watchlist: number; watched: number }> {

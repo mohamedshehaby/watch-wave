@@ -185,6 +185,8 @@ export interface RawWatchProvider {
 export interface RawWatchProviderRegion {
   link: string;
   flatrate?: RawWatchProvider[];
+  free?: RawWatchProvider[];
+  ads?: RawWatchProvider[];
   rent?: RawWatchProvider[];
   buy?: RawWatchProvider[];
 }
@@ -192,6 +194,16 @@ export interface RawWatchProviderRegion {
 export interface RawWatchProviderResponse {
   id: number;
   results: Record<string, RawWatchProviderRegion>;
+}
+
+/** GET /watch/providers/regions: the countries TMDB has watch data for. */
+export interface RawProviderRegions {
+  results: { iso_3166_1: string; english_name: string; native_name: string }[];
+}
+
+/** GET /watch/providers/{movie|tv}?watch_region=XX: that country's providers. */
+export interface RawProviderList {
+  results: (RawWatchProvider & { display_priorities?: Record<string, number> })[];
 }
 
 export interface RawReviewAuthorDetails {

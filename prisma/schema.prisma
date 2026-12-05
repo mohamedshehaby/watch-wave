@@ -23,6 +23,10 @@ model User {
   hashedPassword    String?
   // Set on a password reset; sessions issued before it are treated as signed out.
   passwordChangedAt DateTime?
+  // Where to watch: an ISO 3166-1 alpha-2 country and TMDB watch-provider ids, written only by setWatchPrefs.
+  // Ids without a country count as no services.
+  watchRegion       String?        @db.VarChar(2)
+  watchProviderIds  Int[]          @default([])
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
   sessions          Session[]

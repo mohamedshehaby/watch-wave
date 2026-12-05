@@ -1,8 +1,14 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import DiscoverFilters, { nextDiscoverHref } from "@/features/media/DiscoverFilters";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
+
+beforeEach(() => {
+  vi.mocked(useCurrentUser).mockReturnValue({ user: null, isLoading: false, error: null } as never);
+});
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -32,6 +38,15 @@ describe("nextDiscoverHref", () => {
     expect(
       nextDiscoverHref("tv", 18, { page: 2, sort: "rating", minRating: 7 }, { status: "ended" }),
     ).toBe("/series/genre/18?sort=rating&rating=7&status=ended");
+  });
+
+  it("turns services on and off, resetting the page and keeping the other filters", () => {
+    expect(nextDiscoverHref("tv", 18, { page: 3, sort: "rating", status: "ended" }, { services: "mine" })).toBe(
+      "/series/genre/18?sort=rating&status=ended&services=mine",
+    );
+    expect(nextDiscoverHref("movie", 28, { page: 2, year: 1999, services: "mine" }, { services: undefined })).toBe(
+      "/movies/genre/28?year=1999",
+    );
   });
 
   it("returns the bare genre path when everything is back at its default", () => {
@@ -72,5 +87,27 @@ describe("DiscoverFilters", () => {
       "href",
       "/movies/genre/28",
     );
+  });
+
+  it("shows no Reset link for services alone: it does nothing for a signed-out visitor", () => {
+    render(<DiscoverFilters mediaType="movie" genreId={28} query={{ page: 1, services: "mine" }} />);
+    expect(screen.queryByRole("link", { name: "Reset filters" })).toBeNull();
+  });
+
+  it("adds nothing signed out, and the services switch at the end of the row with services", () => {
+    const { container, rerender } = render(
+      <DiscoverFilters mediaType="movie" genreId={28} query={{ page: 1, services: "mine" }} />,
+    );
+    expect(container.querySelector('[data-filter="services"]')).toBeNull();
+
+    vi.mocked(useCurrentUser).mockReturnValue({
+      user: { id: "u1", watchRegion: "GB", watchProviderIds: [8] },
+      isLoading: false,
+      error: null,
+    } as never);
+    rerender(<DiscoverFilters mediaType="movie" genreId={28} query={{ page: 1, sort: "newest", services: "mine" }} />);
+    const row = container.firstElementChild!;
+    expect(row.lastElementChild).toHaveAttribute("data-filter", "services");
+    expect(screen.getByRole("switch", { name: "On my services" })).toBeChecked();
   });
 });

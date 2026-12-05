@@ -12,9 +12,16 @@ const getCurrentUser = vi.fn();
 vi.mock("@/lib/queries/apiAuth", () => ({ getCurrentUser: () => getCurrentUser() }));
 const getWatchStatusPage = vi.fn();
 const getWatchStatusCounts = vi.fn();
+const getWatchlistHead = vi.fn();
 vi.mock("@/lib/actions/watchStatus", () => ({
   getWatchStatusPage: (...a: unknown[]) => getWatchStatusPage(...a),
   getWatchStatusCounts: () => getWatchStatusCounts(),
+  getWatchlistHead: (...a: unknown[]) => getWatchlistHead(...a),
+}));
+const getWhereToWatch = vi.fn();
+vi.mock("@/lib/tmdb/providers", () => ({ getWhereToWatch: (...a: unknown[]) => getWhereToWatch(...a) }));
+vi.mock("@/features/media/ServicesToggle", () => ({
+  default: (p: Record<string, unknown>) => <div data-testid="services-toggle">{JSON.stringify(p)}</div>,
 }));
 const getRatingMap = vi.fn();
 const getRatings = vi.fn();
@@ -26,7 +33,11 @@ vi.mock("@/features/ratings/RatedGrid", () => ({
   default: ({ rows }: { rows: unknown[] }) => <div data-testid="rated-grid">{rows.length}</div>,
 }));
 vi.mock("@/features/library/WatchStatusGrid", () => ({
-  default: ({ items }: { items: unknown[] }) => <div data-testid="grid">{items.length}</div>,
+  default: ({ items, prefs }: { items: { tmdbId?: number }[]; prefs?: unknown }) => (
+    <div data-testid="grid" data-prefs={JSON.stringify(prefs ?? null)} data-ids={items.map((i) => i.tmdbId).join(",")}>
+      {items.length}
+    </div>
+  ),
 }));
 vi.mock("@/features/library/WatchlistTabBar", () => ({
   default: (p: { tab: string; counts: unknown }) => (
@@ -125,5 +136,103 @@ describe("WatchlistView", () => {
     render(await WatchlistView({ tab: "rated", page: 3 }));
     expect(screen.getByTestId("rated-grid")).toBeInTheDocument();
     expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
+  });
+
+  describe("On my services", () => {
+    const withServices = { id: "u1", watchRegion: "GB", watchProviderIds: [8] };
+    const prefs = { region: "GB", providerIds: [8] };
+    const toggle = () => JSON.parse(screen.getByTestId("services-toggle").textContent!);
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ mediaType: "movie", tmdbId: i + 1 }));
+    const offers = (matching: (id: number) => boolean) =>
+      getWhereToWatch.mockImplementation(async (_type: string, id: number) => ({
+        providers: { link: null, flatrate: [], rent: [], buy: [] },
+        yours: matching(id) ? [{ id: 8, name: "Netflix", logoPath: null, priority: 1 }] : [],
+      }));
+
+    it("offers the switch, off, and badges the page when the user has services", async () => {
+      setup({ items: [row], total: 12, pageSize: 20 }, { watchlist: 12, watched: 0 });
+      getCurrentUser.mockResolvedValue(withServices);
+      render(await WatchlistView({ tab: "watchlist", page: 1 }));
+      expect(toggle()).toEqual({ on: false, onHref: "/watchlist?services=mine", offHref: "/watchlist", hasServices: true });
+      expect(JSON.parse(screen.getByTestId("grid").dataset.prefs!)).toEqual(prefs);
+      expect(getWatchlistHead).not.toHaveBeenCalled();
+    });
+
+    it("offers the settings link instead without services, and ignores services=mine", async () => {
+      setup({ items: [row], total: 12, pageSize: 20 }, { watchlist: 12, watched: 0 });
+      render(await WatchlistView({ tab: "watchlist", page: 1, services: "mine" }));
+      expect(toggle()).toMatchObject({ on: false, hasServices: false });
+      expect(getWatchStatusPage).toHaveBeenCalledWith("watchlist", 1);
+      expect(getWatchlistHead).not.toHaveBeenCalled();
+      expect(JSON.parse(screen.getByTestId("grid").dataset.prefs!)).toBeNull();
+    });
+
+    it("leaves the Watched tab alone: no switch, no badges", async () => {
+      setup({ items: [row], total: 1, pageSize: 20 });
+      getCurrentUser.mockResolvedValue(withServices);
+      render(await WatchlistView({ tab: "watched", page: 1, services: "mine" }));
+      expect(screen.queryByTestId("services-toggle")).not.toBeInTheDocument();
+      expect(JSON.parse(screen.getByTestId("grid").dataset.prefs!)).toBeNull();
+    });
+
+    it("on: scans the newest 200, keeps the titles on the user's services and counts them", async () => {
+      setup({ items: [], total: 0, pageSize: 20 }, { watchlist: 87, watched: 0 });
+      getCurrentUser.mockResolvedValue(withServices);
+      getWatchlistHead.mockResolvedValue(rows(5));
+      offers((id) => id % 2 === 1);
+      render(await WatchlistView({ tab: "watchlist", page: 1, services: "mine" }));
+      expect(getWatchlistHead).toHaveBeenCalledWith(200);
+      expect(getWatchStatusPage).not.toHaveBeenCalled();
+      expect(getWhereToWatch).toHaveBeenCalledWith("movie", 1, prefs);
+      expect(screen.getByTestId("grid").dataset.ids).toBe("1,3,5");
+      expect(screen.getByText("3 of your 87 titles")).toBeInTheDocument();
+      expect(toggle()).toMatchObject({ on: true, offHref: "/watchlist", hasServices: true });
+      expect(screen.getByTestId("tabs").textContent).toContain('"watchlist":87');
+    });
+
+    it("on: says when it only looked at the newest 200", async () => {
+      setup({ items: [], total: 0, pageSize: 20 }, { watchlist: 250, watched: 0 });
+      getCurrentUser.mockResolvedValue(withServices);
+      getWatchlistHead.mockResolvedValue(rows(3));
+      offers(() => true);
+      render(await WatchlistView({ tab: "watchlist", page: 1, services: "mine" }));
+      expect(screen.getByText("3 among your 200 most recently added titles")).toBeInTheDocument();
+    });
+
+    it("on: leaves out a title whose providers lookup failed", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      setup({ items: [], total: 0, pageSize: 20 }, { watchlist: 2, watched: 0 });
+      getCurrentUser.mockResolvedValue(withServices);
+      getWatchlistHead.mockResolvedValue(rows(2));
+      getWhereToWatch.mockImplementation(async (_type: string, id: number) => {
+        if (id === 1) throw new Error("tmdb down");
+        return { providers: { link: null, flatrate: [], rent: [], buy: [] }, yours: [{ id: 8, name: "Netflix", logoPath: null, priority: 1 }] };
+      });
+      render(await WatchlistView({ tab: "watchlist", page: 1, services: "mine" }));
+      expect(screen.getByTestId("grid").dataset.ids).toBe("2");
+    });
+
+    it("on: says so when nothing matches", async () => {
+      setup({ items: [], total: 0, pageSize: 20 }, { watchlist: 2, watched: 0 });
+      getCurrentUser.mockResolvedValue(withServices);
+      getWatchlistHead.mockResolvedValue(rows(2));
+      offers(() => false);
+      render(await WatchlistView({ tab: "watchlist", page: 1, services: "mine" }));
+      expect(screen.getByText("None of your watchlist titles are on your services.")).toBeInTheDocument();
+      expect(screen.queryByTestId("grid")).not.toBeInTheDocument();
+    });
+
+    it("on: pages the matches and sends a page past the end to the last one", async () => {
+      setup({ items: [], total: 0, pageSize: 20 }, { watchlist: 45, watched: 0 });
+      getCurrentUser.mockResolvedValue(withServices);
+      getWatchlistHead.mockResolvedValue(rows(45));
+      offers(() => true);
+      render(await WatchlistView({ tab: "watchlist", page: 3, services: "mine" }));
+      expect(screen.getByTestId("grid").dataset.ids).toBe("41,42,43,44,45");
+      expect(screen.getByTestId("pagination")).toHaveTextContent("3");
+      await expect(WatchlistView({ tab: "watchlist", page: 9, services: "mine" })).rejects.toThrow(
+        "REDIRECT:/watchlist?services=mine&page=3",
+      );
+    });
   });
 });

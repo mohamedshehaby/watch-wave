@@ -119,4 +119,34 @@ describe("MediaCard", () => {
     // never bubbles into it — no preventDefault/stopPropagation is needed.
     expect(handleLinkClick).not.toHaveBeenCalled();
   });
+
+  describe("availableOn (the user's services)", () => {
+    const service = (id: number, name: string, logoPath: string | null = `/${id}.png`) => ({ id, name, logoPath, priority: id });
+
+    it("renders no services badge by default", () => {
+      renderWithQuery(<MediaCard media={base} />);
+      expect(screen.queryByRole("img", { name: /^On your services/ })).not.toBeInTheDocument();
+    });
+
+    it("renders no badge for an empty list", () => {
+      renderWithQuery(<MediaCard media={base} availableOn={[]} />);
+      expect(screen.queryByRole("img", { name: /^On your services/ })).not.toBeInTheDocument();
+    });
+
+    it("names every service, shows at most three logos and counts the rest", () => {
+      const five = [service(8, "Netflix"), service(1899, "Max"), service(9, "Amazon Prime Video"), service(337, "Disney Plus"), service(15, "Hulu")];
+      renderWithQuery(<MediaCard media={base} availableOn={five} />);
+      const badge = screen.getByRole("img", {
+        name: "On your services: Netflix, Max, Amazon Prime Video, Disney Plus, Hulu",
+      });
+      expect(badge.querySelectorAll("img")).toHaveLength(3);
+      expect(badge).toHaveTextContent("+2");
+    });
+
+    it("renders no <img> for a service TMDB has no logo for", () => {
+      renderWithQuery(<MediaCard media={base} availableOn={[service(300, "Pluto TV", null)]} />);
+      const badge = screen.getByRole("img", { name: "On your services: Pluto TV" });
+      expect(badge.querySelector("img")).toBeNull();
+    });
+  });
 });

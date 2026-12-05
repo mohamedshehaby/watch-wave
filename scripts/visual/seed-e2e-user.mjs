@@ -45,6 +45,9 @@ try {
     hashedPassword: await bcrypt.hash(creds.E2E_PASSWORD, 10),
     image: '',
     emailVerified: new Date(),
+    // A run killed half-way through signed-in/where-to-watch.mjs must not leave preferences for the next one.
+    watchRegion: null,
+    watchProviderIds: [],
   };
   await db.user.upsert({ where: { email: creds.E2E_EMAIL }, update: data, create: { email: creds.E2E_EMAIL, ...data } });
   console.log('e2e user ready');

@@ -41,6 +41,10 @@ describe("paths", () => {
     expect(paths.seriesGenre(18, { sort: "rating", status: "ended" })).toBe(
       "/series/genre/18?sort=rating&status=ended",
     );
+    expect(paths.seriesGenre(18, { sort: "rating", status: "ended", services: "mine", page: 3 })).toBe(
+      "/series/genre/18?sort=rating&status=ended&services=mine&page=3",
+    );
+    expect(paths.movieGenre(28, { services: "mine" })).toBe("/movies/genre/28?services=mine");
     // The default sort and page 1 are omitted so a reset produces a clean URL.
     expect(paths.movieGenre(28, { sort: "popularity", page: 1 })).toBe("/movies/genre/28");
   });
@@ -71,6 +75,7 @@ describe("paths", () => {
     expect(paths.home()).toBe("/");
     expect(paths.auth()).toBe("/auth");
     expect(paths.profiles()).toBe("/profiles");
+    expect(paths.profiles("where-to-watch")).toBe("/profiles#where-to-watch");
     expect(paths.favorites()).toBe("/favorites");
   });
 
@@ -96,6 +101,9 @@ describe("paths", () => {
     expect(paths.watchlist("watchlist", 1)).toBe("/watchlist");
     expect(paths.watchlist("watchlist", 3)).toBe("/watchlist?page=3");
     expect(paths.watchlist("watched", 2)).toBe("/watchlist?tab=watched&page=2");
+    expect(paths.watchlist("watchlist", 2, { services: "mine" })).toBe("/watchlist?services=mine&page=2");
+    expect(paths.watchlist("watchlist", 1, { services: "mine" })).toBe("/watchlist?services=mine");
+    expect(paths.watchlist(undefined, undefined, {})).toBe("/watchlist");
   });
 
   it("builds the stats route, omitting the default year", () => {

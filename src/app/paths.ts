@@ -13,7 +13,7 @@ const withPage = (base: string, page?: number) =>
 
 /**
  * Serialises a DiscoverQuery in a fixed key order (sort, year, rating, lang,
- * status, page) so hrefs are stable and testable. The default sort and page 1
+ * status, services, page) so hrefs are stable and testable. The default sort and page 1
  * are omitted, which is what makes the filter row's "Reset" produce the bare
  * `/movies/genre/28`.
  */
@@ -24,6 +24,7 @@ const discoverQuery = (query?: DiscoverQuery) => {
   if (query?.minRating) params.set("rating", String(query.minRating));
   if (query?.language) params.set("lang", query.language);
   if (query?.status) params.set("status", query.status);
+  if (query?.services) params.set("services", query.services);
   if (query?.page && query.page > 1) params.set("page", String(query.page));
   return params.toString();
 };
@@ -36,7 +37,7 @@ export const paths = {
   forgotPassword: () => "/auth/forgot",
   resetPassword: (token: string) => `/auth/reset?token=${encodeURIComponent(token)}`,
   verifyEmail: (token: string) => `/auth/verify?token=${encodeURIComponent(token)}`,
-  profiles: () => "/profiles",
+  profiles: (section?: "where-to-watch") => (section ? `/profiles#${section}` : "/profiles"),
   favorites: () => "/favorites",
   upcoming: () => "/upcoming",
   following: () => "/following",
@@ -63,8 +64,13 @@ export const paths = {
     return withQuery("/trending", params.toString());
   },
   people: (page?: number) => withPage("/people", page),
-  watchlist: (tab?: WatchlistTab, page?: number) =>
-    withPage(tab && tab !== "watchlist" ? `/watchlist?tab=${tab}` : "/watchlist", page),
+  watchlist: (tab?: WatchlistTab, page?: number, opts: { services?: "mine" } = {}) => {
+    const params = new URLSearchParams();
+    if (tab && tab !== "watchlist") params.set("tab", tab);
+    if (opts.services) params.set("services", opts.services);
+    if (page && page > 1) params.set("page", String(page));
+    return withQuery("/watchlist", params.toString());
+  },
   // `type` is omitted when it is the route's default ("movie") so the canonical
   // keyword URL stays /keywords/<id>.
   keyword: (id: Id, opts: { type?: "movie" | "tv"; page?: number } = {}) =>

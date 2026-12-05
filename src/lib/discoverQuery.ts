@@ -14,6 +14,7 @@ const pageSchema = z.coerce.number().int().min(1).max(MAX_PAGE);
 const sortSchema = z.enum(["popularity", "rating", "newest"]);
 const minRatingSchema = z.coerce.number().int().min(1).max(9);
 const statusSchema = z.enum(["returning", "ended"]);
+const servicesSchema = z.literal("mine");
 const languageSchema = z
   .string()
   .refine((code) => DISCOVER_LANGUAGES.some((l) => l.code === code));
@@ -55,6 +56,9 @@ export function parseDiscoverQuery(
 
   const language = languageSchema.safeParse(first(raw.lang));
   if (language.success) query.language = language.data;
+
+  const services = servicesSchema.safeParse(first(raw.services));
+  if (services.success) query.services = services.data;
 
   if (mediaType === "tv") {
     const status = statusSchema.safeParse(first(raw.status));

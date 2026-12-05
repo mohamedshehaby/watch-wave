@@ -5,6 +5,7 @@ import Container from "@/components/Container";
 import AccountNameForm from "@/features/profiles/AccountNameForm";
 import AccountDangerZone from "@/features/profiles/AccountDangerZone";
 import VerifyEmailBanner from "@/features/profiles/VerifyEmailBanner";
+import WhereToWatchSettings from "@/features/profiles/WhereToWatchSettings";
 import { paths } from "@/app/paths";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { getLibraryCounts } from "@/lib/actions/account";
@@ -67,6 +68,7 @@ async function AccountView() {
       </Link>
 
       <AccountNameForm initialName={name} />
+      <WhereToWatchSettings user={user} />
       <AccountDangerZone email={user.email ?? ""} />
     </Container>
   );

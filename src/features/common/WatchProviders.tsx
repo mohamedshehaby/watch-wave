@@ -1,6 +1,8 @@
 import React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import Heading from "@/components/Heading";
+import { paths } from "@/app/paths";
 import { logoUrl } from "@/lib/tmdb/images";
 import type { WatchProvider, WatchProviders as WatchProvidersData } from "@/lib/types";
 
@@ -54,14 +56,44 @@ function ProviderRow({
   );
 }
 
-function WatchProviders({ providers }: { providers: WatchProvidersData }) {
+/** Signed in only: the country the section reads and the user's own services among its offers. */
+export interface PersonalProviders {
+  /** The country's English name, from the server (`regionName`). */
+  country: string;
+  /** False when the user saved no country and the section falls back to the United States. */
+  saved: boolean;
+  /** Their services that carry the title (subscription, free or ads); null when they have no services. */
+  yours: WatchProvider[] | null;
+}
+
+function WatchProviders({ providers, personal }: { providers: WatchProvidersData; personal?: PersonalProviders }) {
   const { link, flatrate, rent, buy } = providers;
-  if (flatrate.length === 0 && rent.length === 0 && buy.length === 0) return null;
+  const hasPublic = flatrate.length > 0 || rent.length > 0 || buy.length > 0;
+  const yours = personal?.yours ?? null;
+  const hasYours = yours !== null && yours.length > 0;
+  // Signed out, and signed in on the US fallback, an empty country stays invisible as it always was; a saved
+  // country says so instead, so the user can see it was applied.
+  if (!hasPublic && !hasYours && !personal?.saved) return null;
 
   return (
     <section className="flex flex-col gap-4">
-      <Heading as="h2">Where to watch</Heading>
+      {/* TMDB's watch data comes from JustWatch, which asks to be credited wherever it is shown. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <Heading as="h2">Where to watch</Heading>
+        <span className="text-xs text-white/60">Data by JustWatch</span>
+      </div>
+      {personal && (
+        <p className="-mt-2 text-sm text-white/60">
+          Country: {personal.country} ·{" "}
+          <Link className="text-white underline underline-offset-4" href={paths.profiles("where-to-watch")}>
+            {personal.saved ? "Change" : "Set your country"}
+          </Link>
+        </p>
+      )}
       <div className="flex flex-col gap-3">
+        {hasYours && <ProviderRow label="Yours" providers={yours} link={link} />}
+        {yours?.length === 0 && hasPublic && <p className="text-sm text-white/60">Not on your services.</p>}
+        {!hasPublic && !hasYours && <p className="text-sm text-white/60">No streaming information for this country yet.</p>}
         <ProviderRow label="Stream" providers={flatrate} link={link} />
         <ProviderRow label="Rent" providers={rent} link={link} />
         <ProviderRow label="Buy" providers={buy} link={link} />

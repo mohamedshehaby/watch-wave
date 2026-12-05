@@ -18,9 +18,8 @@ import HeroLibraryControls from "@/features/library/HeroLibraryControls";
 import { getFavoriteKeys } from "@/lib/actions/favorites";
 import MovieFacts from "@/features/movies/MovieFacts";
 import CollectionGrid from "@/features/movies/CollectionGrid";
-import WatchProviders from "@/features/common/WatchProviders";
+import WhereToWatchSection from "@/features/common/WhereToWatchSection";
 import Reviews from "@/features/common/Reviews";
-import { getMovieProviders } from "@/lib/tmdb/providers";
 import { getMovieReviews } from "@/lib/tmdb/reviews";
 import { getCollection } from "@/lib/tmdb/collections";
 import RecordRecentlyViewed from "@/features/media/RecordRecentlyViewed";
@@ -51,14 +50,6 @@ async function MovieKeyCrew({ id }: { id: string }) {
     return [];
   });
   return <KeyCrew crew={crew} />;
-}
-
-async function MovieProviders({ id }: { id: string }) {
-  const providers = await getMovieProviders(id).catch((e: unknown) => {
-    console.warn(`watch providers unavailable for movie ${id}`, e);
-    return { link: null, flatrate: [], rent: [], buy: [] };
-  });
-  return <WatchProviders providers={providers} />;
 }
 
 async function MovieReviews({ id }: { id: string }) {
@@ -181,7 +172,7 @@ async function MovieDetailsView({ id }: { id: string }) {
         </Suspense>
 
         <Suspense fallback={null}>
-          <MovieProviders id={id} />
+          <WhereToWatchSection mediaType="movie" id={id} />
         </Suspense>
 
         <Suspense fallback={null}>
