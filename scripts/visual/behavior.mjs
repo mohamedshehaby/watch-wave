@@ -815,6 +815,21 @@ await test('44. /stats redirects to /auth signed out, for any ?year=', D, async 
   return out.join(', ');
 });
 
+// Import and export refuse a signed-out visitor before any work; the signed-in side is signed-in/import-export.mjs.
+await test('47. import and export signed out: /import is a 307 to /auth; GET /api/export is a 401 JSON, no-store, not a download', D, async (page) => {
+  const res = await page.request.get(base + '/import', { maxRedirects: 0 });
+  const location = res.headers()['location'] || '';
+  if (res.status() !== 307 || !location.endsWith('/auth')) throw new Error(`/import: ${res.status()} -> ${location}`);
+  const api = await page.request.get(base + '/api/export', { maxRedirects: 0 });
+  const h = api.headers();
+  if (api.status() !== 401) throw new Error(`/api/export returned ${api.status()}`);
+  if (!/no-store/.test(h['cache-control'] || '')) throw new Error(`/api/export Cache-Control: ${h['cache-control']}`);
+  if (h['content-disposition']) throw new Error(`/api/export Content-Disposition: ${h['content-disposition']}`);
+  const body = await api.json();
+  if (body.error !== 'unauthenticated') throw new Error(`/api/export body: ${JSON.stringify(body)}`);
+  return `/import 307 -> /auth; /api/export 401 ${JSON.stringify(body)}, ${h['cache-control']}`;
+});
+
 await browser.close();
 
 let failed = 0;
