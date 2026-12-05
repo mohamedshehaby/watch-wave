@@ -78,4 +78,7 @@ export const paths = {
   sharedList: (token: string, page?: number) => withPage(`/l/${token}`, page),
   // No year = the route's default (the current year).
   stats: (year?: number | "all") => (year === undefined ? "/stats" : `/stats?year=${year}`),
+  importLibrary: () => "/import",
+  // A JSON download that ExportButton fetches; never a link, which would be prefetched.
+  exportLibrary: () => "/api/export",
 };

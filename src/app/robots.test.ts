@@ -11,12 +11,12 @@ describe("robots", () => {
     expect(rule).toEqual({
       userAgent: "*",
       allow: "/",
-      disallow: ["/api/", "/auth", "/profiles", "/favorites", "/watchlist", "/lists", "/stats", "/upcoming"],
+      disallow: ["/api/", "/auth", "/profiles", "/favorites", "/watchlist", "/lists", "/stats", "/upcoming", "/import"],
     });
   });
 
   it("disallows /watchlist alongside /favorites", () => {
-    expect(robots().rules).toMatchObject({ disallow: ["/api/", "/auth", "/profiles", "/favorites", "/watchlist", "/lists", "/stats", "/upcoming"] });
+    expect(robots().rules).toMatchObject({ disallow: ["/api/", "/auth", "/profiles", "/favorites", "/watchlist", "/lists", "/stats", "/upcoming", "/import"] });
   });
 
   it("keeps /lists out but lets crawlers fetch shared links (/l/), which noindex keeps out of search", () => {
