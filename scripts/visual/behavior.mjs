@@ -815,6 +815,25 @@ await test('44. /stats redirects to /auth signed out, for any ?year=', D, async 
   return out.join(', ');
 });
 
+// Follow people. Signed out, neither half may touch the PersonFollow table: /following redirects before
+// any read, and the hero's FollowButton never queries without a user.
+await test('45. /following redirects to /auth signed out; a person hero has no Follow control signed out', D, async (page) => {
+  const res = await page.request.get(base + '/following', { maxRedirects: 0 });
+  const location = res.headers()['location'] || '';
+  if (res.status() !== 307 || !location.endsWith('/auth')) throw new Error(`/following: ${res.status()} -> ${location}`);
+  const person = await page.goto(base + '/people/287', { waitUntil: 'load' });
+  if (!person || person.status() !== 200) throw new Error(`/people/287 returned ${person ? person.status() : 'nothing'}`);
+  // "Sign In" renders once the session lookup has answered "signed out" after hydration.
+  await page.locator('nav a[href="/auth"]', { hasText: 'Sign In' }).first().waitFor({ timeout: 15000 });
+  await page.waitForTimeout(1500);
+  const controls = await page.getByRole('button', { name: /^Follow/ }).count();
+  if (controls) throw new Error(`${controls} Follow control(s) on the signed-out person hero`);
+  // The <h1> sits alone in its row, so the signed-out layout is the pre-feature one.
+  const row = await page.locator('h1').first().evaluate((h) => ({ name: h.textContent, siblings: h.parentElement.children.length }));
+  if (row.name !== 'Brad Pitt' || row.siblings !== 1) throw new Error(`h1 row: ${JSON.stringify(row)}`);
+  return `/following 307 -> ${location}; /people/287: no Follow control, h1 alone in its row`;
+});
+
 await browser.close();
 
 let failed = 0;

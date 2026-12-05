@@ -4,6 +4,7 @@ import Container from "@/components/Container";
 import ListSkeleton from "@/components/ListSkeleton";
 import Filmography from "@/features/people/Filmography";
 import PersonHero from "@/features/people/PersonHero";
+import FollowButton from "@/features/following/FollowButton";
 import { TmdbError } from "@/lib/tmdb/client";
 import { getPerson, getPersonFilmography } from "@/lib/tmdb/people";
 import ExternalLinks from "@/features/common/ExternalLinks";
@@ -36,6 +37,14 @@ async function PersonView({ id }: { id: string }) {
     <Container className="flex flex-col gap-12 pt-24 lg:pt-32">
       <PersonHero
         person={person}
+        action={
+          <FollowButton
+            personId={person.id}
+            name={person.name}
+            profilePath={person.profilePath}
+            knownForDepartment={person.knownForDepartment}
+          />
+        }
         links={
           <Suspense fallback={null}>
             <PersonLinks id={id} name={person.name} />

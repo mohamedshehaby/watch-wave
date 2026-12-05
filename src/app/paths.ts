@@ -39,6 +39,7 @@ export const paths = {
   profiles: () => "/profiles",
   favorites: () => "/favorites",
   upcoming: () => "/upcoming",
+  following: () => "/following",
   movies: (list?: string) => (list ? `/movies?list=${list}` : "/movies"),
   series: (list?: string) => (list ? `/series?list=${list}` : "/series"),
   movieDetails: (id: Id) => `/movies/${id}`,

@@ -78,6 +78,10 @@ describe("paths", () => {
     expect(paths.upcoming()).toBe("/upcoming");
   });
 
+  it("builds the following route", () => {
+    expect(paths.following()).toBe("/following");
+  });
+
   it("builds the popular people route with an optional page", () => {
     expect(paths.people()).toBe("/people");
     expect(paths.people(1)).toBe("/people");
