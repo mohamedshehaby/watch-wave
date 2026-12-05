@@ -119,6 +119,16 @@ describe("buildFollowFeed", () => {
     expect(ids(soon)).toEqual([4, 5]);
   });
 
+  it("drops credits with an empty or whitespace-only title", () => {
+    const { recent, soon } = feed([[BRAD, [cast("Hero", { id: 1, title: "" }), cast("Hero", { id: 2, title: "  " }), cast("Hero", { id: 3, title: "Ok" })]]]);
+    expect(ids([...recent, ...soon])).toEqual([3]);
+  });
+
+  it("drops a person with a blank name", () => {
+    const { recent, soon } = feed([[{ ...BRAD, name: " " }, [cast("Hero", { id: 1 })]]]);
+    expect([...recent, ...soon]).toEqual([]);
+  });
+
   it("hides titles the user watched, by media type and id", () => {
     const { soon } = feed([[BRAD, [cast("A", { id: 1 }), cast("B", { id: 1, mediaType: "tv" }), cast("C", { id: 2 })]]], ["movie:1"]);
     expect(soon.map((i) => `${i.mediaType}:${i.id}`)).toEqual(["tv:1", "movie:2"]);

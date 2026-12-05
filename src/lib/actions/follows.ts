@@ -8,7 +8,7 @@ import { MAX_FOLLOWS, type FollowedPerson } from "@/lib/follows";
 import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
 import type { Unauthenticated } from "@/lib/types";
 
-const personIdSchema = z.number().int().positive();
+const personIdSchema = z.number().int().positive().max(2147483647); // Postgres INTEGER
 // The snapshot is coerced, never rejected (like a favorite's title): only its owner ever sees it, and an
 // unfollow must always go through.
 const followSchema = z.object({

@@ -43,12 +43,13 @@ async function personHero({ page, base, test }) {
   };
 
   let followed = false;
+  try {
   await test('hero-layout: person follows Brad Pitt for the layout checks', async () => {
     await load();
     if (await button(UNFOLLOW).count()) return 'already following';
+    followed = true; // before the wait: the request may succeed even if the wait times out
     await withFollow(true, () => button(FOLLOW).click());
     await button(UNFOLLOW).waitFor({ timeout: 10000 });
-    followed = true;
     return 'followed';
   });
 
@@ -90,14 +91,23 @@ async function personHero({ page, base, test }) {
     });
   }
 
-  if (followed) {
-    await test('hero-layout: person cleanup (unfollow)', async () => {
-      await load();
-      if (await button(FOLLOW).count()) return 'not following';
-      await withFollow(false, () => button(UNFOLLOW).click());
-      await button(FOLLOW).waitFor({ timeout: 10000 });
-      return 'unfollowed';
-    });
+  } finally {
+    if (followed) {
+      // Best effort: a failing cleanup must never hide the steps' real result.
+      try {
+        await test('hero-layout: person cleanup (unfollow)', async () => {
+          await load();
+          if (await button(UNFOLLOW).count()) {
+            await withFollow(false, () => button(UNFOLLOW).click());
+            await button(FOLLOW).waitFor({ timeout: 10000 });
+            return 'unfollowed';
+          }
+          return 'not following';
+        });
+      } catch (e) {
+        console.warn(`hero-layout: person cleanup failed: ${e?.message ?? e}`);
+      }
+    }
   }
 }
 

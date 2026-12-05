@@ -51,6 +51,7 @@ describe("input is parsed before the session is read", () => {
   it.each([
     ["a zero id", () => setFollow({ ...brad, personId: 0, follow: true })],
     ["a negative id", () => setFollow({ ...brad, personId: -1, follow: true })],
+    ["an id past Postgres INTEGER", () => setFollow({ ...brad, personId: 2147483648, follow: true })],
     ["a fractional id", () => setFollow({ ...brad, personId: 1.5, follow: true })],
     ["a string id", () => setFollow({ ...brad, personId: "287" as unknown as number, follow: true })],
     ["an empty name", () => setFollow({ ...brad, name: "", follow: true })],
@@ -60,7 +61,7 @@ describe("input is parsed before the session is read", () => {
     expect(m.currentUserId).not.toHaveBeenCalled();
   });
 
-  it.each([0, -1, 1.5, Number.NaN, "287" as unknown as number])("isFollowing(%j) is false without a read", async (id) => {
+  it.each([0, -1, 1.5, 2147483648, Number.NaN, "287" as unknown as number])("isFollowing(%j) is false without a read", async (id) => {
     await expect(isFollowing(id)).resolves.toBe(false);
     expect(m.currentUserId).not.toHaveBeenCalled();
     expect(m.follow.findUnique).not.toHaveBeenCalled();

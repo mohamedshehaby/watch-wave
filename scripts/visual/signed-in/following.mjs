@@ -123,10 +123,15 @@ export default async function following({ page, base, test }) {
     });
   } finally {
     // Leave the account as found, whatever failed above.
-    await open(PERSON_PATH);
-    if (await heroState()) {
-      await withFollow(false, () => button(UNFOLLOW).click());
-      await button(FOLLOW).waitFor({ timeout: 10000 });
+    // Best effort: a cleanup error is logged and must not replace the real failure.
+    try {
+      await open(PERSON_PATH);
+      if (await heroState()) {
+        await withFollow(false, () => button(UNFOLLOW).click());
+        await button(FOLLOW).waitFor({ timeout: 10000 });
+      }
+    } catch (e) {
+      console.warn(`following: cleanup failed: ${e?.message ?? e}`);
     }
   }
 }

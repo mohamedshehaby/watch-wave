@@ -88,8 +88,9 @@ export function buildFollowFeed(
   const titles = new Map<string, { item: Omit<FeedItem, "reasons">; best: Map<number, { rank: number; label: string; name: string }> }>();
 
   for (const { person, credits } of entries) {
+    if (!person.name.trim()) continue;
     for (const credit of credits) {
-      if (!ISO_DATE.test(credit.date) || credit.date < from || credit.date > until) continue;
+      if (!credit.title.trim() || !ISO_DATE.test(credit.date) || credit.date < from || credit.date > until) continue;
       const key = `${credit.mediaType}:${credit.id}`;
       if (watchedKeys.has(key)) continue;
       const reason = creditReason(credit, person);
