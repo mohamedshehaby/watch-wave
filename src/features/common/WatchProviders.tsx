@@ -77,14 +77,11 @@ function WatchProviders({ providers, personal }: { providers: WatchProvidersData
 
   return (
     <section className="flex flex-col gap-4">
-      {personal ? (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <Heading as="h2">Where to watch</Heading>
-          <span className="text-xs text-white/60">Data by JustWatch</span>
-        </div>
-      ) : (
+      {/* TMDB's watch data comes from JustWatch, which asks to be credited wherever it is shown. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <Heading as="h2">Where to watch</Heading>
-      )}
+        <span className="text-xs text-white/60">Data by JustWatch</span>
+      </div>
       {personal && (
         <p className="-mt-2 text-sm text-white/60">
           Country: {personal.country} ·{" "}

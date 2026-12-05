@@ -31,6 +31,9 @@ describe("WatchProviders", () => {
       />,
     );
     expect(screen.getByRole("heading", { name: "Where to watch" })).toBeInTheDocument();
+    // Signed out too: JustWatch supplies TMDB's watch data and asks to be credited wherever it is shown.
+    expect(screen.getByText("Data by JustWatch")).toBeInTheDocument();
+    expect(screen.queryByText(/^Country:/)).not.toBeInTheDocument();
     expect(screen.getByText("Stream")).toBeInTheDocument();
     expect(screen.getByText("Rent")).toBeInTheDocument();
     expect(screen.queryByText("Buy")).not.toBeInTheDocument();

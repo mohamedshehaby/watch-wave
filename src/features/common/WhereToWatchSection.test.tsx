@@ -31,13 +31,13 @@ beforeEach(() => {
 });
 
 describe("WhereToWatchSection", () => {
-  it("signed out: reads US with no prefs and shows no personal line", async () => {
+  it("signed out: reads US with no prefs and shows no personal line, only the JustWatch credit", async () => {
     getCurrentUser.mockResolvedValue(null);
     await renderSection();
     expect(getWhereToWatch).toHaveBeenCalledWith("movie", "634649", null);
     expect(screen.getByRole("heading", { name: "Where to watch" })).toBeInTheDocument();
     expect(screen.queryByText(/Country:/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/JustWatch/)).not.toBeInTheDocument();
+    expect(screen.getByText("Data by JustWatch")).toBeInTheDocument();
   });
 
   it("signed in without a country: the US data, offering to set one", async () => {

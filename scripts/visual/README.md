@@ -292,6 +292,16 @@ Follow-up, same program: `gallery.ts` now passes `include_image_language=en,null
 on every `/images` call, so series-51025's Images row renders and the slug is
 re-baselined with the rest of the merged branch.
 
+2026-12-05 — JustWatch credit: movies-634649 and movies-969681 re-baselined for the "Data by
+JustWatch" credit now shown at the right of the public "Where to watch" heading. Against a build of
+main (02a9afe) from the same fetch cache, that credit is the only change: 626 pixels in a 106x12
+box per image, same image sizes, every other slug byte-identical. Against the old committed images
+the two slugs also pick up live-data drift main already had (cast photos, a review, Similar and
+collection cards, a keyword; 969681 now has US providers, so its manifest gains the "Where to watch"
+heading). series-51025 is unchanged (no US providers). The other baselines were not touched: main's
+own build already fails 48 of them (TMDB drift since September plus later UI such as the sign-in
+form's extra link), which needs its own re-baseline.
+
 ## Live data drift
 
 Several pages render TMDB list/ranking endpoints server-side on every request, with
