@@ -1,17 +1,18 @@
 # Watch Wave
 
-Watch Wave is a web application built using Next.js and the TMDB API, allowing users to explore information about movies, TV shows, and actors. Users can create an account using email, GitHub, or Google authentication and save their favorite items to a personalized list.
+Watch Wave is a movie and TV tracker built with Next.js and the TMDB API. Browse movies, series and people, keep track of what you watch, and find out where to stream it.
 
-Live Demo: [Watch Wave](https://watch-wave-beta.vercel.app/)
+Live demo: [Watch Wave](https://watch-wave-beta.vercel.app/)
 
 ## Table of Contents
 
 - [Motivation](#motivation)
 - [Features](#features)
 - [Installation](#installation)
-- [Usage](#usage)
+- [Scripts](#scripts)
 - [Technologies Used](#technologies-used)
 - [Contributing](#contributing)
+- [Credits](#credits)
 
 ## Motivation
 
@@ -19,82 +20,107 @@ The idea behind Watch Wave stemmed from the desire to create a user-friendly pla
 
 ## Features
 
-- **User Authentication:** Users can sign up and log in using email, GitHub, or Google accounts.
-- **Browse Content:** Explore a vast library of movies, TV shows, and actor information fetched from the TMDB API.
-- **Favorite List:** Users can add items to their favorite list for easy access later.
-- **Search Functionality:** Search for specific movies, TV shows, or actors.
-- **Responsive Design:** The application is responsive and works seamlessly across different devices.
+### Discover
+
+- **Browse:** movies, series, seasons, episodes and people, with trailers, cast, reviews, images and recommendations.
+- **Filter:** genre pages by year, rating, language and more, plus trending, keyword and network pages.
+- **Search:** find movies, series and people from anywhere with Ctrl/Cmd+K.
+- **Where to watch:** choose your country and streaming services, then filter genre pages and your watchlist to what is on them.
+
+### Track (with an account)
+
+- **Library:** favorites, a watchlist, watched titles and ratings from 1 to 10.
+- **Episodes:** tick off episodes or whole seasons and pick up where you left off from the home page.
+- **Upcoming:** recent and upcoming episodes of the series you follow.
+- **Follow people:** new and upcoming titles from the actors, directors and other crew you follow.
+- **Lists:** create your own lists and share them with a read-only link.
+- **Stats:** hours watched, top genres, ratings and monthly activity, by year or all time.
+- **Recommendations:** suggestions based on titles you liked.
+
+### Your account and data
+
+- **Sign in** with email, GitHub or Google, with email verification and password reset.
+- **Import** ratings, watched titles and watchlists from IMDb or Letterboxd CSV exports.
+- **Export** your library as a JSON file, or delete your account at any time.
 
 ## Installation
 
-To run this project locally, follow these steps:
+You need Node.js 20.9 or later, a Postgres database (the project uses [Neon](https://neon.tech)) and a [TMDB API key](https://developer.themoviedb.org/docs/getting-started).
 
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/yourusername/watch-wave.git
-2. Navigate to the project directory:
+1. Clone the repository and install the dependencies:
 
    ```bash
-    cd watch-wave
-   ``` 
-3. Install the dependencies:
-
-   ```bash
+   git clone https://github.com/mohamedshehaby/watch-wave.git
+   cd watch-wave
    npm install
    ```
-4. This project using the following environment variables:
-    1. Prisma, mongodb to handel authentication, authorization with JWT, Google and Github OAuth and add favorite list.
-   2. Next Auth to handle Google and Github OAuth.
-   3. TMDB API to fetch movies, tv shows and actors data.
-   4. TMBD_BASE_URL and TMBD_IMAGE_BASE_URL to fetch images and other data from TMDB API.
 
-
+2. Create a `.env` file in the project root:
 
    ```bash
+   # Postgres: pooled connection for the app, direct connection for migrations
+   # (without a pooler, use the same URL for both)
    DATABASE_URL=
-  NEXTAUTH_JWT_SECRET=
-  NEXTAUTH_SECRET=
-  GITHUB_ID=
-  GITHUB_SECRET=
-  GOOGLE_CLIENT_ID=
-  GOOGLE_CLIENT_SECRET=
-  TMDB_API_KEY=
-  TMBD_BASE_URL=
-  TMBD_IMAGE_BASE_URL=
+   DATABASE_URL_UNPOOLED=
+
+   # NextAuth: any long random string, e.g. from `openssl rand -base64 32`
+   NEXTAUTH_SECRET=
+
+   # OAuth apps, needed for GitHub and Google sign-in
+   GITHUB_ID=
+   GITHUB_SECRET=
+   GOOGLE_CLIENT_ID=
+   GOOGLE_CLIENT_SECRET=
+
+   # TMDB (the TMBD spelling is intentional)
+   TMDB_API_KEY=
+   TMBD_BASE_URL=https://api.themoviedb.org/3
+   TMBD_IMAGE_BASE_URL=https://image.tmdb.org/t/p
+
+   # Optional: public site URL, and Resend for verification and reset emails
+   # NEXT_PUBLIC_SITE_URL=
+   # RESEND_API_KEY=
+   # EMAIL_FROM=
    ```
 
-5. Run the development server:
+   Without `RESEND_API_KEY`, the app works but sends no emails.
+
+3. Create the database tables and generate the Prisma client:
 
    ```bash
-    npm run dev
-    ```
-6. Open [http://localhost:3000](http://localhost:3000) in your browser to view the application.
-7. To build the application for production, run:
-
-   ```bash
-   npm run build
-   npm run start
+   npx prisma migrate deploy
+   npx prisma generate
    ```
 
-## Usage
-- Upon accessing the application, users can sign up or log in using their preferred method.
-- Once logged in, users can browse through movies, TV shows, and actors using the navigation menu.
-- Users can search for specific items using the search functionality.
-- To add an item to their favorites list, users can click on the "Add to Favorites" button.
-- Users can view their favorite list by navigating to the Favorites section in the navigation menu.
+4. Start the development server and open [http://localhost:3000](http://localhost:3000):
+
+   ```bash
+   npm run dev
+   ```
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Build for production |
+| `npm run start` | Serve the production build |
+| `npm run lint` | Run ESLint |
+| `npm test -- --run` | Run the unit tests once |
+| `npx tsc --noEmit` | Check types |
+
+Browser and screenshot checks are described in [scripts/visual/README.md](scripts/visual/README.md).
 
 ## Technologies Used
-- Next.js
-- React
-- TMDB API
-- Tailwind CSS
-- Next Auth
-- Prisma
-- MongoDB
-- Google OAuth
-- GitHub OAuth
 
+- Next.js 16 (App Router), React 19 and TypeScript
+- HeroUI 3 and Tailwind CSS 4
+- Prisma 6 with Postgres on Neon
+- NextAuth.js (email and password, GitHub, Google)
+- TanStack Query, Zod and React Hook Form
+- Resend for email
+- Vitest and Playwright
+- Deployed on Vercel
 
 ## Contributing
 
@@ -106,3 +132,7 @@ Contributions are welcome! To contribute to the project, please follow these ste
 4. Commit your changes (git commit -m 'Add some feature').
 5. Push to the branch (git push origin feature/improvement).
 6. Create a new Pull Request.
+
+## Credits
+
+Movie, series and people data comes from [TMDB](https://www.themoviedb.org), and streaming availability from [JustWatch](https://www.justwatch.com). This product uses the TMDB API but is not endorsed or certified by TMDB.
