@@ -3,12 +3,22 @@
 import { z } from "zod";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
+import { RATED_SORTS, parseLibraryFind, type LibraryFind, type LibrarySort } from "@/lib/libraryFind";
 import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
+import { findWhere, rowsByTitle } from "@/lib/queries/libraryRows";
 import type { LibraryMedia, MediaType, Unauthenticated } from "@/lib/types";
-import type { Rating } from "@prisma/client";
+import { Prisma, type Rating } from "@prisma/client";
 
 const PAGE_SIZE = 20;
 const pageSchema = z.number().int().min(1).catch(1);
+
+// Every order but title's, which rowsByTitle does. Equal ratings list the newest first either way.
+const RATING_ORDER = {
+  added: [{ updatedAt: "desc" }, { id: "desc" }],
+  oldest: [{ updatedAt: "asc" }, { id: "asc" }],
+  rating: [{ value: "desc" }, { updatedAt: "desc" }, { id: "desc" }],
+  "rating-asc": [{ value: "asc" }, { updatedAt: "desc" }, { id: "desc" }],
+} satisfies Record<Exclude<LibrarySort, "title">, Prisma.RatingOrderByWithRelationInput[]>;
 
 const setRatingSchema = z.object({
   mediaType: z.enum(["movie", "tv"]),
@@ -52,22 +62,23 @@ export async function getRating(mediaType: MediaType, tmdbId: number): Promise<n
   return row?.value ?? null;
 }
 
-/** One page of the Rated tab, newest first, plus the user's total (the tab count and the page count). */
+/** One page of the Rated tab, newest first by default, plus how many ratings `find` matches (all, without one). */
 export async function getRatingsPage(
   page: number,
+  find: LibraryFind = {},
 ): Promise<{ items: Rating[]; total: number; pageSize: number }> {
   const safePage = pageSchema.parse(page);
+  const safeFind = parseLibraryFind(find, RATED_SORTS);
   const userId = await currentUserId();
   if (!userId) return { items: [], total: 0, pageSize: PAGE_SIZE };
 
+  const where = { userId, ...findWhere(safeFind) };
+  const slice = { skip: (safePage - 1) * PAGE_SIZE, take: PAGE_SIZE };
   const [items, total] = await Promise.all([
-    db.rating.findMany({
-      where: { userId },
-      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-      skip: (safePage - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-    db.rating.count({ where: { userId } }),
+    safeFind.sort === "title"
+      ? rowsByTitle<Rating>(Prisma.sql`"Rating" WHERE "userId" = ${userId}`, safeFind, slice)
+      : db.rating.findMany({ where, orderBy: RATING_ORDER[safeFind.sort ?? "added"], ...slice }),
+    db.rating.count({ where }),
   ]);
   return { items, total, pageSize: PAGE_SIZE };
 }

@@ -3,10 +3,12 @@
 import { z } from "zod";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
+import { parseLibraryFind, type LibraryFind } from "@/lib/libraryFind";
 import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
+import { findWhere, rowsByTitle } from "@/lib/queries/libraryRows";
 import { SERVICES_SCAN_MAX } from "@/lib/whereToWatch";
 import type { LibraryMedia, MediaType, Unauthenticated, WatchStateValue } from "@/lib/types";
-import type { WatchState, WatchStatus } from "@prisma/client";
+import { Prisma, type WatchState, type WatchStatus } from "@prisma/client";
 
 const PAGE_SIZE = 20;
 
@@ -27,6 +29,20 @@ const setSchema = z.object({
 const pageSchema = z.number().int().min(1).catch(1);
 // Callable from any client, so never more than the services scan needs.
 const headSchema = z.number().int().min(1).max(SERVICES_SCAN_MAX).catch(SERVICES_SCAN_MAX);
+
+/** One slice of a tab, in the order `find` asks for; newest first by default. */
+function statusRows(userId: string, state: WatchState, find: LibraryFind, slice: { take: number; skip?: number }) {
+  if (find.sort === "title") {
+    const from = Prisma.sql`"WatchStatus" WHERE "userId" = ${userId} AND "status" = ${state}::"WatchState"`;
+    return rowsByTitle<WatchStatus>(from, find, slice);
+  }
+  const dir = find.sort === "oldest" ? "asc" : "desc";
+  return db.watchStatus.findMany({
+    where: { userId, status: state, ...findWhere(find) },
+    orderBy: [{ updatedAt: dir }, { id: dir }],
+    ...slice,
+  });
+}
 
 export async function setWatchStatus(
   input: LibraryMedia & { status: WatchStateValue | null },
@@ -66,36 +82,29 @@ export async function getWatchStatus(mediaType: MediaType, tmdbId: number): Prom
 export async function getWatchStatusPage(
   status: WatchStateValue,
   page: number,
+  find: LibraryFind = {},
 ): Promise<{ items: WatchStatus[]; total: number; pageSize: number }> {
   const state = TO_DB[statusSchema.parse(status)];
   const safePage = pageSchema.parse(page);
+  const safeFind = parseLibraryFind(find);
   const userId = await currentUserId();
   if (!userId) return { items: [], total: 0, pageSize: PAGE_SIZE };
 
-  const where = { userId, status: state };
   const [items, total] = await Promise.all([
-    db.watchStatus.findMany({
-      where,
-      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-      skip: (safePage - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-    db.watchStatus.count({ where }),
+    statusRows(userId, state, safeFind, { skip: (safePage - 1) * PAGE_SIZE, take: PAGE_SIZE }),
+    db.watchStatus.count({ where: { userId, status: state, ...findWhere(safeFind) } }),
   ]);
   return { items, total, pageSize: PAGE_SIZE };
 }
 
-/** The newest `take` Watchlist rows, in getWatchStatusPage's order: what "On my services" scans. */
-export async function getWatchlistHead(take: number): Promise<WatchStatus[]> {
+/** The first `take` Watchlist rows in getWatchStatusPage's order: what "On my services" scans. */
+export async function getWatchlistHead(take: number, find: LibraryFind = {}): Promise<WatchStatus[]> {
   const safeTake = headSchema.parse(take);
+  const safeFind = parseLibraryFind(find);
   const userId = await currentUserId();
   if (!userId) return [];
 
-  return db.watchStatus.findMany({
-    where: { userId, status: TO_DB.watchlist },
-    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-    take: safeTake,
-  });
+  return statusRows(userId, TO_DB.watchlist, safeFind, { take: safeTake });
 }
 
 export async function getWatchStatusCounts(): Promise<{ watchlist: number; watched: number }> {

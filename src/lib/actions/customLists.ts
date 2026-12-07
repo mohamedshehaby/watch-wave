@@ -16,7 +16,9 @@ import {
   type ListForTitle,
   type ListSummary,
 } from "@/lib/customLists";
+import { parseLibraryFind, type LibraryFind } from "@/lib/libraryFind";
 import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
+import { findWhere, rowsByTitle } from "@/lib/queries/libraryRows";
 import type { LibraryMedia, MediaType, Unauthenticated } from "@/lib/types";
 
 const mediaTypeSchema = z.enum(["movie", "tv"]);
@@ -203,6 +205,7 @@ export async function getLists(): Promise<ListSummary[]> {
 export async function getListPage(
   listId: string,
   page: number,
+  find: LibraryFind = {},
 ): Promise<{
   list: { id: string; name: string; shareToken: string | null };
   items: CustomListItem[];
@@ -212,6 +215,7 @@ export async function getListPage(
   const parsedId = listIdSchema.safeParse(listId);
   if (!parsedId.success) return null;
   const safePage = clampListPage(page);
+  const safeFind = parseLibraryFind(find);
   const userId = await currentUserId();
   if (!userId) return null;
 
@@ -221,14 +225,17 @@ export async function getListPage(
   });
   if (!list) return null;
 
-  const where = { listId: list.id, list: { userId } };
+  const where = { listId: list.id, list: { userId }, ...findWhere(safeFind) };
+  const slice = { skip: (safePage - 1) * LIST_PAGE_SIZE, take: LIST_PAGE_SIZE };
+  const dir = safeFind.sort === "oldest" ? "asc" : "desc";
   const [items, total] = await Promise.all([
-    db.customListItem.findMany({
-      where,
-      orderBy: [{ addedAt: "desc" }, { id: "desc" }],
-      skip: (safePage - 1) * LIST_PAGE_SIZE,
-      take: LIST_PAGE_SIZE,
-    }),
+    safeFind.sort === "title"
+      ? rowsByTitle<CustomListItem>(
+          Prisma.sql`"CustomListItem" WHERE "listId" = (SELECT "id" FROM "CustomList" WHERE "id" = ${list.id} AND "userId" = ${userId})`,
+          safeFind,
+          slice,
+        )
+      : db.customListItem.findMany({ where, orderBy: [{ addedAt: dir }, { id: dir }], ...slice }),
     db.customListItem.count({ where }),
   ]);
   return { list, items, total, pageSize: LIST_PAGE_SIZE };
