@@ -106,13 +106,13 @@ function LibraryToolbar({
 
       <div
         className={cn(
-          "flex flex-wrap gap-x-3 text-white/60",
+          "flex flex-wrap text-white/60",
           none ? "justify-center py-16" : "text-sm",
           changed && !none && "mt-3",
         )}
       >
         {/* Always mounted: a live region only announces changes to itself. */}
-        <p role="status">{status}</p>
+        <p role="status" className={cn(status && "mr-3")}>{status}</p>
         {changed && (
           <Link
             className="underline underline-offset-4 transition hover:text-white"
