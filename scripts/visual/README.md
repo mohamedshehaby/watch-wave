@@ -434,6 +434,12 @@ check files exist.
   signed-out 404s that need no rows: 41 (malformed tokens, no query; their `noindex`/`no-referrer`
   headers; `/lists` still 307) and 42 (an unknown well-formed token, which reads `shareToken`, so the
   server's database must have migration `20261204120000_list_share_token`, or the page answers 500).
+- **Pick for me.** `signed-in/pick.mjs` puts movies `634649` and `969681` on the Watchlist from their heroes, reaches
+  `/pick` from the Watchlist tab and the avatar menu, and checks that "Pick another" changes the title every time
+  with no server action, keeps focus and announces the title; that Back from "View details" shows the same title;
+  the real Type select, the no-match state and its reset; no overflow at 390px; and that "Mark as watched" leaves the
+  title on screen until the next pick, then drops it. A `finally` clears both movies. `behavior.mjs` check 49 is the
+  signed-out side: `/pick` is a 307 to `/auth`.
 - **Stats.** `signed-in/stats.mjs` reads `/stats` (this year), marks the movie hero watched and rates it
   7, then expects the movies tile up by one, a non-zero hours tile (it streams in after the TMDB pass)
   and the rating-7 bin up by one; it switches the year select to "All time", and follows the Account

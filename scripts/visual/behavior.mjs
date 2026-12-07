@@ -880,6 +880,17 @@ await test('47. import and export signed out: /import is a 307 to /auth; GET /ap
   return `/import 307 -> /auth; /api/export 401 ${JSON.stringify(body)}, ${h['cache-control']}`;
 });
 
+await test('49. /pick redirects to /auth signed out, with or without filters', D, async (page) => {
+  const out = [];
+  for (const path of ['/pick', '/pick?type=movie&time=90&services=mine']) {
+    const res = await page.request.get(base + path, { maxRedirects: 0 });
+    const location = res.headers()['location'] || '';
+    if (res.status() !== 307 || !location.endsWith('/auth')) throw new Error(`${path}: ${res.status()} -> ${location}`);
+    out.push(`${path} 307`);
+  }
+  return out.join(', ');
+});
+
 await browser.close();
 
 let failed = 0;
