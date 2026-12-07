@@ -3,6 +3,7 @@ import React from "react";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { Avatar, Dropdown, Link, Spinner } from "@heroui/react";
 import { paths } from "@/app/paths";
+import { confirmDropNoteDrafts } from "@/features/notes/noteDrafts";
 import { signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import DropdownBackdrop from "@/components/DropdownBackdrop";
@@ -69,7 +70,7 @@ function NavbarAuthAvatar() {
           className="gap-0.5 p-1"
           onAction={(key) => {
             if (key === "logout") {
-              void signOut({ callbackUrl: paths.home() });
+              if (confirmDropNoteDrafts()) void signOut({ callbackUrl: paths.home() });
               return;
             }
             if (key === "account") router.push(paths.profiles());

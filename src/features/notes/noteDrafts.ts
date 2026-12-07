@@ -26,6 +26,21 @@ export function setNoteDraft(key: string, draft: NoteDraft | null): void {
   listeners.forEach((notify) => notify());
 }
 
+/** Before ending the session: nothing typed may stay in the tab, and no beforeunload prompt may hold it open. */
+export function dropNoteDrafts(): void {
+  drafts.clear();
+  window.removeEventListener("beforeunload", warn);
+  listeners.forEach((notify) => notify());
+}
+
+/** Drops the drafts and answers true, unless one has unsaved changes and the user wants to keep it. */
+export function confirmDropNoteDrafts(): boolean {
+  const unsaved = Array.from(drafts.values()).some(isEdited);
+  if (unsaved && !window.confirm("You have an unsaved note. Sign out and lose it?")) return false;
+  dropNoteDrafts();
+  return true;
+}
+
 const subscribe = (notify: () => void) => {
   listeners.add(notify);
   return () => {

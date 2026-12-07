@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { AlertDialog, Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { paths } from "@/app/paths";
+import { confirmDropNoteDrafts, dropNoteDrafts } from "@/features/notes/noteDrafts";
 import { deleteAccount } from "@/lib/actions/account";
 
 function AccountDangerZone({ email }: { email: string }) {
@@ -36,6 +37,7 @@ function AccountDangerZone({ email }: { email: string }) {
     }
     try {
       if ("ok" in result) {
+        dropNoteDrafts();
         // The JWT cookie outlives the deleted row, so end the session too.
         try {
           await signOut({ callbackUrl: paths.home() });
@@ -60,7 +62,9 @@ function AccountDangerZone({ email }: { email: string }) {
   return (
     <div className="flex gap-3">
       <Button
-        onPress={() => void signOut({ callbackUrl: paths.home() })}
+        onPress={() => {
+          if (confirmDropNoteDrafts()) void signOut({ callbackUrl: paths.home() });
+        }}
         variant="secondary"
       >
         Sign out
