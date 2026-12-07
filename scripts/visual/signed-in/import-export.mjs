@@ -78,7 +78,7 @@ export default async function importExport({ page, base, test }) {
       if (h['x-content-type-options'] !== 'nosniff') throw new Error(`X-Content-Type-Options ${h['x-content-type-options']}`);
       const file = await res.json();
       if (file.format !== 'watch-wave-library' || file.version !== 1) throw new Error(`format ${file.format} v${file.version}`);
-      for (const k of ['account', 'ratings', 'watchlist', 'watched', 'favorites', 'lists', 'episodes', 'recentlyViewed']) {
+      for (const k of ['account', 'ratings', 'watchlist', 'watched', 'favorites', 'lists', 'notes', 'following', 'episodes', 'recentlyViewed']) {
         if (!(k in file)) throw new Error(`no ${k} section`);
       }
       return `200 watch-wave-${name}.json, private, no-store`;

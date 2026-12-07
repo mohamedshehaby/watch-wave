@@ -880,6 +880,25 @@ await test('47. import and export signed out: /import is a 307 to /auth; GET /ap
   return `/import 307 -> /auth; /api/export 401 ${JSON.stringify(body)}, ${h['cache-control']}`;
 });
 
+// Private notes. Signed out, neither half may touch the TitleNote table.
+await test('50. /notes redirects to /auth signed out; detail pages have no "Your note" signed out', D, async (page) => {
+  for (const path of ['/notes', '/notes?q=x&page=2']) {
+    const res = await page.request.get(base + path, { maxRedirects: 0 });
+    const location = res.headers()['location'] || '';
+    if (res.status() !== 307 || !location.endsWith('/auth')) throw new Error(`${path}: ${res.status()} -> ${location}`);
+  }
+  for (const path of ['/movies/634649', '/series/1399']) {
+    const res = await page.goto(base + path, { waitUntil: 'load' });
+    if (!res || res.status() !== 200) throw new Error(`${path} returned ${res ? res.status() : 'nothing'}`);
+    // "Sign In" renders once the session lookup has answered "signed out" after hydration.
+    await page.locator('nav a[href="/auth"]', { hasText: 'Sign In' }).first().waitFor({ timeout: 15000 });
+    await page.waitForTimeout(1500);
+    if (await page.getByText('Your note').count()) throw new Error(`"Your note" on ${path} signed out`);
+    if (await page.getByRole('button', { name: 'Add a note' }).count()) throw new Error(`"Add a note" on ${path} signed out`);
+  }
+  return '/notes 307 -> /auth; no note section on a movie or a series';
+});
+
 await browser.close();
 
 let failed = 0;
