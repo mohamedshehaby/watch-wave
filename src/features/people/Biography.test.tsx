@@ -14,6 +14,14 @@ describe("Biography", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
+  it("never cuts an emoji in half (the server would send U+FFFD for it: a hydration error)", () => {
+    const { container, unmount } = render(<Biography text={"a".repeat(9) + "🎬 and more"} limit={10} />);
+    expect(container.querySelector("p")?.textContent).toBe("a".repeat(9) + "…");
+    unmount();
+    const whole = render(<Biography text={"a".repeat(8) + "🎬 and more"} limit={10} />);
+    expect(whole.container.querySelector("p")?.textContent).toBe("a".repeat(8) + "🎬…");
+  });
+
   it("collapses long text and toggles", () => {
     const text = "a".repeat(50) + " " + "b".repeat(50);
     render(<Biography text={text} limit={40} />);

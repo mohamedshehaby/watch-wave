@@ -87,6 +87,13 @@ describe("paths", () => {
     expect(paths.following()).toBe("/following");
   });
 
+  it("builds the notes route, encoding the search and omitting a blank one and page 1", () => {
+    expect(paths.notes()).toBe("/notes");
+    expect(paths.notes({ q: "", page: 1 })).toBe("/notes");
+    expect(paths.notes({ page: 2 })).toBe("/notes?page=2");
+    expect(paths.notes({ q: "100% & more", page: 3 })).toBe("/notes?q=100%25%20%26%20more&page=3");
+  });
+
   it("builds the popular people route with an optional page", () => {
     expect(paths.people()).toBe("/people");
     expect(paths.people(1)).toBe("/people");

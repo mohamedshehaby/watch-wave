@@ -1,0 +1,189 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertDialog, Button, Description, FieldError, TextArea, TextField } from "@heroui/react";
+import { paths } from "@/app/paths";
+import Heading from "@/components/Heading";
+import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { isEdited, setNoteDraft, useNoteDraft } from "@/features/notes/noteDrafts";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { getNote, setNote } from "@/lib/actions/notes";
+import { NOTE_MAX, NOTE_TOO_LONG, cleanNote } from "@/lib/notes";
+import type { LibraryMedia } from "@/lib/types";
+
+/**
+ * "Your note" on a detail page. Renders nothing signed out or until the note has loaded. Not optimistic:
+ * the editor, with everything typed in it, stays open until the server confirms the save, and is still open
+ * when the user comes back to the page (noteDrafts).
+ */
+export default function TitleNote(media: LibraryMedia) {
+  const { mediaType, tmdbId } = media;
+  const { user } = useCurrentUser();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  // Who this section belongs to. Kept when the session lookup later says signed out (another control may
+  // refetch it), so an open editor stays; a different user gets their own note and their own draft.
+  const [lastUserId, setLastUserId] = useState("");
+  if (user && user.id !== lastUserId) setLastUserId(user.id);
+  const userId = user?.id ?? lastUserId;
+  const key = ["titleNote", userId, mediaType, tmdbId];
+  const draftKey = `${userId}:${mediaType}:${tmdbId}`;
+  const draft = useNoteDraft(draftKey);
+  const close = () => setNoteDraft(draftKey, null);
+  // Focus follows the user into the editor and back to its button, but a draft restored on arrival takes none.
+  const [moveFocus, setMoveFocus] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  const { data: note } = useQuery({
+    queryKey: key,
+    queryFn: async () => {
+      const result = await getNote(mediaType, tmdbId, userId);
+      // A failed refetch keeps the note already shown.
+      if ("error" in result) throw new Error(result.error);
+      return result.body;
+    },
+    enabled: !!user,
+  });
+
+  // Not useMutation's own isPending: coming back during a save must find the editor still locked.
+  const isPending = useIsMutating({ mutationKey: key }) > 0;
+  const { mutate } = useMutation({
+    mutationKey: key,
+    mutationFn: (body: string) => setNote({ ...media, body, expectedUserId: userId }),
+    onMutate: () => setSignedOut(false),
+    onError: () => saveFailedToast(),
+    onSuccess: async (result) => {
+      if ("error" in result) {
+        // Not the usual ["user"] refetch: the section could disappear. The toast is for a user who has left.
+        saveFailedToast();
+        if (result.error === "unauthenticated") setSignedOut(true);
+        return;
+      }
+      await queryClient.cancelQueries({ queryKey: key });
+      queryClient.setQueryData(key, result.body);
+      close();
+      router.refresh(); // so Back to /notes is not stale
+    },
+  });
+
+  if (!draft && (!user || note === undefined)) return null;
+
+  if (!draft) {
+    return (
+      <section className="flex flex-col items-start gap-3">
+        <Heading as="h2">Your note</Heading>
+        {note && (
+          <p className="max-w-prose whitespace-pre-wrap text-white/80 wrap-anywhere" dir="auto">
+            {note}
+          </p>
+        )}
+        <Button
+          aria-label={note ? "Edit your note" : undefined}
+          autoFocus={moveFocus}
+          onPress={() => {
+            setNoteDraft(draftKey, { opened: note ?? "", text: note ?? "" });
+            setMoveFocus(true);
+            setSignedOut(false);
+          }}
+          size="sm"
+          variant="secondary"
+        >
+          {note ? "Edit" : "Add a note"}
+        </Button>
+      </section>
+    );
+  }
+
+  const body = cleanNote(draft.text);
+  const tooLong = body.length > NOTE_MAX;
+
+  return (
+    <section className="flex flex-col gap-3">
+      <Heading as="h2">Your note</Heading>
+      <form
+        className="flex max-w-prose flex-col gap-3"
+        onFocus={() => setMoveFocus(true)}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (isPending || tooLong) return;
+          if (isEdited(draft)) mutate(body);
+          else close();
+        }}
+      >
+        {/* No maxLength: it would silently cut a long paste. */}
+        <TextField
+          aria-label="Your note"
+          autoFocus={moveFocus}
+          fullWidth
+          isInvalid={tooLong}
+          isReadOnly={isPending}
+          onChange={(text) => setNoteDraft(draftKey, { ...draft, text })}
+          validationBehavior="aria"
+          value={draft.text}
+        >
+          <TextArea className="resize-y" dir="auto" rows={5} />
+          <Description>{`Only you can see this. ${body.length} / ${NOTE_MAX}`}</Description>
+          <FieldError>{NOTE_TOO_LONG}</FieldError>
+        </TextField>
+        {signedOut && (
+          <p className="text-sm text-danger" role="alert">
+            You are no longer signed in to this account, so this was not saved.{" "}
+            <a className="underline" href={paths.auth()} rel="noreferrer" target="_blank">
+              Sign in to it in a new tab
+            </a>
+            , then come back and try again.
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button isPending={isPending} size="sm" type="submit">
+            Save
+          </Button>
+          <Button isPending={isPending} onPress={close} size="sm" variant="tertiary">
+            Cancel
+          </Button>
+          {note && (
+            <Button
+              className="ml-auto"
+              isPending={isPending}
+              onPress={() => setConfirming(true)}
+              size="sm"
+              variant="danger-soft"
+            >
+              Delete note
+            </Button>
+          )}
+        </div>
+      </form>
+
+      <AlertDialog.Backdrop isOpen={confirming} onOpenChange={setConfirming}>
+        <AlertDialog.Container>
+          <AlertDialog.Dialog className="sm:max-w-[400px]">
+            <AlertDialog.Header>
+              <AlertDialog.Heading>Delete your note?</AlertDialog.Heading>
+            </AlertDialog.Header>
+            <AlertDialog.Body>
+              <p>This cannot be undone.</p>
+            </AlertDialog.Body>
+            <AlertDialog.Footer>
+              <Button onPress={() => setConfirming(false)} variant="tertiary">
+                Keep it
+              </Button>
+              <Button
+                onPress={() => {
+                  setConfirming(false);
+                  mutate("");
+                }}
+                variant="danger"
+              >
+                Delete
+              </Button>
+            </AlertDialog.Footer>
+          </AlertDialog.Dialog>
+        </AlertDialog.Container>
+      </AlertDialog.Backdrop>
+    </section>
+  );
+}

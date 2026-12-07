@@ -1,0 +1,160 @@
+// Private notes, signed in: "Your note" on a movie page (add, failed save, too long, edit, delete), the avatar
+// menu entry and /notes with its search. Writes only through the UI, on one title no other module
+// uses, and deletes that note in `finally` even when a check failed.
+const MOVIE = '/movies/13'; // Forrest Gump
+const TITLE = 'Forrest Gump';
+
+export default async function notes({ page, base, test }) {
+  const T = 20000;
+  const stamp = `e2e-${Date.now()}`;
+  const first = `${stamp} 100%_sure\n<b>second line</b>`;
+  // load, never networkidle; a waking Neon compute can answer the first request with 500, so retry once.
+  const open = async (path) => {
+    let res = await page.goto(base + path, { waitUntil: 'load' });
+    if (res.status() === 500) {
+      await page.waitForTimeout(3000);
+      res = await page.goto(base + path, { waitUntil: 'load' });
+    }
+    if (res.status() !== 200) throw new Error(`${path} returned ${res.status()}`);
+  };
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  const box = () => page.getByRole('textbox', { name: 'Your note', exact: true });
+  // The section in either closed state, once its query has loaded; true when there is a note.
+  const hasNote = async () => {
+    await page.getByRole('button', { name: /^(Add a note|Edit your note)$/ }).waitFor({ timeout: T });
+    return (await button('Edit your note').count()) > 0;
+  };
+  const isSetNote = (q) => q.method() === 'POST' && !!q.headers()['next-action'] && (q.postData() ?? '').includes('"body"');
+  // Arm the wait for the setNote POST, then act.
+  const withSave = async (action) => {
+    const done = page.waitForResponse((r) => isSetNote(r.request()), { timeout: 15000 });
+    done.catch(() => {}); // avoid an unhandled rejection if action() throws first
+    await action();
+    const res = await done;
+    if (res.status() !== 200) throw new Error(`setNote answered ${res.status()}`);
+  };
+  const focused = (name) =>
+    page.waitForFunction((n) => (document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent) === n, name, { timeout: 5000 });
+  const remove = async () => {
+    await button('Edit your note').click();
+    await button('Delete note').click();
+    const dialog = page.getByRole('alertdialog', { name: 'Delete your note?' });
+    await withSave(() => dialog.getByRole('button', { name: 'Delete', exact: true }).click());
+    await button('Add a note').waitFor({ timeout: 10000 });
+  };
+  const row = () => page.locator('li').filter({ has: page.locator(`a[href="${MOVIE}"]`) });
+
+  try {
+    await test('notes: a failed save keeps the text; saving it then survives a reload, as plain text', async () => {
+      await open(MOVIE);
+      if (await hasNote()) await remove(); // left by an aborted run
+      await button('Add a note').click();
+      await focused('Your note');
+      await box().fill(first);
+      // Answered here instead of by the server: a 500 for setNote only (aborting would log a console error).
+      const fail = (route) => (isSetNote(route.request()) ? route.fulfill({ status: 500, body: '' }) : route.fallback());
+      await page.route('**' + MOVIE, fail);
+      await button('Save').click();
+      await page.getByText('Could not save. Try again.').first().waitFor({ timeout: 10000 });
+      await page.unroute('**' + MOVIE, fail);
+      if ((await box().inputValue()) !== first) throw new Error('the failed save changed the text');
+      // Leave client-side and come back: the draft is still in the editor.
+      await page.locator('a[href^="/people/"]').first().click();
+      await page.waitForURL((u) => u.pathname.startsWith('/people/'), { timeout: T });
+      await page.goBack();
+      await box().waitFor({ timeout: T });
+      if ((await box().inputValue()) !== first) throw new Error('leaving the page lost the draft');
+      await withSave(() => button('Save').click());
+      await focused('Edit your note');
+      await open(MOVIE);
+      if (!(await hasNote())) throw new Error('no note after a reload');
+      const shown = await page.locator('section').filter({ has: button('Edit your note') }).locator('p').innerText();
+      if (shown !== first) throw new Error(`shown as ${JSON.stringify(shown)}`);
+      return 'text kept after a 500 and after leaving the page, saved, reloaded with its line break and literal <b>';
+    });
+
+    await test('notes: past 2000 characters says so and sends nothing; Cancel restores the note', async () => {
+      await button('Edit your note').click();
+      await box().fill('a'.repeat(2001));
+      await page.getByText('Notes can be up to 2000 characters.', { exact: true }).waitFor({ timeout: 5000 });
+      let sent = 0;
+      const count = (q) => { if (isSetNote(q)) sent++; };
+      page.on('request', count);
+      await button('Save').click();
+      await page.waitForTimeout(500);
+      page.off('request', count);
+      if (sent) throw new Error('an over-long note was sent');
+      if ((await box().inputValue()).length !== 2001) throw new Error('the text was cut');
+      await button('Cancel').click();
+      await page.getByText(stamp).waitFor({ timeout: 5000 });
+      return 'refused in place, nothing sent';
+    });
+
+    await test('notes: the section adds no horizontal overflow at 390', { width: 390, height: 844 }, async () => {
+      await button('Edit your note').click();
+      await box().waitFor({ timeout: 5000 });
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      await button('Cancel').click();
+      if (over > 0) throw new Error(`${over}px of horizontal overflow`);
+      return 'editor open, no overflow';
+    });
+
+    await test('notes: the avatar menu opens /notes client-side, with the note listed', async () => {
+      await open('/');
+      await page.locator('nav button').filter({ has: page.locator('img[alt="E2E Tester"], :text-is("ET")') }).first().click();
+      const item = page.getByRole('menuitem', { name: 'Notes', exact: true });
+      await item.waitFor({ timeout: 5000 });
+      await page.evaluate(() => { window.__marker = 'alive'; });
+      await item.click();
+      await page.waitForURL((u) => u.pathname === '/notes', { timeout: T });
+      await row().waitFor({ timeout: T });
+      if (await page.evaluate(() => window.__marker) !== 'alive') throw new Error('Notes did a full page load');
+      const text = await row().innerText();
+      if (!text.includes(TITLE) || !text.includes(first) || !/Edited \w+ \d+, \d{4}/.test(text)) throw new Error('row is missing its title, text or date');
+      return 'listed with title, text and date';
+    });
+
+    await test('notes: search matches the text ignoring case with % and _ literal; no match; clear; past the end', async () => {
+      const search = page.getByRole('searchbox', { name: 'Search your notes' });
+      const find = async (q) => {
+        await search.fill(q);
+        await search.press('Enter');
+        await page.waitForURL((u) => u.pathname === '/notes' && u.searchParams.get('q') === q, { timeout: T });
+      };
+      await find(`${stamp.toUpperCase()} 100%_SURE`);
+      await row().waitFor({ timeout: T });
+      // As wildcards, both of these would match.
+      for (const q of [`${stamp}%sure`, `${stamp}_100`]) {
+        await find(q);
+        await page.getByText(`No notes match “${q}”.`, { exact: true }).waitFor({ timeout: T });
+      }
+      await button('Clear search').click();
+      await page.waitForURL((u) => u.pathname === '/notes' && !u.search, { timeout: T });
+      await row().waitFor({ timeout: T });
+      await open(`/notes?q=${stamp}&page=99`);
+      const url = new URL(page.url());
+      if (url.searchParams.has('page') || url.searchParams.get('q') !== stamp) throw new Error(`past the end: ${url.pathname}${url.search}`);
+      return 'literal, case-insensitive; cleared; page 99 -> page 1 with q kept';
+    });
+
+    await test('notes: Delete note removes it from the title and from /notes', async () => {
+      await open(MOVIE);
+      if (!(await hasNote())) throw new Error('the note is gone already');
+      await remove();
+      await focused('Add a note');
+      await open('/notes');
+      await page.getByRole('heading', { level: 1, name: 'Your notes', exact: true }).waitFor({ timeout: T });
+      if (await row().count()) throw new Error('still listed on /notes');
+      return 'confirmed, deleted, focus on "Add a note"';
+    });
+  } finally {
+    // Best effort: a cleanup error is logged and must not replace the real failure.
+    try {
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await open(MOVIE);
+      if (await hasNote()) await remove();
+    } catch (e) {
+      console.warn(`notes: cleanup failed: ${e?.message ?? e}`);
+    }
+  }
+}

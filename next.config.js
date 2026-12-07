@@ -28,6 +28,8 @@ const nextConfig = {
   },
 
   logging: {
+    // Off: `next dev` would print every server action's arguments, i.e. the text of private notes.
+    serverFunctions: false,
     fetches: {
       fullUrl: true,
     },

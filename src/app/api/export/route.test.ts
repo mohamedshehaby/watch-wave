@@ -13,6 +13,7 @@ const { mockCurrentUserId, mockAllowExport, db } = vi.hoisted(() => ({
     episodeWatch: { findMany: vi.fn() },
     recentView: { findMany: vi.fn() },
     personFollow: { findMany: vi.fn() },
+    titleNote: { findMany: vi.fn() },
   },
 }));
 vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: mockCurrentUserId }));
@@ -114,6 +115,7 @@ describe("GET /api/export: the file", () => {
       watched: [],
       favorites: [],
       lists: [],
+      notes: [],
       following: [],
       episodes: [],
       recentlyViewed: [],
@@ -129,6 +131,9 @@ describe("GET /api/export: the file", () => {
     });
     db.personFollow.findMany.mockResolvedValue([
       { ...internal, personId: 138, name: "Quentin Tarantino", profilePath: "/qt.jpg", knownForDepartment: "Directing", createdAt: at("2026-06-01T00:00:00.000Z") },
+    ]);
+    db.titleNote.findMany.mockResolvedValue([
+      { ...internal, mediaType: "movie", tmdbId: 949, title: "Heat", posterPath: "/heat.jpg", body: "Sam said:\nwatch it", createdAt: at("2026-07-01T00:00:00.000Z"), updatedAt: at("2026-07-02T00:00:00.000Z") },
     ]);
     db.rating.findMany.mockResolvedValue([
       { ...internal, mediaType: "movie", tmdbId: 949, title: "Heat", posterPath: "/heat.jpg", value: 8, updatedAt: at("2019-05-01T12:00:00.000Z") },
@@ -166,6 +171,9 @@ describe("GET /api/export: the file", () => {
     });
     expect(file.following).toEqual([
       { personId: 138, name: "Quentin Tarantino", profilePath: "/qt.jpg", knownForDepartment: "Directing", followedAt: "2026-06-01T00:00:00.000Z" },
+    ]);
+    expect(file.notes).toEqual([
+      { mediaType: "movie", tmdbId: 949, title: "Heat", posterPath: "/heat.jpg", note: "Sam said:\nwatch it", createdAt: "2026-07-01T00:00:00.000Z", updatedAt: "2026-07-02T00:00:00.000Z" },
     ]);
     expect(file.ratings).toEqual([
       { mediaType: "movie", tmdbId: 949, title: "Heat", posterPath: "/heat.jpg", rating: 8, ratedAt: "2019-05-01T12:00:00.000Z" },
@@ -217,7 +225,7 @@ describe("GET /api/export: the file", () => {
   it("reads only the signed-in user's rows, each section newest first", async () => {
     await GET(req());
     expect(db.user.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "user1" } }));
-    for (const model of [db.rating, db.favorite, db.customList, db.episodeWatch, db.recentView, db.watchStatus, db.personFollow]) {
+    for (const model of [db.rating, db.favorite, db.customList, db.episodeWatch, db.recentView, db.watchStatus, db.personFollow, db.titleNote]) {
       for (const [args] of model.findMany.mock.calls) expect(args.where.userId).toBe("user1");
     }
     expect(db.watchStatus.findMany.mock.calls.map(([args]) => args.where)).toEqual([
@@ -225,6 +233,7 @@ describe("GET /api/export: the file", () => {
       { userId: "user1", status: "WATCHED" },
     ]);
     expect(db.rating.findMany.mock.calls[0][0].orderBy[0]).toEqual({ updatedAt: "desc" });
+    expect(db.titleNote.findMany.mock.calls[0][0].orderBy[0]).toEqual({ updatedAt: "desc" });
     expect(db.favorite.findMany.mock.calls[0][0].orderBy[0]).toEqual({ createdAt: "desc" });
     expect(db.customList.findMany.mock.calls[0][0].orderBy[0]).toEqual({ updatedAt: "desc" });
     expect(db.customList.findMany.mock.calls[0][0].select.items.orderBy[0]).toEqual({ addedAt: "desc" });

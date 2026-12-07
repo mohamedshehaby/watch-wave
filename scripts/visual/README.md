@@ -419,6 +419,13 @@ check files exist.
   unfollows him whatever failed. Feed titles are live TMDB data, so it asserts structure only.
   `behavior.mjs` check 45 covers the signed-out side: `/following` is a 307 to `/auth`, and the person
   hero has no Follow control, its `<h1>` alone in its row.
+- **Notes.** `signed-in/notes.mjs` adds a note to `/movies/13` (used by no other module; a note left by an
+  aborted run is deleted first) after a save it answers with a 500 itself, checking the text is kept, also
+  after following a link and going Back; then
+  that it reloads as plain text, the 2000-character refusal, the editor at 390px, the avatar menu's "Notes"
+  entry, `/notes` search (case-insensitive, `%` and `_` literal, no match, clear, a page past the end) and
+  Delete note. It writes only through the UI and deletes the note in a `finally`. It needs migration
+  `20261207120000_title_notes`. `behavior.mjs` check 50 is the signed-out half and reads no rows.
 - **Custom lists.** `signed-in/lists.mjs` creates a list named `e2e list <timestamp>` from the movie
   hero's "Add to list" popover, then checks persistence, the `/lists` card and `/lists/[id]`, a page
   past the end redirecting to the last page, rename, a case-only duplicate name being refused, hero

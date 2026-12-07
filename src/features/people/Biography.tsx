@@ -12,7 +12,9 @@ function Biography({ text, limit = DEFAULT_LIMIT }: { text: string; limit?: numb
   }
 
   const needsToggle = text.length > limit;
-  const shown = expanded || !needsToggle ? text : `${text.slice(0, limit).trimEnd()}…`;
+  // A cut through an emoji leaves half a surrogate pair, which the server and the browser render differently.
+  const cut = text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, "").trimEnd();
+  const shown = expanded || !needsToggle ? text : `${cut}…`;
 
   return (
     <div className="flex flex-col gap-2">
