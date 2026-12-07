@@ -65,6 +65,7 @@ export function mapTvShowDetails(raw: RawTvDetailsWithCredits): TvShowDetails {
     numberOfEpisodes: raw.number_of_episodes,
     numberOfSeasons: raw.number_of_seasons,
     episodeRunTime: raw.episode_run_time?.find((minutes) => minutes > 0) ?? null,
+    lastEpisodeRuntime: (mapAiring(raw.last_episode_to_air) && raw.last_episode_to_air?.runtime) || null,
     tagline: raw.tagline,
     status: raw.status,
     lastEpisode: mapAiring(raw.last_episode_to_air),

@@ -5,6 +5,7 @@ import {
   type TrendingWindow,
   type WatchlistTab,
 } from "@/lib/types";
+import type { PickQuery } from "@/lib/pick";
 
 type Id = string | number;
 
@@ -70,6 +71,14 @@ export const paths = {
     if (opts.services) params.set("services", opts.services);
     if (page && page > 1) params.set("page", String(page));
     return withQuery("/watchlist", params.toString());
+  },
+  pick: (query: PickQuery = {}) => {
+    const params = new URLSearchParams();
+    if (query.type) params.set("type", query.type);
+    if (query.time) params.set("time", String(query.time));
+    if (query.genre) params.set("genre", query.genre);
+    if (query.services) params.set("services", query.services);
+    return withQuery("/pick", params.toString());
   },
   // `type` is omitted when it is the route's default ("movie") so the canonical
   // keyword URL stays /keywords/<id>.

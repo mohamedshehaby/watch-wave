@@ -106,6 +106,12 @@ describe("paths", () => {
     expect(paths.watchlist(undefined, undefined, {})).toBe("/watchlist");
   });
 
+  it("builds the pick route, with its filters in a fixed order", () => {
+    expect(paths.pick()).toBe("/pick");
+    expect(paths.pick({ services: "mine", time: 90 })).toBe("/pick?time=90&services=mine");
+    expect(paths.pick({ genre: "Sci-Fi & Fantasy", type: "tv" })).toBe("/pick?type=tv&genre=Sci-Fi+%26+Fantasy");
+  });
+
   it("builds the stats route, omitting the default year", () => {
     expect(paths.stats()).toBe("/stats");
     expect(paths.stats(2025)).toBe("/stats?year=2025");

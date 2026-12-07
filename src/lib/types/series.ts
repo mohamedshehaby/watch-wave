@@ -24,6 +24,8 @@ export interface TvShowDetails extends TvShowSummary {
   numberOfSeasons: number;
   /** TMDB's `episode_run_time`, first non-zero entry, in minutes; often null. */
   episodeRunTime: number | null;
+  /** The last aired regular episode's length in minutes, or null. One episode, so a finale can run long. */
+  lastEpisodeRuntime: number | null;
   tagline: string | null;
   status: string;
   lastEpisode: EpisodeAiring | null;

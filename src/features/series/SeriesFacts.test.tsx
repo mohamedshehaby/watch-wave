@@ -5,7 +5,7 @@ import type { TvShowDetails } from "@/lib/types";
 
 const show = (over: Partial<TvShowDetails> = {}): TvShowDetails => ({
   mediaType: "tv", id: 51025, title: "Paradise Hotel", overview: "", posterPath: null, backdropPath: null,
-  episodeRunTime: null,
+  episodeRunTime: null, lastEpisodeRuntime: null,
   releaseDate: "2005-09-14", rating: 6, genres: [], originalTitle: "Paradise Hotel", homepage: null,
   productionCompanies: [], seasons: [], numberOfEpisodes: 992, numberOfSeasons: 22, tagline: "",
   status: "Returning Series", lastEpisode: null, nextEpisode: null,
