@@ -1,0 +1,38 @@
+import { useSyncExternalStore } from "react";
+import { cleanNote } from "@/lib/notes";
+
+/** `opened` is the note when the editor was opened: what "unsaved changes" and "no edits" are judged against. */
+export type NoteDraft = { opened: string; text: string };
+
+// Open editors by user and title, kept outside React so a draft survives leaving the page, and a save that
+// fails after it. Memory only: localStorage would outlive sign-out. Not the React Query cache: it notifies
+// asynchronously, which makes a controlled textarea's caret jump. Written only in the browser.
+const drafts = new Map<string, NoteDraft>();
+const listeners = new Set<() => void>();
+
+const warn = (event: BeforeUnloadEvent) => {
+  event.preventDefault();
+  event.returnValue = "";
+};
+
+export const isEdited = (draft: NoteDraft) => cleanNote(draft.text) !== draft.opened;
+
+export function setNoteDraft(key: string, draft: NoteDraft | null): void {
+  if (draft) drafts.set(key, draft);
+  else drafts.delete(key);
+  // Any page: a full load drops the drafts of titles the user has left, too.
+  if (Array.from(drafts.values()).some(isEdited)) window.addEventListener("beforeunload", warn);
+  else window.removeEventListener("beforeunload", warn);
+  listeners.forEach((notify) => notify());
+}
+
+const subscribe = (notify: () => void) => {
+  listeners.add(notify);
+  return () => {
+    listeners.delete(notify);
+  };
+};
+
+/** The open editor for this key, null when closed. */
+export const useNoteDraft = (key: string): NoteDraft | null =>
+  useSyncExternalStore(subscribe, () => drafts.get(key) ?? null, () => null);

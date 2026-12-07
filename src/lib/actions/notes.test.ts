@@ -23,19 +23,30 @@ beforeEach(() => {
 });
 
 describe("signed out", () => {
-  it("the mutation answers unauthenticated and the reads answer empty, without touching the db", async () => {
+  it("the mutation and the note read answer unauthenticated and the page is empty, without touching the db", async () => {
     m.currentUserId.mockResolvedValue(null);
-    await expect(setNote({ ...media, body: "hi" })).resolves.toEqual({ error: "unauthenticated" });
-    await expect(setNote({ ...media, body: "" })).resolves.toEqual({ error: "unauthenticated" });
-    await expect(getNote("movie", 603)).resolves.toBeNull();
+    await expect(setNote({ ...media, expectedUserId: "user1", body: "hi" })).resolves.toEqual({ error: "unauthenticated" });
+    await expect(setNote({ ...media, expectedUserId: "user1", body: "" })).resolves.toEqual({ error: "unauthenticated" });
+    // Not "no note": the page would offer to write over the one the user has.
+    await expect(getNote("movie", 603, "user1")).resolves.toEqual({ error: "unauthenticated" });
     await expect(getNotesPage(1, "x")).resolves.toEqual({ items: [], total: 0, pageSize: 20 });
+    untouched();
+  });
+});
+
+describe("signed in as someone else than the editor was opened as", () => {
+  it("neither saves, deletes nor reads, whatever id the client sends", async () => {
+    m.currentUserId.mockResolvedValue("user2");
+    await expect(setNote({ ...media, expectedUserId: "user1", body: "private to user1" })).resolves.toEqual({ error: "unauthenticated" });
+    await expect(setNote({ ...media, expectedUserId: "user1", body: "" })).resolves.toEqual({ error: "unauthenticated" });
+    await expect(getNote("movie", 603, "user1")).resolves.toEqual({ error: "unauthenticated" });
     untouched();
   });
 });
 
 describe("setNote", () => {
   it("upserts the user's row with the trimmed text, line breaks kept", async () => {
-    await expect(setNote({ ...media, body: "  Sam said:\n\n  watch it \n" })).resolves.toEqual({ body: "Sam said:\n\n  watch it" });
+    await expect(setNote({ ...media, expectedUserId: "user1", body: "  Sam said:\n\n  watch it \n" })).resolves.toEqual({ body: "Sam said:\n\n  watch it" });
     expect(m.note.upsert).toHaveBeenCalledWith({
       where: key,
       create: { userId: "user1", ...media, body: "Sam said:\n\n  watch it" },
@@ -44,21 +55,26 @@ describe("setNote", () => {
   });
 
   it.each(["", "  \n ", "\0 \0"])("deletes the user's row for an empty note (%j)", async (body) => {
-    await expect(setNote({ ...media, body })).resolves.toEqual({ body: null });
+    await expect(setNote({ ...media, expectedUserId: "user1", body })).resolves.toEqual({ body: null });
     expect(m.note.deleteMany).toHaveBeenCalledWith({ where: { userId: "user1", mediaType: "movie", tmdbId: 603 } });
     expect(m.note.upsert).not.toHaveBeenCalled();
   });
 
   it("takes 2000 characters after trimming and refuses 2001, never cutting", async () => {
-    await expect(setNote({ ...media, body: ` ${"a".repeat(2000)} ` })).resolves.toEqual({ body: "a".repeat(2000) });
+    await expect(setNote({ ...media, expectedUserId: "user1", body: ` ${"a".repeat(2000)} ` })).resolves.toEqual({ body: "a".repeat(2000) });
     m.note.upsert.mockClear();
-    await expect(setNote({ ...media, body: "a".repeat(2001) })).resolves.toEqual({ error: "tooLong" });
+    await expect(setNote({ ...media, expectedUserId: "user1", body: "a".repeat(2001) })).resolves.toEqual({ error: "tooLong" });
     untouched();
   });
 
   it("never sends Postgres a NUL or a lone surrogate, in the text or the title", async () => {
-    await setNote({ ...media, title: "The\0 Matrix\ud800", body: "a\0b\udc00" });
+    await setNote({ ...media, expectedUserId: "user1", title: "The\0 Matrix\ud800", body: "a\0b\udc00" });
     expect(m.note.upsert.mock.calls[0][0].create).toMatchObject({ title: "The Matrix�", body: "ab�" });
+  });
+
+  it("repairs a title whose 300-character cut halves an emoji", async () => {
+    await setNote({ ...media, expectedUserId: "user1", title: "a".repeat(299) + "🎬", body: "x" });
+    expect(m.note.upsert.mock.calls[0][0].create.title).toBe("a".repeat(299) + "\ufffd");
   });
 
   it.each([
@@ -67,8 +83,9 @@ describe("setNote", () => {
     { tmdbId: 2147483648 },
     { title: "" },
     { body: 5 },
+    { expectedUserId: undefined },
   ])("throws on %j before reading the session", async (bad) => {
-    await expect(setNote({ ...media, body: "x", ...bad } as never)).rejects.toThrow();
+    await expect(setNote({ ...media, expectedUserId: "user1", body: "x", ...bad } as never)).rejects.toThrow();
     expect(m.currentUserId).not.toHaveBeenCalled();
   });
 });
@@ -76,13 +93,13 @@ describe("setNote", () => {
 describe("getNote", () => {
   it("reads only the user's own text", async () => {
     m.note.findUnique.mockResolvedValue({ body: "mine" });
-    await expect(getNote("movie", 603)).resolves.toBe("mine");
+    await expect(getNote("movie", 603, "user1")).resolves.toEqual({ body: "mine" });
     expect(m.note.findUnique).toHaveBeenCalledWith({ where: key, select: { body: true } });
   });
 
   it("is null for a malformed key, without a read", async () => {
-    await expect(getNote("movie", 1.5)).resolves.toBeNull();
-    await expect(getNote("person" as never, 1)).resolves.toBeNull();
+    await expect(getNote("movie", 1.5, "user1")).resolves.toEqual({ body: null });
+    await expect(getNote("person" as never, 1, "user1")).resolves.toEqual({ body: null });
     untouched();
   });
 });

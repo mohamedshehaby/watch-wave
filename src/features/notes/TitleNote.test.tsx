@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import TitleNote from "@/features/notes/TitleNote";
 import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { setNoteDraft } from "@/features/notes/noteDrafts";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getNote, setNote } from "@/lib/actions/notes";
 
@@ -30,9 +31,9 @@ const button = (name: string) => screen.getByRole("button", { name });
 const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Your note" });
 const type = (value: string) => fireEvent.change(box(), { target: { value } });
 
+let client: QueryClient;
 let tree: () => ReactNode;
 const mount = () => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   tree = () => (
     <QueryClientProvider client={client}>
       <TitleNote {...media} />
@@ -46,9 +47,23 @@ const openEditor = async (name: string) => {
   return view;
 };
 
+// React Query tells React about the result in a later task: wait for it, or the old note is still on screen.
+const refetch = () =>
+  act(async () => {
+    await client.refetchQueries();
+    await new Promise((r) => setTimeout(r, 20));
+  });
+const promptsOnUnload = () => {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
 beforeEach(() => {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  for (const id of ["u1", "u2"]) setNoteDraft(`${id}:movie:603`, null);
   mockUser({ id: "u1" });
-  vi.mocked(getNote).mockResolvedValue(null);
+  vi.mocked(getNote).mockResolvedValue({ body: null });
   vi.mocked(setNote).mockImplementation(async ({ body }) => ({ body: body || null }));
 });
 
@@ -67,7 +82,7 @@ describe("TitleNote", () => {
   });
 
   it("shows a note as text, never markup", async () => {
-    vi.mocked(getNote).mockResolvedValue("<b>bold</b>\n**x**");
+    vi.mocked(getNote).mockResolvedValue({ body: "<b>bold</b>\n**x**" });
     const { container } = mount();
     await screen.findByRole("button", { name: "Edit your note" });
     expect(container.querySelector("p")?.textContent).toBe("<b>bold</b>\n**x**");
@@ -83,7 +98,7 @@ describe("TitleNote", () => {
     expect(setNote).not.toHaveBeenCalled();
     fireEvent.click(button("Save"));
     await waitFor(() => expect(button("Edit your note")).toHaveFocus());
-    expect(setNote).toHaveBeenCalledExactlyOnceWith({ ...media, body: "Sam said so" });
+    expect(setNote).toHaveBeenCalledExactlyOnceWith({ ...media, body: "Sam said so", expectedUserId: "u1" });
     expect(screen.getByText("Sam said so")).toBeInTheDocument();
     expect(refresh).toHaveBeenCalledTimes(1);
   });
@@ -119,7 +134,7 @@ describe("TitleNote", () => {
     const view = await openEditor("Add a note");
     type("draft");
     fireEvent.click(button("Save"));
-    expect(await screen.findByRole("alert")).toHaveTextContent("You are signed out, so this was not saved.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("You are no longer signed in to this account, so this was not saved.");
     expect(screen.getByRole("link")).toHaveAttribute("target", "_blank");
     mockUser(null);
     view.rerender(tree());
@@ -139,7 +154,7 @@ describe("TitleNote", () => {
   });
 
   it("Cancel and an unchanged Save close without a write", async () => {
-    vi.mocked(getNote).mockResolvedValue("old");
+    vi.mocked(getNote).mockResolvedValue({ body: "old" });
     await openEditor("Edit your note");
     type("new");
     fireEvent.click(button("Cancel"));
@@ -152,7 +167,7 @@ describe("TitleNote", () => {
   });
 
   it("deletes only after confirming", async () => {
-    vi.mocked(getNote).mockResolvedValue("old");
+    vi.mocked(getNote).mockResolvedValue({ body: "old" });
     await openEditor("Edit your note");
     fireEvent.click(button("Delete note"));
     fireEvent.click(button("Keep it"));
@@ -160,6 +175,100 @@ describe("TitleNote", () => {
     fireEvent.click(button("Delete note"));
     fireEvent.click(button("Delete"));
     expect(await screen.findByRole("button", { name: "Add a note" })).toBeInTheDocument();
-    expect(setNote).toHaveBeenCalledExactlyOnceWith({ ...media, body: "" });
+    expect(setNote).toHaveBeenCalledExactlyOnceWith({ ...media, body: "", expectedUserId: "u1" });
+  });
+
+  it("keeps showing the note when a refetch finds the session gone, and an emptied editor still asks the server", async () => {
+    vi.mocked(getNote).mockResolvedValue({ body: "ORIGINAL" });
+    mount();
+    await screen.findByText("ORIGINAL");
+    vi.mocked(getNote).mockResolvedValue({ error: "unauthenticated" });
+    vi.mocked(setNote).mockResolvedValue({ error: "unauthenticated" });
+    await refetch();
+    expect(screen.getByText("ORIGINAL")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add a note" })).toBeNull();
+
+    fireEvent.click(button("Edit your note"));
+    await refetch();
+    type("");
+    fireEvent.click(button("Save"));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(setNote).toHaveBeenCalledTimes(1);
+    expect(box()).toBeInTheDocument();
+  });
+
+  it("never shows one account's draft or note to another, and gives the draft back to its owner", async () => {
+    const view = await openEditor("Add a note");
+    type("private to u1");
+    vi.mocked(getNote).mockResolvedValue({ body: "u2's note" });
+    mockUser({ id: "u2" });
+    view.rerender(tree());
+    expect(await screen.findByText("u2's note")).toBeInTheDocument();
+    expect(getNote).toHaveBeenLastCalledWith("movie", 603, "u2");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    mockUser({ id: "u1" });
+    view.rerender(tree());
+    expect(box()).toHaveValue("private to u1");
+  });
+
+  it("restores the draft after leaving the page, without taking focus, until Cancel", async () => {
+    const view = await openEditor("Add a note");
+    type("half a thought");
+    view.unmount();
+    const back = mount();
+    expect(box()).toHaveValue("half a thought");
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(box()).not.toHaveFocus();
+    fireEvent.click(button("Cancel"));
+    back.unmount();
+    mount();
+    expect(await screen.findByRole("button", { name: "Add a note" })).toBeInTheDocument();
+  });
+
+  it("a save still running when the user leaves: locked on return, kept if it fails, dropped if it lands", async () => {
+    let settle!: { resolve: (v: { body: string }) => void; reject: (e: Error) => void };
+    vi.mocked(setNote).mockImplementation(() => new Promise((resolve, reject) => (settle = { resolve, reject })));
+    const view = await openEditor("Add a note");
+    type("draft");
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(setNote).toHaveBeenCalledTimes(1));
+    view.unmount();
+    await act(async () => settle.reject(new Error("down")));
+    await waitFor(() => expect(saveFailedToast).toHaveBeenCalledTimes(1));
+
+    const back = mount();
+    expect(box()).toHaveValue("draft");
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(setNote).toHaveBeenCalledTimes(2));
+    back.unmount();
+    mount();
+    expect(box()).toHaveAttribute("readonly");
+    await act(async () => settle.resolve({ body: "draft" }));
+    expect(await screen.findByRole("button", { name: "Edit your note" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("asks before a full page load while there are unsaved changes, also after leaving the title", async () => {
+    vi.mocked(getNote).mockResolvedValue({ body: "old" });
+    const view = await openEditor("Edit your note");
+    expect(promptsOnUnload()).toBe(false);
+    type("new");
+    expect(promptsOnUnload()).toBe(true);
+    view.unmount();
+    expect(promptsOnUnload()).toBe(true);
+    mount();
+    fireEvent.click(button("Save"));
+    await screen.findByRole("button", { name: "Edit your note" });
+    expect(promptsOnUnload()).toBe(false);
+  });
+
+  it("a Save with no edits never writes, even when the note changed elsewhere since the editor opened", async () => {
+    vi.mocked(getNote).mockResolvedValue({ body: "old" });
+    await openEditor("Edit your note");
+    vi.mocked(getNote).mockResolvedValue({ body: "newer, from the phone" });
+    await refetch();
+    fireEvent.click(button("Save"));
+    expect(await screen.findByText("newer, from the phone")).toBeInTheDocument();
+    expect(setNote).not.toHaveBeenCalled();
   });
 });

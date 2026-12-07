@@ -19,9 +19,10 @@ const keySchema = z.object({
 // toWellFormed: a lone surrogate is not valid UTF-8, so the database driver would throw on it.
 const textSchema = z.string().transform((s) => cleanNote(s).toWellFormed());
 const noteSchema = keySchema.extend({
-  title: textSchema.pipe(titleSchema),
+  title: textSchema.pipe(titleSchema).transform((s) => s.toWellFormed()), // again: the cut can halve an emoji
   posterPath: posterPathSchema,
   body: textSchema,
+  expectedUserId: z.string(),
 });
 const pageSchema = z
   .number()
@@ -29,14 +30,18 @@ const pageSchema = z
   .transform((p) => Math.min(Math.max(1, Math.floor(p)), MAX_PAGE));
 const querySchema = z.string().catch("").transform((q) => cleanNotesQuery(q).toWellFormed());
 
-/** Saves the user's note on a title; an empty one deletes it. Too long is refused, never cut. */
+/**
+ * Saves the user's note on a title; an empty one deletes it. Too long is refused, never cut.
+ * `expectedUserId` is who the editor was opened as. It is only compared with the session (another account may
+ * have signed in from another tab since); every query uses the session's id.
+ */
 export async function setNote(
-  input: LibraryMedia & { body: string },
+  input: LibraryMedia & { body: string; expectedUserId: string },
 ): Promise<{ body: string | null } | Unauthenticated | { error: "tooLong" }> {
-  const { body, ...media } = noteSchema.parse(input);
+  const { body, expectedUserId, ...media } = noteSchema.parse(input);
   if (body.length > NOTE_MAX) return { error: "tooLong" };
   const userId = await currentUserId();
-  if (!userId) return { error: "unauthenticated" };
+  if (!userId || userId !== expectedUserId) return { error: "unauthenticated" };
 
   const { mediaType, tmdbId, title, posterPath } = media;
   if (!body) {
@@ -51,18 +56,25 @@ export async function setNote(
   return { body };
 }
 
-/** Null without a note, signed out, and for a malformed key (no read at all). */
-export async function getNote(mediaType: MediaType, tmdbId: number): Promise<string | null> {
+/**
+ * A null body means there is no note. Signed out, or signed in as anyone but `expectedUserId` (see setNote), is
+ * an error instead of the usual empty answer: "no note" would invite the user to write over the one they have.
+ */
+export async function getNote(
+  mediaType: MediaType,
+  tmdbId: number,
+  expectedUserId: string,
+): Promise<{ body: string | null } | Unauthenticated> {
   const key = keySchema.safeParse({ mediaType, tmdbId });
-  if (!key.success) return null;
+  if (!key.success) return { body: null };
   const userId = await currentUserId();
-  if (!userId) return null;
+  if (!userId || userId !== expectedUserId) return { error: "unauthenticated" };
 
   const row = await db.titleNote.findUnique({
     where: { userId_mediaType_tmdbId: { userId, ...key.data } },
     select: { body: true },
   });
-  return row?.body ?? null;
+  return { body: row?.body ?? null };
 }
 
 export type NoteRow = Pick<TitleNote, "mediaType" | "tmdbId" | "title" | "posterPath" | "body" | "updatedAt">;

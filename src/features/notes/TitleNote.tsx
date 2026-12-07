@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertDialog, Button, Description, FieldError, TextArea, TextField } from "@heroui/react";
 import { paths } from "@/app/paths";
 import Heading from "@/components/Heading";
 import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { isEdited, setNoteDraft, useNoteDraft } from "@/features/notes/noteDrafts";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getNote, setNote } from "@/lib/actions/notes";
 import { NOTE_MAX, NOTE_TOO_LONG, cleanNote } from "@/lib/notes";
@@ -14,48 +15,63 @@ import type { LibraryMedia } from "@/lib/types";
 
 /**
  * "Your note" on a detail page. Renders nothing signed out or until the note has loaded. Not optimistic:
- * the editor, with everything typed in it, stays open until the server confirms the save.
+ * the editor, with everything typed in it, stays open until the server confirms the save, and is still open
+ * when the user comes back to the page (noteDrafts).
  */
 export default function TitleNote(media: LibraryMedia) {
   const { mediaType, tmdbId } = media;
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
   const router = useRouter();
-  const key = ["titleNote", user?.id, mediaType, tmdbId];
-  // null = not editing.
-  const [draft, setDraft] = useState<string | null>(null);
-  // Once the editor has been open, closing it puts focus back on the button that opens it.
-  const [opened, setOpened] = useState(false);
+  // Who this section belongs to. Kept when the session lookup later says signed out (another control may
+  // refetch it), so an open editor stays; a different user gets their own note and their own draft.
+  const [lastUserId, setLastUserId] = useState("");
+  if (user && user.id !== lastUserId) setLastUserId(user.id);
+  const userId = user?.id ?? lastUserId;
+  const key = ["titleNote", userId, mediaType, tmdbId];
+  const draftKey = `${userId}:${mediaType}:${tmdbId}`;
+  const draft = useNoteDraft(draftKey);
+  const close = () => setNoteDraft(draftKey, null);
+  // Focus follows the user into the editor and back to its button, but a draft restored on arrival takes none.
+  const [moveFocus, setMoveFocus] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
   const { data: note } = useQuery({
     queryKey: key,
-    queryFn: () => getNote(mediaType, tmdbId),
+    queryFn: async () => {
+      const result = await getNote(mediaType, tmdbId, userId);
+      // A failed refetch keeps the note already shown.
+      if ("error" in result) throw new Error(result.error);
+      return result.body;
+    },
     enabled: !!user,
   });
 
-  const { mutate, isPending } = useMutation({
-    mutationFn: (body: string) => setNote({ ...media, body }),
+  // Not useMutation's own isPending: coming back during a save must find the editor still locked.
+  const isPending = useIsMutating({ mutationKey: key }) > 0;
+  const { mutate } = useMutation({
+    mutationKey: key,
+    mutationFn: (body: string) => setNote({ ...media, body, expectedUserId: userId }),
     onMutate: () => setSignedOut(false),
     onError: () => saveFailedToast(),
     onSuccess: async (result) => {
       if ("error" in result) {
-        // Not the usual ["user"] refetch: the section would disappear, and the text with it.
+        // Not the usual ["user"] refetch: the section could disappear. The toast is for a user who has left.
+        saveFailedToast();
         if (result.error === "unauthenticated") setSignedOut(true);
         return;
       }
       await queryClient.cancelQueries({ queryKey: key });
       queryClient.setQueryData(key, result.body);
-      setDraft(null);
+      close();
       router.refresh(); // so Back to /notes is not stale
     },
   });
 
-  // An open editor outlives the session lookup: another control may find the user signed out meanwhile.
-  if (draft === null && (!user || note === undefined)) return null;
+  if (!draft && (!user || note === undefined)) return null;
 
-  if (draft === null) {
+  if (!draft) {
     return (
       <section className="flex flex-col items-start gap-3">
         <Heading as="h2">Your note</Heading>
@@ -66,10 +82,10 @@ export default function TitleNote(media: LibraryMedia) {
         )}
         <Button
           aria-label={note ? "Edit your note" : undefined}
-          autoFocus={opened}
+          autoFocus={moveFocus}
           onPress={() => {
-            setDraft(note ?? "");
-            setOpened(true);
+            setNoteDraft(draftKey, { opened: note ?? "", text: note ?? "" });
+            setMoveFocus(true);
             setSignedOut(false);
           }}
           size="sm"
@@ -81,7 +97,7 @@ export default function TitleNote(media: LibraryMedia) {
     );
   }
 
-  const body = cleanNote(draft);
+  const body = cleanNote(draft.text);
   const tooLong = body.length > NOTE_MAX;
 
   return (
@@ -89,23 +105,24 @@ export default function TitleNote(media: LibraryMedia) {
       <Heading as="h2">Your note</Heading>
       <form
         className="flex max-w-prose flex-col gap-3"
+        onFocus={() => setMoveFocus(true)}
         onSubmit={(e) => {
           e.preventDefault();
           if (isPending || tooLong) return;
-          if (body === (note ?? "")) setDraft(null);
-          else mutate(body);
+          if (isEdited(draft)) mutate(body);
+          else close();
         }}
       >
         {/* No maxLength: it would silently cut a long paste. */}
         <TextField
           aria-label="Your note"
-          autoFocus
+          autoFocus={moveFocus}
           fullWidth
           isInvalid={tooLong}
           isReadOnly={isPending}
-          onChange={setDraft}
+          onChange={(text) => setNoteDraft(draftKey, { ...draft, text })}
           validationBehavior="aria"
-          value={draft}
+          value={draft.text}
         >
           <TextArea className="resize-y" dir="auto" rows={5} />
           <Description>{`Only you can see this. ${body.length} / ${NOTE_MAX}`}</Description>
@@ -113,9 +130,9 @@ export default function TitleNote(media: LibraryMedia) {
         </TextField>
         {signedOut && (
           <p className="text-sm text-danger" role="alert">
-            You are signed out, so this was not saved.{" "}
+            You are no longer signed in to this account, so this was not saved.{" "}
             <a className="underline" href={paths.auth()} rel="noreferrer" target="_blank">
-              Sign in in a new tab
+              Sign in to it in a new tab
             </a>
             , then come back and try again.
           </p>
@@ -124,7 +141,7 @@ export default function TitleNote(media: LibraryMedia) {
           <Button isPending={isPending} size="sm" type="submit">
             Save
           </Button>
-          <Button isPending={isPending} onPress={() => setDraft(null)} size="sm" variant="tertiary">
+          <Button isPending={isPending} onPress={close} size="sm" variant="tertiary">
             Cancel
           </Button>
           {note && (
