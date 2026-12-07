@@ -11,7 +11,16 @@ import type { LibraryMedia, WatchStateValue } from "@/lib/types";
 const BUTTON =
   "flex size-11 items-center justify-center rounded-full bg-black/50 text-xl text-white transition hover:bg-black/70 aria-disabled:cursor-not-allowed aria-disabled:opacity-70";
 
-export default function StatusControls({ mediaType, tmdbId, title, posterPath }: LibraryMedia) {
+export default function StatusControls({
+  mediaType,
+  tmdbId,
+  title,
+  posterPath,
+  initialStatus,
+}: LibraryMedia & {
+  /** The caller already knows (/pick shows Watchlist titles), so the controls render without a read. */
+  initialStatus?: WatchStateValue;
+}) {
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -21,6 +30,7 @@ export default function StatusControls({ mediaType, tmdbId, title, posterPath }:
     queryKey,
     queryFn: () => getWatchStatus(mediaType, tmdbId),
     enabled: Boolean(user),
+    initialData: initialStatus,
   });
 
   const { mutate, isPending } = useMutation<

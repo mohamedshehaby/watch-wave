@@ -60,6 +60,17 @@ describe("StatusControls", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("renders from initialStatus without a read", () => {
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: 10_000 } } });
+    render(
+      <QueryClientProvider client={client}>
+        <StatusControls {...media} initialStatus="watchlist" />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Remove from watchlist" })).toBeInTheDocument();
+    expect(getWatchStatus).not.toHaveBeenCalled();
+  });
+
   it("sets no aria-pressed on either button", async () => {
     vi.mocked(getWatchStatus).mockResolvedValue("watchlist");
     renderControls();

@@ -21,8 +21,8 @@ import {
 } from "@/lib/types";
 
 /** The "no preference" option id, shared by the year, rating, language and
- * status selects. Never a real filter value. */
-const ANY = "any";
+ * status selects (and /pick's). Never a real filter value. */
+export const ANY = "any";
 
 /**
  * Pure href builder: apply `patch` to `query`, reset to page 1 (a filter change
@@ -46,7 +46,7 @@ function selectedId(value: unknown): string {
   return key == null ? ANY : String(key);
 }
 
-function Filter({
+export function Filter({
   name,
   label,
   value,
@@ -80,7 +80,7 @@ function Filter({
   );
 }
 
-function Option({ id, children }: { id: string; children: string }) {
+export function Option({ id, children }: { id: string; children: string }) {
   return (
     <ListBox.Item id={id} textValue={children}>
       {children}
