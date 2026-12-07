@@ -46,7 +46,7 @@ function selectedId(value: unknown): string {
   return key == null ? ANY : String(key);
 }
 
-function Filter({
+export function Filter({
   name,
   label,
   value,
@@ -80,7 +80,7 @@ function Filter({
   );
 }
 
-function Option({ id, children }: { id: string; children: string }) {
+export function Option({ id, children }: { id: string; children: string }) {
   return (
     <ListBox.Item id={id} textValue={children}>
       {children}

@@ -6,12 +6,15 @@ import { paths } from "@/app/paths";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { getWatchlistHead, getWatchStatusCounts, getWatchStatusPage } from "@/lib/actions/watchStatus";
 import { getRatingMap, getRatingsPage } from "@/lib/actions/ratings";
+import { isFiltered, type LibraryFind } from "@/lib/libraryFind";
 import { mapSettled } from "@/lib/tmdb/details";
 import { getWhereToWatch } from "@/lib/tmdb/providers";
 import { SERVICES_SCAN_MAX, prefsOf, servicesPage, withServices } from "@/lib/whereToWatch";
 import RatedGrid from "@/features/ratings/RatedGrid";
 import ServicesToggle from "@/features/media/ServicesToggle";
 import type { WatchlistTab } from "@/lib/types";
+import LibraryToolbar from "./LibraryToolbar";
+import { libraryHref } from "./libraryHref";
 import WatchStatusGrid from "./WatchStatusGrid";
 import WatchlistTabBar from "./WatchlistTabBar";
 import { WATCHLIST_TABS } from "./watchlistTabs";
@@ -25,27 +28,40 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-async function WatchlistView({ tab, page, services }: { tab: WatchlistTab; page: number; services?: "mine" }) {
+async function WatchlistView({
+  tab,
+  page,
+  services,
+  find = {},
+}: {
+  tab: WatchlistTab;
+  page: number;
+  services?: "mine";
+  find?: LibraryFind;
+}) {
   const user = await getCurrentUser();
   if (!user) redirect(paths.auth());
   // The Watchlist tab only; Watched and Rated are unchanged.
   const prefs = tab === "watchlist" ? withServices(prefsOf(user)) : null;
+  const filtered = isFiltered(find);
+  // `services` survives only where it does something.
+  const target = { page: "watchlist", tab, services: prefs ? services : undefined } as const;
   const toggle = (on: boolean) =>
     tab === "watchlist" && (
       <ServicesToggle
         on={on}
-        onHref={paths.watchlist("watchlist", 1, { services: "mine" })}
-        offHref={paths.watchlist()}
+        onHref={libraryHref({ ...target, services: "mine" }, find)}
+        offHref={libraryHref({ ...target, services: undefined }, find)}
         hasServices={prefs !== null}
       />
     );
 
   if (services === "mine" && prefs) {
-    // "On my services": the newest SERVICES_SCAN_MAX titles, 8 lookups at a time; a failed lookup is left out
-    // (unknown is not "available"). The tab count stays the whole Watchlist.
+    // "On my services": the first SERVICES_SCAN_MAX titles `find` matches, 8 lookups at a time; a failed lookup is
+    // left out (unknown is not "available"). The tab count stays the whole Watchlist.
     const [counts, head, ratingMap] = await Promise.all([
       getWatchStatusCounts(),
-      getWatchlistHead(SERVICES_SCAN_MAX),
+      getWatchlistHead(SERVICES_SCAN_MAX, find),
       getRatingMap(),
     ]);
     const scanned = await mapSettled(
@@ -54,20 +70,25 @@ async function WatchlistView({ tab, page, services }: { tab: WatchlistTab; page:
       (row) => `watch providers ${row.mediaType}:${row.tmdbId}`,
     );
     const matches = scanned.filter(({ value }) => value.yours?.length).map(({ item }) => item);
-    const { items, pages, summary } = servicesPage(matches, counts.watchlist, page);
-    if (items.length === 0 && pages > 0) redirect(paths.watchlist("watchlist", pages, { services: "mine" }));
+    // A full head may have left matching titles unchecked, so it counts as past the limit: no extra count query.
+    const total = !filtered ? counts.watchlist : head.length < SERVICES_SCAN_MAX ? head.length : Infinity;
+    const { items, pages, summary } = servicesPage(matches, total, page, find);
+    if (items.length === 0 && pages > 0) redirect(libraryHref(target, find, pages));
 
     return (
       <Shell>
         <WatchlistTabBar tab={tab} counts={{ ...counts, rated: Object.keys(ratingMap).length }} />
         <div className="flex flex-col gap-1">
           {toggle(true)}
-          {counts.watchlist > 0 && <p className="text-sm text-white/60">{summary}</p>}
+          {total > 0 && <p className="text-sm text-white/60">{summary}</p>}
         </div>
-        {items.length === 0 ? (
+        {counts.watchlist > 0 && (
+          <LibraryToolbar target={target} find={find} matches={total === 0 ? 0 : undefined} />
+        )}
+        {counts.watchlist > 0 && total === 0 ? null : items.length === 0 ? (
           <p className="py-16 text-center text-white/60">
             {counts.watchlist > 0
-              ? "None of your watchlist titles are on your services."
+              ? `None of ${filtered ? "the matching" : "your watchlist"} titles are on your services.`
               : WATCHLIST_TABS.find((t) => t.id === tab)?.emptyText}
           </p>
         ) : (
@@ -81,13 +102,20 @@ async function WatchlistView({ tab, page, services }: { tab: WatchlistTab; page:
   }
 
   if (tab === "rated") {
-    const [counts, { items, total, pageSize }] = await Promise.all([getWatchStatusCounts(), getRatingsPage(page)]);
-    if (items.length === 0 && total > 0) redirect(paths.watchlist(tab, Math.ceil(total / pageSize)));
+    const [counts, { items, total, pageSize }, ratingMap] = await Promise.all([
+      getWatchStatusCounts(),
+      getRatingsPage(page, find),
+      // Filtered, the page's total is no longer the tab's count.
+      filtered ? getRatingMap() : null,
+    ]);
+    if (items.length === 0 && total > 0) redirect(libraryHref(target, find, Math.ceil(total / pageSize)));
+    const rated = ratingMap ? Object.keys(ratingMap).length : total;
     const pages = Math.ceil(total / pageSize);
     return (
       <Shell>
-        <WatchlistTabBar tab={tab} counts={{ ...counts, rated: total }} />
-        <RatedGrid rows={items} />
+        <WatchlistTabBar tab={tab} counts={{ ...counts, rated }} />
+        {rated > 0 && <LibraryToolbar target={target} find={find} matches={total} />}
+        {(total > 0 || rated === 0) && <RatedGrid rows={items} />}
         {pages > 1 && <Pagination total={pages} />}
       </Shell>
     );
@@ -95,11 +123,11 @@ async function WatchlistView({ tab, page, services }: { tab: WatchlistTab; page:
 
   const [counts, { items, total, pageSize }, ratingMap] = await Promise.all([
     getWatchStatusCounts(),
-    getWatchStatusPage(tab, page),
+    getWatchStatusPage(tab, page, find),
     getRatingMap(),
   ]);
   if (items.length === 0 && total > 0) {
-    redirect(paths.watchlist(tab, Math.ceil(total / pageSize)));
+    redirect(libraryHref(target, find, Math.ceil(total / pageSize)));
   }
 
   const pages = Math.ceil(total / pageSize);
@@ -109,7 +137,8 @@ async function WatchlistView({ tab, page, services }: { tab: WatchlistTab; page:
     <Shell>
       <WatchlistTabBar tab={tab} counts={{ ...counts, rated: Object.keys(ratingMap).length }} />
       {toggle(false)}
-      {items.length === 0 ? (
+      {counts[tab] > 0 && <LibraryToolbar target={target} find={find} matches={total} />}
+      {counts[tab] > 0 && total === 0 ? null : items.length === 0 ? (
         <p className="py-16 text-center text-white/60">{emptyText}</p>
       ) : (
         <>

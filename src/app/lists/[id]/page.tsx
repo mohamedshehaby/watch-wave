@@ -1,5 +1,6 @@
 import ListView from "@/features/lists/ListView";
 import { buildMetadata } from "@/lib/metadata";
+import { parseLibraryFind } from "@/lib/libraryFind";
 import { parsePage } from "@/lib/params";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +12,8 @@ export default async function ListPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; [key: string]: string | string[] | undefined }>;
 }) {
-  const [{ id }, { page }] = await Promise.all([params, searchParams]);
-  return <ListView id={id} page={parsePage(page)} />;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  return <ListView id={id} page={parsePage(query.page)} find={parseLibraryFind(query)} />;
 }

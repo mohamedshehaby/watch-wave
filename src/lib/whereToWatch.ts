@@ -1,3 +1,4 @@
+import { isFiltered, type LibraryFind } from "@/lib/libraryFind";
 import type { WatchProvider } from "@/lib/types";
 
 /**
@@ -7,7 +8,7 @@ import type { WatchProvider } from "@/lib/types";
 
 /** Most services a user can save. */
 export const MAX_SERVICES = 50;
-/** "On my services" on the Watchlist tab checks only this many of the newest titles. */
+/** "On my services" on the Watchlist tab checks only this many titles, the first in the chosen order (newest by default). */
 export const SERVICES_SCAN_MAX = 200;
 /** Matches per page, the Watchlist tab's page size. */
 const SERVICES_PAGE_SIZE = 20;
@@ -32,15 +33,21 @@ export function withServices(prefs: WatchPrefs | null): WatchPrefs | null {
 
 /**
  * One page of the Watchlist titles that are on the user's services (`matches`, already narrowed from the
- * newest SERVICES_SCAN_MAX), plus the line under the switch. `watchlistTotal` is the whole tab's count.
+ * first SERVICES_SCAN_MAX), plus the line under the switch. `total` is how many titles `find` matches, the
+ * whole tab without a filter; only whether it passes SERVICES_SCAN_MAX matters beyond that number.
  */
-export function servicesPage<T>(matches: T[], watchlistTotal: number, page: number) {
+export function servicesPage<T>(matches: T[], total: number, page: number, find: LibraryFind = {}) {
   const pages = Math.ceil(matches.length / SERVICES_PAGE_SIZE);
   const items = matches.slice((page - 1) * SERVICES_PAGE_SIZE, page * SERVICES_PAGE_SIZE);
+  const noun = isFiltered(find) ? "matching title" : "title";
+  const scanned =
+    find.sort === "title"
+      ? `the first ${SERVICES_SCAN_MAX} of your ${noun}s from A to Z`
+      : `your ${SERVICES_SCAN_MAX} ${find.sort === "oldest" ? "least" : "most"} recently added ${noun}s`;
   const summary =
-    watchlistTotal > SERVICES_SCAN_MAX
-      ? `${matches.length} among your ${SERVICES_SCAN_MAX} most recently added titles`
-      : `${matches.length} of your ${watchlistTotal} ${watchlistTotal === 1 ? "title" : "titles"}`;
+    total > SERVICES_SCAN_MAX
+      ? `${matches.length} among ${scanned}`
+      : `${matches.length} of your ${total} ${noun}${total === 1 ? "" : "s"}`;
   return { items, pages, summary };
 }
 

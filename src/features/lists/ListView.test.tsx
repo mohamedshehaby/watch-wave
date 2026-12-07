@@ -14,6 +14,9 @@ const getCurrentUser = vi.fn();
 vi.mock("@/lib/queries/apiAuth", () => ({ getCurrentUser: () => getCurrentUser() }));
 const getListPage = vi.fn();
 vi.mock("@/lib/actions/customLists", () => ({ getListPage: (...a: unknown[]) => getListPage(...a) }));
+vi.mock("@/features/library/LibraryToolbar", () => ({
+  default: (p: Record<string, unknown>) => <div data-testid="toolbar">{JSON.stringify(p)}</div>,
+}));
 vi.mock("@/features/lists/ListItemsGrid", () => ({
   default: ({ items, listId }: { items: unknown[]; listId: string }) => (
     <div data-testid="grid">{`${listId}:${items.length}`}</div>
@@ -65,7 +68,7 @@ describe("ListView", () => {
     getCurrentUser.mockResolvedValue({ id: "u1" });
     getListPage.mockResolvedValue(page([row, row], 2));
     render(await ListView({ id: ID, page: 1 }));
-    expect(getListPage).toHaveBeenCalledWith(ID, 1);
+    expect(getListPage).toHaveBeenCalledWith(ID, 1, {});
     expect(screen.getByRole("heading", { level: 1, name: "Weekend picks" })).toBeInTheDocument();
     expect(screen.getByTestId("actions")).toHaveTextContent("Weekend picks");
     expect(screen.getByTestId("grid")).toHaveTextContent(`${ID}:2`);
@@ -96,5 +99,33 @@ describe("ListView", () => {
     render(await ListView({ id: ID, page: 1 }));
     expect(screen.getByText(/^This list is empty\./)).toBeInTheDocument();
     expect(screen.queryByTestId("grid")).not.toBeInTheDocument();
+  });
+
+  describe("find in the list", () => {
+    const find = { q: "dune" };
+    const toolbar = () => JSON.parse(screen.getByTestId("toolbar").textContent!);
+
+    it("keeps the search when a page past the end redirects", async () => {
+      getCurrentUser.mockResolvedValue({ id: "u1" });
+      getListPage.mockResolvedValue(page([], 21));
+      await expect(ListView({ id: ID, page: 9, find })).rejects.toThrow(`REDIRECT:/lists/${ID}?q=dune&page=2`);
+    });
+
+    it("leaves zero matches in a list with titles to the toolbar", async () => {
+      getCurrentUser.mockResolvedValue({ id: "u1" });
+      getListPage.mockImplementation(async (_id, _page, f) => (f?.q ? page([], 0) : page([row], 1)));
+      render(await ListView({ id: ID, page: 1, find }));
+      expect(toolbar()).toEqual({ target: { page: "list", id: ID }, find, matches: 0 });
+      expect(screen.queryByTestId("grid")).not.toBeInTheDocument();
+      expect(screen.queryByText(/^This list is empty/)).not.toBeInTheDocument();
+    });
+
+    it("shows the empty list, without a toolbar, once its last title is removed during a search", async () => {
+      getCurrentUser.mockResolvedValue({ id: "u1" });
+      getListPage.mockResolvedValue(page([], 0));
+      render(await ListView({ id: ID, page: 1, find }));
+      expect(screen.getByText(/^This list is empty/)).toBeInTheDocument();
+      expect(screen.queryByTestId("toolbar")).not.toBeInTheDocument();
+    });
   });
 });

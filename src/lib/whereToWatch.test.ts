@@ -25,6 +25,19 @@ describe("withServices", () => {
   });
 });
 
+describe("servicesPage with a search or sort", () => {
+  it.each([
+    [{ q: "x" }, 1, "1 of your 1 matching title"],
+    [{ type: "tv" as const }, 9, "1 of your 9 matching titles"],
+    [{ sort: "oldest" as const }, 9, "1 of your 9 titles"],
+    [{ sort: "oldest" as const }, 201, "1 among your 200 least recently added titles"],
+    [{ sort: "title" as const }, 201, "1 among the first 200 of your titles from A to Z"],
+    [{ q: "x" }, Infinity, "1 among your 200 most recently added matching titles"],
+  ])("%o of %d", (find, total, summary) => {
+    expect(servicesPage([1], total, 1, find).summary).toBe(summary);
+  });
+});
+
 describe("servicesPage", () => {
   const matches = Array.from({ length: 45 }, (_, i) => i);
 

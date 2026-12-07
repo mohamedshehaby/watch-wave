@@ -1,3 +1,4 @@
+import type { LibraryFind } from "@/lib/libraryFind";
 import {
   DEFAULT_DISCOVER_QUERY,
   type DiscoverQuery,
@@ -29,6 +30,14 @@ const discoverQuery = (query?: DiscoverQuery) => {
   return params.toString();
 };
 
+/** q, type, sort: the order every library page's URL uses. `added`, the default sort, is never in a LibraryFind. */
+const setFind = (params: URLSearchParams, { q, type, sort }: LibraryFind) => {
+  if (q) params.set("q", q);
+  if (type) params.set("type", type);
+  if (sort) params.set("sort", sort);
+  return params;
+};
+
 const withQuery = (base: string, search: string) => (search ? `${base}?${search}` : base);
 
 export const paths = {
@@ -38,7 +47,8 @@ export const paths = {
   resetPassword: (token: string) => `/auth/reset?token=${encodeURIComponent(token)}`,
   verifyEmail: (token: string) => `/auth/verify?token=${encodeURIComponent(token)}`,
   profiles: (section?: "where-to-watch") => (section ? `/profiles#${section}` : "/profiles"),
-  favorites: () => "/favorites",
+  favorites: (find: LibraryFind = {}) =>
+    withQuery("/favorites", setFind(new URLSearchParams(), find).toString()),
   upcoming: () => "/upcoming",
   following: () => "/following",
   movies: (list?: string) => (list ? `/movies?list=${list}` : "/movies"),
@@ -64,10 +74,11 @@ export const paths = {
     return withQuery("/trending", params.toString());
   },
   people: (page?: number) => withPage("/people", page),
-  watchlist: (tab?: WatchlistTab, page?: number, opts: { services?: "mine" } = {}) => {
+  watchlist: (tab?: WatchlistTab, page?: number, opts: { services?: "mine" } & LibraryFind = {}) => {
     const params = new URLSearchParams();
     if (tab && tab !== "watchlist") params.set("tab", tab);
     if (opts.services) params.set("services", opts.services);
+    setFind(params, opts);
     if (page && page > 1) params.set("page", String(page));
     return withQuery("/watchlist", params.toString());
   },
@@ -80,7 +91,8 @@ export const paths = {
     ),
   network: (id: Id, page?: number) => withPage(`/networks/${id}`, page),
   lists: () => "/lists",
-  list: (id: string, page?: number) => withPage(`/lists/${id}`, page),
+  list: (id: string, page?: number, find: LibraryFind = {}) =>
+    withPage(withQuery(`/lists/${id}`, setFind(new URLSearchParams(), find).toString()), page),
   // A list's public, read-only link; short because it goes in chat messages.
   sharedList: (token: string, page?: number) => withPage(`/l/${token}`, page),
   // No year = the route's default (the current year).

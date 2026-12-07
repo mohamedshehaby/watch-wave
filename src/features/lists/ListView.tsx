@@ -3,24 +3,30 @@ import { notFound, redirect } from "next/navigation";
 import Container from "@/components/Container";
 import Pagination from "@/components/Pagination";
 import { paths } from "@/app/paths";
+import LibraryToolbar from "@/features/library/LibraryToolbar";
+import { libraryHref } from "@/features/library/libraryHref";
 import ListHeaderActions from "@/features/lists/ListHeaderActions";
 import ListItemsGrid from "@/features/lists/ListItemsGrid";
 import ShareListControl from "@/features/lists/ShareListControl";
 import { getListPage } from "@/lib/actions/customLists";
+import { isFiltered, type LibraryFind } from "@/lib/libraryFind";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 
-async function ListView({ id, page }: { id: string; page: number }) {
+async function ListView({ id, page, find = {} }: { id: string; page: number; find?: LibraryFind }) {
   // Session first: a signed-out visitor is sent to /auth, never told whether the id exists.
   const user = await getCurrentUser();
   if (!user) redirect(paths.auth());
 
   // null for a malformed, unknown or someone else's list: all the same 404.
-  const data = await getListPage(id, page);
+  const data = await getListPage(id, page, find);
   if (!data) notFound();
 
   const { list, items, total, pageSize } = data;
+  const target = { page: "list", id: list.id } as const;
   const pages = Math.ceil(total / pageSize);
-  if (items.length === 0 && total > 0) redirect(paths.list(list.id, pages));
+  if (items.length === 0 && total > 0) redirect(libraryHref(target, find, pages));
+  // Only a search that found nothing has to ask whether the list itself is empty.
+  const isEmpty = total === 0 && (!isFiltered(find) || (await getListPage(id, 1))?.total === 0);
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
@@ -29,13 +35,14 @@ async function ListView({ id, page }: { id: string; page: number }) {
         <ListHeaderActions listId={list.id} name={list.name} />
         <ShareListControl listId={list.id} name={list.name} token={list.shareToken} />
       </div>
-      {items.length === 0 ? (
+      {isEmpty ? (
         <p className="py-16 text-center text-white/60">
           This list is empty. Add titles from any movie or series page.
         </p>
       ) : (
         <>
-          <ListItemsGrid listId={list.id} items={items} />
+          <LibraryToolbar target={target} find={find} matches={total} />
+          {total > 0 && <ListItemsGrid listId={list.id} items={items} />}
           {pages > 1 && <Pagination total={pages} />}
         </>
       )}

@@ -29,6 +29,9 @@ vi.mock("@/lib/actions/ratings", () => ({
   getRatingMap: () => getRatingMap(),
   getRatingsPage: (...a: unknown[]) => getRatingsPage(...a),
 }));
+vi.mock("@/features/library/LibraryToolbar", () => ({
+  default: (p: Record<string, unknown>) => <div data-testid="toolbar">{JSON.stringify(p)}</div>,
+}));
 vi.mock("@/features/ratings/RatedGrid", () => ({
   default: ({ rows }: { rows: unknown[] }) => <div data-testid="rated-grid">{rows.length}</div>,
 }));
@@ -65,7 +68,7 @@ describe("WatchlistView", () => {
     getRatingsPage.mockResolvedValue({ items: [row, { mediaType: "tv", tmdbId: 2 }], total: 2, pageSize: 20 });
     render(await WatchlistView({ tab: "rated", page: 1 }));
     expect(getRatingsPage).toHaveBeenCalledTimes(1);
-    expect(getRatingsPage).toHaveBeenCalledWith(1);
+    expect(getRatingsPage).toHaveBeenCalledWith(1, {});
     expect(getRatingMap).not.toHaveBeenCalled();
     expect(screen.getByTestId("rated-grid")).toHaveTextContent("2");
     expect(screen.getByTestId("tabs").textContent).toContain('"rated":2');
@@ -86,7 +89,7 @@ describe("WatchlistView", () => {
     expect(screen.getByTestId("tabs").textContent).toContain('"watchlist":12');
     expect(screen.getByTestId("tabs").textContent).toContain('"watched":48');
     expect(screen.getByTestId("grid")).toHaveTextContent("2");
-    expect(getWatchStatusPage).toHaveBeenCalledWith("watchlist", 1);
+    expect(getWatchStatusPage).toHaveBeenCalledWith("watchlist", 1, {});
     expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
   });
 
@@ -137,7 +140,7 @@ describe("WatchlistView", () => {
     getWatchStatusCounts.mockResolvedValue({ watchlist: 0, watched: 0 });
     getRatingsPage.mockResolvedValue({ items: [row], total: 41, pageSize: 20 });
     render(await WatchlistView({ tab: "rated", page: 3 }));
-    expect(getRatingsPage).toHaveBeenCalledWith(3);
+    expect(getRatingsPage).toHaveBeenCalledWith(3, {});
     expect(screen.getByTestId("pagination")).toHaveTextContent("3");
     expect(screen.getByTestId("tabs").textContent).toContain('"rated":41');
   });
@@ -184,7 +187,7 @@ describe("WatchlistView", () => {
       setup({ items: [row], total: 12, pageSize: 20 }, { watchlist: 12, watched: 0 });
       render(await WatchlistView({ tab: "watchlist", page: 1, services: "mine" }));
       expect(toggle()).toMatchObject({ on: false, hasServices: false });
-      expect(getWatchStatusPage).toHaveBeenCalledWith("watchlist", 1);
+      expect(getWatchStatusPage).toHaveBeenCalledWith("watchlist", 1, {});
       expect(getWatchlistHead).not.toHaveBeenCalled();
       expect(JSON.parse(screen.getByTestId("grid").dataset.prefs!)).toBeNull();
     });
@@ -203,7 +206,7 @@ describe("WatchlistView", () => {
       getWatchlistHead.mockResolvedValue(rows(5));
       offers((id) => id % 2 === 1);
       render(await WatchlistView({ tab: "watchlist", page: 1, services: "mine" }));
-      expect(getWatchlistHead).toHaveBeenCalledWith(200);
+      expect(getWatchlistHead).toHaveBeenCalledWith(200, {});
       expect(getWatchStatusPage).not.toHaveBeenCalled();
       expect(getWhereToWatch).toHaveBeenCalledWith("movie", 1, prefs);
       expect(screen.getByTestId("grid").dataset.ids).toBe("1,3,5");
@@ -255,6 +258,103 @@ describe("WatchlistView", () => {
       await expect(WatchlistView({ tab: "watchlist", page: 9, services: "mine" })).rejects.toThrow(
         "REDIRECT:/watchlist?services=mine&page=3",
       );
+    });
+  });
+
+  describe("find in the library", () => {
+    const toolbar = () => JSON.parse(screen.getByTestId("toolbar").textContent!);
+    const withServices = { id: "u1", watchRegion: "GB", watchProviderIds: [8] };
+    const find = { q: "dune", type: "movie", sort: "title" } as const;
+
+    it("passes the search to the page read and the match count to the toolbar; tab counts stay whole", async () => {
+      setup({ items: [row], total: 1, pageSize: 20 }, { watchlist: 12, watched: 48 });
+      render(await WatchlistView({ tab: "watched", page: 1, find }));
+      expect(getWatchStatusPage).toHaveBeenCalledWith("watched", 1, find);
+      expect(toolbar()).toEqual({ target: { page: "watchlist", tab: "watched" }, find, matches: 1 });
+      expect(screen.getByTestId("tabs").textContent).toContain('"watched":48');
+    });
+
+    it("hides the toolbar when the tab is empty, even with a search in the URL", async () => {
+      setup({ items: [], total: 0, pageSize: 20 }, { watchlist: 0, watched: 3 });
+      render(await WatchlistView({ tab: "watchlist", page: 1, find }));
+      expect(screen.queryByTestId("toolbar")).not.toBeInTheDocument();
+      expect(screen.getByText(/^Your watchlist is empty\./)).toBeInTheDocument();
+    });
+
+    it("leaves zero matches to the toolbar: no empty-tab text, no grid", async () => {
+      setup({ items: [], total: 0, pageSize: 20 }, { watchlist: 5, watched: 0 });
+      render(await WatchlistView({ tab: "watchlist", page: 1, find }));
+      expect(toolbar().matches).toBe(0);
+      expect(screen.queryByText(/^Your watchlist is empty\./)).not.toBeInTheDocument();
+      expect(screen.queryByTestId("grid")).not.toBeInTheDocument();
+    });
+
+    it("keeps the search when a page past the end redirects", async () => {
+      setup({ items: [], total: 21, pageSize: 20 }, { watchlist: 50, watched: 0 });
+      await expect(WatchlistView({ tab: "watchlist", page: 9, find })).rejects.toThrow(
+        "REDIRECT:/watchlist?q=dune&type=movie&sort=title&page=2",
+      );
+    });
+
+    it("rated: counts every rating in the tab and only the matches in the toolbar", async () => {
+      setup({ items: [], total: 0, pageSize: 20 });
+      getRatingMap.mockResolvedValue({ "movie:1": 8, "tv:2": 7 });
+      getRatingsPage.mockResolvedValue({ items: [row], total: 1, pageSize: 20 });
+      render(await WatchlistView({ tab: "rated", page: 1, find: { q: "x", sort: "rating" } }));
+      expect(getRatingsPage).toHaveBeenCalledWith(1, { q: "x", sort: "rating" });
+      expect(screen.getByTestId("tabs").textContent).toContain('"rated":2');
+      expect(toolbar().matches).toBe(1);
+    });
+
+    it("rated: zero matches shows no grid, whose empty text would be false", async () => {
+      setup({ items: [], total: 0, pageSize: 20 });
+      getRatingMap.mockResolvedValue({ "movie:1": 8 });
+      getRatingsPage.mockResolvedValue({ items: [], total: 0, pageSize: 20 });
+      render(await WatchlistView({ tab: "rated", page: 1, find: { q: "x" } }));
+      expect(toolbar().matches).toBe(0);
+      expect(screen.queryByTestId("rated-grid")).not.toBeInTheDocument();
+    });
+
+    describe("with On my services", () => {
+      const heads = (n: number) => Array.from({ length: n }, (_, i) => ({ mediaType: "movie", tmdbId: i + 1 }));
+      const open = async (head: unknown[], onServices: boolean, page = 1) => {
+        setup({ items: [], total: 0, pageSize: 20 }, { watchlist: 900, watched: 0 });
+        getCurrentUser.mockResolvedValue(withServices);
+        getWatchlistHead.mockResolvedValue(head);
+        getWhereToWatch.mockResolvedValue({ yours: onServices ? [{ id: 8 }] : [] });
+        return WatchlistView({ tab: "watchlist", page, services: "mine", find });
+      };
+
+      it("searches before the scan, words the count as matches and keeps both in every link", async () => {
+        render(await open(heads(3), true));
+        expect(getWatchlistHead).toHaveBeenCalledWith(200, find);
+        expect(screen.getByText("3 of your 3 matching titles")).toBeInTheDocument();
+        expect(toolbar().target).toEqual({ page: "watchlist", tab: "watchlist", services: "mine" });
+        const services = JSON.parse(screen.getByTestId("services-toggle").textContent!);
+        expect(services.offHref).toBe("/watchlist?q=dune&type=movie&sort=title");
+        expect(services.onHref).toBe("/watchlist?services=mine&q=dune&type=movie&sort=title");
+      });
+
+      it("does not claim a total when the scan was full", async () => {
+        render(await open(heads(200), true));
+        expect(screen.getByText("200 among the first 200 of your matching titles from A to Z")).toBeInTheDocument();
+      });
+
+      it("tells no match apart from none on your services", async () => {
+        const { unmount } = render(await open([], true));
+        expect(toolbar().matches).toBe(0);
+        expect(screen.queryByText(/on your services\.|of your/)).not.toBeInTheDocument();
+        unmount();
+        render(await open(heads(2), false));
+        expect(toolbar().matches).toBeUndefined();
+        expect(screen.getByText("None of the matching titles are on your services.")).toBeInTheDocument();
+      });
+
+      it("redirects past the end with everything kept", async () => {
+        await expect(open(heads(21), true, 9)).rejects.toThrow(
+          "REDIRECT:/watchlist?services=mine&q=dune&type=movie&sort=title&page=2",
+        );
+      });
     });
   });
 });
