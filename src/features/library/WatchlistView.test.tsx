@@ -181,6 +181,7 @@ describe("WatchlistView", () => {
       expect(toggle()).toEqual({ on: false, onHref: "/watchlist?services=mine", offHref: "/watchlist", hasServices: true });
       expect(JSON.parse(screen.getByTestId("grid").dataset.prefs!)).toEqual(prefs);
       expect(getWatchlistHead).not.toHaveBeenCalled();
+      expect(screen.getByRole("link", { name: "Pick for me" })).toHaveAttribute("href", "/pick");
     });
 
     it("offers the settings link instead without services, and ignores services=mine", async () => {
@@ -197,6 +198,7 @@ describe("WatchlistView", () => {
       getCurrentUser.mockResolvedValue(withServices);
       render(await WatchlistView({ tab: "watched", page: 1, services: "mine" }));
       expect(screen.queryByTestId("services-toggle")).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Pick for me" })).not.toBeInTheDocument();
       expect(JSON.parse(screen.getByTestId("grid").dataset.prefs!)).toBeNull();
     });
 
@@ -212,6 +214,7 @@ describe("WatchlistView", () => {
       expect(screen.getByTestId("grid").dataset.ids).toBe("1,3,5");
       expect(screen.getByText("3 of your 87 titles")).toBeInTheDocument();
       expect(toggle()).toMatchObject({ on: true, offHref: "/watchlist", hasServices: true });
+      expect(screen.getByRole("link", { name: "Pick for me" })).toHaveAttribute("href", "/pick?services=mine");
       expect(screen.getByTestId("tabs").textContent).toContain('"watchlist":87');
     });
 

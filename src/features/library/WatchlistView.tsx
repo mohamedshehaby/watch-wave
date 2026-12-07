@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import Container from "@/components/Container";
 import Pagination from "@/components/Pagination";
@@ -48,12 +49,17 @@ async function WatchlistView({
   const target = { page: "watchlist", tab, services: prefs ? services : undefined } as const;
   const toggle = (on: boolean) =>
     tab === "watchlist" && (
-      <ServicesToggle
-        on={on}
-        onHref={libraryHref({ ...target, services: "mine" }, find)}
-        offHref={libraryHref({ ...target, services: undefined }, find)}
-        hasServices={prefs !== null}
-      />
+      <div className="flex flex-wrap items-center gap-x-6">
+        <ServicesToggle
+          on={on}
+          onHref={libraryHref({ ...target, services: "mine" }, find)}
+          offHref={libraryHref({ ...target, services: undefined }, find)}
+          hasServices={prefs !== null}
+        />
+        <Link className="pb-2 text-sm text-white underline underline-offset-4" href={paths.pick(on ? { services: "mine" } : {})}>
+          Pick for me
+        </Link>
+      </div>
     );
 
   if (services === "mine" && prefs) {

@@ -7,9 +7,9 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
       // Personalised or session-bound routes: nothing here is useful in an
-      // index. /favorites, /watchlist, /lists, /stats, /upcoming, /following and /import are per-user
+      // index. /favorites, /watchlist, /lists, /stats, /upcoming, /following, /import and /pick are per-user
       // views, so keep crawlers out of them.
-      disallow: ["/api/", "/auth", "/profiles", "/favorites", "/watchlist", "/lists", "/stats", "/upcoming", "/following", "/import"],
+      disallow: ["/api/", "/auth", "/profiles", "/favorites", "/watchlist", "/lists", "/stats", "/upcoming", "/following", "/import", "/pick"],
     },
     sitemap: `${siteUrl()}/sitemap.xml`,
   };

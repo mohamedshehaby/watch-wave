@@ -17,7 +17,7 @@ export function mediaHref(media: Pick<MediaSummary, "mediaType" | "id">) {
 }
 
 /** Which of the user's services carry the title: up to three logos, then "+N"; one name for the whole badge. */
-function ServicesBadge({ providers }: { providers: WatchProvider[] }) {
+export function ServicesBadge({ providers }: { providers: WatchProvider[] }) {
   const shown = providers.slice(0, 3);
   return (
     <span

@@ -30,6 +30,7 @@ The idea behind Watch Wave stemmed from the desire to create a user-friendly pla
 ### Track (with an account)
 
 - **Library:** favorites, a watchlist, watched titles and ratings from 1 to 10, with title search, a movie/series filter and sorting (also inside your lists).
+- **Pick for me:** get one suggestion from your watchlist, by type, length, genre and streaming service.
 - **Episodes:** tick off episodes or whole seasons and pick up where you left off from the home page.
 - **Upcoming:** recent and upcoming episodes of the series you follow.
 - **Follow people:** new and upcoming titles from the actors, directors and other crew you follow.

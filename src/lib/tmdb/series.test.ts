@@ -62,6 +62,16 @@ describe("mapTvShowDetails episodeRunTime", () => {
   });
 });
 
+describe("mapTvShowDetails lastEpisodeRuntime", () => {
+  it("is the last regular episode's length, null when TMDB has none or it is a special", () => {
+    expect(mapTvShowDetails(rawGot).lastEpisodeRuntime).toBe(80);
+    expect(mapTvShowDetails(rawDetails).lastEpisodeRuntime).toBeNull();
+    const special = { ...rawGot.last_episode_to_air!, season_number: 0 };
+    expect(mapTvShowDetails({ ...rawGot, last_episode_to_air: special }).lastEpisodeRuntime).toBeNull();
+    expect(mapTvShowDetails({ ...rawGot, last_episode_to_air: null }).lastEpisodeRuntime).toBeNull();
+  });
+});
+
 describe("mapTvShowDetails status and airings", () => {
   it("maps an ended show: status, its finale as the last airing, nothing next", () => {
     const show = mapTvShowDetails(rawGot);
