@@ -420,7 +420,8 @@ check files exist.
   `behavior.mjs` check 45 covers the signed-out side: `/following` is a 307 to `/auth`, and the person
   hero has no Follow control, its `<h1>` alone in its row.
 - **Notes.** `signed-in/notes.mjs` adds a note to `/movies/13` (used by no other module; a note left by an
-  aborted run is deleted first) after a save it answers with a 500 itself, checking the text is kept; then
+  aborted run is deleted first) after a save it answers with a 500 itself, checking the text is kept, also
+  after following a link and going Back; then
   that it reloads as plain text, the 2000-character refusal, the editor at 390px, the avatar menu's "Notes"
   entry, `/notes` search (case-insensitive, `%` and `_` literal, no match, clear, a page past the end) and
   Delete note. It writes only through the UI and deletes the note in a `finally`. It needs migration

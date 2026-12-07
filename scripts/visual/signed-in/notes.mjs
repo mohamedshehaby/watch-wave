@@ -58,13 +58,19 @@ export default async function notes({ page, base, test }) {
       await page.getByText('Could not save. Try again.').first().waitFor({ timeout: 10000 });
       await page.unroute('**' + MOVIE, fail);
       if ((await box().inputValue()) !== first) throw new Error('the failed save changed the text');
+      // Leave client-side and come back: the draft is still in the editor.
+      await page.locator('a[href^="/people/"]').first().click();
+      await page.waitForURL((u) => u.pathname.startsWith('/people/'), { timeout: T });
+      await page.goBack();
+      await box().waitFor({ timeout: T });
+      if ((await box().inputValue()) !== first) throw new Error('leaving the page lost the draft');
       await withSave(() => button('Save').click());
       await focused('Edit your note');
       await open(MOVIE);
       if (!(await hasNote())) throw new Error('no note after a reload');
       const shown = await page.locator('section').filter({ has: button('Edit your note') }).locator('p').innerText();
       if (shown !== first) throw new Error(`shown as ${JSON.stringify(shown)}`);
-      return 'text kept after a 500, saved, reloaded with its line break and literal <b>';
+      return 'text kept after a 500 and after leaving the page, saved, reloaded with its line break and literal <b>';
     });
 
     await test('notes: past 2000 characters says so and sends nothing; Cancel restores the note', async () => {
