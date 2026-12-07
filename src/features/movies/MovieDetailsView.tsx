@@ -15,6 +15,7 @@ import { TmdbError } from "@/lib/tmdb/client";
 import DetailFavoriteButton from "@/features/favorites/DetailFavoriteButton";
 import ShareButton from "@/features/common/ShareButton";
 import HeroLibraryControls from "@/features/library/HeroLibraryControls";
+import TitleNote from "@/features/notes/TitleNote";
 import { getFavoriteKeys } from "@/lib/actions/favorites";
 import MovieFacts from "@/features/movies/MovieFacts";
 import CollectionGrid from "@/features/movies/CollectionGrid";
@@ -158,6 +159,8 @@ async function MovieDetailsView({ id }: { id: string }) {
         <Suspense fallback={null}>
           <MovieKeyCrew id={id} />
         </Suspense>
+
+        <TitleNote mediaType="movie" tmdbId={movie.id} title={movie.title} posterPath={movie.posterPath} />
 
         <Suspense fallback={<CastRowSkeleton />}>
           <MovieCast id={id} />

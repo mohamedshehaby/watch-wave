@@ -41,6 +41,8 @@ export const paths = {
   favorites: () => "/favorites",
   upcoming: () => "/upcoming",
   following: () => "/following",
+  notes: (opts: { q?: string; page?: number } = {}) =>
+    withPage(opts.q ? `/notes?q=${encodeURIComponent(opts.q)}` : "/notes", opts.page),
   movies: (list?: string) => (list ? `/movies?list=${list}` : "/movies"),
   series: (list?: string) => (list ? `/series?list=${list}` : "/series"),
   movieDetails: (id: Id) => `/movies/${id}`,

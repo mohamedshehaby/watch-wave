@@ -86,6 +86,14 @@ const SECTIONS = {
       updatedAt: l.updatedAt,
       items: l.items.map((i) => ({ ...titled(i), addedAt: i.addedAt })),
     })),
+  notes: async (userId: string) =>
+    (
+      await db.titleNote.findMany({
+        where: { userId },
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+        select: { mediaType: true, tmdbId: true, title: true, posterPath: true, body: true, createdAt: true, updatedAt: true },
+      })
+    ).map((n) => ({ ...titled(n), note: n.body, createdAt: n.createdAt, updatedAt: n.updatedAt })),
   following: async (userId: string) =>
     (
       await db.personFollow.findMany({

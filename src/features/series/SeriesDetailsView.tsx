@@ -17,6 +17,7 @@ import { TmdbError } from "@/lib/tmdb/client";
 import DetailFavoriteButton from "@/features/favorites/DetailFavoriteButton";
 import ShareButton from "@/features/common/ShareButton";
 import HeroLibraryControls from "@/features/library/HeroLibraryControls";
+import TitleNote from "@/features/notes/TitleNote";
 import { getFavoriteKeys } from "@/lib/actions/favorites";
 import SeriesFacts from "@/features/series/SeriesFacts";
 import WhereToWatchSection from "@/features/common/WhereToWatchSection";
@@ -139,6 +140,8 @@ async function SeriesDetailsView({ id }: { id: string }) {
         />
 
         <KeyCrew crew={show.creators} />
+
+        <TitleNote mediaType="tv" tmdbId={show.id} title={show.title} posterPath={show.posterPath} />
 
         <SeriesProgress showId={show.id} seasons={show.seasons} />
 

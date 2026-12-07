@@ -39,6 +39,7 @@ model User {
   authTokens        AuthToken[]
   customLists       CustomList[]
   personFollows     PersonFollow[]
+  titleNotes        TitleNote[]
 }
 
 model Account {
@@ -228,4 +229,21 @@ model PersonFollow {
 
   @@unique([userId, personId])
   @@index([userId, createdAt])
+}
+
+// The user's private note on a movie or series (one per title, plain text), written only by setNote.
+model TitleNote {
+  id         String   @id @default(cuid())
+  userId     String
+  mediaType  String
+  tmdbId     Int
+  title      String
+  posterPath String?
+  body       String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mediaType, tmdbId])
+  @@index([userId, updatedAt])
 }
