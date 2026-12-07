@@ -434,6 +434,11 @@ check files exist.
   signed-out 404s that need no rows: 41 (malformed tokens, no query; their `noindex`/`no-referrer`
   headers; `/lists` still 307) and 42 (an unknown well-formed token, which reads `shareToken`, so the
   server's database must have migration `20261204120000_list_share_token`, or the page answers 500).
+- **Find in your library.** `signed-in/library-find.mjs` seeds three titles marked `e2e-find` in the
+  watchlist, ratings, favorites and one list, then checks search on Enter (focus kept), type, sort (A to Z
+  ignoring case; both rating orders), clear, reset, literal `%`/`_`/`\`, "No titles match.", the
+  past-the-end redirect, that switching tabs drops the filters, and 390px. It writes through Prisma
+  (guarded by `seedAllowed`, like `home.mjs`) and deletes exactly those rows before and after.
 - **Stats.** `signed-in/stats.mjs` reads `/stats` (this year), marks the movie hero watched and rates it
   7, then expects the movies tile up by one, a non-zero hours tile (it streams in after the TMDB pass)
   and the rating-7 bin up by one; it switches the year select to "All time", and follows the Account
