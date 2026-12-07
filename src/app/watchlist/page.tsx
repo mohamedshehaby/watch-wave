@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import WatchlistView from "@/features/library/WatchlistView";
 import { parseWatchlistTab } from "@/features/library/watchlistTabs";
 import { buildMetadata } from "@/lib/metadata";
+import { RATED_SORTS, parseLibraryFind } from "@/lib/libraryFind";
 import { parsePage } from "@/lib/params";
 
 export const dynamic = "force-dynamic";
@@ -14,14 +15,17 @@ export const metadata: Metadata = buildMetadata({
 export default async function WatchlistPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; page?: string; services?: string | string[] }>;
+  searchParams: Promise<{ tab?: string; page?: string; services?: string | string[]; [key: string]: string | string[] | undefined }>;
 }) {
-  const { tab, page, services } = await searchParams;
+  const params = await searchParams;
+  const { page, services } = params;
+  const tab = parseWatchlistTab(params.tab);
   return (
     <WatchlistView
-      tab={parseWatchlistTab(tab)}
+      tab={tab}
       page={parsePage(page)}
       services={services === "mine" ? "mine" : undefined}
+      find={parseLibraryFind(params, tab === "rated" ? RATED_SORTS : undefined)}
     />
   );
 }
