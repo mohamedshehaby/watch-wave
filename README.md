@@ -36,6 +36,7 @@ The idea behind Watch Wave stemmed from the desire to create a user-friendly pla
 - **Follow people:** new and upcoming titles from the actors, directors and other crew you follow.
 - **Notes:** keep a private note on any movie or series, and search them all in one place.
 - **Lists:** create your own lists and share them with a read-only link.
+- **History:** a diary of what you marked as watched, day by day, by year or all time.
 - **Stats:** hours watched, top genres, ratings and monthly activity, by year or all time.
 - **Recommendations:** suggestions based on titles you liked.
 
