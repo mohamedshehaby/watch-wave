@@ -11,7 +11,7 @@ const { mockCreateList, mockRefresh, mockToast } = vi.hoisted(() => ({
 
 vi.mock("@/lib/actions/customLists", () => ({ createList: mockCreateList }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mockRefresh }) }));
-vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: mockToast }));
+vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => mockToast }));
 
 import NewListForm from "./NewListForm";
 

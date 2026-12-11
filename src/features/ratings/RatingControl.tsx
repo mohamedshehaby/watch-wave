@@ -5,7 +5,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Popover } from "@heroui/react";
 import { FaRegStar, FaStar } from "react-icons/fa6";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import RatingStars from "@/features/ratings/RatingStars";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getRating, setRating } from "@/lib/actions/ratings";
@@ -19,6 +19,7 @@ export default function RatingControl(props: LibraryMedia) {
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const saveFailedToast = useSaveFailedToast();
   const [isOpen, setIsOpen] = useState(false);
   const key = ["rating", user?.id, mediaType, tmdbId];
 

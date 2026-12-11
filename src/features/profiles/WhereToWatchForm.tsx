@@ -3,7 +3,7 @@ import React from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, toast } from "@heroui/react";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { CountryPicker, ServicesPicker } from "@/features/profiles/WhereToWatchPickers";
 import { getServiceCatalogue, setWatchPrefs } from "@/lib/actions/watchPrefs";
 import { MAX_SERVICES, type ServiceOption } from "@/lib/whereToWatch";
@@ -26,6 +26,7 @@ function WhereToWatchForm({
   initialCatalogue: ServiceOption[];
 }) {
   const router = useRouter();
+  const saveFailedToast = useSaveFailedToast();
   const queryClient = useQueryClient();
   const [region, setRegion] = React.useState(initialRegion);
   // Every pick, including ones the current country does not list: switching back brings them back, and the

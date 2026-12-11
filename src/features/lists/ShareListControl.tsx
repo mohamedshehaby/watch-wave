@@ -6,7 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { AlertDialog, Button, Description, Input, Label, Switch, TextField } from "@heroui/react";
 import { paths } from "@/app/paths";
 import { shareLink } from "@/features/common/ShareButton";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { useIsHydrated } from "@/hooks/useIsHydrated";
 import { setListSharing } from "@/lib/actions/customLists";
 
@@ -21,6 +21,7 @@ export default function ShareListControl({
   token: string | null;
 }) {
   const router = useRouter();
+  const saveFailedToast = useSaveFailedToast();
   const hydrated = useIsHydrated();
   const [token, setToken] = useState(initialToken);
   // Adopt the server's token when it changes (router.refresh() after another tab rotated or stopped the

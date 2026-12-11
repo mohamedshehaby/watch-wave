@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: vi.fn() }));
+vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => vi.fn() }));
 import EpisodeWatchToggle from "@/features/series/EpisodeWatchToggle";
 
 const setEpisode = vi.fn();

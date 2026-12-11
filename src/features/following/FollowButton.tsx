@@ -4,7 +4,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, toast } from "@heroui/react";
 import { FaUserCheck, FaUserPlus } from "react-icons/fa6";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { isFollowing, setFollow } from "@/lib/actions/follows";
 import { MAX_FOLLOWS, type FollowedPerson } from "@/lib/follows";
@@ -26,6 +26,7 @@ export default function FollowButton({ initialFollowing, refreshOnSave = true, .
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const saveFailedToast = useSaveFailedToast();
   const key = ["personFollow", user?.id, personId];
 
   const { data: following } = useQuery({

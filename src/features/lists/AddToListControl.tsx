@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Checkbox, Popover, toast } from "@heroui/react";
 import { MdPlaylistAdd, MdPlaylistAddCheck } from "react-icons/md";
 import { paths } from "@/app/paths";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import NewListForm from "@/features/lists/NewListForm";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getListsForTitle, setListMembership } from "@/lib/actions/customLists";
@@ -25,6 +25,7 @@ export default function AddToListControl(media: LibraryMedia) {
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const saveFailedToast = useSaveFailedToast();
   const [isOpen, setIsOpen] = useState(false);
   const key = ["listsForTitle", user?.id, mediaType, tmdbId];
 

@@ -3,12 +3,12 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import FavoriteButton from "@/features/favorites/FavoriteButton";
 import { toggleFavorite } from "@/lib/actions/favorites";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/actions/favorites", () => ({ toggleFavorite: vi.fn() }));
-vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: vi.fn() }));
+const saveFailedToast = vi.hoisted(() => vi.fn());
+vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => saveFailedToast }));
 vi.mock("@/features/auth/AuthModal", () => ({
   default: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div data-testid="auth-modal" /> : null),
 }));

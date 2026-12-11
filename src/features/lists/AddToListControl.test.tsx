@@ -5,13 +5,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AddToListControl from "@/features/lists/AddToListControl";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { createList, getListsForTitle, setListMembership } from "@/lib/actions/customLists";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
 import type { ListForTitle } from "@/lib/customLists";
 
 const { mockDanger } = vi.hoisted(() => ({ mockDanger: vi.fn() }));
 
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
-vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: vi.fn() }));
+const saveFailedToast = vi.hoisted(() => vi.fn());
+vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => saveFailedToast }));
 vi.mock("@/lib/actions/customLists", () => ({
   getListsForTitle: vi.fn(),
   setListMembership: vi.fn(),

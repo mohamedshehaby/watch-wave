@@ -5,12 +5,13 @@ import { useRouter } from "@/i18n/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { AlertDialog, Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { paths } from "@/app/paths";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { deleteList, renameList } from "@/lib/actions/customLists";
 import { LIST_NAME_MAX } from "@/lib/customLists";
 
 export default function ListHeaderActions({ listId, name }: { listId: string; name: string }) {
   const router = useRouter();
+  const saveFailedToast = useSaveFailedToast();
   const [draft, setDraft] = useState(name);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);

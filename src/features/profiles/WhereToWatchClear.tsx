@@ -3,12 +3,13 @@ import React from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, toast } from "@heroui/react";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { setWatchPrefs } from "@/lib/actions/watchPrefs";
 
 /** Clear without TMDB: the account page's fallback when the country and service lists cannot load. */
 function WhereToWatchClear() {
   const router = useRouter();
+  const saveFailedToast = useSaveFailedToast();
   const queryClient = useQueryClient();
   const clear = useMutation({
     mutationFn: () => setWatchPrefs({ region: null, providerIds: [] }),

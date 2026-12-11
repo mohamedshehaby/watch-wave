@@ -7,7 +7,7 @@ import {
   setEpisodeWatched,
   setSeasonWatched,
 } from "@/lib/actions/episodes";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { episodeKey } from "./episodeKey";
 
 // Per show, shared by every hook instance: a confirmed write happened and the router cache is not refreshed yet.
@@ -20,6 +20,7 @@ export function useEpisodeWatches(showId: number) {
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const saveFailedToast = useSaveFailedToast();
   const queryKey = ["episode-watches", user?.id, showId];
 
   const { data } = useQuery({

@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { FaHeart, FaRegHeart } from "react-icons/fa6";
 import { cn } from "@/lib/utils";
 import { toggleFavorite } from "@/lib/actions/favorites";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import AuthModal from "@/features/auth/AuthModal";
 import type { MediaType } from "@/lib/types";
 
@@ -33,6 +33,7 @@ function FavoriteButton({
   mediaType, tmdbId, title, posterPath, initialIsFavorite, size = "sm", refreshOnSave = true,
 }: FavoriteButtonProps) {
   const router = useRouter();
+  const saveFailedToast = useSaveFailedToast();
   const [isFavorite, setIsFavorite] = useState(initialIsFavorite);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 

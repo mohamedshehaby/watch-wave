@@ -6,7 +6,7 @@ import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/
 import { AlertDialog, Button, Description, FieldError, TextArea, TextField } from "@heroui/react";
 import { paths } from "@/app/paths";
 import Heading from "@/components/Heading";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { isEdited, setNoteDraft, useNoteDraft } from "@/features/notes/noteDrafts";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getNote, setNote } from "@/lib/actions/notes";
@@ -23,6 +23,7 @@ export default function TitleNote(media: LibraryMedia) {
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const saveFailedToast = useSaveFailedToast();
   // Who this section belongs to. Kept when the session lookup later says signed out (another control may
   // refetch it), so an open editor stays; a different user gets their own note and their own draft.
   const [lastUserId, setLastUserId] = useState("");

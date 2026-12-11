@@ -13,7 +13,7 @@ const { mockRename, mockDelete, mockRefresh, mockPush, mockToast } = vi.hoisted(
 }));
 vi.mock("@/lib/actions/customLists", () => ({ renameList: mockRename, deleteList: mockDelete }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mockRefresh, push: mockPush }) }));
-vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: mockToast }));
+vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => mockToast }));
 
 // AlertDialog's overlay needs matchMedia/ResizeObserver (absent in jsdom): render it inline when open.
 vi.mock("@heroui/react", async (importOriginal) => {

@@ -3,14 +3,14 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import TitleNote from "@/features/notes/TitleNote";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
 import { setNoteDraft } from "@/features/notes/noteDrafts";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getNote, setNote } from "@/lib/actions/notes";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
-vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: vi.fn() }));
+const saveFailedToast = vi.hoisted(() => vi.fn());
+vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => saveFailedToast }));
 vi.mock("@/lib/actions/notes", () => ({ getNote: vi.fn(), setNote: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 // The overlay needs browser APIs jsdom lacks; the fields and buttons stay real.

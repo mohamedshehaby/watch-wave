@@ -5,7 +5,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { AlertDialog, Button, Description, Input, Label, Switch, TextField, toast } from "@heroui/react";
 import { paths } from "@/app/paths";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { useIsHydrated } from "@/hooks/useIsHydrated";
 import { resetCalendarFeed, setCalendarFeed } from "@/lib/actions/calendarFeed";
 
@@ -37,6 +37,7 @@ async function copyLink(url: string) {
 /** The "Subscribe in your calendar" switch on /upcoming: off by default, on shows the private feed link. */
 export default function CalendarFeedControl({ token: initialToken }: { token: string | null }) {
   const router = useRouter();
+  const saveFailedToast = useSaveFailedToast();
   const hydrated = useIsHydrated();
   const [token, setToken] = useState(initialToken);
   // Adopt the server's token when it changes (router.refresh() after another tab reset or turned off the

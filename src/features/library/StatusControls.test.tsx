@@ -5,13 +5,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import StatusControls from "./StatusControls";
 import { getWatchStatus, setWatchStatus } from "@/lib/actions/watchStatus";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/actions/watchStatus", () => ({ getWatchStatus: vi.fn(), setWatchStatus: vi.fn() }));
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
-vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: vi.fn() }));
+const saveFailedToast = vi.hoisted(() => vi.fn());
+vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => saveFailedToast }));
 
 const media = { mediaType: "movie" as const, tmdbId: 969681, title: "Test Movie", posterPath: null };
 const never = () => new Promise<never>(() => {});

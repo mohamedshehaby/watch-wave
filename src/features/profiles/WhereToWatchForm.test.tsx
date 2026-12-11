@@ -14,7 +14,7 @@ const { mockSetPrefs, mockCatalogue, mockRefresh, mockSaveFailed, mockSuccess } 
 }));
 vi.mock("@/lib/actions/watchPrefs", () => ({ setWatchPrefs: mockSetPrefs, getServiceCatalogue: mockCatalogue }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mockRefresh }) }));
-vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: mockSaveFailed }));
+vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => mockSaveFailed }));
 vi.mock("@heroui/react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@heroui/react")>();
   return { ...actual, toast: { ...actual.toast, success: mockSuccess } };

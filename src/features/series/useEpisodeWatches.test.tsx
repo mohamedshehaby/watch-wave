@@ -11,7 +11,8 @@ vi.mock("@/lib/actions/episodes", () => ({
   setSeasonWatched: vi.fn(),
 }));
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
-vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: vi.fn() }));
+const saveFailedToast = vi.hoisted(() => vi.fn());
+vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => saveFailedToast }));
 
 import {
   getWatchedEpisodes,
@@ -19,7 +20,6 @@ import {
   setSeasonWatched,
 } from "@/lib/actions/episodes";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
 import { useEpisodeWatches } from "./useEpisodeWatches";
 import { episodeKey } from "./episodeKey";
 

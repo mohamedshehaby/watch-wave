@@ -15,7 +15,7 @@ const { mockSet, mockReset, mockRefresh, mockSaveFailed, mockShareLink, mockSucc
 }));
 vi.mock("@/lib/actions/calendarFeed", () => ({ setCalendarFeed: mockSet, resetCalendarFeed: mockReset }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mockRefresh, push: vi.fn() }) }));
-vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: mockSaveFailed }));
+vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => mockSaveFailed }));
 vi.mock("@/features/common/ShareButton", () => ({ shareLink: mockShareLink }));
 
 // AlertDialog's overlay needs matchMedia/ResizeObserver (absent in jsdom): render it inline when open.

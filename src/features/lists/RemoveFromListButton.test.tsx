@@ -9,7 +9,7 @@ const { mockSet, mockRefresh, mockToast } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/actions/customLists", () => ({ setListMembership: mockSet }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mockRefresh }) }));
-vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: mockToast }));
+vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => mockToast }));
 
 import RemoveFromListButton from "./RemoveFromListButton";
 

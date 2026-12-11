@@ -5,12 +5,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import RatingControl from "@/features/ratings/RatingControl";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getRating, setRating } from "@/lib/actions/ratings";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
-vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: vi.fn() }));
+const saveFailedToast = vi.hoisted(() => vi.fn());
+vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => saveFailedToast }));
 vi.mock("@/lib/actions/ratings", () => ({ getRating: vi.fn(), setRating: vi.fn() }));
 
 // HeroUI v3's Popover renders through React Aria's overlay portal, which needs

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { createList } from "@/lib/actions/customLists";
 import { LIST_NAME_MAX, MAX_LISTS } from "@/lib/customLists";
 import type { LibraryMedia } from "@/lib/types";
@@ -26,6 +26,7 @@ export default function NewListForm({ add, onCreated, className }: Props) {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+  const saveFailedToast = useSaveFailedToast();
   const queryClient = useQueryClient();
 
   const { mutate, isPending } = useMutation({

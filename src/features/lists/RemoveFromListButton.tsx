@@ -2,12 +2,13 @@
 
 import { useRouter } from "@/i18n/navigation";
 import { useMutation } from "@tanstack/react-query";
-import { saveFailedToast } from "@/features/common/saveFailedToast";
+import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { setListMembership } from "@/lib/actions/customLists";
 import type { LibraryMedia } from "@/lib/types";
 
 export default function RemoveFromListButton({ listId, media }: { listId: string; media: LibraryMedia }) {
   const router = useRouter();
+  const saveFailedToast = useSaveFailedToast();
   const { mutate, isPending } = useMutation({
     mutationFn: () => setListMembership({ ...media, listId, member: false }),
     onError: () => saveFailedToast(),

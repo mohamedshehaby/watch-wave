@@ -13,7 +13,7 @@ const { mockSetSharing, mockRefresh, mockSaveFailed, mockSuccess, mockDanger } =
 }));
 vi.mock("@/lib/actions/customLists", () => ({ setListSharing: mockSetSharing }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mockRefresh, push: vi.fn() }) }));
-vi.mock("@/features/common/saveFailedToast", () => ({ saveFailedToast: mockSaveFailed }));
+vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => mockSaveFailed }));
 
 // AlertDialog's overlay needs matchMedia/ResizeObserver (absent in jsdom): render it inline when open.
 // Switch, TextField and Button stay real; the real dialog is covered by scripts/visual/signed-in/lists.mjs.
