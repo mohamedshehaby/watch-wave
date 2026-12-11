@@ -3,7 +3,7 @@ import { genreNames, getMovieGenreMap, type GenreMap } from "./genres";
 import type {
   RawMovieDetails, RawMovieSummary, RawPaginated, RawVideoList,
 } from "./types.raw";
-import { mapVideo } from "./videos";
+import { mapVideo, videoParams } from "./videos";
 import type { MovieDetails, MovieSummary, Paginated, Video } from "@/lib/types";
 
 export const MOVIE_LISTS = {
@@ -80,7 +80,7 @@ export async function getMovieDetails(id: string | number): Promise<MovieDetails
 }
 
 export async function getMovieVideos(id: string | number): Promise<Video[]> {
-  const raw = await tmdbFetch<RawVideoList>(`/movie/${id}/videos`);
+  const raw = await tmdbFetch<RawVideoList>(`/movie/${id}/videos`, await videoParams());
   return raw.results.map(mapVideo);
 }
 

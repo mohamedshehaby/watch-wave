@@ -1,6 +1,6 @@
 import { tmdbFetch, tmdbFetchFilled } from "./client";
 import { genreNames, getTvGenreMap, type GenreMap } from "./genres";
-import { mapVideo } from "./videos";
+import { mapVideo, videoParams } from "./videos";
 import type { RawPaginated, RawTvDetailsWithCredits, RawTvSummary, RawVideoList } from "./types.raw";
 import { CREATOR_JOB } from "@/lib/types";
 import type { Paginated, TvShowDetails, TvShowSummary, Video } from "@/lib/types";
@@ -102,7 +102,7 @@ export async function getTvShowDetails(id: string | number): Promise<TvShowDetai
 }
 
 export async function getTvShowVideos(id: string | number): Promise<Video[]> {
-  const raw = await tmdbFetch<RawVideoList>(`/tv/${id}/videos`);
+  const raw = await tmdbFetch<RawVideoList>(`/tv/${id}/videos`, await videoParams());
   return raw.results.map(mapVideo);
 }
 

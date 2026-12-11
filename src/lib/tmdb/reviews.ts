@@ -22,12 +22,16 @@ export function mapReview(raw: RawReview): Review {
   };
 }
 
+// TMDB treats `language` as a filter on `/reviews` and nearly every review is English, so reviews
+// are read in English on every page (they are user text, rendered with `dir="auto"`).
+const REVIEW_PARAMS = { page: 1, language: "en-US" };
+
 export async function getMovieReviews(id: string | number): Promise<Review[]> {
-  const raw = await tmdbFetch<RawReviewList>(`/movie/${id}/reviews`, { page: 1 });
+  const raw = await tmdbFetch<RawReviewList>(`/movie/${id}/reviews`, REVIEW_PARAMS);
   return raw.results.map(mapReview);
 }
 
 export async function getTvShowReviews(id: string | number): Promise<Review[]> {
-  const raw = await tmdbFetch<RawReviewList>(`/tv/${id}/reviews`, { page: 1 });
+  const raw = await tmdbFetch<RawReviewList>(`/tv/${id}/reviews`, REVIEW_PARAMS);
   return raw.results.map(mapReview);
 }
