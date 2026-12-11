@@ -4,7 +4,7 @@ import { z } from "zod";
 import db from "@/lib/db";
 import bcrypt from "bcrypt";
 import { after } from "next/server";
-import { passwordSchema, TOO_MANY_ATTEMPTS } from "@/lib/authSchemas";
+import { nameSchema, passwordSchema, TOO_MANY_ATTEMPTS } from "@/lib/authSchemas";
 import { allowSignUp } from "@/lib/authTokens";
 import { clientIp, logFailure, sendVerificationEmail } from "@/lib/authEmails";
 import { findUserByEmail } from "@/lib/auth/findUserByEmail";
@@ -20,9 +20,7 @@ export interface CreateAccountFormState {
 }
 
 const createAccountSchema = z.object({
-  name: z
-    .string()
-    .min(8, { message: "Name must be at least 8 characters long" }),
+  name: nameSchema,
   // Stored trimmed and lowercased, so new accounts cannot collide by case.
   email: z.string().trim().toLowerCase().pipe(z.email({ message: "Email must be a valid email address" })),
   password: passwordSchema,

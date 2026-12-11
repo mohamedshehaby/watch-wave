@@ -158,6 +158,26 @@ describe("createAccount", () => {
     expect(mockFindFirst).not.toHaveBeenCalled();
   });
 
+  // A name is a name: "Ada", "Mohamed" and "Li" were refused by a rule that demanded 8 characters.
+  it.each(["Ada", "Mohamed", "Li"])("accepts the short real name %s", async (name) => {
+    mockFindFirst.mockResolvedValue(null);
+    mockCreate.mockResolvedValue({ id: "u9" });
+    expect(await createAccount({ errors: {} }, form({ ...valid, name }))).toEqual({ errors: {}, success: true });
+    expect(mockCreate.mock.calls[0][0].data.name).toBe(name);
+  });
+
+  it("trims the name, and refuses a blank or over-long one with a field error", async () => {
+    mockFindFirst.mockResolvedValue(null);
+    mockCreate.mockResolvedValue({ id: "u9" });
+    await createAccount({ errors: {} }, form({ ...valid, name: "  Ada  " }));
+    expect(mockCreate.mock.calls[0][0].data.name).toBe("Ada");
+    expect((await createAccount({ errors: {} }, form({ ...valid, name: "   " }))).errors.name).toEqual(["Enter your name"]);
+    expect((await createAccount({ errors: {} }, form({ ...valid, name: "x".repeat(51) }))).errors.name).toEqual([
+      "Name must be at most 50 characters long",
+    ]);
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+  });
+
   it("returns a generic message, never the raw error, when the insert fails", async () => {
     mockFindFirst.mockResolvedValue(null);
     mockCreate.mockRejectedValue(new Error("Unique constraint failed on the fields: (`email`)"));

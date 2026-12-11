@@ -1,12 +1,12 @@
 "use server";
 
 import { z } from "zod";
+import { nameSchema } from "@/lib/authSchemas";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
 import type { Unauthenticated } from "@/lib/types";
 
 const confirmSchema = z.object({ confirmEmail: z.string() });
-const nameSchema = z.string().trim().min(1).max(50);
 
 export async function updateName(input: { name: string }): Promise<{ name: string } | { error: "invalid" } | Unauthenticated> {
   const parsed = nameSchema.safeParse(input?.name);
