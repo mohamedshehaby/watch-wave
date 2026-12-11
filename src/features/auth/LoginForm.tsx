@@ -34,9 +34,11 @@ function LoginForm() {
         email,
         password,
         redirect: false,
-      });
+      }).catch(() => null);
 
-      if (result?.error) {
+      // The request never completed (offline, a 5xx with no JSON): not a wrong password, so do not say so.
+      if (!result) return { error: "Could not reach the server. Check your connection and try again." };
+      if (result.error) {
         // Rate limited (says nothing about existence), else one message whatever the server said.
         return { error: result.error === TOO_MANY_ATTEMPTS ? TOO_MANY_ATTEMPTS : INVALID_CREDENTIALS };
       }

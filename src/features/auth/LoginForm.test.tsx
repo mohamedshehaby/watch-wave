@@ -29,6 +29,14 @@ beforeEach(() => {
 });
 
 describe("LoginForm", () => {
+  // signIn rejects when the request never completes; the form used to stop spinning and say nothing.
+  it("says so when the sign-in request itself fails", async () => {
+    mockSignIn.mockRejectedValue(new TypeError("Failed to fetch"));
+    await submit();
+    expect(await screen.findByText("Could not reach the server. Check your connection and try again.")).toBeTruthy();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
   it.each(["Invalid email or password", "CredentialsSignin", "Email does not exist"])(
     "shows only the generic message for error %s",
     async (error) => {
