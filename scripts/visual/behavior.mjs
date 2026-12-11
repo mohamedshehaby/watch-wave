@@ -910,6 +910,22 @@ await test('50. /notes redirects to /auth signed out; detail pages have no "Your
   return '/notes 307 -> /auth; no note section on a movie or a series';
 });
 
+// Seen marks are signed-in only: signed out no card carries one and its link keeps the bare aria-label.
+await test('53. signed-out genre page has no seen mark', D, async (page) => {
+  const res = await page.goto(base + '/movies/genre/28', { waitUntil: 'load' });
+  if (!res || res.status() !== 200) throw new Error(`returned ${res ? res.status() : 'nothing'}`);
+  // "Sign In" renders once the session lookup has answered "signed out" after hydration.
+  await page.locator('nav a[href="/auth"]', { hasText: 'Sign In' }).first().waitFor({ timeout: 15000 });
+  await page.waitForTimeout(1500);
+  const cards = await page.locator('h4.truncate').count();
+  if (cards < 1) throw new Error('no cards on the genre page');
+  const marks = await page.locator('[data-seen-mark]').count();
+  if (marks) throw new Error(`${marks} seen marks signed out`);
+  const named = await page.locator('main a[aria-labelledby]').count();
+  if (named) throw new Error(`${named} card links carry aria-labelledby signed out`);
+  return `${cards} cards, 0 seen marks`;
+});
+
 await browser.close();
 
 let failed = 0;
