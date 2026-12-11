@@ -1025,7 +1025,7 @@ await test('57. Arabic status codes: /ar/movies/999999999 and /ar/nope are 404s;
 });
 
 await test('58. /ar/watchlist signed out ends at /ar/auth; signed-in-only Arabic pages are a 307 to /ar/auth', D, async (page) => {
-  for (const path of ['/ar/lists', '/ar/notes', '/ar/pick', '/ar/stats', '/ar/following', '/ar/import', '/ar/profiles']) {
+  for (const path of ['/ar/lists', '/ar/notes', '/ar/pick', '/ar/stats', '/ar/following', '/ar/import', '/ar/profiles', '/ar/history']) {
     const res = await page.request.get(base + path, { maxRedirects: 0 });
     const location = res.headers()['location'] || '';
     if (res.status() !== 307 || location !== '/ar/auth') throw new Error(`${path}: ${res.status()} -> ${location}`);
@@ -1035,7 +1035,7 @@ await test('58. /ar/watchlist signed out ends at /ar/auth; signed-in-only Arabic
   await page.waitForURL(/\/ar\/auth$/, { timeout: 15000 });
   const lang = await page.locator('html').getAttribute('lang');
   if (lang !== 'ar') throw new Error(`/ar/auth has lang="${lang}"`);
-  return '7 pages 307 -> /ar/auth; /ar/watchlist ends at /ar/auth';
+  return '8 pages 307 -> /ar/auth; /ar/watchlist ends at /ar/auth';
 });
 
 await test('59. the language link goes to the same page in the other language, query string included', D, async (page) => {
