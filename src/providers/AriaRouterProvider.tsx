@@ -8,7 +8,6 @@ import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import { intlLocale } from "@/i18n/format";
 import { localizeHref } from "@/i18n/href";
-import { isRtl } from "@/i18n/routing";
 
 /**
  * v2 wired the router through `<NextUIProvider navigate={router.push}>`.
@@ -19,9 +18,11 @@ import { isRtl } from "@/i18n/routing";
  *
  * It is also where HeroUI hrefs get their locale: `useHref` prefixes the rendered
  * `href` and `navigate` the client-side push, so `paths.*` stays locale-free.
- * On the Arabic site React Aria gets its locale (its own strings, RTL keyboard
- * and overlay behaviour) from `I18nProvider`; English is left exactly as it was,
- * with no provider.
+ * React Aria gets its locale (its own strings, RTL keyboard and overlay behaviour)
+ * from `I18nProvider` in both languages: without one it follows the browser's
+ * language, so an Arabic browser on an English page would get RTL overlays and
+ * Arabic built-in strings inside an LTR page. The server already rendered `en-US`,
+ * so the English HTML is unchanged.
  */
 export function AriaRouterProvider({
   children,
@@ -40,5 +41,5 @@ export function AriaRouterProvider({
     </RouterProvider>
   );
 
-  return isRtl(locale) ? <I18nProvider locale={intlLocale(locale)}>{routed}</I18nProvider> : routed;
+  return <I18nProvider locale={intlLocale(locale)}>{routed}</I18nProvider>;
 }
