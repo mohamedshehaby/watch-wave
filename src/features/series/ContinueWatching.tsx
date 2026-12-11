@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import Heading from "@/components/Heading";
 import { paths } from "@/app/paths";
 import { getLastWatchedPerShow } from "@/lib/actions/episodes";

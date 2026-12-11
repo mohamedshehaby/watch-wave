@@ -1,6 +1,7 @@
 import React from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { notFound, redirect } from "next/navigation";
+import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import Pagination from "@/components/Pagination";
 import { paths } from "@/app/paths";
@@ -19,7 +20,7 @@ async function SharedListView({ token, page }: { token: string; page: number }) 
   if (!list) notFound();
 
   const pages = Math.ceil(list.total / LIST_PAGE_SIZE);
-  if (list.total > 0 && page > pages) redirect(paths.sharedList(token, pages));
+  if (list.total > 0 && page > pages) redirect(await localized(paths.sharedList(token, pages)));
 
   const { items: rows, ownListId } = await getSharedListPage(token, page);
   const items = await getDetailsSettled(rows, "shared list item");

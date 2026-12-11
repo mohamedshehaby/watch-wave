@@ -4,6 +4,7 @@ import Link from "@/components/Link";
 import Pagination from "@/components/Pagination";
 import Heading from "@/components/Heading";
 import type { MediaSummary, Paginated } from "@/lib/types";
+import { getTranslations } from "next-intl/server";
 
 interface MediaGridProps {
   title: string;
@@ -24,6 +25,7 @@ async function MediaGrid({
   title, href, fetchItems, displayCount = 4, showPagination = false, hideTitle = false, emptyText, favoriteKeys,
 }: MediaGridProps) {
   const { items, totalPages } = await fetchItems();
+  const t = await getTranslations("common.actions");
 
   return (
     <div className="flex gap-4 flex-col">
@@ -31,7 +33,7 @@ async function MediaGrid({
         {!hideTitle && <Heading as="h2">{title}</Heading>}
         {href && (
           <Link href={href} underline={"hover"}>
-            See All
+            {t("seeAll")}
           </Link>
         )}
       </div>

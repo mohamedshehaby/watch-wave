@@ -1,9 +1,11 @@
 "use client";
 import React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { signOut } from "next-auth/react";
 import { AlertDialog, Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { paths } from "@/app/paths";
+import { useLocale } from "next-intl";
+import { localizeHref } from "@/i18n/href";
 import { confirmDropNoteDrafts, dropNoteDrafts } from "@/features/notes/noteDrafts";
 import { deleteAccount } from "@/lib/actions/account";
 
@@ -14,6 +16,7 @@ function AccountDangerZone({ email }: { email: string }) {
   const [failed, setFailed] = React.useState(false);
   const [pending, setPending] = React.useState(false);
   const router = useRouter();
+  const locale = useLocale();
 
   const matches = typed.trim().toLowerCase() === email.toLowerCase();
 
@@ -40,10 +43,10 @@ function AccountDangerZone({ email }: { email: string }) {
         dropNoteDrafts();
         // The JWT cookie outlives the deleted row, so end the session too.
         try {
-          await signOut({ callbackUrl: paths.home() });
+          await signOut({ callbackUrl: localizeHref(paths.home(), locale) });
         } catch {
           // The account is already gone; never report it as a failed delete.
-          window.location.assign(paths.home());
+          window.location.assign(localizeHref(paths.home(), locale));
         }
         return;
       }
@@ -63,7 +66,7 @@ function AccountDangerZone({ email }: { email: string }) {
     <div className="flex gap-3">
       <Button
         onPress={() => {
-          if (confirmDropNoteDrafts()) void signOut({ callbackUrl: paths.home() });
+          if (confirmDropNoteDrafts()) void signOut({ callbackUrl: localizeHref(paths.home(), locale) });
         }}
         variant="secondary"
       >

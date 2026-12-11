@@ -1,5 +1,6 @@
 import React from "react";
 import { redirect } from "next/navigation";
+import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import ImportFlow from "@/features/import/ImportFlow";
 import ExportButton from "@/features/profiles/ExportButton";
@@ -9,7 +10,7 @@ import { getCurrentUser } from "@/lib/queries/apiAuth";
 /** /import: signed-in only; the files are read in the browser by ImportFlow. */
 export default async function ImportView() {
   const user = await getCurrentUser();
-  if (!user) redirect(paths.auth());
+  if (!user) redirect(await localized(paths.auth()));
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">

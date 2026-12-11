@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 
 /** The bad, used or expired link state shared by the reset and verify pages. */
 function InvalidLink({ href, action }: { href: string; action: string }) {

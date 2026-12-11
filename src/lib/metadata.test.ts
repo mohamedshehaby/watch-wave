@@ -79,3 +79,26 @@ describe("siteUrl", () => {
     expect(siteUrl()).toBe("https://watch-wave.example");
   });
 });
+
+describe("buildMetadata language versions", () => {
+  it("adds nothing unless a path and a locale are given", () => {
+    const meta = buildMetadata({ title: "Spider-Man" });
+    expect(meta.alternates).toBeUndefined();
+    expect(meta.openGraph).not.toHaveProperty("locale");
+  });
+
+  it("adds the canonical URL, hreflang alternates and og:locale", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch-wave.example");
+    const languages = {
+      en: "https://watch-wave.example/movies/13",
+      ar: "https://watch-wave.example/ar/movies/13",
+      "x-default": "https://watch-wave.example/movies/13",
+    };
+    const en = buildMetadata({ title: "Forrest Gump", path: "/movies/13", locale: "en" });
+    expect(en.alternates).toEqual({ canonical: languages.en, languages });
+    expect(en.openGraph).toMatchObject({ locale: "en_US", alternateLocale: ["ar_AR"] });
+    const ar = buildMetadata({ title: "Forrest Gump", path: "/movies/13", locale: "ar" });
+    expect(ar.alternates).toEqual({ canonical: languages.ar, languages });
+    expect(ar.openGraph).toMatchObject({ locale: "ar_AR", alternateLocale: ["en_US"] });
+  });
+});

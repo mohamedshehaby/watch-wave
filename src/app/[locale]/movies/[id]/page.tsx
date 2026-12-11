@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import MovieDetailsView from "@/features/movies/MovieDetailsView";
+import { paths } from "@/app/paths";
 import { buildMetadata } from "@/lib/metadata";
 import { getMovieDetails } from "@/lib/tmdb/movies";
 
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ id: string; locale: string }>;
 }): Promise<Metadata> {
-  const { id } = await params;
+  const { id, locale } = await params;
   // Never throws: a TMDB 404 (or any other failure) yields generic metadata
   // and the page body below is what turns the missing movie into a real 404.
   const movie = await getMovieDetails(id).catch(() => null);
@@ -17,6 +18,8 @@ export async function generateMetadata({
     title: movie.title,
     description: movie.overview,
     image: movie.backdropPath,
+    path: paths.movieDetails(movie.id),
+    locale,
   });
 }
 

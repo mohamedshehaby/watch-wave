@@ -1,6 +1,7 @@
 import { Suspense } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
+import { localized } from "@/i18n/server";
 import { Avatar } from "@heroui/react";
 import Container from "@/components/Container";
 import Heading from "@/components/Heading";
@@ -17,7 +18,7 @@ import { initials } from "@/lib/utils";
 
 async function FollowingView() {
   const user = await getCurrentUser();
-  if (!user) redirect(paths.auth());
+  if (!user) redirect(await localized(paths.auth()));
 
   const [people, watched] = await Promise.all([getFollowedPeople(), getWatchedKeys()]);
 

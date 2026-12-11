@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import UserRatingBadge from "@/features/ratings/RatingBadge";
 import { posterUrl } from "@/lib/tmdb/images";
 

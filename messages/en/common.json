@@ -1,0 +1,66 @@
+{
+  "site": {
+    "description": "A user-friendly platform where movie and TV show enthusiasts can easily access information about their favorite entertainment content."
+  },
+  "nav": {
+    "trending": "Trending",
+    "movies": "Movies",
+    "series": "Tv Shows",
+    "people": "People",
+    "torrentSearch": "Torrent Search",
+    "soon": "soon",
+    "openMenu": "open navigation menu",
+    "closeMenu": "close navigation menu",
+    "signIn": "Sign In",
+    "lists": {
+      "trending": "Trending",
+      "now_playing": "Now playing",
+      "popular": "Popular",
+      "top_rated": "Top rated",
+      "upcoming": "Upcoming",
+      "on_the_air": "On the air",
+      "airing_today": "Airing today"
+    }
+  },
+  "userMenu": {
+    "label": "Profile Actions",
+    "signedInAs": "Signed in as",
+    "signedInAsEmail": "Signed in as {email}",
+    "userFallback": "User",
+    "account": "Account",
+    "favorites": "Favorites",
+    "watchlist": "Watchlist",
+    "pick": "Pick for me",
+    "upcoming": "Upcoming",
+    "following": "Following",
+    "lists": "Lists",
+    "notes": "Notes",
+    "stats": "Stats",
+    "logOut": "Log Out"
+  },
+  "search": {
+    "placeholder": "Search...",
+    "openPalette": "Open search palette",
+    "inputLabel": "Search movies, series and people",
+    "submit": "Search"
+  },
+  "home": {
+    "trendingThisWeek": "Trending This Week",
+    "recentlyViewed": "Recently Viewed",
+    "nowPlayingMovies": "Now Playing Movies",
+    "upcomingMovies": "Upcoming Movies",
+    "onTheAirSeries": "On The Air Series",
+    "popularSeries": "Popular Series",
+    "airingTodaySeries": "Airing Today Series"
+  },
+  "actions": {
+    "seeAll": "See All",
+    "tryAgain": "Try again"
+  },
+  "notFound": {
+    "message": "This page could not be found."
+  },
+  "errors": {
+    "people": "Could not load popular people right now."
+  }
+}

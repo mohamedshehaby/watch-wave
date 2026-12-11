@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import Heading from "@/components/Heading";
 import { paths } from "@/app/paths";
 import type { Keyword, MediaType } from "@/lib/types";

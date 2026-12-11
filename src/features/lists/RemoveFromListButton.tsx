@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { saveFailedToast } from "@/features/common/saveFailedToast";
 import { setListMembership } from "@/lib/actions/customLists";

@@ -1,5 +1,6 @@
 import React from "react";
 import { notFound, redirect } from "next/navigation";
+import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import Pagination from "@/components/Pagination";
 import { paths } from "@/app/paths";
@@ -15,7 +16,7 @@ import { getCurrentUser } from "@/lib/queries/apiAuth";
 async function ListView({ id, page, find = {} }: { id: string; page: number; find?: LibraryFind }) {
   // Session first: a signed-out visitor is sent to /auth, never told whether the id exists.
   const user = await getCurrentUser();
-  if (!user) redirect(paths.auth());
+  if (!user) redirect(await localized(paths.auth()));
 
   // null for a malformed, unknown or someone else's list: all the same 404.
   const data = await getListPage(id, page, find);
@@ -24,7 +25,7 @@ async function ListView({ id, page, find = {} }: { id: string; page: number; fin
   const { list, items, total, pageSize } = data;
   const target = { page: "list", id: list.id } as const;
   const pages = Math.ceil(total / pageSize);
-  if (items.length === 0 && total > 0) redirect(libraryHref(target, find, pages));
+  if (items.length === 0 && total > 0) redirect(await localized(libraryHref(target, find, pages)));
   // Only a search that found nothing has to ask whether the list itself is empty.
   const isEmpty = total === 0 && (!isFiltered(find) || (await getListPage(id, 1))?.total === 0);
 

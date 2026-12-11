@@ -1,7 +1,8 @@
 "use client";
 import { Pagination as HeroUiPagination } from "@heroui/react";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 /** v2 defaults of `usePagination`, which HeroUI v3 no longer ships. */

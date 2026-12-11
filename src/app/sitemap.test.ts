@@ -75,4 +75,18 @@ describe("sitemap", () => {
     vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
     expect(await urls()).toContain("http://localhost:3000/");
   });
+
+  it("lists the Arabic version of every page and names both versions on each entry", async () => {
+    const entries = await sitemap();
+    const list = entries.map((e) => e.url);
+    expect(list).toContain("https://watch-wave.example/ar");
+    expect(list).toContain("https://watch-wave.example/ar/movies/genre/28");
+    expect(list.filter((u) => u.includes("/ar")).length).toBe(list.length / 2);
+    const home = entries.find((e) => e.url === "https://watch-wave.example/");
+    expect(home?.alternates?.languages).toEqual({
+      en: "https://watch-wave.example/",
+      ar: "https://watch-wave.example/ar",
+      "x-default": "https://watch-wave.example/",
+    });
+  });
 });

@@ -4,11 +4,13 @@ import React from "react";
 import { Badge, Link } from "@heroui/react";
 import { paths } from "@/app/paths";
 import NavbarAuthAvatar from "@/components/NavbarAuthAvatar";
-import NavbarDropdown from "@/components/NavbarDropdown";
+import NavbarDropdown, { type NavListKind } from "@/components/NavbarDropdown";
 import SearchBox from "@/features/search/SearchBox";
 import CommandPalette from "@/features/search/CommandPalette";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { useTranslations } from "next-intl";
 
-const MOVIE_MENU_ITEMS = [
+const MOVIE_MENU_ITEMS: NavListKind[] = [
   "trending",
   "now_playing",
   "popular",
@@ -16,7 +18,7 @@ const MOVIE_MENU_ITEMS = [
   "upcoming",
 ];
 
-const SERIES_MENU_ITEMS = [
+const SERIES_MENU_ITEMS: NavListKind[] = [
   "trending",
   "on_the_air",
   "popular",
@@ -31,6 +33,8 @@ const NAV_LINK_CLASSES =
 
 /** The brand + section links, shared by the desktop bar and the mobile menu. */
 function NavbarLinks({ inMenu = false }: { inMenu?: boolean }) {
+  const t = useTranslations("common.nav");
+
   return (
     <>
       <li className="flex shrink grow-0 basis-0 box-border list-none flex-row flex-nowrap items-center justify-start bg-transparent text-base whitespace-nowrap no-underline">
@@ -41,16 +45,16 @@ function NavbarLinks({ inMenu = false }: { inMenu?: boolean }) {
 
       <li className="box-border list-none text-base whitespace-nowrap">
         <Link className={NAV_LINK_CLASSES} href={paths.trending()}>
-          Trending
+          {t("trending")}
         </Link>
       </li>
 
-      <NavbarDropdown title="Movies" menuItems={MOVIE_MENU_ITEMS} />
-      <NavbarDropdown title="Tv Shows" menuItems={SERIES_MENU_ITEMS} />
+      <NavbarDropdown kind="movies" title={t("movies")} menuItems={MOVIE_MENU_ITEMS} />
+      <NavbarDropdown kind="series" title={t("series")} menuItems={SERIES_MENU_ITEMS} />
 
       <li className="box-border list-none text-base whitespace-nowrap">
         <Link className={NAV_LINK_CLASSES} href={paths.people()}>
-          People
+          {t("people")}
         </Link>
       </li>
 
@@ -71,14 +75,14 @@ function NavbarLinks({ inMenu = false }: { inMenu?: boolean }) {
             href="#"
             tabIndex={-1}
           >
-            Torrent Search
+            {t("torrentSearch")}
           </a>
           <Badge
-            className="absolute top-[5%] right-[5%] min-h-0 min-w-0 transform-none translate-x-1/2 -translate-y-1/2 flex-wrap place-content-center rounded-full border-2 border-black bg-danger px-1 text-xs leading-4 font-normal subpixel-antialiased text-danger-foreground"
+            className="absolute top-[5%] end-[5%] min-h-0 min-w-0 transform-none translate-x-1/2 -translate-y-1/2 rtl:-translate-x-1/2 flex-wrap place-content-center rounded-full border-2 border-black bg-danger px-1 text-xs leading-4 font-normal subpixel-antialiased text-danger-foreground"
             color="danger"
             size="sm"
           >
-            <Badge.Label className="px-0">soon</Badge.Label>
+            <Badge.Label className="px-0">{t("soon")}</Badge.Label>
           </Badge>
         </Badge.Anchor>
       </li>
@@ -91,6 +95,7 @@ function NavbarLinks({ inMenu = false }: { inMenu?: boolean }) {
  * responsive split and the mobile menu toggle are plain markup here.
  */
 function Navbar() {
+  const t = useTranslations("common.nav");
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
 
   // v2's NavbarMenu locked body scroll and closed on Escape.
@@ -129,7 +134,7 @@ function Navbar() {
             type="button"
           >
             <span className="sr-only">
-              {isMenuOpen ? "close navigation menu" : "open navigation menu"}
+              {isMenuOpen ? t("closeMenu") : t("openMenu")}
             </span>
             <span className="pointer-events-none flex h-full w-full flex-col items-center justify-center text-inherit transition-opacity before:block before:h-px before:w-6 before:-translate-y-1 before:rotate-0 before:bg-current before:transition-transform before:duration-150 before:content-[''] after:block after:h-px after:w-6 after:translate-y-1 after:rotate-0 after:bg-current after:transition-transform after:duration-150 after:content-[''] group-data-[open=true]:before:translate-y-px group-data-[open=true]:before:rotate-45 group-data-[open=true]:after:translate-y-0 group-data-[open=true]:after:-rotate-45" />
           </button>
@@ -147,6 +152,8 @@ function Navbar() {
             <CommandPalette />
           </div>
 
+          <LanguageSwitcher className="hidden sm:inline-flex" />
+
           <NavbarAuthAvatar />
         </div>
       </header>
@@ -162,6 +169,9 @@ function Navbar() {
             <SearchBox id="search-mobile" className="w-full" />
           </li>
           <NavbarLinks inMenu />
+          <li className="box-border list-none py-2">
+            <LanguageSwitcher />
+          </li>
         </ul>
       )}
     </nav>

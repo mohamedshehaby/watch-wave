@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { paths } from "@/app/paths";
 import { CREW_GROUPS } from "@/lib/types";
 import type { CrewMember } from "@/lib/types";

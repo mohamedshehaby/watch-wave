@@ -1,5 +1,6 @@
 import React from "react";
 import { redirect } from "next/navigation";
+import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import Heading from "@/components/Heading";
 import LibraryToolbar from "@/features/library/LibraryToolbar";
@@ -13,7 +14,7 @@ import { isFiltered, type LibraryFind } from "@/lib/libraryFind";
 
 async function FavoritesView({ find = {} }: { find?: LibraryFind }) {
   const user = await getCurrentUser();
-  if (!user) redirect(paths.auth());
+  if (!user) redirect(await localized(paths.auth()));
 
   const [favorites, ratingMap] = await Promise.all([getFavorites(undefined, find), getRatingMap()]);
   // Only a search that found nothing has to ask whether there is anything to search.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { Button, SearchField } from "@heroui/react";
 import { paths } from "@/app/paths";
 import { NOTES_QUERY_MAX } from "@/lib/notes";

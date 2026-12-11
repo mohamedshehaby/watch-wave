@@ -4,6 +4,7 @@ import { FaMagnifyingGlass } from "react-icons/fa6";
 import { SEARCH_SHELL_CLASSES } from "@/features/search/SearchBox";
 import CommandPaletteDialog from "@/features/search/CommandPaletteDialog";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 /**
  * The palette's entry point: the navbar's desktop search field. Clicking it
@@ -16,6 +17,7 @@ import { cn } from "@/lib/utils";
  * navbar looks unchanged while the interaction moves into the overlay.
  */
 function CommandPalette({ className }: { className?: string }) {
+  const t = useTranslations("common.search");
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
@@ -42,14 +44,14 @@ function CommandPalette({ className }: { className?: string }) {
     <>
       <button
         type="button"
-        aria-label="Open search palette"
+        aria-label={t("openPalette")}
         aria-keyshortcuts="Meta+K Control+K"
         onClick={() => setIsOpen(true)}
-        className={cn(SEARCH_SHELL_CLASSES, "w-full max-w-[15rem] cursor-text text-left", className)}
+        className={cn(SEARCH_SHELL_CLASSES, "w-full max-w-[15rem] cursor-text text-start", className)}
       >
         {/* Mirrors the real input's placeholder line so the shell reads as a
             field, not a button, at a glance. */}
-        <span className="w-full min-w-0 truncate text-sm text-white/40">Search...</span>
+        <span className="w-full min-w-0 truncate text-sm text-white/40">{t("placeholder")}</span>
         <FaMagnifyingGlass aria-hidden className="shrink-0 text-white/60" size="14" />
       </button>
 

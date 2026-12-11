@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { Tabs } from "@heroui/react";
 import { KIND_ORDER, type HitCounts, type SearchHit } from "@/lib/types";
 

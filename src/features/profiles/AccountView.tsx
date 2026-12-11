@@ -1,6 +1,7 @@
 import React from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
+import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import AccountNameForm from "@/features/profiles/AccountNameForm";
 import AccountDangerZone from "@/features/profiles/AccountDangerZone";
@@ -14,7 +15,7 @@ import { initials } from "@/lib/utils";
 
 async function AccountView() {
   const user = await getCurrentUser();
-  if (!user) redirect(paths.auth());
+  if (!user) redirect(await localized(paths.auth()));
 
   const counts = await getLibraryCounts();
   const name = user.name ?? "";

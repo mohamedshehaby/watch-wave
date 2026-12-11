@@ -1,6 +1,7 @@
 import React from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
+import { localized } from "@/i18n/server";
 import { Chip } from "@heroui/react";
 import Container from "@/components/Container";
 import { paths } from "@/app/paths";
@@ -11,7 +12,7 @@ import { posterUrl } from "@/lib/tmdb/images";
 
 async function ListsView() {
   const user = await getCurrentUser();
-  if (!user) redirect(paths.auth());
+  if (!user) redirect(await localized(paths.auth()));
 
   const lists = await getLists();
 

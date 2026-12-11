@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { ogLocale } from "@/i18n/format";
+import { localizeHref } from "@/i18n/href";
+import { routing } from "@/i18n/routing";
 import { backdropUrl } from "@/lib/tmdb/images";
 
 export const SITE_NAME = "Watch Wave";
@@ -36,6 +39,21 @@ export interface BuildMetadataInput {
   description?: string | null;
   /** A TMDB backdrop path such as "/abc.jpg", not a full URL. */
   image?: string | null;
+  /**
+   * The page's locale-free href from `paths.*`. With `locale`, adds the canonical URL and the
+   * hreflang alternates. Only for indexable pages; leave both out and the result is unchanged.
+   */
+  path?: string;
+  locale?: string;
+}
+
+/** Absolute URL of every language version of a `paths.*` href, plus `x-default` (English). */
+export function languageAlternates(path: string): Record<string, string> {
+  const base = siteUrl();
+  const urls = Object.fromEntries(
+    routing.locales.map((locale) => [locale, `${base}${localizeHref(path, locale)}`]),
+  );
+  return { ...urls, "x-default": urls[routing.defaultLocale] };
 }
 
 /**
@@ -43,16 +61,24 @@ export interface BuildMetadataInput {
  * through this so the "<Name> | Watch Wave" title pattern, the description
  * fallback and the openGraph/twitter shape stay identical across the app.
  */
-export function buildMetadata({ title, description, image }: BuildMetadataInput): Metadata {
+export function buildMetadata({ title, description, image, path, locale }: BuildMetadataInput): Metadata {
   const fullTitle = `${title} | ${SITE_NAME}`;
   const trimmed = description?.trim();
   const text = trimmed && trimmed.length > 0 ? trimmed : DEFAULT_DESCRIPTION;
   const imageUrl = backdropUrl(image ?? null, "w780");
 
+  const localized = path !== undefined && locale !== undefined;
+  const languages = localized ? languageAlternates(path) : undefined;
+
   return {
     title: fullTitle,
     description: text,
+    ...(languages && { alternates: { canonical: languages[locale!] ?? languages["x-default"], languages } }),
     openGraph: {
+      ...(localized && {
+        locale: ogLocale(locale!),
+        alternateLocale: routing.locales.filter((other) => other !== locale).map(ogLocale),
+      }),
       title: fullTitle,
       description: text,
       siteName: SITE_NAME,

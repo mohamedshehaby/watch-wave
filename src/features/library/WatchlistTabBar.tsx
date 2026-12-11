@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { Tabs } from "@heroui/react";
 import { paths } from "@/app/paths";
 import type { WatchlistTab } from "@/lib/types";

@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Heading from "@/components/Heading";
+import { useTranslations } from "next-intl";
 import MediaCard from "@/features/media/MediaCard";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useIsHydrated } from "@/hooks/useIsHydrated";
@@ -33,6 +34,7 @@ import { RECENT_DISPLAY, type RecentItem } from "@/lib/types";
  * accounts in one browser never share a cached list.
  */
 function RecentlyViewed() {
+  const t = useTranslations("common.home");
   const isHydrated = useIsHydrated();
   const { user, isLoading, error } = useCurrentUser();
   const [localItems] = useState<RecentItem[]>(() => readRecent());
@@ -48,7 +50,7 @@ function RecentlyViewed() {
   return (
     <div className="flex gap-4 flex-col">
       <div className="flex justify-between items-center">
-        <Heading as="h2">Recently Viewed</Heading>
+        <Heading as="h2">{t("recentlyViewed")}</Heading>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2  lg:grid-cols-4 gap-x-4 gap-y-4 ">
