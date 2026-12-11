@@ -84,7 +84,7 @@ function LoginForm() {
           Forgot password?
         </Link>
 
-        <p className="text-danger">{result?.error}</p>
+        <p role="alert" className="text-danger">{result?.error}</p>
 
         <Button
           isPending={isPending}

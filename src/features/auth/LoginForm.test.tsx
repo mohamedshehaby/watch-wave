@@ -33,7 +33,9 @@ describe("LoginForm", () => {
   it("says so when the sign-in request itself fails", async () => {
     mockSignIn.mockRejectedValue(new TypeError("Failed to fetch"));
     await submit();
-    expect(await screen.findByText("Could not reach the server. Check your connection and try again.")).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Could not reach the server. Check your connection and try again.",
+    );
     expect(assign).not.toHaveBeenCalled();
   });
 
