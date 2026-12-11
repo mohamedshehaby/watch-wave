@@ -40,7 +40,7 @@ export default defineConfig([
         },
         {
           selector:
-            "CallExpression[callee.object.property.name='location'] > CallExpression.arguments[callee.object.name='paths']",
+            ":matches(CallExpression[callee.object.property.name='location'], CallExpression[callee.object.name='location']) > CallExpression.arguments[callee.object.name='paths']",
           message: "Wrap the href in localizeHref(href, locale) (from '@/i18n/href') so a full page load keeps the visitor's language.",
         },
       ],

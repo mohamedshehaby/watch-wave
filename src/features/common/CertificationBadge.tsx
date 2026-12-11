@@ -6,11 +6,11 @@ import type { Certification } from "@/lib/types";
 
 function CertificationBadge({ certification }: { certification: Certification }) {
   const { rating, releaseDate } = certification;
+  const locale = useLocale();
   if (!rating) return null;
 
   // formatDate returns null for an empty or unparsable date, which collapses the
   // title back to the plain region sentence rather than "released null".
-  const locale = useLocale();
   const released = formatDate(releaseDate, locale);
   const title = released ? `US certification, released ${released}` : "US certification";
 

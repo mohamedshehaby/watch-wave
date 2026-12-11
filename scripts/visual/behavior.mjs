@@ -1,6 +1,7 @@
 // Behaviour smoke tests for the HeroUI v3 migration.
 // Usage: node behavior.mjs [baseUrl=http://localhost:3100]
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const base = process.argv[2] || 'http://localhost:3100';
