@@ -59,6 +59,25 @@ describe("CreateAccountForm submit", () => {
     );
   });
 
+  // The reported bug: a field error from the server became a native "Invalid value." on the input, which
+  // the browser enforces before submitting, so after one refused attempt the button never sent anything again.
+  it("can be submitted again after the server refused a field", async () => {
+    mockCreateAccount.mockResolvedValueOnce({ errors: { name: ["Enter your name"] } });
+    mockCreateAccount.mockResolvedValueOnce({ errors: { _form: ["Email already exists"] } });
+    await fillAndSubmit();
+    expect(await screen.findByText("Enter your name")).toBeTruthy();
+    const name = screen.getByLabelText("Name") as HTMLInputElement;
+    expect(name.validity.valid).toBe(true);
+    const user = userEvent.setup();
+    await user.clear(name);
+    await user.type(name, "Ada");
+    await user.type(screen.getByLabelText("Password"), "a-test-value");
+    await user.click(screen.getByRole("button", { name: "Create Account" }));
+    expect(await screen.findByText("Email already exists")).toBeTruthy();
+    expect(mockCreateAccount).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("Enter your name")).toBeNull();
+  });
+
   it("asks the user to sign in, without crashing, when sign-in rejects", async () => {
     mockCreateAccount.mockResolvedValue({ errors: {}, success: true });
     mockSignIn.mockRejectedValue(new Error("network"));

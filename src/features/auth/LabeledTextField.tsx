@@ -31,6 +31,9 @@ function LabeledTextField({
     <TextField
       className="group flex w-full flex-col gap-0"
       isInvalid={isInvalid}
+      // "aria", not the default "native": native turns isInvalid into a custom validity ("Invalid value.")
+      // that the browser enforces before submitting, so one server-side field error locked the form for good.
+      validationBehavior="aria"
       isRequired={required}
     >
       <div className="group/field relative inline-flex h-14 w-full flex-col items-start justify-center gap-0 rounded-[12px] bg-[#27272a] px-3 py-2 shadow-xs transition-colors duration-150 group-data-[invalid=true]:bg-[#310413] group-data-[invalid=true]:outline-1 group-data-[invalid=true]:outline-danger has-[input:focus-visible]:z-10 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-[#006fee] has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-black motion-reduce:transition-none">
