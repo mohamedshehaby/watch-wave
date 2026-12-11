@@ -66,6 +66,7 @@ export default function StatusControls({
         );
         // A read that started before this write may answer with the old state: drop it and read again.
         // (Cancel first: a first read, with no data yet, is otherwise joined rather than restarted.)
+        // The patch above survives the cancel: a manual setQueryData becomes the state a cancel reverts to.
         if (queryClient.isFetching({ queryKey: seenKeys })) {
           void queryClient
             .cancelQueries({ queryKey: seenKeys })

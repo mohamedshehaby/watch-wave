@@ -140,6 +140,47 @@ describe("seen marks", () => {
     expect(getSeenKeys).toHaveBeenCalledTimes(1);
   });
 
+  it("a refetch in flight over cached keys cannot drop or undo a confirmed write", async () => {
+    type Keys = { watched: string[]; watchlist: string[] };
+    let answerStale!: (keys: Keys) => void;
+    let answerFresh!: (keys: Keys) => void;
+    vi.mocked(getSeenKeys)
+      .mockResolvedValueOnce({ watched: [], watchlist: ["movie:2"] })
+      .mockReturnValueOnce(new Promise((resolve) => { answerStale = resolve; }))
+      .mockReturnValueOnce(new Promise((resolve) => { answerFresh = resolve; }));
+    vi.mocked(setWatchStatus).mockResolvedValue({ status: "watched" });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const cached = () => client.getQueryData<Map<string, string>>(["seenKeys", "user1"])?.get("movie:2");
+    render(
+      <QueryClientProvider client={client}>
+        <MediaCard media={card(2, "Beta")} />
+        <StatusControls mediaType="movie" tmdbId={2} title="Beta" posterPath={null} initialStatus="watchlist" />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("link", { name: "Beta On your watchlist" });
+    void client.refetchQueries({ queryKey: ["seenKeys", "user1"] }); // held open
+    await waitFor(() => expect(getSeenKeys).toHaveBeenCalledTimes(2));
+
+    // Every cache state from the click on: once "watched" shows, the old mark must never come back.
+    const states: (string | undefined)[] = [];
+    const unsubscribe = client.getQueryCache().subscribe(() => states.push(cached()));
+    fireEvent.click(screen.getByRole("button", { name: "Mark as watched" }));
+    await screen.findByRole("button", { name: "Mark as unwatched" });
+    // The restarted read is still held open, so this is the patch alone, surviving the cancel.
+    await waitFor(() => expect(getSeenKeys).toHaveBeenCalledTimes(3));
+    expect(cached()).toBe("watched");
+    expect(screen.getByRole("link", { name: "Beta Watched" })).toBeInTheDocument();
+
+    answerStale({ watched: [], watchlist: ["movie:2"] });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(cached()).toBe("watched");
+    answerFresh({ watched: ["movie:2"], watchlist: [] });
+    await new Promise((r) => setTimeout(r, 30));
+    unsubscribe();
+    expect(cached()).toBe("watched");
+    expect(states.slice(states.indexOf("watched")).every((state) => state === "watched")).toBe(true);
+  });
+
   it("an unauthenticated answer leaves the cached keys alone", async () => {
     vi.mocked(setWatchStatus).mockResolvedValue({ error: "unauthenticated" });
     show(
