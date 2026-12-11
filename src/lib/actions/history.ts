@@ -14,7 +14,8 @@ import {
 } from "@/lib/history";
 import { STATS_YEAR_FLOOR, type StatsYear } from "@/lib/stats";
 
-const yearSchema = z.union([z.literal("all"), z.number().int().min(STATS_YEAR_FLOOR).max(9999)]);
+// 9998, not 9999: the period's upper bound is the next year's first day, and Postgres has no year 10000 date.
+const yearSchema = z.union([z.literal("all"), z.number().int().min(STATS_YEAR_FLOOR).max(9998)]);
 const pageSchema = z.number().int().min(1).catch(1).transform((page) => Math.min(page, HISTORY_MAX_PAGE));
 
 export type HistoryPage = {

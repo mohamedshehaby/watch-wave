@@ -62,6 +62,8 @@ describe("getHistoryPage", () => {
 
   it("rejects a year outside the schema before reading the session", async () => {
     await expect(getHistoryPage(1, 1999)).rejects.toThrow();
+    // 9999 would ask Postgres for the date 10000-01-01.
+    await expect(getHistoryPage(1, 9999)).rejects.toThrow();
     await expect(getHistoryPage(1, "2026" as never)).rejects.toThrow();
     expect(mockUserId).not.toHaveBeenCalled();
   });
@@ -76,9 +78,19 @@ describe("getHistoryPage", () => {
     expect(days.values).toEqual(["u1", "2026-01-01", "2027-01-01", "u1", "2026-01-01", "2027-01-01", 10, 20]);
     expect(total.values).toEqual(["u1", "2026-01-01", "2027-01-01", "u1", "2026-01-01", "2027-01-01"]);
 
+    expect(days.text).toContain('GROUP BY "d" ORDER BY "d" DESC');
+    expect(days.text).toContain('count(DISTINCT "showId")');
+    expect(days.text).toContain("UNION ALL");
+    expect(total.text).toMatch(/\bUNION\b(?! ALL)/);
+
     // Step 2: the oldest and newest day of the page bound both reads, and each day is capped at 20 rows.
     expect(titleRows.text).toContain('"status" = \'WATCHED\'');
     expect(titleRows.text).toContain('"rn" <= ?');
+    expect(titleRows.text).toContain('PARTITION BY "updatedAt"::date ORDER BY "updatedAt" DESC, "id" DESC');
+    expect(titleRows.text).toContain('"updatedAt" >= ?::date AND "updatedAt" < ?::date + 1');
+    expect(showRows.text).toContain('PARTITION BY "day" ORDER BY "at" DESC, "showId"');
+    expect(showRows.text).toContain('"watchedAt" >= ?::date AND "watchedAt" < ?::date + 1');
+    expect(showRows.text).toContain('"rn" <= ?');
     expect(titleRows.values).toEqual(["u1", "2026-12-08", "2026-12-10", 20]);
     expect(showRows.text).toContain('GROUP BY "showId", "watchedAt"::date');
     expect(showRows.values).toEqual(["u1", "2026-12-08", "2026-12-10", 20]);
