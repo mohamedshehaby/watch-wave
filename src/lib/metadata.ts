@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ogLocale } from "@/i18n/format";
 import { localizeHref } from "@/i18n/href";
+import { ARABIC_RELEASED } from "@/i18n/release";
 import { routing } from "@/i18n/routing";
 import { backdropUrl } from "@/lib/tmdb/images";
 
@@ -47,13 +48,22 @@ export interface BuildMetadataInput {
   locale?: string;
 }
 
-/** Absolute URL of every language version of a `paths.*` href, plus `x-default` (English). */
-export function languageAlternates(path: string): Record<string, string> {
+/**
+ * Absolute URL of every language version of a `paths.*` href, plus `x-default` (English).
+ * Undefined until Arabic is released (src/i18n/release.ts): no page may name an alternate before then.
+ */
+export function languageAlternates(path: string): Record<string, string> | undefined {
+  if (!ARABIC_RELEASED) return undefined;
   const base = siteUrl();
   const urls = Object.fromEntries(
     routing.locales.map((locale) => [locale, `${base}${localizeHref(path, locale)}`]),
   );
   return { ...urls, "x-default": urls[routing.defaultLocale] };
+}
+
+/** `robots` for the root layout: until Arabic is released, `/ar` pages are served but not indexed. */
+export function localeRobots(locale: string): Metadata["robots"] | undefined {
+  return locale !== routing.defaultLocale && !ARABIC_RELEASED ? { index: false, follow: false } : undefined;
 }
 
 /**
@@ -67,8 +77,8 @@ export function buildMetadata({ title, description, image, path, locale }: Build
   const text = trimmed && trimmed.length > 0 ? trimmed : DEFAULT_DESCRIPTION;
   const imageUrl = backdropUrl(image ?? null, "w780");
 
-  const localized = path !== undefined && locale !== undefined;
-  const languages = localized ? languageAlternates(path) : undefined;
+  const languages = path !== undefined && locale !== undefined ? languageAlternates(path) : undefined;
+  const localized = languages !== undefined;
 
   return {
     title: fullTitle,

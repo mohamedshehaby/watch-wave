@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { paths } from "@/app/paths";
 import { routing } from "@/i18n/routing";
-import { languageAlternates } from "@/lib/metadata";
+import { languageAlternates, siteUrl } from "@/lib/metadata";
 import { getMovieGenres, getTvGenres } from "@/lib/tmdb/genres";
 import { MOVIE_LISTS } from "@/lib/tmdb/movies";
 import { TV_LISTS } from "@/lib/tmdb/series";
@@ -43,8 +43,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // added twice.
   //
   // Every page is listed once per language, each entry naming all its language versions (hreflang).
+  // Until Arabic is released (src/i18n/release.ts) there are no alternates and only English is listed.
   return Array.from(new Set(routes)).flatMap((route) => {
     const languages = languageAlternates(route);
+    if (!languages) return [{ url: `${siteUrl()}${route}`, lastModified }];
     return routing.locales.map((locale) => ({
       url: languages[locale],
       lastModified,

@@ -1,8 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildMetadata, DEFAULT_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/metadata";
+const gate = vi.hoisted(() => ({ released: true }));
+vi.mock("@/i18n/release", () => ({
+  get ARABIC_RELEASED() {
+    return gate.released;
+  },
+}));
+
+import { buildMetadata, DEFAULT_DESCRIPTION, languageAlternates, localeRobots, SITE_NAME, siteUrl } from "@/lib/metadata";
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  gate.released = true;
 });
 
 describe("buildMetadata", () => {
@@ -100,5 +108,28 @@ describe("buildMetadata language versions", () => {
     const ar = buildMetadata({ title: "Forrest Gump", path: "/movies/13", locale: "ar" });
     expect(ar.alternates).toEqual({ canonical: languages.ar, languages });
     expect(ar.openGraph).toMatchObject({ locale: "ar_AR", alternateLocale: ["en_US"] });
+  });
+});
+
+describe("before Arabic is released", () => {
+  it("names no Arabic alternate anywhere", () => {
+    gate.released = false;
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch-wave.example");
+    expect(languageAlternates("/movies/13")).toBeUndefined();
+    for (const locale of ["en", "ar"]) {
+      const meta = buildMetadata({ title: "Forrest Gump", path: "/movies/13", locale });
+      expect(meta.alternates).toBeUndefined();
+      expect(meta.openGraph).not.toHaveProperty("locale");
+      expect(meta.openGraph).not.toHaveProperty("alternateLocale");
+    }
+  });
+
+  it("keeps /ar out of search indexes, and never touches English", () => {
+    gate.released = false;
+    expect(localeRobots("ar")).toEqual({ index: false, follow: false });
+    expect(localeRobots("en")).toBeUndefined();
+    gate.released = true;
+    expect(localeRobots("ar")).toBeUndefined();
+    expect(localeRobots("en")).toBeUndefined();
   });
 });

@@ -5,6 +5,13 @@ vi.mock("@/lib/tmdb/genres", () => ({
   getTvGenres: vi.fn(),
 }));
 
+const gate = vi.hoisted(() => ({ released: true }));
+vi.mock("@/i18n/release", () => ({
+  get ARABIC_RELEASED() {
+    return gate.released;
+  },
+}));
+
 import sitemap from "@/app/sitemap";
 import { getMovieGenres, getTvGenres } from "@/lib/tmdb/genres";
 
@@ -12,6 +19,7 @@ const mockedMovieGenres = vi.mocked(getMovieGenres);
 const mockedTvGenres = vi.mocked(getTvGenres);
 
 beforeEach(() => {
+  gate.released = true;
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch-wave.example");
   mockedMovieGenres.mockResolvedValue([{ id: 28, name: "Action" }]);
   mockedTvGenres.mockResolvedValue([{ id: 18, name: "Drama" }]);
@@ -88,5 +96,13 @@ describe("sitemap", () => {
       ar: "https://watch-wave.example/ar",
       "x-default": "https://watch-wave.example/",
     });
+  });
+
+  it("lists English only, with no alternates, before Arabic is released", async () => {
+    gate.released = false;
+    const entries = await sitemap();
+    expect(entries.map((e) => e.url)).toContain("https://watch-wave.example/movies/genre/28");
+    expect(entries.filter((e) => e.url.includes("/ar"))).toEqual([]);
+    expect(entries.every((e) => e.alternates === undefined)).toBe(true);
   });
 });

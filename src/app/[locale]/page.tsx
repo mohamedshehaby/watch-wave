@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
   const { locale } = await params;
   const languages = languageAlternates(paths.home());
-  return { alternates: { canonical: languages[locale] ?? languages["x-default"], languages } };
+  return languages ? { alternates: { canonical: languages[locale] ?? languages["x-default"], languages } } : {};
 }
 
 const movieRows = [

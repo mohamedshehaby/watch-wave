@@ -1038,6 +1038,12 @@ await test('58. /ar/watchlist signed out ends at /ar/auth; signed-in-only Arabic
   return '8 pages 307 -> /ar/auth; /ar/watchlist ends at /ar/auth';
 });
 
+// The Arabic release switch (src/i18n/release.ts) decides which half of check 59 applies.
+const arabicReleased = /ARABIC_RELEASED\s*=\s*true/.test(
+  readFileSync(new URL('../../src/i18n/release.ts', import.meta.url), 'utf8'),
+);
+
+if (arabicReleased) {
 await test('59. the language link goes to the same page in the other language, query string included', D, async (page) => {
   await page.goto(base + '/movies?list=popular&page=2', { waitUntil: 'load' });
   const toArabic = page.locator('nav a[data-language-switcher]:visible');
@@ -1054,6 +1060,26 @@ await test('59. the language link goes to the same page in the other language, q
   if ((await page.locator('html').getAttribute('lang')) !== 'en') throw new Error('English page is not lang="en" after switching back');
   return '/movies?list=popular&page=2 -> /ar/movies?list=popular&page=2 -> back';
 });
+} else {
+  await test('59. before Arabic is released nothing leads to /ar and /ar is noindex', D, async (page) => {
+    await page.goto(base + '/movies?list=popular&page=2', { waitUntil: 'load' });
+    const links = await page.locator('a[data-language-switcher]').count();
+    if (links !== 0) throw new Error(`${links} language link(s) on an English page`);
+    const hreflang = await page.locator('link[hreflang]').count();
+    if (hreflang !== 0) throw new Error(`${hreflang} hreflang link(s) on an English page`);
+    const englishRobots = await page.locator('meta[name="robots"]').count();
+    if (englishRobots !== 0) throw new Error('an English page carries a robots meta tag');
+    const sitemap = await (await page.request.get(base + '/sitemap.xml')).text();
+    if (/\/ar(\/|<)/.test(sitemap) || sitemap.includes('hreflang')) throw new Error('the sitemap names Arabic pages');
+    for (const path of ['/ar', '/ar/movies/13', '/ar/people']) {
+      await page.goto(base + path, { waitUntil: 'load' });
+      const robots = await page.locator('meta[name="robots"]').getAttribute('content');
+      if (!robots || !robots.includes('noindex')) throw new Error(`${path} robots: ${robots}`);
+      if ((await page.locator('a[data-language-switcher]').count()) !== 0) throw new Error(`${path} shows a language link`);
+    }
+    return 'no language link, no hreflang, English-only sitemap, /ar noindex';
+  });
+}
 
 await browser.close();
 

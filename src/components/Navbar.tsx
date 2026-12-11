@@ -8,6 +8,7 @@ import NavbarDropdown, { type NavListKind } from "@/components/NavbarDropdown";
 import SearchBox from "@/features/search/SearchBox";
 import CommandPalette from "@/features/search/CommandPalette";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { ARABIC_RELEASED } from "@/i18n/release";
 import { useTranslations } from "next-intl";
 
 const MOVIE_MENU_ITEMS: NavListKind[] = [
@@ -169,9 +170,11 @@ function Navbar() {
             <SearchBox id="search-mobile" className="w-full" />
           </li>
           <NavbarLinks inMenu />
-          <li className="box-border list-none py-2">
-            <LanguageSwitcher />
-          </li>
+          {ARABIC_RELEASED && (
+            <li className="box-border list-none py-2">
+              <LanguageSwitcher />
+            </li>
+          )}
         </ul>
       )}
     </nav>
