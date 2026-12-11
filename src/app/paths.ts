@@ -109,6 +109,8 @@ export const paths = {
   // No year = the route's default (all time).
   history: (opts: { year?: number; page?: number } = {}) =>
     withPage(opts.year ? `/history?year=${opts.year}` : "/history", opts.page),
+  /** A user's private calendar feed (a route handler, not a page). */
+  calendarFeed: (token: string) => `/cal/${token}`,
   // No year = the route's default (the current year).
   stats: (year?: number | "all") => (year === undefined ? "/stats" : `/stats?year=${year}`),
   importLibrary: () => "/import",

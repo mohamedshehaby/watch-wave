@@ -919,6 +919,33 @@ await test('51. /history redirects to /auth signed out', D, async (page) => {
   return '/history 307 -> /auth';
 });
 
+// The calendar feed (/cal/<token>, a route handler). Fetched without a session; a 404 must be the bare
+// status with the capability-URL headers and no body, so nothing tells a malformed link from a dead one.
+const feedIs404 = async (page, path) => {
+  const res = await page.request.get(base + path, { maxRedirects: 0 });
+  const h = res.headers();
+  if (res.status() !== 404) throw new Error(`${path} returned ${res.status()}`);
+  if ((await res.body()).length) throw new Error(`${path} 404 has a body`);
+  if (!/noindex/.test(h['x-robots-tag'] || '')) throw new Error(`${path} X-Robots-Tag: ${h['x-robots-tag']}`);
+  if (h['referrer-policy'] !== 'no-referrer') throw new Error(`${path} Referrer-Policy: ${h['referrer-policy']}`);
+  if (!/no-store/.test(h['cache-control'] || '')) throw new Error(`${path} Cache-Control: ${h['cache-control']}`);
+};
+
+// Malformed tokens are refused before any query, so this passes with or without the CalendarFeed table.
+await test('52. calendar feed: a malformed /cal/<token> is a real, empty 404', D, async (page) => {
+  // Too short, too long, and the right length with a character base64url never uses.
+  const paths = ['/cal/x', `/cal/${'a'.repeat(44)}`, `/cal/${'a'.repeat(42)}!`];
+  for (const path of paths) await feedIs404(page, path);
+  return `${paths.join(', ')}: 404, empty, noindex, no-referrer, no-store`;
+});
+
+// Looks the token up, so the server's database must have the 20261211120000_calendar_feed migration:
+// without the table the lookup throws and the route answers 503 (as for any database failure), not 404.
+await test('52b. calendar feed: an unknown well-formed /cal/<token> is the same real, empty 404', D, async (page) => {
+  await feedIs404(page, `/cal/${randomBytes(32).toString('base64url')}`);
+  return 'unknown token: 404, empty, noindex, no-referrer, no-store';
+});
+
 // Arabic version (/ar, right-to-left). English must be untouched; Arabic must stay Arabic as you move around.
 await test('54. /ar and /ar/movies/13 render lang="ar" dir="rtl" with an Arabic navbar', D, async (page) => {
   const out = [];

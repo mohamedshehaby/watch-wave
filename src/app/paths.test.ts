@@ -151,4 +151,8 @@ describe("paths", () => {
     expect(paths.sharedList(token, 1)).toBe(`/l/${token}`);
     expect(paths.sharedList(token, 3)).toBe(`/l/${token}?page=3`);
   });
+
+  it("builds a calendar feed's link", () => {
+    expect(paths.calendarFeed("AbC-_0123456789abcdefghijklmnopqrstuvwxyzAB")).toBe("/cal/AbC-_0123456789abcdefghijklmnopqrstuvwxyzAB");
+  });
 });

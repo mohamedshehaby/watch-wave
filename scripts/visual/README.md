@@ -419,6 +419,15 @@ check files exist.
   unfollows him whatever failed. Feed titles are live TMDB data, so it asserts structure only.
   `behavior.mjs` check 45 covers the signed-out side: `/following` is a 307 to `/auth`, and the person
   hero has no Follow control, its `<h1>` alone in its row.
+- **Calendar feed.** `signed-in/calendar.mjs` turns "Subscribe in your calendar" on at `/upcoming`
+  (turning it off first if an aborted run left it on), fetches the link with no session and checks 200,
+  `text/calendar`, `BEGIN:VCALENDAR` to `END:VCALENDAR`, no line over 75 octets, `no-store`, `noindex`,
+  `no-referrer` and that the owner's name is not in the file; the matching `webcal://` link; that the link
+  survives a reload; that "Reset link" gives a new link and the old one is a 404; and that turning it off
+  (after a Cancel that keeps it) makes the link a 404 and stays off after a reload. It never prints the
+  link, writes only through the UI and turns the feed off in a `finally`. It needs migration
+  `20261211120000_calendar_feed`. `behavior.mjs` checks 52 (malformed tokens, no query) and 52b (an unknown
+  token; needs the same migration, or the route answers 503) are the signed-out half.
 - **Notes.** `signed-in/notes.mjs` adds a note to `/movies/13` (used by no other module; a note left by an
   aborted run is deleted first) after a save it answers with a 500 itself, checking the text is kept, also
   after following a link and going Back; then

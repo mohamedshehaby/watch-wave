@@ -6,6 +6,8 @@ import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import Heading from "@/components/Heading";
 import { paths } from "@/app/paths";
+import CalendarFeedControl from "@/features/upcoming/CalendarFeedControl";
+import { getCalendarFeed } from "@/lib/actions/calendarFeed";
 import { getFollowedShowIds, getWatchedEpisodeKeys } from "@/lib/actions/upcoming";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { getDetailsSettled } from "@/lib/tmdb/details";
@@ -65,9 +67,14 @@ async function UpcomingView() {
   // One more id than is checked, only to know whether to say the list was capped.
   const followed = await getFollowedShowIds(MAX_SHOWS + 1);
   const ids = followed.slice(0, MAX_SHOWS);
-  const [details, watched] = await Promise.all([
+  const [details, watched, feed] = await Promise.all([
     getDetailsSettled(ids.map((tmdbId) => ({ mediaType: "tv", tmdbId })), "upcoming"),
     getWatchedEpisodeKeys(ids),
+    // Optional: if the calendar link's state cannot be read, the page renders without the control.
+    getCalendarFeed().catch((error: unknown) => {
+      console.warn("upcoming: could not read the calendar feed state", (error as { name?: string } | null)?.name);
+      return null;
+    }),
   ]);
   // Every lookup failed (a TMDB outage): error.tsx offers "Try again" instead of claiming nothing is new.
   if (ids.length > 0 && details.length === 0) throw new Error("Could not load any followed series");
@@ -77,6 +84,7 @@ async function UpcomingView() {
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
       <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">Upcoming episodes</h1>
+      {feed && <CalendarFeedControl token={feed.token} />}
       {recent.length + thisWeek.length + later.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center text-white/60">
           <p>Nothing new or upcoming for the series you follow.</p>
