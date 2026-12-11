@@ -22,10 +22,4 @@ describe("seenKeys", () => {
   it("counts only watched keys", () => {
     expect(watchedCount(map, [seenKey("movie", 1), seenKey("movie", 3), seenKey("movie", 4)])).toBe(1);
   });
-
-  it("5,000 titles stay a small payload", () => {
-    const keys = Array.from({ length: 5000 }, (_, i) => seenKey(i % 3 ? "movie" : "tv", 100_000 + i * 37));
-    const bytes = JSON.stringify({ watched: keys.slice(0, 4000), watchlist: keys.slice(4000) }).length;
-    expect(bytes).toBeLessThan(100_000);
-  });
 });

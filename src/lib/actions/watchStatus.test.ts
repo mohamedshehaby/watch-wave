@@ -251,4 +251,15 @@ describe("getSeenKeys", () => {
       });
     }
   });
+
+  it("5,000 titles with 7-digit ids stay under 100 KB as sent", async () => {
+    const rows = (mediaType: string, from: number) =>
+      Array.from({ length: 2500 }, (_, i) => ({ mediaType, tmdbId: from + i }));
+    findMany.mockImplementation(async ({ where }) =>
+      where.status === "WATCHED" ? rows("movie", 1_000_000) : rows("tv", 2_000_000),
+    );
+    const sent = await getSeenKeys();
+    expect(sent.watched.length + sent.watchlist.length).toBe(5000);
+    expect(JSON.stringify(sent).length).toBeLessThan(100_000);
+  });
 });

@@ -40,8 +40,12 @@ export default async function seenMarksChecks({ page, base, test }) {
     await btn('Add to watchlist').waitFor({ timeout: 15000 });
     await btn('Mark as watched').waitFor({ timeout: 15000 });
   };
-  const progress = async () => {
-    const text = (await page.locator('[data-collection-progress]').textContent({ timeout: 15000 })).trim();
+  // The line is hidden at 0 watched, so absence is a count of 0; `settle` gives the keys read time to answer.
+  const progress = async ({ settle = false } = {}) => {
+    if (settle) await page.waitForTimeout(2000);
+    const line = page.locator('[data-collection-progress]');
+    if (!(await line.count())) return { text: '(no line: 0 watched)', watched: 0 };
+    const text = (await line.textContent({ timeout: 15000 })).trim();
     const m = text.match(/^You have watched (\d+) of (\d+)\.$/);
     if (!m) throw new Error(`collection line is "${text}"`);
     return { text, watched: Number(m[1]), total: Number(m[2]) };
@@ -52,20 +56,21 @@ export default async function seenMarksChecks({ page, base, test }) {
 
     await test('SM1: unmarked title has no mark; the collection line counts it out', async () => {
       await card().waitFor({ timeout: 15000 });
-      const before = await progress();
+      const before = await progress({ settle: true });
       if (await mark().count()) throw new Error('a mark on a title with no status');
       if ((await card().getAttribute('aria-labelledby')) !== null) throw new Error('unmarked card link has aria-labelledby');
       return before.text;
     });
 
     await test('SM2: Mark as watched puts "Watched" on its card without a reload, and the line counts it', async () => {
-      const before = await progress();
+      const before = await progress({ settle: true });
       await clickAndSettle(btn('Mark as watched'));
       await page.locator('#collection [data-seen-mark="watched"]').first().waitFor({ timeout: 15000 });
       if ((await mark().getAttribute('data-seen-mark')) !== 'watched') throw new Error('the marked card is not this movie');
       if ((await mark().getAttribute('aria-label')) !== 'Watched') throw new Error('mark has no "Watched" text alternative');
       const title = await card().getAttribute('aria-label');
       await page.locator('#collection').getByRole('link', { name: `${title} Watched`, exact: true }).waitFor({ timeout: 15000 });
+      await page.locator('[data-collection-progress]').waitFor({ timeout: 15000 });
       const after = await progress();
       if (after.watched !== before.watched + 1) throw new Error(`line went from "${before.text}" to "${after.text}"`);
       return `link "${title} Watched"; ${after.text}`;
