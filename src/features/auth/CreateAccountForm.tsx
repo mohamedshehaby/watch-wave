@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useActionState } from "react";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 import * as actions from "@/lib/actions";
 import type { CreateAccountFormState } from "@/lib/actions/createAccount";
@@ -10,7 +11,8 @@ import LabeledTextField from "@/features/auth/LabeledTextField";
 
 // React resets the form after an action, so a refused attempt hands the name and email back as defaults
 // (never the password) and the credentials for the sign-in come from the submitted FormData.
-type FormState = CreateAccountFormState & { values?: { name: string; email: string } };
+// `unconfirmed`: the request failed, so the account may or may not exist.
+type FormState = CreateAccountFormState & { values?: { name: string; email: string }; unconfirmed?: true };
 
 async function submit(prev: FormState, formData: FormData): Promise<FormState> {
   const values = { name: String(formData.get("name") ?? ""), email: String(formData.get("email") ?? "") };
@@ -19,11 +21,9 @@ async function submit(prev: FormState, formData: FormData): Promise<FormState> {
     result = await actions.createAccount({ errors: {} }, formData);
   } catch {
     // Offline, a 5xx, a tab older than the current deployment, or Next refusing the request's origin.
-    // Uncaught, this replaced the whole app with Next's blank "This page couldn't load".
-    return {
-      errors: { _form: ["Could not reach the server, so no account was created. Reload the page and try again."] },
-      values,
-    };
+    // Uncaught, this replaced the whole app with Next's blank "This page couldn't load". The server may
+    // still have created the account (only the response was lost), so never say that it did not.
+    return { errors: {}, values, unconfirmed: true };
   }
   if (!result.success) return { ...result, values };
   // The account exists by now, so a network failure here is not a crash.
@@ -67,7 +67,20 @@ function CreateAccountForm() {
         isInvalid={!!formState.errors.password}
         errorMessage={formState.errors.password?.join(", ")}
       />
-      <p role="alert" className="text-danger">{formState.errors._form}</p>
+      <p role="alert" className="text-danger">
+        {formState.unconfirmed ? (
+          <>
+            We could not confirm that your account was created. Reload the page and try again. If it then says
+            &quot;Email already exists&quot;, sign in or{" "}
+            <Link className="underline" href={paths.forgotPassword()}>
+              reset your password
+            </Link>
+            .
+          </>
+        ) : (
+          formState.errors._form
+        )}
+      </p>
       <FormSubmitButton>Create Account</FormSubmitButton>
     </form>
   );

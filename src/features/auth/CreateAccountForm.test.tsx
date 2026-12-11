@@ -18,11 +18,12 @@ const assign = vi.fn();
 
 async function fillAndSubmit() {
   const user = userEvent.setup();
-  render(<CreateAccountForm />);
+  const view = render(<CreateAccountForm />);
   await user.type(screen.getByLabelText("Name"), "Ada Lovelace");
   await user.type(screen.getByLabelText("Email"), "ada@example.com");
   await user.type(screen.getByLabelText("Password"), "a-test-value");
   await user.click(screen.getByRole("button", { name: "Create Account" }));
+  return view;
 }
 
 beforeEach(() => {
@@ -64,10 +65,36 @@ describe("CreateAccountForm submit", () => {
   it("shows a message in the form, without crashing, when the action itself rejects", async () => {
     mockCreateAccount.mockRejectedValue(new Error("Failed to fetch"));
     await fillAndSubmit();
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Could not reach the server, so no account was created. Reload the page and try again.",
-    );
+    expect((await screen.findByRole("alert")).textContent).toContain("We could not confirm that your account was created.");
     expect(mockSignIn).not.toHaveBeenCalled();
+  });
+
+  // The server may have created the account and only the response was lost, so the form must not claim
+  // that nothing was created, and it says what to do when the retry answers "Email already exists".
+  it("does not claim no account was created when the response was lost, and points to sign-in and the reset", async () => {
+    mockCreateAccount.mockRejectedValue(new TypeError("Failed to fetch"));
+    await fillAndSubmit();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe(
+      'We could not confirm that your account was created. Reload the page and try again. If it then says "Email already exists", sign in or reset your password.',
+    );
+    expect(alert.textContent).not.toMatch(/no account was created/i);
+    expect(screen.getByRole("link", { name: "reset your password" }).getAttribute("href")).toBe(paths.forgotPassword());
+  });
+
+  it("never shows the reset link for an ordinary refusal", async () => {
+    mockCreateAccount.mockResolvedValue({ errors: { _form: ["Email already exists"] } });
+    await fillAndSubmit();
+    expect(await screen.findByText("Email already exists")).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("never puts the password back after a refused attempt", async () => {
+    mockCreateAccount.mockResolvedValue({ errors: { name: ["Enter your name"] } });
+    const { container } = await fillAndSubmit();
+    expect(await screen.findByText("Enter your name")).toBeTruthy();
+    expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe("");
+    expect(container.innerHTML).not.toContain("a-test-value");
   });
 
   // The reported bug: a field error from the server became a native "Invalid value." on the input, which

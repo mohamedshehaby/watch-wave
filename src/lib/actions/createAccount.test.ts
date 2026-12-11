@@ -186,6 +186,16 @@ describe("createAccount", () => {
     expect((await createAccount({ errors: {} }, form({ ...valid, name: "\0" }))).errors.name).toEqual(["Enter your name"]);
   });
 
+  it.each([
+    ["a refused field", { ...valid, name: " " }, null],
+    ["a taken email", valid, { id: "u1" }],
+    ["success", valid, null],
+  ])("never returns the password (%s)", async (_l, fields, existing) => {
+    mockFindFirst.mockResolvedValue(existing);
+    mockCreate.mockResolvedValue({ id: "u9" });
+    expect(JSON.stringify(await createAccount({ errors: {} }, form(fields)))).not.toContain(valid.password);
+  });
+
   it("answers the generic message, logging no email, when the email lookup throws", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     mockFindFirst.mockRejectedValue(Object.assign(new Error("db down: ada@example.com"), { code: "P1001" }));
