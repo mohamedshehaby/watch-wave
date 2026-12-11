@@ -35,6 +35,13 @@ beforeEach(() => {
 });
 
 describe("updateName", () => {
+  it("strips NUL, which Postgres would refuse, and treats a NUL-only name as invalid", async () => {
+    mockCurrentUserId.mockResolvedValue("u1");
+    expect(await updateName({ name: "A\0da" })).toEqual({ name: "Ada" });
+    expect(mockUpdate).toHaveBeenCalledWith({ where: { id: "u1" }, data: { name: "Ada" } });
+    expect(await updateName({ name: "\0" })).toEqual({ error: "invalid" });
+  });
+
   it("returns unauthenticated without writing", async () => {
     mockCurrentUserId.mockResolvedValue(null);
     expect(await updateName({ name: "Ada" })).toEqual({ error: "unauthenticated" });

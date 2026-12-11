@@ -178,6 +178,14 @@ describe("createAccount", () => {
     expect(mockCreate).toHaveBeenCalledTimes(1);
   });
 
+  it("strips NUL from the name, which Postgres would refuse", async () => {
+    mockFindFirst.mockResolvedValue(null);
+    mockCreate.mockResolvedValue({ id: "u9" });
+    expect(await createAccount({ errors: {} }, form({ ...valid, name: "A\0da" }))).toEqual({ errors: {}, success: true });
+    expect(mockCreate.mock.calls[0][0].data.name).toBe("Ada");
+    expect((await createAccount({ errors: {} }, form({ ...valid, name: "\0" }))).errors.name).toEqual(["Enter your name"]);
+  });
+
   it("answers the generic message, logging no email, when the email lookup throws", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     mockFindFirst.mockRejectedValue(Object.assign(new Error("db down: ada@example.com"), { code: "P1001" }));
