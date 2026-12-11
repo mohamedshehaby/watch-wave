@@ -145,6 +145,14 @@ describe("searchMulti", () => {
     expect(result.totalPages).toBe(rawSearch.total_pages);
     expect(result.totalResults).toBe(rawSearch.total_results);
   });
+
+  it("asks TMDB in the given locale, genre names included (a route handler has no page locale)", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ results: [], genres: [], page: 1, total_pages: 0, total_results: 0 }) });
+    vi.stubGlobal("fetch", fetchMock);
+    await searchMulti("matrix", 1, "ar");
+    const languages = fetchMock.mock.calls.map((c) => new URL(String(c[0])).searchParams.get("language"));
+    expect(languages).toEqual(["ar-SA", "ar-SA", "ar-SA"]);
+  });
 });
 
 describe("searchMovies", () => {

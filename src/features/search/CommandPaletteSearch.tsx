@@ -3,6 +3,8 @@ import React, { useEffect, useState } from "react";
 import { paths } from "@/app/paths";
 import Image from "next/image";
 import { useRouter } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
+import { useLocale } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import {
   PALETTE_RESULT_LIMIT, buildPaletteRows, moveActiveIndex,
@@ -22,8 +24,10 @@ export const PALETTE_INPUT_ID = "command-palette-input";
 
 const LISTBOX_ID = "command-palette-listbox";
 
-async function fetchHits(query: string): Promise<SearchHit[]> {
-  const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+// The English request is unchanged; any other language names itself, because the route handler has no page.
+async function fetchHits(query: string, locale: string): Promise<SearchHit[]> {
+  const language = locale === routing.defaultLocale ? "" : `&locale=${locale}`;
+  const response = await fetch(`/api/search?q=${encodeURIComponent(query)}${language}`);
   if (!response.ok) throw new Error(`/api/search responded ${response.status}`);
   const page = (await response.json()) as Paginated<SearchHit>;
   return page.items.slice(0, PALETTE_RESULT_LIMIT);
@@ -37,6 +41,7 @@ async function fetchHits(query: string): Promise<SearchHit[]> {
 function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [value, setValue] = useState("");
+  const locale = useLocale();
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -47,7 +52,7 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
 
   const { data, isError } = useQuery({
     queryKey: ["palette-search", debouncedQuery],
-    queryFn: () => fetchHits(debouncedQuery),
+    queryFn: () => fetchHits(debouncedQuery, locale),
     enabled: debouncedQuery.length > 0,
     staleTime: PALETTE_STALE_TIME_MS,
     retry: false,

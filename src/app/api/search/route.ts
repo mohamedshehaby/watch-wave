@@ -1,4 +1,5 @@
 import { TmdbError } from "@/lib/tmdb/client";
+import { toLocale } from "@/i18n/href";
 import { parsePage } from "@/lib/params";
 import { searchMulti } from "@/lib/tmdb/search";
 
@@ -27,10 +28,13 @@ export async function GET(request: Request): Promise<Response> {
   const query = (searchParams.get("q") ?? "").trim().slice(0, MAX_QUERY_LENGTH);
   const page = parsePage(searchParams.get("page") ?? undefined);
 
+  // A route handler has no page, so the palette says which language it is in (`&locale=ar`).
+  const locale = toLocale(searchParams.get("locale"));
+
   if (!query) return Response.json(EMPTY_PAGE, { headers: CACHED });
 
   try {
-    return Response.json(await searchMulti(query, page), { headers: CACHED });
+    return Response.json(await searchMulti(query, page, locale), { headers: CACHED });
   } catch (error: unknown) {
     if (error instanceof TmdbError) {
       console.warn(`/api/search upstream failure (status ${error.status})`, error);

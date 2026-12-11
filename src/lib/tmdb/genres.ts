@@ -12,12 +12,15 @@ function toMap(list: RawGenreList): GenreMap {
 // React cache() dedupes within a request; fetch's data cache (24h revalidate in
 // tmdbFetch) dedupes across requests. unstable_cache is not used because Next 16
 // steers away from it and fetch caching already gives the same behavior here.
+//
+// `language` is only for callers without a page (a route handler or server action that was told
+// the visitor's locale): everything else leaves it out and gets the language of the page.
 export const getMovieGenreMap = cache(
-  async (): Promise<GenreMap> => toMap(await tmdbFetch<RawGenreList>("/genre/movie/list")),
+  async (language?: string): Promise<GenreMap> => toMap(await tmdbFetch<RawGenreList>("/genre/movie/list", { language })),
 );
 
 export const getTvGenreMap = cache(
-  async (): Promise<GenreMap> => toMap(await tmdbFetch<RawGenreList>("/genre/tv/list")),
+  async (language?: string): Promise<GenreMap> => toMap(await tmdbFetch<RawGenreList>("/genre/tv/list", { language })),
 );
 
 /** Resolve genre ids to names, dropping unknown ids, capped at `limit`. */

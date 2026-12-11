@@ -1,3 +1,5 @@
+import { tmdbLanguage } from "@/i18n/format";
+import type { Locale } from "@/i18n/routing";
 import { tmdbFetch } from "./client";
 import { genreNames, getMovieGenreMap, getTvGenreMap, type GenreMap } from "./genres";
 import type { RawKnownFor, RawMovieResult, RawPaginated, RawSearchMultiResult } from "./types.raw";
@@ -86,14 +88,17 @@ export function firstNonEmptyKind(counts: HitCounts): SearchHit["kind"] {
   return KIND_ORDER.find((kind) => counts[kind] > 0) ?? "movie";
 }
 
-export async function searchMulti(query: string, page = 1): Promise<Paginated<SearchHit>> {
+export async function searchMulti(query: string, page = 1, locale?: Locale): Promise<Paginated<SearchHit>> {
+  // Only /api/search passes a locale: a route handler has no page to take the language from.
+  const language = locale && tmdbLanguage(locale);
   const [movieGenres, tvGenres, raw] = await Promise.all([
-    getMovieGenreMap(),
-    getTvGenreMap(),
+    getMovieGenreMap(language),
+    getTvGenreMap(language),
     tmdbFetch<RawPaginated<RawSearchMultiResult>>("/search/multi", {
       query,
       page,
       include_adult: "false",
+      language,
     }),
   ]);
 

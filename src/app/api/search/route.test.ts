@@ -30,17 +30,25 @@ describe("GET /api/search", () => {
     expect(await response.json()).toEqual({
       items: [movieHit], page: 1, totalPages: 1, totalResults: 1,
     });
-    expect(mockSearch).toHaveBeenCalledWith("matrix", 1);
+    expect(mockSearch).toHaveBeenCalledWith("matrix", 1, "en");
+  });
+
+  it("searches in the language the palette says it is in, and in English for anything else", async () => {
+    mockSearch.mockResolvedValue(page());
+    await call("/api/search?q=matrix&locale=ar");
+    expect(mockSearch).toHaveBeenLastCalledWith("matrix", 1, "ar");
+    await call("/api/search?q=matrix&locale=fr");
+    expect(mockSearch).toHaveBeenLastCalledWith("matrix", 1, "en");
   });
 
   it("passes a clamped integer page through", async () => {
     mockSearch.mockResolvedValue(page());
     await call("/api/search?q=matrix&page=3");
-    expect(mockSearch).toHaveBeenCalledWith("matrix", 3);
+    expect(mockSearch).toHaveBeenCalledWith("matrix", 3, "en");
     await call("/api/search?q=matrix&page=0");
-    expect(mockSearch).toHaveBeenLastCalledWith("matrix", 1);
+    expect(mockSearch).toHaveBeenLastCalledWith("matrix", 1, "en");
     await call("/api/search?q=matrix&page=banana");
-    expect(mockSearch).toHaveBeenLastCalledWith("matrix", 1);
+    expect(mockSearch).toHaveBeenLastCalledWith("matrix", 1, "en");
   });
 
   it("trims and truncates the query at MAX_QUERY_LENGTH", async () => {
@@ -48,7 +56,7 @@ describe("GET /api/search", () => {
     expect(MAX_QUERY_LENGTH).toBe(100);
     const long = "a".repeat(150);
     await call(`/api/search?q=%20${long}%20`);
-    expect(mockSearch).toHaveBeenCalledWith("a".repeat(100), 1);
+    expect(mockSearch).toHaveBeenCalledWith("a".repeat(100), 1, "en");
   });
 
   it("returns an empty page with HTTP 200 for a blank query without calling TMDB", async () => {
