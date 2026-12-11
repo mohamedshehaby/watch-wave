@@ -60,7 +60,8 @@ describe("SharedListView", () => {
     expect(screen.getByText("2 titles · A list on Watch Wave")).toBeInTheDocument();
     const cards = screen.getAllByTestId("card");
     expect(cards).toHaveLength(2);
-    for (const card of cards) expect(card).toHaveTextContent('["media"]');
+    // seenMark is the opt-out (false): a public page never shows the viewer's own marks.
+    for (const card of cards) expect(card).toHaveTextContent('["media","seenMark"]');
     expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
   });
 

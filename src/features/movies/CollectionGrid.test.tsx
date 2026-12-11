@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import CollectionGrid from "@/features/movies/CollectionGrid";
 import type { Collection } from "@/lib/types";
 
+// Signed out: no seen marks, and no QueryClient needed.
+vi.mock("@/features/library/useSeenKeys", () => ({ useSeenKeys: () => undefined }));
 vi.mock("@/features/media/MediaCard", () => ({
   default: ({ media }: { media: { title: string } }) => <div data-testid="card">{media.title}</div>,
 }));

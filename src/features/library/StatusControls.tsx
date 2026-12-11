@@ -6,6 +6,7 @@ import { FaBookmark, FaCircleCheck, FaRegBookmark, FaRegCircleCheck } from "reac
 import { saveFailedToast } from "@/features/common/saveFailedToast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getWatchStatus, setWatchStatus } from "@/lib/actions/watchStatus";
+import { seenKey, seenQueryKey, withSeen, type SeenMap } from "@/lib/seenKeys";
 import type { LibraryMedia, WatchStateValue } from "@/lib/types";
 
 const BUTTON =
@@ -57,6 +58,12 @@ export default function StatusControls({
         return;
       }
       queryClient.setQueryData(queryKey, result.status);
+      // The browse cards' marks: patched in place (only if already loaded), so Back shows the new one.
+      if (user) {
+        queryClient.setQueryData<SeenMap>(seenQueryKey(user.id), (old) =>
+          old ? withSeen(old, seenKey(mediaType, tmdbId), result.status) : old,
+        );
+      }
       router.refresh(); // drops router-cached /watchlist, /favorites, home rows so Back is not stale
     },
   });

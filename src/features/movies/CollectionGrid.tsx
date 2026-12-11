@@ -1,6 +1,7 @@
 import React from "react";
 import Heading from "@/components/Heading";
 import MediaCard from "@/features/media/MediaCard";
+import CollectionProgress from "@/features/movies/CollectionProgress";
 import type { Collection } from "@/lib/types";
 
 function CollectionGrid({ collection }: { collection: Collection }) {
@@ -14,6 +15,8 @@ function CollectionGrid({ collection }: { collection: Collection }) {
           <MediaCard media={part} key={part.id} />
         ))}
       </div>
+      {/* Below the grid: it arrives after the session and keys load, and here it moves nothing above it. */}
+      <CollectionProgress ids={collection.parts.map((part) => part.id)} />
     </section>
   );
 }

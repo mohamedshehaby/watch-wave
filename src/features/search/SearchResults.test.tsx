@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import SearchResults from "@/features/search/SearchResults";
 import type { SearchHit } from "@/lib/types";
 
+// Signed out: no seen marks, and no QueryClient needed.
+vi.mock("@/features/library/useSeenKeys", () => ({ useSeenKeys: () => undefined }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
