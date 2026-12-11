@@ -910,6 +910,99 @@ await test('50. /notes redirects to /auth signed out; detail pages have no "Your
   return '/notes 307 -> /auth; no note section on a movie or a series';
 });
 
+// Arabic version (/ar, right-to-left). English must be untouched; Arabic must stay Arabic as you move around.
+await test('54. /ar and /ar/movies/13 render lang="ar" dir="rtl" with an Arabic navbar', D, async (page) => {
+  const out = [];
+  for (const path of ['/ar', '/ar/movies/13']) {
+    const res = await page.goto(base + path, { waitUntil: 'load' });
+    if (!res || res.status() !== 200) throw new Error(`${path} returned ${res ? res.status() : 'nothing'}`);
+    const html = await page.locator('html').evaluate((el) => ({ lang: el.lang, dir: el.dir, direction: getComputedStyle(el).direction }));
+    if (html.lang !== 'ar' || html.dir !== 'rtl' || html.direction !== 'rtl') throw new Error(`${path}: ${JSON.stringify(html)}`);
+    if (!(await page.locator('nav a[href="/ar/trending"]', { hasText: 'الرائج' }).count())) throw new Error(`${path}: no Arabic "Trending" link to /ar/trending`);
+    out.push(`${path} ${html.lang}/${html.dir}`);
+  }
+  return out.join(', ');
+});
+
+await test('55. English pages keep lang="en", no dir, English navbar, unprefixed links', D, async (page) => {
+  const out = [];
+  for (const path of ['/', '/movies/13']) {
+    const res = await page.goto(base + path, { waitUntil: 'load' });
+    if (!res || res.status() !== 200) throw new Error(`${path} returned ${res ? res.status() : 'nothing'}`);
+    const html = await page.locator('html').evaluate((el) => ({ lang: el.lang, dir: el.getAttribute('dir'), direction: getComputedStyle(el).direction }));
+    if (html.lang !== 'en' || html.dir !== null || html.direction !== 'ltr') throw new Error(`${path}: ${JSON.stringify(html)}`);
+    if (!(await page.locator('nav a[href="/trending"]', { hasText: 'Trending' }).count())) throw new Error(`${path}: no English "Trending" link`);
+    const prefixed = await page.locator('a[href^="/ar/"]').count();
+    // The language link is the one way into /ar from an English page.
+    const switcher = await page.locator('a[data-language-switcher][href^="/ar"]').count();
+    if (prefixed - switcher > 0) throw new Error(`${path}: ${prefixed - switcher} links under /ar on an English page`);
+    out.push(`${path} ${html.lang}`);
+  }
+  return out.join(', ');
+});
+
+await test('56. links on an Arabic page stay under /ar, by href and by client-side navigation', D, async (page) => {
+  await page.goto(base + '/ar', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  const hrefs = await page.locator('main a[href^="/"]').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+  if (hrefs.length < 10) throw new Error(`only ${hrefs.length} internal links on /ar`);
+  const escaped = hrefs.filter((h) => h !== '/ar' && !h.startsWith('/ar/') && !h.startsWith('/ar?'));
+  if (escaped.length) throw new Error('links leaving /ar: ' + escaped.slice(0, 5).join(', '));
+  // A HeroUI link (React Aria's router) and a card link (next-intl's Link).
+  await page.locator('nav a[href="/ar/trending"]').first().click();
+  await page.waitForURL(/\/ar\/trending$/, { timeout: 15000 });
+  await page.locator('main a[href^="/ar/movies/"]').first().click();
+  await page.waitForURL(/\/ar\/movies\/\d+$/, { timeout: 15000 });
+  const lang = await page.locator('html').getAttribute('lang');
+  if (lang !== 'ar') throw new Error(`after navigating, lang="${lang}"`);
+  return `${hrefs.length} links, all under /ar; nav and card clicks ended at ${new URL(page.url()).pathname}`;
+});
+
+await test('57. Arabic status codes: /ar/movies/999999999 and /ar/nope are 404s; /en/... redirects to the unprefixed URL', D, async (page) => {
+  const out = [];
+  for (const path of ['/ar/movies/999999999', '/ar/series/999999999', '/ar/nope', '/ar/l/not-a-token']) {
+    const res = await page.request.get(base + path, { maxRedirects: 0 });
+    if (res.status() !== 404) throw new Error(`${path} returned ${res.status()}`);
+    out.push(`${path} 404`);
+  }
+  const en = await page.request.get(base + '/en/movies/13', { maxRedirects: 0 });
+  if (en.status() !== 308 || en.headers()['location'] !== '/movies/13') throw new Error(`/en/movies/13: ${en.status()} -> ${en.headers()['location']}`);
+  const shared = await page.request.get(base + '/ar/l/not-a-token', { maxRedirects: 0 });
+  if (shared.headers()['referrer-policy'] !== 'no-referrer') throw new Error('/ar/l/... has no Referrer-Policy: no-referrer');
+  return out.join(', ') + ', /en/movies/13 308 -> /movies/13';
+});
+
+await test('58. /ar/watchlist signed out ends at /ar/auth; signed-in-only Arabic pages are a 307 to /ar/auth', D, async (page) => {
+  for (const path of ['/ar/lists', '/ar/notes', '/ar/pick', '/ar/stats', '/ar/following', '/ar/import', '/ar/profiles']) {
+    const res = await page.request.get(base + path, { maxRedirects: 0 });
+    const location = res.headers()['location'] || '';
+    if (res.status() !== 307 || location !== '/ar/auth') throw new Error(`${path}: ${res.status()} -> ${location}`);
+  }
+  // /watchlist has a loading.tsx, so (as in English) the redirect arrives after a streamed 200.
+  await page.goto(base + '/ar/watchlist', { waitUntil: 'load' });
+  await page.waitForURL(/\/ar\/auth$/, { timeout: 15000 });
+  const lang = await page.locator('html').getAttribute('lang');
+  if (lang !== 'ar') throw new Error(`/ar/auth has lang="${lang}"`);
+  return '7 pages 307 -> /ar/auth; /ar/watchlist ends at /ar/auth';
+});
+
+await test('59. the language link goes to the same page in the other language, query string included', D, async (page) => {
+  await page.goto(base + '/movies?list=popular&page=2', { waitUntil: 'load' });
+  const toArabic = page.locator('nav a[data-language-switcher]:visible');
+  const attrs = await toArabic.evaluate((el) => ({ lang: el.lang, hreflang: el.hreflang, text: el.textContent }));
+  if (attrs.lang !== 'ar' || attrs.hreflang !== 'ar' || attrs.text !== 'العربية') throw new Error(`English page link: ${JSON.stringify(attrs)}`);
+  await toArabic.click();
+  await page.waitForURL((url) => url.pathname === '/ar/movies' && url.search === '?list=popular&page=2', { timeout: 15000 });
+  if ((await page.locator('html').getAttribute('dir')) !== 'rtl') throw new Error('Arabic page is not rtl after switching');
+  const toEnglish = page.locator('nav a[data-language-switcher]:visible');
+  const back = await toEnglish.evaluate((el) => ({ lang: el.lang, text: el.textContent }));
+  if (back.lang !== 'en' || back.text !== 'English') throw new Error(`Arabic page link: ${JSON.stringify(back)}`);
+  await toEnglish.click();
+  await page.waitForURL((url) => url.pathname === '/movies' && url.search === '?list=popular&page=2', { timeout: 15000 });
+  if ((await page.locator('html').getAttribute('lang')) !== 'en') throw new Error('English page is not lang="en" after switching back');
+  return '/movies?list=popular&page=2 -> /ar/movies?list=popular&page=2 -> back';
+});
+
 await browser.close();
 
 let failed = 0;
