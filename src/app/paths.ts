@@ -106,6 +106,8 @@ export const paths = {
     withPage(withQuery(`/lists/${id}`, setFind(new URLSearchParams(), find).toString()), page),
   // A list's public, read-only link; short because it goes in chat messages.
   sharedList: (token: string, page?: number) => withPage(`/l/${token}`, page),
+  /** A user's private calendar feed (a route handler, not a page). */
+  calendarFeed: (token: string) => `/cal/${token}`,
   // No year = the route's default (the current year).
   stats: (year?: number | "all") => (year === undefined ? "/stats" : `/stats?year=${year}`),
   importLibrary: () => "/import",
