@@ -70,7 +70,8 @@ function MediaCard({
 }) {
   const src = backdropUrl(media.backdropPath, "w500");
   const id = useId();
-  const seen = useSeenKeys(seenMark)?.get(seenKey(media.mediaType, media.id));
+  // Never beside the rating badge: both own the top-left corner.
+  const seen = useSeenKeys(seenMark && userRating === undefined)?.get(seenKey(media.mediaType, media.id));
   const linkId = `${id}-link`;
   const markId = `${id}-seen`;
 

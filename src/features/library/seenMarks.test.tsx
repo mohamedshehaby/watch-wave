@@ -74,6 +74,48 @@ describe("seen marks", () => {
     expect(document.querySelector("[data-seen-mark]")).toBeNull();
   });
 
+  it("an opted-out card stays unmarked even when a browse card has warmed the shared cache", async () => {
+    show(<><MediaCard media={card(1, "Alpha")} /><MediaCard media={card(1, "Library copy")} seenMark={false} /></>);
+    await screen.findByRole("link", { name: "Alpha Watched" });
+    expect(document.querySelectorAll("[data-seen-mark]")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Library copy" })).not.toHaveAttribute("aria-labelledby");
+  });
+
+  it("never draws the mark on a card that shows the rating badge (same corner)", async () => {
+    show(<><MediaCard media={card(1, "Alpha")} /><MediaCard media={card(1, "Rated")} userRating={8} /></>);
+    await screen.findByRole("link", { name: "Alpha Watched" });
+    expect(document.querySelectorAll("[data-seen-mark]")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Rated" })).not.toHaveAttribute("aria-labelledby");
+  });
+
+  it("the collection line is hidden when none of its parts is watched", async () => {
+    show(<><MediaCard media={card(1, "Alpha")} /><CollectionProgress ids={[2, 3]} /></>);
+    await screen.findByRole("link", { name: "Alpha Watched" });
+    expect(document.querySelector("[data-collection-progress]")).toBeNull();
+  });
+
+  it("a keys read still in flight when a write confirms cannot bring back the old state", async () => {
+    let answerStale!: (keys: { watched: string[]; watchlist: string[] }) => void;
+    vi.mocked(getSeenKeys)
+      .mockReturnValueOnce(new Promise((resolve) => { answerStale = resolve; }))
+      .mockResolvedValue({ watched: ["movie:2"], watchlist: [] });
+    vi.mocked(setWatchStatus).mockResolvedValue({ status: "watched" });
+    show(
+      <>
+        <MediaCard media={card(2, "Beta")} />
+        <StatusControls mediaType="movie" tmdbId={2} title="Beta" posterPath={null} initialStatus="watchlist" />
+      </>,
+    );
+    await waitFor(() => expect(getSeenKeys).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: "Mark as watched" }));
+    await screen.findByRole("button", { name: "Mark as unwatched" });
+    answerStale({ watched: [], watchlist: ["movie:2"] }); // what the database held before the write
+    expect(await screen.findByRole("link", { name: "Beta Watched" })).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("link", { name: "Beta On your watchlist" })).not.toBeInTheDocument();
+    expect(getSeenKeys).toHaveBeenCalledTimes(2);
+  });
+
   it("the collection line counts watched parts from the same read", async () => {
     show(<><MediaCard media={card(1, "Alpha")} /><CollectionProgress ids={[1, 2, 3]} /></>);
     expect(await screen.findByText("You have watched 1 of 3.")).toBeInTheDocument();

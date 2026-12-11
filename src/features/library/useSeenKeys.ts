@@ -5,7 +5,7 @@ import { seenQueryKey, toSeenMap, type SeenMap } from "@/lib/seenKeys";
 
 /**
  * The signed-in user's watched/watchlist keys: one read shared by every card on the page.
- * `undefined` signed out (no request is made) and until the read has answered.
+ * `undefined` signed out (no request is made), when not `enabled`, and until the read has answered.
  */
 export function useSeenKeys(enabled = true): SeenMap | undefined {
   const { user } = useCurrentUser();
@@ -14,5 +14,6 @@ export function useSeenKeys(enabled = true): SeenMap | undefined {
     queryFn: async () => toSeenMap(await getSeenKeys()),
     enabled: enabled && Boolean(user),
   });
-  return user ? data : undefined;
+  // A disabled query still hands back cached data, so an opted-out card must be refused here.
+  return enabled && user ? data : undefined;
 }
