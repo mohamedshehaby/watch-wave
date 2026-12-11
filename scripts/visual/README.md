@@ -452,6 +452,11 @@ check files exist.
   the real Type select, the no-match state and its reset; no overflow at 390px; and that "Mark as watched" leaves the
   title on screen until the next pick, then drops it. A `finally` clears both movies. `behavior.mjs` check 49 is the
   signed-out side: `/pick` is a 307 to `/auth`.
+- **History.** `signed-in/history.mjs` marks `/movies/11` (used by no other module) watched from its hero,
+  then expects it as an entry of today's (UTC) day on `/history`, under an absolute date heading, with the
+  days in descending order; it filters with the year select, checks a page past the end redirects and keeps
+  the year, and follows the `/stats` link and the avatar menu's "History" item. It puts the movie back to
+  unwatched in a `finally`. Days carry `data-history-day`, rows `data-history-entry`.
 - **Stats.** `signed-in/stats.mjs` reads `/stats` (this year), marks the movie hero watched and rates it
   7, then expects the movies tile up by one, a non-zero hours tile (it streams in after the TMDB pass)
   and the rating-7 bin up by one; it switches the year select to "All time", and follows the Account
