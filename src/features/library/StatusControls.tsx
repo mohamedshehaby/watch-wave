@@ -60,9 +60,17 @@ export default function StatusControls({
       queryClient.setQueryData(queryKey, result.status);
       // The browse cards' marks: patched in place (only if already loaded), so Back shows the new one.
       if (user) {
-        queryClient.setQueryData<SeenMap>(seenQueryKey(user.id), (old) =>
+        const seenKeys = seenQueryKey(user.id);
+        queryClient.setQueryData<SeenMap>(seenKeys, (old) =>
           old ? withSeen(old, seenKey(mediaType, tmdbId), result.status) : old,
         );
+        // A read that started before this write may answer with the old state: drop it and read again.
+        // (Cancel first: a first read, with no data yet, is otherwise joined rather than restarted.)
+        if (queryClient.isFetching({ queryKey: seenKeys })) {
+          void queryClient
+            .cancelQueries({ queryKey: seenKeys })
+            .then(() => queryClient.invalidateQueries({ queryKey: seenKeys }));
+        }
       }
       router.refresh(); // drops router-cached /watchlist, /favorites, home rows so Back is not stale
     },
