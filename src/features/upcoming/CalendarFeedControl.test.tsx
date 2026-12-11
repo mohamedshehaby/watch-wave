@@ -4,7 +4,9 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const { mockSet, mockReset, mockRefresh, mockSaveFailed, mockShareLink } = vi.hoisted(() => ({
+const { mockSet, mockReset, mockRefresh, mockSaveFailed, mockShareLink, mockSuccess, mockDanger } = vi.hoisted(() => ({
+  mockSuccess: vi.fn(),
+  mockDanger: vi.fn(),
   mockSet: vi.fn(),
   mockReset: vi.fn(),
   mockRefresh: vi.fn(),
@@ -26,6 +28,7 @@ vi.mock("@heroui/react", async (importOriginal) => {
   return {
     ...actual,
     AlertDialog: Object.assign(Pass, { Backdrop, Container: Pass, Dialog: Pass, Header: Pass, Heading: Pass, Body: Pass, Footer: Pass }),
+    toast: { ...actual.toast, success: mockSuccess, danger: mockDanger },
   };
 });
 
@@ -58,13 +61,19 @@ describe("CalendarFeedControl", () => {
   it("off: says who can see what, and shows no link", () => {
     setup(null);
     expect(toggle()).not.toBeChecked();
-    expect(screen.getByText(/Anyone with the link can see\s+which series you follow\./)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Anyone with this link can see\s+which series you follow and which new episodes you have not watched\./),
+    ).toBeInTheDocument();
     expect(linkField()).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reset link" })).not.toBeInTheDocument();
   });
 
-  it("on: shows the absolute link read-only, copies it, and offers a webcal link", async () => {
+  it("on: shows the absolute link read-only, copies it to the clipboard only, and offers a webcal link", async () => {
     const { user } = setup(TOKEN);
+    // A secret link never goes to the OS share sheet, even where one exists.
+    const share = vi.fn();
+    Object.defineProperty(navigator, "share", { value: share, configurable: true });
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     expect(toggle()).toBeChecked();
     expect(linkField()).toHaveValue(link(TOKEN));
     expect(linkField()).toHaveAttribute("readonly");
@@ -73,7 +82,49 @@ describe("CalendarFeedControl", () => {
       `webcal://${window.location.host}/cal/${TOKEN}`,
     );
     await user.click(screen.getByRole("button", { name: "Copy link" }));
-    expect(mockShareLink).toHaveBeenCalledWith("Watch Wave episodes", link(TOKEN));
+    expect(writeText).toHaveBeenCalledWith(link(TOKEN));
+    await waitFor(() => expect(mockSuccess).toHaveBeenCalledWith("Link copied"));
+    expect(share).not.toHaveBeenCalled();
+    expect(mockShareLink).not.toHaveBeenCalled();
+
+    writeText.mockRejectedValue(new Error("denied"));
+    await user.click(screen.getByRole("button", { name: "Copy link" }));
+    await waitFor(() => expect(mockDanger).toHaveBeenCalledWith("Could not copy the link"));
+    Reflect.deleteProperty(navigator, "share");
+  });
+
+  it("a refresh rendered before this tab's latest answer never brings a dead link back", async () => {
+    mockSet.mockResolvedValue({ token: TOKEN });
+    mockReset.mockResolvedValue({ token: NEW_TOKEN });
+    const { user, rerender } = setup(null);
+    await user.click(toggle());
+    await waitFor(() => expect(linkField()).toHaveValue(link(TOKEN)));
+    // Reset before the first router.refresh() has landed.
+    await user.click(screen.getByRole("button", { name: "Reset link" }));
+    await user.click(inDialog("Reset link"));
+    await waitFor(() => expect(linkField()).toHaveValue(link(NEW_TOKEN)));
+    // The first refresh arrives late, rendered before the reset: its token is already dead.
+    rerender(TOKEN);
+    expect(linkField()).toHaveValue(link(NEW_TOKEN));
+    // The second refresh catches up; after that a change made elsewhere is adopted again.
+    rerender(NEW_TOKEN);
+    expect(linkField()).toHaveValue(link(NEW_TOKEN));
+    rerender(null);
+    expect(toggle()).not.toBeChecked();
+    expect(linkField()).not.toBeInTheDocument();
+  });
+
+  it("a late refresh from before turning the feed back on does not switch it off", async () => {
+    mockSet.mockResolvedValueOnce({ token: null }).mockResolvedValueOnce({ token: NEW_TOKEN });
+    const { user, rerender } = setup(TOKEN);
+    await user.click(toggle());
+    await user.click(inDialog("Turn off"));
+    await waitFor(() => expect(linkField()).not.toBeInTheDocument());
+    await user.click(toggle());
+    await waitFor(() => expect(linkField()).toHaveValue(link(NEW_TOKEN)));
+    rerender(null);
+    expect(toggle()).toBeChecked();
+    expect(linkField()).toHaveValue(link(NEW_TOKEN));
   });
 
   it("turning on needs no confirmation, shows the minted link and refreshes", async () => {

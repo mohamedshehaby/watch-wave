@@ -48,7 +48,7 @@ export default async function calendarChecks({ page, base, test }) {
       // An aborted run may have left the feed on.
       if (await toggle().isChecked()) await turnOff();
       if (await field().count()) throw new Error('a link is shown while the feed is off');
-      await page.getByText('Anyone with the link can see', { exact: false }).waitFor({ timeout: 5000 });
+      await page.getByText('Anyone with this link can see', { exact: false }).waitFor({ timeout: 5000 });
 
       await press();
       await field().waitFor({ timeout: T });

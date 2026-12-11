@@ -3,13 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
-import { AlertDialog, Button, Description, Input, Label, Switch, TextField } from "@heroui/react";
+import { AlertDialog, Button, Description, Input, Label, Switch, TextField, toast } from "@heroui/react";
 import { paths } from "@/app/paths";
-import { shareLink } from "@/features/common/ShareButton";
 import { saveFailedToast } from "@/features/common/saveFailedToast";
 import { useIsHydrated } from "@/hooks/useIsHydrated";
 import { resetCalendarFeed, setCalendarFeed } from "@/lib/actions/calendarFeed";
-import { CALENDAR_NAME } from "@/lib/calendarFeed";
 
 type Change = "on" | "off" | "reset";
 
@@ -26,6 +24,16 @@ const CONFIRM = {
   },
 };
 
+/** Clipboard only, never the OS share sheet: the link is a secret, not something to post. */
+async function copyLink(url: string) {
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.success("Link copied");
+  } catch {
+    toast.danger("Could not copy the link");
+  }
+}
+
 /** The "Subscribe in your calendar" switch on /upcoming: off by default, on shows the private feed link. */
 export default function CalendarFeedControl({ token: initialToken }: { token: string | null }) {
   const router = useRouter();
@@ -34,10 +42,14 @@ export default function CalendarFeedControl({ token: initialToken }: { token: st
   // Adopt the server's token when it changes (router.refresh() after another tab reset or turned off the
   // link), adjusting state during render so focus stays; an unchanged prop never overwrites this tab's answer.
   const [serverToken, setServerToken] = useState(initialToken);
+  // This tab's latest answer, until the server's prop catches up with it. A refresh rendered before that
+  // answer (turn on, then reset before the first refresh lands) carries an older, dead token: not adopted.
+  const [awaiting, setAwaiting] = useState<{ token: string | null } | null>(null);
   if (initialToken !== serverToken) {
     setServerToken(initialToken);
-    setToken(initialToken);
+    if (!awaiting) setToken(initialToken);
   }
+  if (awaiting && initialToken === awaiting.token) setAwaiting(null);
   const [confirming, setConfirming] = useState<"off" | "reset" | null>(null);
   // The dialog keeps its last wording while it animates closed.
   const [lastConfirm, setLastConfirm] = useState<"off" | "reset">("off");
@@ -51,7 +63,10 @@ export default function CalendarFeedControl({ token: initialToken }: { token: st
       change === "reset" ? resetCalendarFeed() : setCalendarFeed({ enabled: change === "on" }),
     onError: () => saveFailedToast(),
     onSuccess: (result) => {
-      if ("token" in result) setToken(result.token);
+      if ("token" in result) {
+        setToken(result.token);
+        setAwaiting({ token: result.token });
+      }
       // Confirmed: a router-cached /upcoming must not show a dead link on Back. Signed out: the refreshed
       // page redirects to /auth.
       router.refresh();
@@ -85,8 +100,8 @@ export default function CalendarFeedControl({ token: initialToken }: { token: st
           Subscribe in your calendar
         </Switch.Content>
         <Description>
-          A private link adds these episodes to Google, Apple or Outlook calendar. Anyone with the link can see
-          which series you follow.
+          A private link adds these episodes to Google, Apple or Outlook calendar. Anyone with this link can see
+          which series you follow and which new episodes you have not watched.
         </Description>
       </Switch>
       {on && url && (
@@ -96,7 +111,7 @@ export default function CalendarFeedControl({ token: initialToken }: { token: st
               <Label>Calendar link</Label>
               <Input />
             </TextField>
-            <Button onPress={() => shareLink(CALENDAR_NAME, url)} variant="secondary">
+            <Button onPress={() => copyLink(url)} variant="secondary">
               Copy link
             </Button>
           </div>
