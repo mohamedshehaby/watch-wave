@@ -38,6 +38,10 @@ export function foldLine(line: string): string {
   return out.join("\r\n");
 }
 
+/** A real calendar day: `2026-02-30` parses (as March 2) but is not one. */
+const isRealDate = (value: string) =>
+  ISO_DATE.test(value) && !Number.isNaN(Date.parse(value)) && shift(value, 0) === value;
+
 const compact = (isoDate: string) => isoDate.replaceAll("-", "");
 
 /** "Show · S2 E5 — Episode name": one label, the same parts the /upcoming row shows. */
@@ -71,7 +75,7 @@ export function buildCalendar(input: {
   ];
   for (const e of [...recent, ...thisWeek, ...later]) {
     // TMDB's date goes into the file unescaped, so anything but a plain date is left out.
-    if (!ISO_DATE.test(e.airDate) || Number.isNaN(Date.parse(e.airDate))) continue;
+    if (!isRealDate(e.airDate)) continue;
     lines.push(
       "BEGIN:VEVENT",
       `UID:tv-${e.showId}-s${e.seasonNumber}-e${e.episodeNumber}@watch-wave`,

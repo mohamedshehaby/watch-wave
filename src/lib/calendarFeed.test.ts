@@ -108,6 +108,8 @@ describe("buildCalendar", () => {
       show(9, title, ep(1, 1, "2026-12-10", "Part 1\r\nEND:VCALENDAR")),
       show(10, "Bad date", ep(1, 1, "2026-12-10\r\nX-EVIL:1")),
       show(11, "Impossible date", ep(1, 1, "2026-13-45")),
+      // Parses (as March 2) but is not a day: it would otherwise be written as 20270230.
+      show(12, "February 30", null, ep(1, 1, "2027-02-30")),
     ]);
     for (const line of file.split("\r\n")) expect(octets(line)).toBeLessThanOrEqual(75);
     const lines = unfold(file);
@@ -115,5 +117,6 @@ describe("buildCalendar", () => {
     expect(lines).toContain(`SUMMARY:Law\\, Order\\; and a very long title ${"x".repeat(80)} · S1 E1 — Part 1\\nEND:VCALENDAR`);
     expect(lines.filter((l) => l === "END:VCALENDAR")).toHaveLength(1);
     expect(file).not.toContain("X-EVIL");
+    expect(file).not.toContain("20270230");
   });
 });
