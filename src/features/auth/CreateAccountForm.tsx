@@ -8,16 +8,27 @@ import { paths } from "@/app/paths";
 import FormSubmitButton from "@/features/auth/FormSubmitButton";
 import LabeledTextField from "@/features/auth/LabeledTextField";
 
-// React resets the form after an action, so the credentials come from the submitted FormData.
-async function submit(
-  prev: CreateAccountFormState,
-  formData: FormData,
-): Promise<CreateAccountFormState> {
-  const result = await actions.createAccount(prev, formData);
-  if (!result.success) return result;
+// React resets the form after an action, so a refused attempt hands the name and email back as defaults
+// (never the password) and the credentials for the sign-in come from the submitted FormData.
+type FormState = CreateAccountFormState & { values?: { name: string; email: string } };
+
+async function submit(prev: FormState, formData: FormData): Promise<FormState> {
+  const values = { name: String(formData.get("name") ?? ""), email: String(formData.get("email") ?? "") };
+  let result: CreateAccountFormState;
+  try {
+    result = await actions.createAccount({ errors: {} }, formData);
+  } catch {
+    // Offline, a 5xx, a tab older than the current deployment, or Next refusing the request's origin.
+    // Uncaught, this replaced the whole app with Next's blank "This page couldn't load".
+    return {
+      errors: { _form: ["Could not reach the server, so no account was created. Reload the page and try again."] },
+      values,
+    };
+  }
+  if (!result.success) return { ...result, values };
   // The account exists by now, so a network failure here is not a crash.
   const signedIn = await signIn("credentials", {
-    email: String(formData.get("email")),
+    email: values.email,
     password: String(formData.get("password")),
     redirect: false,
   }).catch(() => null);
@@ -29,7 +40,7 @@ async function submit(
 }
 
 function CreateAccountForm() {
-  const [formState, action] = useActionState(submit, { errors: {} });
+  const [formState, action] = useActionState<FormState, FormData>(submit, { errors: {} });
 
   return (
     <form action={action} className="flex flex-col gap-4">
@@ -37,6 +48,7 @@ function CreateAccountForm() {
         name={"name"}
         label="Name"
         type="text"
+        defaultValue={formState.values?.name}
         isInvalid={!!formState.errors.name}
         errorMessage={formState.errors.name?.join(", ")}
       />
@@ -44,6 +56,7 @@ function CreateAccountForm() {
         label="Email"
         type="email"
         name={"email"}
+        defaultValue={formState.values?.email}
         isInvalid={!!formState.errors.email}
         errorMessage={formState.errors.email?.join(", ")}
       />
@@ -54,7 +67,7 @@ function CreateAccountForm() {
         isInvalid={!!formState.errors.password}
         errorMessage={formState.errors.password?.join(", ")}
       />
-      <p className="text-danger">{formState.errors._form}</p>
+      <p role="alert" className="text-danger">{formState.errors._form}</p>
       <FormSubmitButton>Create Account</FormSubmitButton>
     </form>
   );

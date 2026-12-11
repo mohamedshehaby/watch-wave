@@ -25,6 +25,7 @@ function LabeledTextField({
   isInvalid,
   errorMessage,
   required,
+  defaultValue,
   ...inputProps
 }: LabeledTextFieldProps) {
   return (
@@ -35,6 +36,8 @@ function LabeledTextField({
       // that the browser enforces before submitting, so one server-side field error locked the form for good.
       validationBehavior="aria"
       isRequired={required}
+      // On the field, not the input: React Aria controls the input and restores this value on a form reset.
+      defaultValue={defaultValue === undefined ? undefined : String(defaultValue)}
     >
       <div className="group/field relative inline-flex h-14 w-full flex-col items-start justify-center gap-0 rounded-[12px] bg-[#27272a] px-3 py-2 shadow-xs transition-colors duration-150 group-data-[invalid=true]:bg-[#310413] group-data-[invalid=true]:outline-1 group-data-[invalid=true]:outline-danger has-[input:focus-visible]:z-10 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-[#006fee] has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-black motion-reduce:transition-none">
         <Label className="pointer-events-none absolute z-10 block max-w-full origin-top-left overflow-hidden pe-2 text-sm font-normal text-ellipsis whitespace-nowrap text-[#a1a1aa] group-data-[invalid=true]:text-danger! transition-[transform,color] duration-200 ease-out after:hidden group-has-[input:focus]/field:-translate-y-[11px] group-has-[input:focus]/field:scale-[0.85] group-has-[input:focus]/field:text-[#d4d4d8] group-has-[input:not(:placeholder-shown)]/field:-translate-y-[11px] group-has-[input:not(:placeholder-shown)]/field:scale-[0.85] group-has-[input:not(:placeholder-shown)]/field:text-[#d4d4d8] motion-reduce:transition-none">

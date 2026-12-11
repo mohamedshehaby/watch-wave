@@ -59,6 +59,17 @@ describe("CreateAccountForm submit", () => {
     );
   });
 
+  // A rejected action (offline, a 500, a stale deployment, Next refusing the request's origin) used to
+  // escape the form and replace the whole app with Next's blank "This page couldn't load".
+  it("shows a message in the form, without crashing, when the action itself rejects", async () => {
+    mockCreateAccount.mockRejectedValue(new Error("Failed to fetch"));
+    await fillAndSubmit();
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Could not reach the server, so no account was created. Reload the page and try again.",
+    );
+    expect(mockSignIn).not.toHaveBeenCalled();
+  });
+
   // The reported bug: a field error from the server became a native "Invalid value." on the input, which
   // the browser enforces before submitting, so after one refused attempt the button never sent anything again.
   it("can be submitted again after the server refused a field", async () => {
@@ -76,6 +87,14 @@ describe("CreateAccountForm submit", () => {
     expect(await screen.findByText("Email already exists")).toBeTruthy();
     expect(mockCreateAccount).toHaveBeenCalledTimes(2);
     expect(screen.queryByText("Enter your name")).toBeNull();
+  });
+
+  it("keeps the typed name and email after a refused attempt", async () => {
+    mockCreateAccount.mockResolvedValue({ errors: { password: ["Password must be at least 8 characters long"] } });
+    await fillAndSubmit();
+    expect(await screen.findByText("Password must be at least 8 characters long")).toBeTruthy();
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Ada Lovelace");
+    expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("ada@example.com");
   });
 
   it("asks the user to sign in, without crashing, when sign-in rejects", async () => {
