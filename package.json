@@ -10,7 +10,7 @@
     "test": "vitest",
     "visual:shoot": "node scripts/visual/shoot.mjs",
     "visual:diff": "node scripts/visual/diff.mjs",
-    "visual:behavior": "node scripts/visual/behavior.mjs && node scripts/visual/spa-nav.mjs",
+    "visual:behavior": "sh -c 'node scripts/visual/behavior.mjs \"$@\" && node scripts/visual/spa-nav.mjs \"$@\"' --",
     "visual:signed-in": "node --env-file=.env scripts/visual/seed-e2e-user.mjs && node scripts/visual/signed-in.mjs"
   },
   "dependencies": {
