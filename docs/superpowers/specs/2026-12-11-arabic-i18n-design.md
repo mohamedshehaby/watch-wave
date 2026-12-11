@@ -186,7 +186,7 @@ Not genre, but the same class of risk, **to verify by the people package**: `src
 - Plurals: Arabic needs all six forms. Always write `zero`, `one`, `two`, `few`, `many`, `other`:
 
   ```json
-  "titles": "{count, plural, zero {لا عناوين} one {عنوان واحد} two {عنوانان} few {{formatted} عناوين} many {{formatted} عنوانًا} other {{formatted} عنوان}}"
+  "titles": "{count, plural, zero {لا أعمال} one {عمل واحد} two {عملان} few {{formatted} أعمال} many {{formatted} عملًا} other {{formatted} عمل}}"
   ```
 
   English: `"{count, plural, one {# title} other {# titles}}"`, or with `{formatted}` when the number needs grouping. Pass `{ count, formatted: format(count) }`.
@@ -242,7 +242,7 @@ Swiper needs nothing: it reads the inherited CSS `direction` (**verified** in it
 Modern Standard Arabic as Arabic streaming services write it: short, direct, no word-for-word calques.
 
 - Buttons and actions use the verbal noun or the imperative consistently: actions that change state use the noun form ("إضافة إلى قائمة المشاهدة", "إزالة من المفضّلة", "حفظ", "إلغاء"); prompts that address the user use the masculine imperative as the generic form ("أعد المحاولة", "اختر لي").
-- Address the user in the second person singular masculine as the neutral default ("قائمتك", "شاهدتَه").
+- Address the user in the second person singular masculine as the neutral default ("قائمتك", "تصفّحتَه").
 - Use tanween and shadda only where they prevent a misreading ("قريبًا", "المفضّلة"); do not fully vowel text.
 - Arabic punctuation: "،" and "؟". Ellipsis is "...". No space before punctuation.
 - Brand, titles, people's names and service names are never translated or transliterated by us (TMDB supplies Arabic titles where they exist).
@@ -269,24 +269,24 @@ Modern Standard Arabic as Arabic streaming services write it: short, direct, no 
 | Director / Writer / Creator | المخرج / الكاتب / مبتكر العمل | "Directed by": "إخراج"; "Written by": "تأليف"; "Created by": "ابتكار" |
 | Genre(s) | النوع / الأنواع | |
 | Overview | نبذة | |
-| Trailer / Videos | الإعلان / مقاطع الفيديو | |
+| Trailer / Videos | الإعلان التشويقي / مقاطع الفيديو | "الإعلان" alone reads as an advertisement |
 | Reviews | المراجعات | |
 | Rating (the user's) | تقييمك | verb "قيّم"; "Rate": "تقييم" |
 | Rating (TMDB score) | التقييم | |
 | Watchlist | قائمة المشاهدة | "Add to watchlist": "إضافة إلى قائمة المشاهدة" |
-| Watched | تمّت المشاهدة | "Mark as watched": "تحديد كمُشاهَد"; "Mark as unwatched": "تحديد كغير مُشاهَد" |
+| Watched | تمّت المشاهدة | "Mark as watched": "وضع علامة «تمّت المشاهدة»"; "Mark as unwatched": "إزالة علامة «تمّت المشاهدة»"; a seen mark on a card: "تمّت المشاهدة" |
 | Favorites | المفضّلة | "Add to favorites": "إضافة إلى المفضّلة" |
 | List(s) | قائمة / القوائم | custom lists: "قوائمي" where "Your lists" |
 | Notes / Your note | الملاحظات / ملاحظتك | |
 | Stats | الإحصائيات | |
-| Following / Follow / Unfollow | المتابَعون / متابعة / إلغاء المتابعة | |
+| Following / Follow / Unfollow | من أتابعهم / متابعة / إلغاء المتابعة | never "المتابَعون" (one vowel mark from "followers") |
 | Pick for me | اختر لي | "Pick another": "اختر غيره" |
 | Continue watching | متابعة المشاهدة | |
-| Recently viewed | شاهدتَه مؤخرًا | |
+| Recently viewed | تصفّحتَه مؤخرًا | pages opened, not titles watched |
 | Because you liked {title} | لأنك أحببت {title} | |
-| Where to watch | أين تشاهد | "On my services": "على خدماتي"; "Stream / Rent / Buy": "بثّ / تأجير / شراء" |
+| Where to watch | أين تشاهد | "On my services": "على خدماتي"; "Stream / Rent / Buy": "بثّ / استئجار / شراء" |
 | Search | بحث | placeholder "بحث..." |
-| Filter / Sort | تصفية / ترتيب | "Reset filters": "إعادة ضبط التصفية" |
+| Filter / Sort | تصفية / ترتيب | "Reset filters": "مسح عوامل التصفية" |
 | See all | عرض الكل | |
 | Read more / Show less | قراءة المزيد / عرض أقل | |
 | Share / Copy link | مشاركة / نسخ الرابط | "Link copied": "تم نسخ الرابط" |
@@ -299,13 +299,36 @@ Modern Standard Arabic as Arabic streaming services write it: short, direct, no 
 | Save / Cancel / Delete / Remove / Edit | حفظ / إلغاء / حذف / إزالة / تعديل | |
 | Import / Export | استيراد / تصدير | |
 | Try again | أعد المحاولة | |
-| Could not load … right now. | تعذّر تحميل … الآن. | the standard error sentence |
-| Couldn't save. Try again. | تعذّر الحفظ. أعد المحاولة. | `saveFailedToast` |
+| Could not load … right now. | تعذّر تحميل … حاليًا. | the standard error sentence |
+| Could not save. Try again. | تعذّر الحفظ. أعد المحاولة. | `common.toast.saveFailed`, through `useSaveFailedToast()` |
 | No results | لا توجد نتائج | |
 | Loading | جارٍ التحميل | |
 | soon | قريبًا | |
 | minutes / hours | دقيقة / ساعة | runtime "2 س 15 د" |
 | Language | اللغة | switcher options: "English", "العربية" |
+| Title(s) (a movie or a series) | عمل / أعمال | the one word everywhere: "12 عملًا", "لا توجد أعمال مطابقة"; never "عنوان/عناوين" |
+| Navigation nouns | الأفلام / المسلسلات / المشاهير | definite in menus and headings |
+| Signed in as | مسجّل الدخول بحساب | |
+| History | سجل المشاهدة | |
+| Series status | مستمر / انتهى / أُلغي / قيد الإنتاج | Returning Series / Ended / Canceled / In Production; TMDB sends these in English on Arabic pages, map them |
+| Runtime / Release date | المدة / تاريخ الإصدار | |
+| Biography / Known for | السيرة الذاتية / اشتهر بـ | |
+| Departments | التمثيل / الإخراج / الكتابة / الإنتاج | Acting / Directing / Writing / Production; TMDB sends these in English, map them |
+| Keywords | الكلمات المفتاحية | |
+| Collection | السلسلة | |
+| Network | الشبكة | |
+| Similar / Recommendations | أعمال مشابهة / توصيات | |
+| Country | البلد | |
+| Streaming services | خدمات البث | |
+| Shared (a list) | مشتركة | |
+| New episode | حلقة جديدة | |
+| Recently aired / This week / Later | عُرضت مؤخرًا / هذا الأسبوع / لاحقًا | |
+| Verify email | تأكيد البريد الإلكتروني | |
+| Reset password | إعادة تعيين كلمة المرور | |
+| Unsaved changes | تغييرات غير محفوظة | |
+| Previous / Next (page) | السابق / التالي | "Page 3": "الصفحة 3" |
+| Your rating | تقييمك | card badge: "تقييمك: 9 من 10" |
+| On your services | على خدماتك | |
 
 ## 8. Server actions and validation return codes
 

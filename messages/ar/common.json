@@ -4,8 +4,8 @@
   },
   "nav": {
     "trending": "الرائج",
-    "movies": "أفلام",
-    "series": "مسلسلات",
+    "movies": "الأفلام",
+    "series": "المسلسلات",
     "people": "المشاهير",
     "torrentSearch": "بحث التورنت",
     "soon": "قريبًا",
@@ -24,15 +24,15 @@
   },
   "userMenu": {
     "label": "خيارات الحساب",
-    "signedInAs": "تم تسجيل الدخول باسم",
-    "signedInAsEmail": "تم تسجيل الدخول باسم {email}",
+    "signedInAs": "مسجّل الدخول بحساب",
+    "signedInAsEmail": "مسجّل الدخول بحساب {email}",
     "userFallback": "مستخدم",
     "account": "الحساب",
     "favorites": "المفضّلة",
     "watchlist": "قائمة المشاهدة",
     "pick": "اختر لي",
     "upcoming": "الحلقات القادمة",
-    "following": "المتابَعون",
+    "following": "من أتابعهم",
     "lists": "القوائم",
     "notes": "الملاحظات",
     "history": "سجل المشاهدة",
@@ -47,7 +47,7 @@
   },
   "home": {
     "trendingThisWeek": "الرائج هذا الأسبوع",
-    "recentlyViewed": "شاهدتَه مؤخرًا",
+    "recentlyViewed": "تصفّحتَه مؤخرًا",
     "nowPlayingMovies": "أفلام تُعرض الآن",
     "upcomingMovies": "أفلام تُعرض قريبًا",
     "onTheAirSeries": "مسلسلات تُعرض حاليًا",
@@ -62,6 +62,6 @@
     "message": "تعذّر العثور على هذه الصفحة."
   },
   "errors": {
-    "people": "تعذّر تحميل قائمة المشاهير الآن."
+    "people": "تعذّر تحميل قائمة المشاهير حاليًا."
   }
 }
