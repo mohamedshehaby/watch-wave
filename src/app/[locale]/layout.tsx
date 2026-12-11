@@ -9,7 +9,8 @@ import React from "react";
 import Navbar from "@/components/Navbar";
 import { isLocale } from "@/i18n/href";
 import { isRtl, routing } from "@/i18n/routing";
-import { DEFAULT_DESCRIPTION, SITE_NAME } from "@/lib/metadata";
+import { clientMessages, messages } from "@/i18n/messages";
+import { DEFAULT_DESCRIPTION, localeRobots, SITE_NAME } from "@/lib/metadata";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -31,7 +32,8 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
     return { title: SITE_NAME, description: DEFAULT_DESCRIPTION };
   }
   const t = await getTranslations({ locale, namespace: "common.site" });
-  return { title: SITE_NAME, description: t("description") };
+  // A page that sets its own `robots` (the shared list) replaces this; every other page inherits it.
+  return { title: SITE_NAME, description: t("description"), robots: localeRobots(locale) };
 }
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[locale]">) {
@@ -43,7 +45,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
   return (
     <html lang={locale} dir={rtl ? "rtl" : undefined} className="dark">
       <body className={rtl ? arabic.className : inter.className}>
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={clientMessages(messages[locale])}>
           <Providers>
             <Navbar />
             <main>{children}</main>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { localizeHref, stripLocale } from "./href";
+import { localizeHref, stripLocale, toLocale } from "./href";
 
 describe("localizeHref", () => {
   it("leaves English hrefs exactly as paths.* built them", () => {
@@ -34,5 +34,15 @@ describe("stripLocale", () => {
     expect(stripLocale("/ar/movies/13")).toBe("/movies/13");
     expect(stripLocale("/movies/13")).toBe("/movies/13");
     expect(stripLocale("/arrivals")).toBe("/arrivals");
+  });
+});
+
+describe("toLocale", () => {
+  it("accepts a supported locale and turns anything else a client can send into English", () => {
+    expect(toLocale("ar")).toBe("ar");
+    expect(toLocale("en")).toBe("en");
+    for (const value of ["AR", "fr", "", "ar/../x", null, undefined, 7, ["ar"], { locale: "ar" }]) {
+      expect(toLocale(value)).toBe("en");
+    }
   });
 });

@@ -1,6 +1,7 @@
 // One JSON file per namespace and locale, so parallel translation work never meets in one file.
 // Adding a namespace: create messages/{en,ar}/<name>.json and add it here (messages.test.ts checks both).
 import en_common from "../../messages/en/common.json";
+import en_shared from "../../messages/en/shared.json";
 import en_auth from "../../messages/en/auth.json";
 import en_media from "../../messages/en/media.json";
 import en_details from "../../messages/en/details.json";
@@ -15,6 +16,7 @@ import en_stats from "../../messages/en/stats.json";
 import en_account from "../../messages/en/account.json";
 import en_import from "../../messages/en/import.json";
 import ar_common from "../../messages/ar/common.json";
+import ar_shared from "../../messages/ar/shared.json";
 import ar_auth from "../../messages/ar/auth.json";
 import ar_media from "../../messages/ar/media.json";
 import ar_details from "../../messages/ar/details.json";
@@ -32,6 +34,7 @@ import type { Locale } from "./routing";
 
 const en = {
   common: en_common,
+  shared: en_shared,
   auth: en_auth,
   media: en_media,
   details: en_details,
@@ -49,6 +52,7 @@ const en = {
 
 const ar = {
   common: ar_common,
+  shared: ar_shared,
   auth: ar_auth,
   media: ar_media,
   details: ar_details,
@@ -66,5 +70,19 @@ const ar = {
 
 export type Messages = typeof en;
 
-/** Server-only in practice: the layout hands the active locale's messages to the client provider. */
+/** Every message of every locale. Server Components read any of it through `getTranslations`. */
 export const messages: Record<Locale, Messages> = { en, ar: ar as Messages };
+
+/**
+ * What the root layout sends to the browser: all of `common`, and the `client` section of every
+ * other namespace. Everything else (`shared`, page text, headings, metadata) stays on the server.
+ * Code that reaches the browser may therefore only call `useTranslations("common…")` or
+ * `useTranslations("<namespace>.client…")`; clientNamespaces.test.ts enforces it.
+ */
+export function clientMessages(all: Record<string, object>): Record<string, object> {
+  const sent: Record<string, object> = { common: all.common };
+  for (const [namespace, tree] of Object.entries(all)) {
+    if (namespace !== "common" && "client" in tree) sent[namespace] = { client: tree.client };
+  }
+  return sent;
+}

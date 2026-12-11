@@ -26,3 +26,10 @@ export function stripLocale(pathname: string): string {
 
 export const isLocale = (value: unknown): value is Locale =>
   typeof value === "string" && (routing.locales as readonly string[]).includes(value);
+
+/**
+ * The locale a server action or route handler was told about. They have no page, so the client
+ * passes `useLocale()` as an argument (or `?locale=`); it is client input, so anything that is not
+ * a supported locale becomes English.
+ */
+export const toLocale = (value: unknown): Locale => (isLocale(value) ? value : routing.defaultLocale);

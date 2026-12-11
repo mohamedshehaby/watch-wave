@@ -2,7 +2,8 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
 import { describe, expect, it } from "vitest";
-import { messages } from "./messages";
+import { getTranslations } from "next-intl/server";
+import { clientMessages, messages } from "./messages";
 import { routing } from "./routing";
 
 type Tree = { [key: string]: string | Tree };
@@ -16,6 +17,15 @@ function flatten(tree: Tree, prefix = ""): Record<string, string> {
     else Object.assign(out, flatten(value, id));
   }
   return out;
+}
+
+/** Whether a plural's `#` appears anywhere in these elements. */
+function hasPound(elements: MessageFormatElement[]): boolean {
+  return elements.some((el) => {
+    if (el.type === TYPE.pound) return true;
+    if (el.type === TYPE.plural || el.type === TYPE.select) return Object.values(el.options).some((o) => hasPound(o.value));
+    return el.type === TYPE.tag && hasPound(el.children);
+  });
 }
 
 /** Argument names a message takes, and the plural forms of each plural in it. */
@@ -72,10 +82,37 @@ describe("messages", () => {
     }
   });
 
+  // `#` is formatted with the locale's default digits, which older ICU makes Arabic-Indic for `ar`:
+  // the server and an old browser would then disagree (React #418). Pass the number as an argument.
+  it("has no bare # in an Arabic plural", () => {
+    expect(hasPound(parse("{count, plural, zero {لا شيء} one {#} two {#} few {#} many {#} other {#}}"))).toBe(true);
+    expect(hasPound(parse("{count, plural, zero {لا شيء} one {واحد} two {اثنان} few {{n}} many {{n}} other {{n}}}"))).toBe(false);
+    for (const [key, arabic] of Object.entries(flat.ar)) {
+      expect(hasPound(parse(arabic)), `ar:${key} uses #; pass the formatted number as an argument`).toBe(false);
+    }
+  });
+
   it("actually translated the shared chrome (no English left in Arabic)", () => {
     for (const [key, arabic] of Object.entries(flat.ar)) {
       if (!key.startsWith("common.")) continue;
       expect(arabic, `ar:${key}`).toMatch(/[؀-ۿ]/);
     }
+  });
+
+  it("sends the browser only `common` and each namespace's `client` section", () => {
+    const all = { common: { a: "1" }, shared: { b: "2" }, library: { client: { c: "3" }, page: { d: "4" } }, stats: { e: "5" } };
+    expect(clientMessages(all)).toEqual({ common: { a: "1" }, library: { client: { c: "3" } } });
+    for (const locale of routing.locales) {
+      const sent = clientMessages(messages[locale]) as Tree;
+      expect(sent.common).toBe(messages[locale].common);
+      expect(sent).not.toHaveProperty("shared");
+    }
+  });
+
+  it("lets a unit test read another locale through the mocked getTranslations", async () => {
+    const ar = await getTranslations({ locale: "ar", namespace: "common.actions" });
+    const en = await getTranslations("common.actions");
+    expect(ar("tryAgain")).toBe(messages.ar.common.actions.tryAgain);
+    expect(en("tryAgain")).toBe("Try again");
   });
 });
