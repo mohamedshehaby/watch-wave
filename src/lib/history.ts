@@ -5,6 +5,8 @@ import { parseStatsYear, type StatsYear } from "@/lib/stats";
 export const HISTORY_DAYS = 10;
 /** Rows of each kind (titles, shows) read for one day; the rest of that day is only counted. */
 export const HISTORY_DAY_ROWS = 20;
+/** Distinct shows whose name and poster one page looks up on TMDB; a show past it is listed as "Series". */
+export const HISTORY_MAX_SHOWS = 60;
 /** `?page=` is clamped to this before it becomes an OFFSET. */
 export const HISTORY_MAX_PAGE = 10_000;
 
@@ -28,8 +30,8 @@ export function parseHistoryYear(raw: unknown, currentYear: number): StatsYear {
 }
 
 /** "Fri, Dec 6, 2024", always absolute and in UTC (see airDateLabel); with the year, since history spans years. */
-export function historyDayLabel(day: string): string {
-  return new Date(day).toLocaleDateString("en-US", {
+export function historyDayLabel(day: string, locale = "en-US"): string {
+  return new Date(day).toLocaleDateString(locale, {
     weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
   });
 }

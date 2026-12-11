@@ -1,11 +1,18 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 const m = vi.hoisted(() => ({ user: vi.fn(), page: vi.fn(), show: vi.fn() }));
 vi.mock("@/lib/queries/apiAuth", () => ({ getCurrentUser: m.user }));
 vi.mock("@/lib/actions/history", () => ({ getHistoryPage: m.page }));
 vi.mock("@/lib/tmdb/series", () => ({ getTvShowDetails: m.show }));
+// The streamed half is an async Server Component with its own test; here it only reports its props.
+vi.mock("@/features/history/HistoryDays", async (actual) => ({
+  ...(await actual<typeof import("@/features/history/HistoryDays")>()),
+  default: (p: { days: { day: string }[]; showIds: number[] }) => (
+    <div data-testid="named-days">{JSON.stringify({ days: p.days.map((d) => d.day), showIds: p.showIds })}</div>
+  ),
+}));
 vi.mock("@/components/Pagination", () => ({ default: ({ total }: { total: number }) => <nav>{`${total} pages`}</nav> }));
 vi.mock("@/features/stats/YearSelect", () => ({
   default: (p: { value: string; years: number[]; route: string }) => (
@@ -65,45 +72,44 @@ describe("HistoryView", () => {
     expect(m.page).not.toHaveBeenCalled();
   });
 
-  it("defaults to all time and groups rows under absolute UTC day labels, newest first", async () => {
-    const { container } = await show();
+  it("defaults to all time and hands the page's days and distinct shows to the streamed list", async () => {
+    await show();
     expect(m.page).toHaveBeenCalledWith(1, "all");
     expect(screen.getByRole("heading", { level: 1, name: "Your history" })).toBeTruthy();
     expect(screen.getByText("Based on when you marked titles as watched.")).toBeTruthy();
-    expect(Array.from(container.querySelectorAll("[data-history-day]")).map((s) => s.getAttribute("data-history-day"))).toEqual([
-      "2026-12-10",
-      "2025-11-02",
-    ]);
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      "Thu, Dec 10, 2026",
-      "Sun, Nov 2, 2025",
-    ]);
+    expect(JSON.parse(screen.getByTestId("named-days").textContent!)).toEqual({
+      days: ["2026-12-10", "2025-11-02"],
+      showIds: [1399, 66732],
+    });
     expect(JSON.parse(screen.getByTestId("year-select").textContent!)).toEqual({
       value: "all", years: [2026, 2025], route: "history",
     });
     expect(screen.queryByText(/pages$/)).toBeNull();
+    // The view itself never waits for TMDB.
+    expect(m.show).not.toHaveBeenCalled();
   });
 
-  it("collapses a show's day into one row and links a single episode to its page", async () => {
-    const { container } = await show();
-    const day = within(container.querySelector('[data-history-day="2026-12-10"]') as HTMLElement);
-    const rows = day.getAllByRole("listitem");
-    expect(rows.map((r) => r.getAttribute("data-history-entry"))).toEqual(["episodes:1399", "movie:603", "episodes:66732"]);
-    expect(day.getByRole("link", { name: "Game of Thrones" })).toHaveAttribute("href", "/series/1399");
-    expect(within(rows[0]).getByText("S2 E3-E5")).toBeTruthy();
-    expect(day.getByRole("link", { name: "The Matrix" })).toHaveAttribute("href", "/movies/603");
-    expect(within(rows[1]).getByText("Movie")).toBeTruthy();
-    // One cached lookup per distinct show; a failed one keeps its row.
-    expect(m.show).toHaveBeenCalledTimes(2);
-    expect(day.getByRole("link", { name: "Unknown series" })).toHaveAttribute("href", "/series/66732/season/4/episode/9");
-    expect(within(rows[2]).getByText("S4 E9")).toBeTruthy();
-    expect(day.getByText("24 more that day")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Breaking Bad" })).toHaveAttribute("href", "/series/1396");
-  });
-
-  it("makes no TMDB call for a page without episodes", async () => {
-    m.page.mockResolvedValue({ ...full, shows: [] });
+  it("looks up at most 60 distinct shows, the newest rows first", async () => {
+    const many = Array.from({ length: 70 }, (_, i) => ({
+      ...full.shows[0], showId: 1000 + i, at: at(`2026-12-10T12:00:${String(i % 60).padStart(2, "0")}Z`),
+    }));
+    m.page.mockResolvedValue({ ...full, shows: [...many, { ...many[0], day: "2025-11-02" }] });
     await show();
+    const { showIds } = JSON.parse(screen.getByTestId("named-days").textContent!);
+    expect(showIds).toHaveLength(60);
+    expect(new Set(showIds).size).toBe(60);
+    expect(showIds[0]).toBe(1059);
+  });
+
+  it("renders a page without episodes at once, with no streamed half and no TMDB call", async () => {
+    m.page.mockResolvedValue({ ...full, shows: [] });
+    const { container } = await show();
+    expect(screen.queryByTestId("named-days")).toBeNull();
+    expect(Array.from(container.querySelectorAll("[data-history-day]")).map((s) => s.getAttribute("data-history-day"))).toEqual([
+      "2026-12-10",
+      "2025-11-02",
+    ]);
+    expect(screen.getByRole("link", { name: "The Matrix" })).toHaveAttribute("href", "/movies/603");
     expect(m.show).not.toHaveBeenCalled();
   });
 
