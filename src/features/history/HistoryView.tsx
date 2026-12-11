@@ -1,6 +1,7 @@
 import { Suspense } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
+import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import Pagination from "@/components/Pagination";
 import { paths } from "@/app/paths";
@@ -21,7 +22,7 @@ const BUTTON = "rounded-full bg-accent px-5 py-2 text-sm font-medium text-white 
  */
 async function HistoryView({ year: rawYear, page }: { year?: string | string[]; page: number }) {
   const user = await getCurrentUser();
-  if (!user) redirect(paths.auth());
+  if (!user) redirect(await localized(paths.auth()));
 
   const currentYear = new Date().getUTCFullYear();
   const year = parseHistoryYear(rawYear, currentYear);
@@ -43,7 +44,7 @@ async function HistoryView({ year: rawYear, page }: { year?: string | string[]; 
   }
 
   const pages = Math.ceil(totalDays / HISTORY_DAYS);
-  if (counts.length === 0 && totalDays > 0) redirect(paths.history({ year: pathYear, page: pages }));
+  if (counts.length === 0 && totalDays > 0) redirect(await localized(paths.history({ year: pathYear, page: pages })));
 
   const days = buildHistoryDays(counts, titles, shows);
   const showIds = Array.from(

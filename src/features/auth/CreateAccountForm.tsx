@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useActionState } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { signIn } from "next-auth/react";
 import * as actions from "@/lib/actions";
 import type { CreateAccountFormState } from "@/lib/actions/createAccount";
