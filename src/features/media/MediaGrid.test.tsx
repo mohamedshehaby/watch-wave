@@ -4,6 +4,8 @@ import MediaGrid from "@/features/media/MediaGrid";
 import type { MediaSummary, Paginated } from "@/lib/types";
 
 const push = vi.fn();
+// Signed out: no seen marks, and no QueryClient needed.
+vi.mock("@/features/library/useSeenKeys", () => ({ useSeenKeys: () => undefined }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element

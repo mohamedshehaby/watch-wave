@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useId } from "react";
 import { Card } from "@heroui/react";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
@@ -9,6 +9,9 @@ import { backdropUrl, logoUrl } from "@/lib/tmdb/images";
 import type { MediaSummary, WatchProvider } from "@/lib/types";
 import FavoriteButton from "@/features/favorites/FavoriteButton";
 import UserRatingBadge from "@/features/ratings/RatingBadge";
+import SeenMark from "@/features/library/SeenMark";
+import { useSeenKeys } from "@/features/library/useSeenKeys";
+import { seenKey } from "@/lib/seenKeys";
 
 export function mediaHref(media: Pick<MediaSummary, "mediaType" | "id">) {
   return media.mediaType === "movie"
@@ -51,6 +54,7 @@ function MediaCard({
   userRating,
   refreshOnSave,
   availableOn,
+  seenMark = true,
 }: {
   media: MediaSummary;
   initialIsFavorite?: boolean;
@@ -58,8 +62,18 @@ function MediaCard({
   refreshOnSave?: boolean;
   /** The user's services that carry the title (the Watchlist tab); top-right, so never with initialIsFavorite. */
   availableOn?: WatchProvider[];
+  /**
+   * The signed-in viewer's "Watched" / "On your watchlist" mark, top-left. The library pages pass false:
+   * they already say it, and their rating badge owns that corner.
+   */
+  seenMark?: boolean;
 }) {
   const src = backdropUrl(media.backdropPath, "w500");
+  const id = useId();
+  // Never beside the rating badge: both own the top-left corner.
+  const seen = useSeenKeys(seenMark && userRating === undefined)?.get(seenKey(media.mediaType, media.id));
+  const linkId = `${id}-link`;
+  const markId = `${id}-seen`;
 
   return (
     // A plain <div>, not a <Link>: the favorites overlay below renders a
@@ -74,6 +88,11 @@ function MediaCard({
         {userRating !== undefined && (
           <div className="pointer-events-none absolute left-2 top-2 z-20">
             <UserRatingBadge value={userRating} />
+          </div>
+        )}
+        {seen && (
+          <div className="pointer-events-none absolute start-2 top-2 z-20">
+            <SeenMark status={seen} id={markId} />
           </div>
         )}
         {availableOn && availableOn.length > 0 && (
@@ -102,11 +121,15 @@ function MediaCard({
           clicks on the title/genre text depending on DOM order — while
           staying below the favorites overlay's z-20. aria-label carries the
           accessible name, since the visible title text lives in the footer,
-          outside this anchor.
+          outside this anchor. With a seen mark the name becomes "<title>
+          Watched": aria-labelledby names the link itself (its aria-label)
+          and then the mark, so the aria-label attribute never changes.
         */}
         <Link
           href={mediaHref(media)}
           aria-label={media.title}
+          id={seen ? linkId : undefined}
+          aria-labelledby={seen ? `${linkId} ${markId}` : undefined}
           className="absolute inset-0 z-[15] rounded-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
         />
         <div className="w-full h-full relative">

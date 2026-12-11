@@ -4,6 +4,8 @@ import type { WatchStatus } from "@prisma/client";
 import WatchStatusGrid from "@/features/library/WatchStatusGrid";
 import type { MediaSummary } from "@/lib/types";
 
+// Signed out: no seen marks, and no QueryClient needed.
+vi.mock("@/features/library/useSeenKeys", () => ({ useSeenKeys: () => undefined }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element

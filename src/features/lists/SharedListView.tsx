@@ -50,7 +50,7 @@ async function SharedListView({ token, page }: { token: string; page: number }) 
           ) : (
             <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
               {items.map(({ row, media }) => (
-                <MediaCard key={`${row.mediaType}:${row.tmdbId}`} media={media} />
+                <MediaCard key={`${row.mediaType}:${row.tmdbId}`} media={media} seenMark={false} />
               ))}
             </div>
           )}

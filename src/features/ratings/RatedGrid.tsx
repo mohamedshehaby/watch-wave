@@ -20,7 +20,7 @@ export default async function RatedGrid({ rows }: { rows: Rating[] }) {
     <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
       {items.map(({ media, value }) => (
         <div className="relative" key={`${media.mediaType}-${media.id}`}>
-          <MediaCard media={media} />
+          <MediaCard media={media} seenMark={false} />
           <div className="pointer-events-none absolute left-2 top-2 z-20">
             <RatingBadge value={value} />
           </div>

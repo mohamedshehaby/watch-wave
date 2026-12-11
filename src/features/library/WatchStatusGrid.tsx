@@ -46,6 +46,7 @@ async function WatchStatusGrid({
           media={media}
           userRating={ratingMap[`${media.mediaType}:${media.id}`]}
           availableOn={yours ?? undefined}
+          seenMark={false}
           key={`${media.mediaType}-${media.id}`}
         />
       ))}
