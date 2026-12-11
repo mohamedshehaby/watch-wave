@@ -87,6 +87,14 @@ describe("paths", () => {
     expect(paths.following()).toBe("/following");
   });
 
+  it("builds the history route, omitting all time and page 1", () => {
+    expect(paths.history()).toBe("/history");
+    expect(paths.history({ page: 1 })).toBe("/history");
+    expect(paths.history({ page: 3 })).toBe("/history?page=3");
+    expect(paths.history({ year: 2025 })).toBe("/history?year=2025");
+    expect(paths.history({ year: 2025, page: 2 })).toBe("/history?year=2025&page=2");
+  });
+
   it("builds the notes route, encoding the search and omitting a blank one and page 1", () => {
     expect(paths.notes()).toBe("/notes");
     expect(paths.notes({ q: "", page: 1 })).toBe("/notes");
