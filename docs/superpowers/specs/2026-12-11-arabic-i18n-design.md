@@ -19,11 +19,12 @@ Everything marked **verified** was checked against a production build of this br
 | Navigation | `paths.*` stays locale-free. Three thin layers add the prefix (section 4) |
 | `<html>` | `lang="ar" dir="rtl"` under `/ar`; English renders `lang="en"` and no `dir`, byte-for-byte as before |
 | Font | IBM Plex Sans Arabic through `next/font`, used only by `ar`, not preloaded |
-| HeroUI / React Aria | `I18nProvider` only under `/ar`; `RouterProvider.useHref` localizes HeroUI hrefs |
+| HeroUI / React Aria | `I18nProvider` with the page's locale in both languages; `RouterProvider.useHref` localizes HeroUI hrefs |
 | TMDB | `language=ar-SA` under `/ar`, decided inside `tmdbFetch`; one bounded English fallback for empty required text |
 | Digits | Latin digits in Arabic (`ar-u-nu-latn` for every `Intl.*` call) |
-| Messages | `messages/{en,ar}/<namespace>.json`, one namespace per work package |
-| Server actions | Return codes, never sentences; the client translates |
+| Messages | `messages/{en,ar}/<namespace>.json`, one namespace per work package, plus the foundation's `common` (sent to the browser) and `shared` (server only). The browser gets `common` and each namespace's `client` section (3.1) |
+| Server actions | Return codes, never sentences; the client translates. One that needs the language takes it as an argument, validated by `toLocale` (section 3) |
+| Release | `ARABIC_RELEASED` in `src/i18n/release.ts`, off until the packages land (10.1) |
 | Switcher | One link in the navbar to the same page in the other language, a full page load |
 
 ## 2. Routing
@@ -70,11 +71,24 @@ The rule "no `loading.tsx` on a route that can 404" applies to `src/app/[locale]
 ## 3. Locale on the server and the client
 
 - **Server Components**: `await requestLocale()` (`src/i18n/server.ts`), or next-intl's `getLocale()` / `getTranslations()`, which resolve through `src/i18n/request.ts` to the same value. It reads the `[locale]` root param, so it works in any Server Component without props, including on client-side navigations.
-- **Server actions and route handlers have no locale.** Next throws when root params are read there; `requestLocale()` catches that and answers `en`. This is deliberate: actions return codes (section 8), and TMDB calls made by actions (import, where-to-watch) stay English, which also keeps what they store consistent. The two places that need a locale take it as an argument, validated with `isLocale`: emails (section 4.4) and `/api/search` (section 5).
-- **Client Components**: `useLocale()` and `useTranslations()` from `next-intl`. The root layout's `NextIntlClientProvider` passes the active locale's messages down.
+- **Server actions and route handlers have no locale.** Next throws when root params are read there; `requestLocale()` catches that and answers `en` (the catch is bare on purpose: Next documents the throw, not an error type; the cost is that any other failure there also reads as English). This is deliberate: actions return codes (section 8), and TMDB calls made by actions (import, where-to-watch) stay English, which also keeps what they store consistent.
+- **The one supported way for an action or handler to know the visitor's language: the client tells it, and `toLocale` validates it.** The Client Component passes `useLocale()` as an explicit argument (an action) or as `?locale=` (a route handler); the server runs it through `toLocale(value)` (`src/i18n/href.ts`), which returns a `Locale` and turns anything else a client can send into `en`. From there: `localizeHref(path, locale)` for a link, `getTranslations({ locale, namespace })` for text (an explicit locale wins over the request's in `src/i18n/request.ts`), `tmdbLanguage(locale)` as `params.language` for TMDB. Never read a cookie, a header or `Accept-Language` for this. Built twice as the pattern to copy: `resendVerification(locale)` (`VerifyEmailBanner` passes `useLocale()`; the email's link opens `/ar/auth/verify`) and `GET /api/search?locale=ar` (the palette adds it for any language but English, so the English request URL is unchanged). `redirect(await localized(…))` inside an action passes lint but resolves to English: an action that must redirect takes the locale the same way and calls `redirect(localizeHref(href, toLocale(locale)))` with an eslint-disable line saying why.
+- **Client Components**: `useLocale()` and `useTranslations()` from `next-intl`.
 - `setRequestLocale(locale)` is called in the root layout. Pages do not need it unless they are meant to be prerendered and use next-intl (only `/auth` and `/auth/forgot` are static today; the auth package must add it to those two pages).
 
-Messages for all namespaces are sent to the client on every page. That is the simple choice; the ceiling is payload (an estimated 30 to 50 KB uncompressed once everything is translated). The upgrade path is a nested `NextIntlClientProvider` with `pick`ed namespaces per route.
+### 3.1 Which messages reach the browser
+
+The root layout's `NextIntlClientProvider` gets `clientMessages(messages[locale])` (`src/i18n/messages.ts`): **all of `common`, and the `client` section of every other namespace**. Everything else (the `shared` namespace, page text, headings, empty states, metadata) stays on the server and is read with `getTranslations`.
+
+So the rule for code is mechanical:
+
+- A Server Component reads any message: `await getTranslations("library.page")`. This is the default; put a string here unless a Client Component needs it.
+- Code that reaches the browser (a `"use client"` file, or anything one imports) may only call `useTranslations("common…")` or `useTranslations("<namespace>.client…")`, with a literal namespace. `src/i18n/clientNamespaces.test.ts` walks the import graph from every `"use client"` file and fails on anything else, because the mistake would otherwise compile, render on the server and show a missing-message error only after hydration.
+- `error.tsx` files are Client Components, so their strings live under `<namespace>.client`.
+
+Why sections and not a provider per route with `pick`ed namespaces (the first plan): client components cross package lines everywhere (`FavoriteButton` inside every `MediaCard`, the three hero controls on both detail pages, `StatusControls` inside `/pick`'s card, `LibraryToolbar` on `/favorites` and `/lists/[id]`). With per-route providers each page would have to list the namespaces of every other package's widget it renders, twelve builders would have to agree on those lists while working in parallel, and a miss shows only signed in, after hydration. One always-on `client` section per namespace has no such wiring. The cost is that every page carries every package's client strings; the server-only majority is not sent.
+
+Measured on the production build, English `/` (HTML document, uncompressed): 163,753 bytes before, 163,497 after (the difference is the hidden language link, not the messages). The message payload inside it: 1,499 bytes before (the whole catalogue was `common`); now the catalogue is 3,470 bytes and 2,174 are sent (`shared`, 1,135 bytes, stays on the server). Arabic: 4,502 in the catalogue, 3,036 sent. Estimate with all packages in: about 1,000 strings, of which roughly half are read by client code, so about 25 KB English / 35 KB Arabic uncompressed per document instead of 50 to 80 KB. Measure again when the packages have landed. Upgrade path if it matters: a namespace whose client strings are used on one route only (`import.client` is the big one) can move to a nested provider that merges into the parent's messages (`IntlProvider` inherits everything but `messages`, so the nested one must pass `{ ...useMessages(), ...extra }`).
 
 ## 4. Navigation
 
@@ -85,7 +99,10 @@ Messages for all namespaces are sent to the client on every page. That is the si
 | `next/link`, `useRouter`, `usePathname` | Import `Link`, `useRouter`, `usePathname` from `@/i18n/navigation` (next-intl's `createNavigation`). Done for all 36 + 33 + 1 existing call sites. ESLint (`no-restricted-imports`) fails on a new `next/link` import or `useRouter`/`usePathname` from `next/navigation` |
 | HeroUI `Link`, `Dropdown.Item href`, anything React Aria | `AriaRouterProvider`: `navigate` and `useHref` both go through `localizeHref` |
 | Server `redirect()` | `redirect(await localized(paths.auth()))` (`localized` from `@/i18n/server`). Keeps Next's own `redirect`, so `never` narrowing still works. Done for all 17 call sites; ESLint (`no-restricted-syntax`) fails on a `redirect(` whose argument is not awaited |
-| `window.location.assign`, `signOut({ callbackUrl })`, `signIn(provider, { callbackUrl })` | `localizeHref(paths.home(), locale)` with `useLocale()` (or `document.documentElement.lang` outside a component) |
+| `window.location.assign`, `signOut({ callbackUrl })`, `signIn(provider, { callbackUrl })` | `localizeHref(paths.home(), locale)` with `useLocale()` (or `document.documentElement.lang` outside a component). ESLint (`no-restricted-syntax`) fails on `location.assign(paths.*())` / `location.replace(paths.*())` with a bare `paths` call |
+| A raw `<a href>` to a page (a full load on purpose, a new tab) | Prefer `Link` from `@/i18n/navigation` (it takes `target="_blank"`). When it must be a plain anchor: `href={localizeHref(paths.x(), locale)}`, or in an async Server Component `const href = await localized(paths.x())`. ESLint (`no-restricted-syntax`) fails on `<a href={paths.*()}>`. Fixed: the sign-in link in `TitleNote`, "Try again" in `FollowFeed` |
+| Routes outside the locale segment (`/api/*`, `/cal/*`) | A plain `<a>` or `fetch`, never next-intl's `Link` or `router.push`: those do not know `UNLOCALIZED` and would prefix `/ar` |
+| A redirect inside a server action | Section 3: the action takes the locale as an argument. `localized()` resolves to English there |
 
 `localizeHref(href, locale)` (`src/i18n/href.ts`, pure, unit-tested) is the one rule: English, external URLs, fragments, `/api/*` and `/cal/*` come back unchanged; otherwise `/ar` is prepended once (it is idempotent).
 
@@ -109,15 +126,19 @@ Known limit: NextAuth's own `pages.signIn` (`authOptions.ts`) is `/auth`, so a r
 
 `/l/[token]` is a page, so `/ar/l/<token>` works and carries the same no-referrer and noindex headers. The owner's "Copy link" should copy the link in the owner's current language (`localizeHref(paths.sharedList(token), locale)`); that line is in the lists package.
 
-### 4.4 Emails (not built; auth package)
+### 4.4 Emails (link built for one; text is the auth package's)
 
-`src/lib/authEmails.ts` builds links with `siteUrl()` + `paths.*`. To land in the right language, `requestPasswordReset`, `createAccount` and `resendVerification` take a `locale` argument from the form (`useLocale()`), validate it with `isLocale`, read it before `after()`, and pass it to the senders, which use `localizeHref(path, locale)` and `getTranslations({ locale, namespace: "auth.emails" })` for subject and body. Until then every email is English with English links.
+`src/lib/authEmails.ts` builds links with `siteUrl()` + `localizeHref(path, locale)`. Built: `resendVerification(locale)` validates with `toLocale`, reads it before `after()` and passes it to `sendVerificationEmail(userId, email, ip, locale)`, so the link opens the Arabic page. Its signature is frozen (the account package calls it). The auth package does the same for `requestPasswordReset` and `createAccount` (both are called only from its own forms, so adding the argument stays inside the package) and translates subject and body with `getTranslations({ locale, namespace: "auth.emails" })`. Until then the text of every email is English.
 
 ## 5. TMDB
 
 - `tmdbFetch` sends `language=ar-SA` when the page being rendered is Arabic (`tmdbLanguage(await requestLocale())`), `en-US` otherwise. No call site changes. The language is in the URL, so the 24h data cache keeps one entry per locale.
-- A caller can override with `params.language` (it is spread after the default). `/api/search` does this: the command palette sends `&locale=ar`, the handler validates it and passes it to `searchMulti`. (Search package; until then the palette's results are English titles on Arabic pages.)
-- `/images` calls keep `include_image_language: "en,null"`.
+- A caller can override with `params.language` (it is spread after the default). `/api/search` does this (built): the command palette sends `&locale=ar`, the handler validates it with `toLocale` and passes it to `searchMulti(query, page, locale)`, which also asks for the genre names in that language (`getMovieGenreMap(language)`).
+- **Endpoints where `language` is a filter, not a preference.** On these TMDB returns only items tagged with that language, so `ar-SA` alone empties the section:
+  - `/images`: every call keeps `include_image_language: "en,null"`.
+  - `/movie/{id}/videos`, `/tv/{id}/videos`: a non-English page adds `include_video_language: "<locale>,en,null"` (`videoParams()` in `src/lib/tmdb/videos.ts`); the English request is unchanged. Seasons and episodes fetch no videos.
+  - `/movie/{id}/reviews`, `/tv/{id}/reviews`: always `language: "en-US"`. Reviews are user text, nearly all English, shown with `dir="auto"`.
+  - Measured before the fix: `/ar/movies/13` had 0 trailers and no Reviews section; after it, 5 trailers and the section, like the English page. A new TMDB list endpoint used on an Arabic page should be checked the same way.
 
 ### 5.1 Empty Arabic text: one bounded fallback
 
@@ -147,6 +168,8 @@ Accepted limit: those five places show the title in the language it was saved in
 
 `importRows` runs in a server action, so imported rows always get English titles.
 
+**Accepted limit: "Find in your library" works on the snapshot.** `?q=` and `sort=title` on `/watchlist`, `/favorites` and `/lists/[id]` match and order the stored title, while the grid shows the title TMDB returns for the page's language. A row saved from an English page (and every imported row) is stored in English, a row saved from `/ar` in Arabic. So an Arabic search does not find a title stored in English even though its card shows the Arabic title, the same the other way round, and `sort=title` (collation `en-x-icu`) orders a mixed set with Latin before Arabic. The same holds for `/notes?q=` on the title half of its match (the note text is the user's own). Not fixed because the fix is a search of TMDB titles in the page's language (a request per row, on pages whose search is one database query) or storing both titles (a schema change and a backfill). Upgrade path if users notice: store `titleAr` beside `title` on the next write and search both.
+
 ### 5.3 Matching by genre name
 
 TMDB translates genre names. Every place that compares or keys by name:
@@ -166,7 +189,8 @@ Not genre, but the same class of risk, **to verify by the people package**: `src
 
 - `intlLocale(locale)` (`src/i18n/format.ts`) is the only locale handed to `Intl.*`: `en-US` or `ar-u-nu-latn`. Latin digits in Arabic: ratings, years, runtimes and counts read the same in both languages, and the server and an older browser cannot disagree about the numbering system (which would be a hydration mismatch).
 - The calendar stays Gregorian (plain `ar` is; never use `ar-SA`, which is Hijri).
-- Every existing UTC rule stays. The helpers that hard-code `"en-US"` take a locale: `formatDate` (`src/lib/utils.ts`), `airDateLabel` (`src/lib/upcoming.ts`), the month label in `src/lib/follows.ts`, `formatCount` (`src/lib/stats.ts`), `regionName` (`src/lib/whereToWatch.ts`, `Intl.DisplayNames`), and the `toLocaleString("en-US")` calls in the import feature. Each is converted by the package that owns it; the argument is `intlLocale(locale)`, and `timeZone: "UTC"` stays.
+- Every existing UTC rule stays. The shared helpers are converted and frozen (package 0); each takes the app's `Locale` (`useLocale()` in a component, `await getLocale()` in an async one) and applies `intlLocale` itself: `formatDate(iso, locale)` and `formatRuntime(minutes, locale)` (`src/lib/utils.ts`; "2h 19m" / "2 س 19 د", written out rather than `Intl` units because a Client Component calls it and ICU versions abbreviate differently), `airDateLabel(date, locale)` (`src/lib/upcoming.ts`), `historyDayLabel(day, locale)` (`src/lib/history.ts`), `regionName(code, locale)` (`src/lib/whereToWatch.ts`, server only). Still to convert, each inside one package: the month label in `src/lib/follows.ts` (5), `formatCount` and month names in `src/lib/stats.ts` (10), the `toLocaleString("en-US")` calls in the import feature (12).
+- Pass explicit fields to `Intl.DateTimeFormat` (`day`, `month: "long"`, `year`), never `dateStyle`: `dateStyle: "medium"` in Arabic prints "01/01/1970", not a month name.
 - next-intl's request config pins `timeZone: "UTC"`.
 - ICU plurals in messages (`{count, plural, ...}`) are formatted by next-intl with locale `ar`. Current ICU (Node 22+, browsers since 2023) uses Latin digits for `ar`. To be safe on older browsers, do not put a bare `#` in an Arabic plural message that renders in a Client Component; pass the formatted number as a second argument instead (see 7.2).
 
@@ -177,7 +201,8 @@ Not genre, but the same class of risk, **to verify by the people package**: `src
 - Your package owns one or more namespaces: `messages/en/<ns>.json` and `messages/ar/<ns>.json`. Edit only those two files per namespace, plus your source files. The files exist already (empty); `src/i18n/messages.ts` already imports them. Do not add a namespace without telling the coordinator.
 - English values must be **byte-identical** to the text in the UI today, including odd capitalisation ("Tv Shows", "Log Out").
 - Keys: `namespace.section.key`, camelCase, named for meaning, not for the English words (`empty.noMatches`, not `noTitlesMatch`). One level of nesting per component or page section. Keys that mirror a code value use that value (`lists.now_playing`).
-- Shared words already exist in `common` (`actions.tryAgain`, `actions.seeAll`, nav and menu labels). Use them; if you need a new shared word, put it in your own namespace and list it in your report. Do not edit `common.json`.
+- Shared words already exist in `common` (`actions.tryAgain`, `actions.seeAll`, nav and menu labels, `toast.*`, `pagination.*`, `card.*`, `biography.*`, `share.label`). Use them; if you need a new shared word, put it in your own namespace and list it in your report. Do not edit `common.json` or `shared.json` (the foundation's server-only namespace).
+- Inside your namespace, the top-level key `client` holds every string a Client Component reads; everything else is server-only (section 3.1). `useTranslations("library.client.status")`, `getTranslations("library.page")`.
 - Never build a sentence from fragments. One message per sentence, with arguments.
 
 ### 7.2 ICU
@@ -191,16 +216,18 @@ Not genre, but the same class of risk, **to verify by the people package**: `src
 
   English: `"{count, plural, one {# title} other {# titles}}"`, or with `{formatted}` when the number needs grouping. Pass `{ count, formatted: format(count) }`.
 - Rich text (a link or `<strong>` inside a sentence): `t.rich("key", { link: (chunks) => <Link href={...}>{chunks}</Link> })` with `"key": "Read the <link>guide</link>."`. Never split the sentence around the element.
-- The test `src/i18n/messages.test.ts` fails if the two locales' keys differ, if a message is not valid ICU, if the arguments of a message differ between locales, or if an Arabic plural lacks a form.
+- Never a bare `#` in an Arabic plural: it prints with the locale's default digits, which older ICU makes Arabic-Indic, and the server and browser then disagree (React #418). Pass the number as an argument (`{formatted}` or `{count}` inside the branch). English may use `#`.
+- The test `src/i18n/messages.test.ts` fails if the two locales' keys differ, if a message is not valid ICU, if the arguments of a message differ between locales, if an Arabic plural lacks one of the six forms, or if an Arabic message contains `#`.
 
 ### 7.3 Server and Client Components
 
-- Server Component: `const t = await getTranslations("media.grid")` from `next-intl/server`.
-- Client Component: `const t = useTranslations("media.grid")` from `next-intl`.
+- **Default: translate in a Server Component.** `const t = await getTranslations("media.grid")` from `next-intl/server`. Server-only strings cost the browser nothing. A synchronous Server Component that no client file imports may use `useTranslations` with any namespace.
+- Client Component: `const t = useTranslations("media.client.filters")` from `next-intl`; only `common` and `<namespace>.client` exist in the browser (section 3.1; a test enforces it). When a Client Component only displays a sentence, prefer passing the translated string down as a prop from its server parent.
+- Toasts and other text fired from an event handler: take `t` (or a hook that wraps it) at the top of the component. The shared ones are hooks: `const saveFailedToast = useSaveFailedToast()` (`features/common/saveFailedToast.ts`), `const shareLink = useShareLink()` (`features/common/ShareButton.tsx`).
 - Pure functions in `src/lib` that return English sentences today (section 8) return a code or a structured value instead; the component turns it into a message. `src/lib` must not import next-intl (it is also used by tests and actions). Exception: `src/lib/tmdb/client.ts` reads the locale.
 - Module-level constants holding labels (`SORT_LABELS`, `WATCHLIST_TABS`, crew group labels) become maps of **keys**; the component calls `t(key)`.
 - `aria-label`, `alt`, `title`, `placeholder`, `textValue`, toast text, `<caption>`, visually hidden tables and SVG `aria-label`s are user-visible strings: translate them all.
-- Metadata: a static `export const metadata` becomes `generateMetadata` that reads the locale and calls `buildMetadata({ title: t("meta.title"), ..., path, locale })` (section 10). It still must not throw.
+- Metadata, the one pattern: a static `export const metadata` becomes `generateMetadata`, which reads `const [t, locale] = await Promise.all([getTranslations("<ns>.meta"), getLocale()])` and returns `buildMetadata({ title: t("title"), locale })`; an indexable page also passes `path: paths.x()` (section 10). Every page passes `locale` (without it an Arabic page would get the English site description as its fallback); only indexable pages pass `path`. It still must not throw: keep the try/catch around TMDB and return `buildMetadata({ title: t("fallback"), locale })`. `src/app/[locale]/movies/page.tsx` is the example.
 - `error.tsx` files are Client Components: `useTranslations`. Follow `src/app/[locale]/people/error.tsx`.
 
 ### 7.4 RTL
@@ -236,6 +263,8 @@ Swiper needs nothing: it reads the inherited CSS `direction` (**verified** in it
 - Add one Arabic assertion per package where logic is involved (a plural, a date): render with `createTranslator({ locale: "ar", messages: messages.ar })` from `use-intl/core`.
 - Run `npm test -- --run` (`NODE_OPTIONS=--no-experimental-webstorage` on Node 26), `npm run lint`, `npx tsc --noEmit`, `npm run build`. `tsc` checks every `t("key")` against the English JSON.
 - By hand: open your pages under `/ar` at 390, 768 and 1440 wide and compare with the English page mirrored.
+- **The Playwright harness is English only.** `scripts/visual/behavior.mjs` and every `scripts/visual/signed-in/*.mjs` select on English text and accessible names ("Add to watchlist", "Save country and services", "Mark as watched") and run against English pages. They are the regression gate for "English did not change": **an English string must stay byte-identical**, including odd capitalisation and punctuation, or a check fails. Do not edit the harness to make a check pass; do not add Arabic checks to it (report what you would add). Section 9 names the files each package must keep green.
+- The signed-in harness seeds one user in one dev database and signs in three times per run from one IP (limit 30 per 15 minutes), and several modules edit that user's rows. Two runs at the same time break each other, and more than ten runs in 15 minutes lock the sign-in. Runs must be serialized: the coordinator says who runs it when.
 
 ### 7.6 Arabic style
 
@@ -345,38 +374,75 @@ Most actions already answer with codes (`{ error: "unauthenticated" | "notFound"
 | `src/lib/csv.ts` | damaged-file reasons | `{ code, row }` |
 | `src/lib/stats.ts` | `capNote`, estimate texts | structured values; the stats components build the message |
 | `src/lib/follows.ts` | reason labels ("Directed by", "as {character}", "+N more"), month labels | reason kinds; `FollowFeed` renders |
-| `src/lib/upcoming.ts`, `src/lib/utils.ts` | date labels in `en-US` | take a locale |
+| `src/lib/upcoming.ts`, `src/lib/utils.ts`, `src/lib/history.ts` (`historyDayLabel`) | date labels in `en-US` | **done**: take a locale (section 6) |
 | `src/lib/types/{discover,trending,crew}.ts`, `features/library/watchlistTabs.ts` | label maps | key maps |
-| `src/lib/whereToWatch.ts` | `servicesPage` summary sentences, `regionName` in English | structured summary; `regionName(code, locale)` |
+| `src/lib/whereToWatch.ts` | `servicesPage` summary sentences, `regionName` in English | **done**: structured `ServicesSummary`; `regionName(code, locale)` |
+| `src/lib/history.ts` | `episodesLabel`, `moreLabel` sentences | structured values (package 10) |
 
 Zod schemas keep validating exactly as they do; only the `message` strings become codes. The existing tests that assert the English sentence move to the component test (which renders English through the mocked translator).
 
 ## 9. Translation fan-out
 
-Twelve packages with disjoint files. "Strings" is a rough count of user-visible strings (text, labels, `aria-*`, toasts, metadata). Each package owns its namespace JSON files, its `src/features/*` directories, the listed `src/app/[locale]/*` pages (including their `error.tsx`, `loading.tsx`, metadata) and the listed `src/lib` files.
+Twelve packages run in parallel on one branch. Their file sets are disjoint, and that is checked, not promised: `docs/superpowers/specs/2026-12-11-i18n-packages.json` is the manifest and `src/i18n/packages.test.ts` fails unless every file under `src/` and every namespace has exactly one owner (a file belongs to the owner whose listed path is its longest prefix; whatever no package lists is the foundation's).
 
-`src/components/Navbar*.tsx`, `LanguageSwitcher.tsx`, `src/app/[locale]/{layout,page,not-found}.tsx`, `src/i18n/*`, `src/providers/*`, `messages/*/common.json`, `vitest.setup.ts`, `next.config.js` and `eslint.config.mjs` belong to the foundation: packages do not edit them.
+### 9.1 Rules for every package
 
-| # | Package | Namespace | Files | Strings | Special cases |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Auth and emails | `auth` | `features/auth`; `app/[locale]/auth/**`; `lib/authEmails.ts`, `lib/email.ts`, `lib/authSchemas.ts`, `lib/actions/{createAccount,passwordReset}.ts`, `lib/auth/authOptions.ts` (the two constants only) | ~70 | Codes instead of sentences (section 8); email subject and body per locale with localized links (4.4); `setRequestLocale` on the two static pages; `dir="ltr"` on email and password inputs; metadata titles; `VerifyEmailBanner` is in package 12 |
-| 2 | Browse: grids, cards, filters | `media` | `features/media`; `components/{Billboard,Pagination,Slider,Swiper,ListSkeleton,BillboardSkeleton,Heading,Link,Container,DropdownBackdrop}.tsx`; `app/[locale]/{movies/page,series/page,trending,movies/genre,series/genre,keywords,networks}/**`; `lib/types/{discover,trending}.ts`, `lib/discoverQuery.ts` | ~90 | `MediaCard` (another branch adds marks to it: merge first, then translate); `aria-label`s on cards and the favorite overlay position (`right-*`); pagination arrows flip and its `aria-label`s; list-kind titles ("Popular Movies") as messages, not `capitalize(kind) + " Movies"`; genre metadata without `toLowerCase()`; `BecauseYouLiked` with `<bdi>` title; `DiscoverFilters` label maps; "No titles match these filters." |
-| 3 | Detail pages: shared sections | `details` | `features/common`, `features/movies`, `features/favorites`, `features/ratings`; `app/[locale]/movies/[id]/**`; `lib/types/{crew,enrichment,detail}.ts` | ~110 | Hero controls are absolutely positioned with `right-*` / `md:right-[8.5rem]`: convert to `end-*` and re-run `signed-in/hero-layout.mjs` in English; `RatingStars` stays `dir="ltr"`; toasts (`saveFailedToast`, share "Link copied"); `Lightbox` and gallery `aria-label`s; "Data by JustWatch"; reviews `dir="auto"`; certification stays US; facts labels (runtime, status, budget: `Intl` currency with `intlLocale`); TMDB status values map to messages |
-| 4 | Series, seasons, episodes | `series` | `features/series`; `app/[locale]/series/[id]/**` | ~80 | Plurals ("3 seasons", "12 episodes"); "S1 · E5" style labels as one message; `EpisodeWatchToggle`'s "Mark episode {n} as watched"; `ContinueWatching` and the "New episode" pill (position `left` becomes `start`); season picker; air dates through `intlLocale`; season/episode metadata titles ("{show} — Season {n}") |
-| 5 | People and following | `people` | `features/people`, `features/following`; `app/[locale]/{people,following}/**`; `lib/follows.ts` (labels only), `lib/types/person.ts` | ~70 | Verify TMDB credit fields under `language=ar` (section 5.3); `creditReason` returns kinds, `FollowFeed` renders "Directed by A · B as C +2 more" as one ICU message; UTC month labels with `intlLocale`; `Biography` "Read more"; `FollowButton` labels with `{name}` in `<bdi>` |
-| 6 | Search | `search` | `features/search`; `app/[locale]/search/**`; `app/api/search/route.ts`, `lib/tmdb/search.ts` (locale argument only) | ~40 | `/api/search?locale=` validated with `isLocale` and passed as `params.language`; palette rows, "Search all results", "Search is unavailable"; metadata "Search results for “{q}”" (Arabic quotes «»); `SearchTabs` per-kind counts; `SearchBox`/`CommandPalette` trigger strings are already done (in `common.search`) |
-| 7 | Library: watchlist, favorites page, upcoming | `library` | `features/library`, `features/upcoming`; `app/[locale]/{watchlist,favorites,upcoming}/**`; `lib/libraryFind.ts` (labels), `lib/upcoming.ts` (`airDateLabel` locale) | ~90 | `StatusControls` action labels; tab bar with counts; `LibraryToolbar` (`role="status"` match count is a plural; "N of your M matching titles"); `servicesPage` summaries; `airDateLabel` stays an absolute UTC date; section names; another branch adds a calendar control to `/upcoming`: merge first |
-| 8 | Custom lists and shared lists | `lists` | `features/lists`; `app/[locale]/{lists,l}/**`; `lib/customLists.ts` (no strings expected) | ~80 | `AddToListControl` trigger "In {count} list(s). Change lists" is a plural; limit toasts with numbers; `AlertDialog` texts; shared page "N titles · A list on Watch Wave"; copy link localized (4.3), link field `dir="ltr"`; list names `dir="auto"`; shared-list metadata (list name is user text) |
-| 9 | Notes and Pick | `notes`, `pick` | `features/notes`, `features/pick`; `app/[locale]/{notes,pick}/**`; `lib/notes.ts`, `lib/pick.ts` (labels only) | ~90 | Notes: textarea `dir="auto"`, character counter, `beforeunload` (browser text, nothing to do), `confirm()` text in `noteDrafts.ts`, UTC edit dates. Pick: time options ("Under 90 min"), genre option names come from TMDB, overview `dir="auto"`, "Pick another" |
-| 10 | Stats | `stats` | `features/stats`; `app/[locale]/stats/**`; `lib/stats.ts` (labels, `formatCount`, `capNote`) | ~90 | Each chart's `aria-label` sentence and hidden `<table>` (caption, headers); charts stay `dir="ltr"` with translated labels; month names through `Intl` (UTC); hours estimate tooltip and the "had no runtime" / "could not be loaded" lines are plurals; "Other"; year select |
-| 11 | Account and where to watch | `account` | `features/profiles`; `app/[locale]/profiles/**`; `lib/whereToWatch.ts`, `lib/actions/watchPrefs.ts` (no strings expected) | ~100 | Country names: `regionName(code, locale)` on the server only (ICU differs between Node and browsers); the saved-button label must stay distinct from the name form's "Save" (`signed-in/account.mjs`); delete-account dialog with the typed email (`dir="ltr"`); `VerifyEmailBanner`; library counts are plurals; "Suggested from your location" |
-| 12 | Import and export | `import` | `features/import`; `app/[locale]/import/**`; `lib/libraryImport.ts`, `lib/csv.ts` | ~100 | Refusal and warning codes (section 8); progress and report counts are plurals with grouped numbers; the "not imported" table and **its CSV download stay English** (it is a data file; say so in the UI text); status words per row; file names `dir="ltr"`; `ExportButton` (in `features/profiles`, package 11) |
+1. **Edit only your own paths and your own namespace files** (`messages/en/<ns>.json`, `messages/ar/<ns>.json`). A test file belongs to the directory it sits in.
+2. **Never change an exported signature or a component's props, in any file, yours included**, except by adding an optional trailing parameter or an optional prop to a file you own. Other packages import your components and call your functions while you work; a changed signature breaks their type check or, worse, merges cleanly and breaks at run time.
+3. **If you need a change outside your list, or a signature change, do not make it. Report it** (file, what, why) and work around it for now (a message in your own namespace, a wrapper in your own directory).
+4. The foundation's files are frozen: everything in `src/` that no package lists (`src/components/*`, `src/i18n/*`, `src/providers/*`, `src/hooks/*`, `src/lib/**` unless listed, `src/app/[locale]/{layout,page,not-found}.tsx`, `src/app/[locale]/{movies,series}/page.tsx`, `src/app/paths.ts`, `sitemap.ts`, `robots.ts`, `/api/export`, `/cal`), `messages/*/common.json`, `messages/*/shared.json`, and outside `src/`: `vitest.setup.ts`, `eslint.config.mjs`, `next.config.js`, `package.json`, `scripts/visual/**`, `CLAUDE.md`, `README.md`, this document and the manifest. Notes for `CLAUDE.md` go in your report; the coordinator writes them in.
+5. Inside package directories these files are also the foundation's, translated and frozen: `features/media/MediaCard.tsx`, `features/media/MediaCard.test.tsx`, `features/library/HeroLibraryControls.tsx`, `features/library/HeroLibraryControls.test.tsx`, `features/library/SeenMark.tsx`, `features/library/useSeenKeys.ts`, `features/library/seenMarks.test.tsx`, `features/ratings/RatingBadge.tsx`, `features/ratings/RatingBadge.test.tsx`, `features/common/RatingBadge.tsx`, `features/common/RatingBadge.test.tsx`, `features/common/ShareButton.tsx`, `features/common/ShareButton.test.tsx`, `features/common/saveFailedToast.ts`, `features/common/saveFailedToast.test.tsx`, `features/common/downloadBlob.ts`, `features/people/Biography.tsx`, `features/people/Biography.test.tsx`, `features/notes/noteDrafts.ts`, `features/notes/noteDrafts.test.ts`.
+6. English strings stay byte-identical (7.1, 7.5). The harness files in your row must pass against the English site.
+7. No new dependency, no new namespace, no `loading.tsx`.
 
-Each package passes `path` and `locale` to `buildMetadata` on its indexable pages (not on personal, noindex pages).
+### 9.2 What is already converted (package 0)
 
-Cross-cutting, after the packages (one small follow-up package): sitemap and robots (section 10), the three wave-5 features (`/history`, the calendar control, seen marks) once merged, and a full RTL pass at three widths.
+Use these as they are; their signatures are frozen.
 
-Order: packages are independent. 2 and 7 should start after the `MediaCard` and `/upcoming` branches have merged.
+| Thing | Signature | Messages |
+| --- | --- | --- |
+| Save-failed toast | `const saveFailedToast = useSaveFailedToast()` then `saveFailedToast()` (`features/common/saveFailedToast.ts`); applied at all 14 call sites. In a test: `vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => mockToast }))` | `common.toast.saveFailed` |
+| Share / copy link | `const shareLink = useShareLink()` then `shareLink(title, url)`; `<ShareButton title>` | `common.toast.linkCopied`, `linkCopyFailed`, `common.share.label` |
+| Dates and runtimes | `formatDate(iso, locale)`, `formatRuntime(minutes, locale)`, `airDateLabel(date, locale)`, `historyDayLabel(day, locale)`; `locale` is `useLocale()` / `await getLocale()` | none (`Intl`, and two unit abbreviations in `utils.ts`) |
+| Country names | `regionName(code, locale)`, server only | none (`Intl.DisplayNames`) |
+| Services summary | `servicesPage(...)` returns `summary: ServicesSummary`; render with `t(summary.kind, summary)` | `shared.services.*` |
+| List pages | `/movies?list=`, `/series?list=`: titles and metadata; `listTitle` is removed | `shared.listPages.*`, `common.nav.lists.*` |
+| `Biography` | `<Biography text limit?>`; its paragraph is `dir="auto"` | `common.biography.*` |
+| `Pagination` | `<Pagination total>`; arrows flip in RTL | `common.pagination.*` |
+| `MediaCard`, `ServicesBadge`, `SeenMark`, `RatingBadge` (both) | props unchanged; corners use `start`/`end` | `common.card.*` |
+| `HeroLibraryControls`, `Billboard` | props unchanged; logical directions | none |
+| Sign-out confirm | `confirmDropNoteDrafts(question)` | `common.userMenu.unsavedNote` |
+| Verification email | `resendVerification(locale)` | (text: package 1) |
+| Search palette language | `/api/search?locale=`, `searchMulti(query, page, locale?)` | none |
+| Metadata | `buildMetadata({ title, description?, image?, path?, locale? })` (7.3) | yours |
+| Release switch | `ARABIC_RELEASED` in `src/i18n/release.ts` (section 10) | none |
+
+### 9.3 The packages
+
+"Strings" is a rough count of user-visible strings (text, labels, `aria-*`, toasts, metadata). "Harness" lists the checks that must stay green; see 7.5 for how they are run. Paths are under `src/`.
+
+| # | Package | Namespace | Paths | Harness | Strings | Special cases and frozen exports |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Auth and emails | `auth` | `features/auth/`, `app/[locale]/auth/`, `lib/auth/`, `lib/authEmails.ts`, `lib/authEmails.test.ts`, `lib/authSchemas.ts`, `lib/email.ts`, `lib/email.test.ts`, `lib/actions/createAccount.ts`, `lib/actions/createAccount.test.ts`, `lib/actions/passwordReset.ts`, `lib/actions/passwordReset.test.ts` | `behavior.mjs` (auth pages, the /auth redirects), `signed-in.mjs` (the sign-in itself) | ~70 | Codes instead of sentences (section 8); `requestPasswordReset` and `createAccount` take the locale like `resendVerification` already does (section 3), and the emails' subject and body come from `getTranslations({ locale, namespace: "auth.emails" })`; `setRequestLocale` on the two static pages; `dir="ltr"` on email and password inputs. **Frozen:** `resendVerification(locale)`, `AuthModal`'s props, `TOO_MANY_ATTEMPTS`'s value |
+| 2 | Browse: grids, filters, trending | `media` | `features/media/`, `app/[locale]/movies/genre/`, `app/[locale]/series/genre/`, `app/[locale]/trending/`, `app/[locale]/keywords/`, `lib/types/discover.ts`, `lib/types/trending.ts` | `behavior.mjs`, `signed-in/home.mjs`, `signed-in/recent.mjs`, `signed-in/seen-marks.mjs` | ~80 | `MediaCard` is done and frozen (foundation). `aria-label`s and the favorite overlay; list-kind and genre metadata as messages without `toLowerCase()`; `BecauseYouLiked` with `<bdi>` title; `DiscoverFilters` label maps; "No titles match these filters.". **Frozen:** `DiscoverFilters`' `Filter`/`Option` and `nextDiscoverHref`, `ServicesToggle`, `MediaGrid`, `RelatedSection`, `RecordRecentlyViewed`, `RecentlyViewed`, `TrendingRow`, `BecauseYouLiked` props |
+| 3 | Movie details, shared detail sections, favorites, ratings | `details` | `features/common/`, `features/movies/`, `features/favorites/`, `features/ratings/`, `app/[locale]/movies/[id]/`, `app/[locale]/favorites/`, `lib/types/crew.ts`, `lib/types/detail.ts`, `lib/types/enrichment.ts` | `behavior.mjs`, `signed-in/hero-layout.mjs`, `signed-in/ratings.mjs`, `signed-in/where-to-watch.mjs`, `signed-in/library-find.mjs` (the /favorites part) | ~110 | Share and favorite buttons in both heroes are positioned with `right-*`: convert to `end-*` (`HeroLibraryControls` is done) and run `hero-layout.mjs`; `RatingStars` stays `dir="ltr"`; `Lightbox` and gallery `aria-label`s; "Data by JustWatch"; reviews get `dir="auto"`; certification stays US; facts labels; TMDB `status` values arrive in English on Arabic pages: map them (glossary); crew labels: keep `CREW_GROUPS`' shape (`src/lib/follows.ts` reads its `jobs`), map `label` to a message in `KeyCrew`. **Frozen:** every `features/common` component's props, `FavoriteButton`, `DetailFavoriteButton`, `RatingControl`, `RatedGrid`, `MovieFacts`' slots |
+| 4 | Series, seasons, episodes, networks | `series` | `features/series/`, `app/[locale]/series/[id]/`, `app/[locale]/networks/`, `lib/tmdb/seasons.ts`, `lib/tmdb/seasons.test.ts` | `behavior.mjs`, `signed-in/episodes.mjs`, `signed-in/home.mjs`, `signed-in/hero-layout.mjs` | ~85 | Plurals ("3 seasons", "12 episodes"); "S1 · E5" as one message; `EpisodeWatchToggle`'s "Mark episode {n} as watched"; `ContinueWatching` and the "New episode" pill (`left` becomes `start`); season picker; season and episode `overview`/`name` fallback (section 5.1) in `seasons.ts` (yours; stats and Continue Watching call it, so signatures stay); series `status` mapped (glossary). **Frozen:** `ContinueWatching`, `SeriesFacts`' slots, `useEpisodeWatches`' return shape |
+| 5 | People and following | `people` | `features/people/`, `features/following/`, `app/[locale]/people/`, `app/[locale]/following/`, `lib/follows.ts`, `lib/follows.test.ts`, `lib/follows.tz.test.ts`, `lib/tmdb/people.ts`, `lib/tmdb/people.test.ts`, `lib/types/person.ts` | `behavior.mjs`, `signed-in/following.mjs`, `signed-in/hero-layout.mjs` (the person checks) | ~70 | Fetch credits with `language: "en-US"` for the rules in `follows.ts` (character names come back partly translated under `ar`), localized titles for display; `known_for_department` arrives in English: map it (glossary); `creditReason` returns kinds, `FollowFeed` renders one ICU message; UTC month labels with `intlLocale`; `FollowButton` labels with `{name}` in `<bdi>`. `Biography` is done and frozen. **Frozen:** `PersonCard`, `CastRow`, `CastRowSkeleton`, `FollowButton`, `PersonHero`'s slots, every exported signature of `people.ts` except optional trailing parameters |
+| 6 | Search | `search` | `features/search/`, `app/[locale]/search/`, `app/api/search/` | `behavior.mjs` (search page, palette) | ~40 | `/api/search?locale=` is built (section 3). Palette rows, "Search all results", "Search is unavailable"; metadata "Search results for “{q}”" (Arabic quotes «»); `SearchTabs` per-kind counts; the `SearchBox`/`CommandPalette` trigger strings are done (`common.search`). **Frozen:** `SearchBox`'s `SEARCH_SHELL_CLASSES`, `CommandPalette`'s default export (the navbar renders both) |
+| 7 | Library: watchlist, upcoming, calendar control | `library` | `features/library/`, `features/upcoming/`, `app/[locale]/watchlist/`, `app/[locale]/upcoming/` | `behavior.mjs`, `signed-in/watchlist.mjs`, `signed-in/library-find.mjs`, `signed-in/upcoming.mjs`, `signed-in/calendar.mjs`, `signed-in/where-to-watch.mjs` (the Watchlist tab part), `signed-in/hero-layout.mjs` | ~95 | `StatusControls` action labels; tab bar with counts; `LibraryToolbar` (`role="status"` match count is a plural); the services summary line is done (`shared.services`); section names on `/upcoming`; the calendar control's texts (the `.ics` file itself stays English: `/cal` has no page and no locale); `SeenMark`, `useSeenKeys` and `HeroLibraryControls` are done and frozen. **Frozen:** `StatusControls`, `LibraryToolbar`, `libraryHref`, `watchlistTabs` exports' shapes |
+| 8 | Custom lists and shared lists | `lists` | `features/lists/`, `app/[locale]/lists/`, `app/[locale]/l/` | `behavior.mjs` (checks 41, 42), `signed-in/lists.mjs`, `signed-in/hero-layout.mjs` | ~80 | `AddToListControl` trigger "In {count} list(s). Change lists" is a plural; limit toasts with numbers; `AlertDialog` texts; shared page "N titles · A list on Watch Wave"; copy link localized (4.3) through `useShareLink()`, link field `dir="ltr"`; list names `dir="auto"`; shared-list metadata. **Frozen:** `AddToListControl`'s props |
+| 9 | Notes and Pick | `notes`, `pick` | `features/notes/`, `features/pick/`, `app/[locale]/notes/`, `app/[locale]/pick/`, `lib/notes.ts` | `behavior.mjs` (checks 49, 50), `signed-in/notes.mjs`, `signed-in/pick.mjs` | ~90 | Notes: textarea `dir="auto"`, character counter, UTC edit dates (`formatDate(date, locale)` is done); `noteDrafts.ts` is frozen (the sign-out question is `common.userMenu.unsavedNote`). Pick: time options ("Up to {runtime}" with `formatRuntime(minutes, locale)`), genre names come from TMDB, overview `dir="auto"`, "Pick another". **Frozen:** `TitleNote`'s props |
+| 10 | Stats and history | `stats` | `features/stats/`, `features/history/`, `app/[locale]/stats/`, `app/[locale]/history/`, `lib/stats.ts`, `lib/stats.test.ts`, `lib/history.ts`, `lib/history.test.ts` | `behavior.mjs` (checks 44, 51), `signed-in/stats.mjs`, `signed-in/history.mjs` | ~105 | Each chart's `aria-label` sentence and hidden `<table>`; charts stay `dir="ltr"` with translated labels; month names through `Intl` (UTC); hours estimate tooltip and the two "not counted" lines are plurals; "Other"; year select; history: `historyDayLabel(day, locale)` is done, `episodesLabel` and `moreLabel` return structured values, "See your history" on `/stats`. **Frozen:** `YearSelect`'s props, `yearOptions` |
+| 11 | Account and where you watch | `account` | `features/profiles/`, `app/[locale]/profiles/` | `signed-in/account.mjs`, `signed-in/where-to-watch.mjs`, `signed-in/import-export.mjs` (the export button) | ~100 | Country names through `regionName(code, locale)` (done); the saved-button label must stay distinct from the name form's "Save" (`account.mjs`); delete-account dialog with the typed email (`dir="ltr"`); `VerifyEmailBanner` (already passes the locale); library counts are plurals; "Suggested from your location". **Frozen:** `ExportButton`'s props (the import page renders it) |
+| 12 | Import | `import` | `features/import/`, `app/[locale]/import/`, `lib/libraryImport.ts`, `lib/libraryImport.test.ts`, `lib/csv.ts`, `lib/csv.test.ts` | `behavior.mjs` (check 47), `signed-in/import-export.mjs` | ~100 | Refusal and warning codes (section 8); progress and report counts are plurals with grouped numbers; the "not imported" table and **its CSV download stay English** (a data file; say so in the UI); status words per row; file names `dir="ltr"`; `import.client` is the largest client section (3.1) |
+
+Each package passes `locale` to `buildMetadata` on every page and `path` on its indexable ones (7.3).
+
+Where the three wave-5 features went: watch history is in package 10 with stats (they share `YearSelect` and `yearOptions`); the calendar feed control is in package 7 with `/upcoming` (the feed file at `/cal` stays English); seen marks are done in the foundation (`SeenMark`, `useSeenKeys`, `MediaCard`).
+
+After the packages merge (the coordinator, or one builder): a full RTL pass at 390, 768 and 1440 on every page signed in and out (Swiper, the navbar's "soon" badge over the Torrent label, anything a package reported), the `CLAUDE.md` notes from the reports, the payload measurement (3.1), then the release switch (section 10).
+
+Order: the packages are independent and can all start at once.
 
 ## 10. SEO
 
@@ -387,6 +453,20 @@ Built in the foundation: `buildMetadata`'s `path`/`locale`, `languageAlternates`
 - Robots: the disallowed paths are repeated under `/ar` (`/ar/auth`, `/ar/profiles`, ...). `/l/` stays out of robots.txt in both languages.
 - Personal pages keep their static, non-indexed metadata; only their titles are translated.
 
+### 10.1 The release switch
+
+`ARABIC_RELEASED` in `src/i18n/release.ts` is the one switch, **false on this branch until the packages have landed**. While it is false `/ar/*` is still served, so it can be built and tested, but nothing leads to it and nothing indexes it:
+
+| | `false` | `true` |
+| --- | --- | --- |
+| Language link (`LanguageSwitcher`, and its `<li>` in the mobile menu) | renders nothing | shown |
+| `languageAlternates(path)` | `undefined`: no `hreflang`, no canonical, no `og:locale` from `buildMetadata` or the home page | the three URLs |
+| `sitemap.xml` | English URLs only, no alternates | every page once per language, with alternates |
+| `/ar/*` pages | `<meta name="robots" content="noindex, nofollow">` from the root layout's metadata (`localeRobots`) | no robots tag (a page's own, like the shared list's, still applies either way) |
+| `robots.txt` | unchanged in both states: it lists the private paths under `/ar` as well. `/ar` itself is not disallowed, because a crawler that cannot fetch a page never sees its `noindex` |
+
+With the switch off, a signed-out English page is pixel-identical to the site before i18n. Both states are unit-tested (`metadata.test.ts`, `sitemap.test.ts`, `LanguageSwitcher.test.tsx`), and behavior check 59 reads the constant and runs the matching half: off, no language link, no hreflang, English-only sitemap and `noindex` on `/ar`; on, the language round trip. Releasing Arabic is flipping the constant in the final commit and re-baselining the 768 and 1440 screenshots for the language link.
+
 ## 11. What changes for English
 
 - Response headers, status codes, URLs: nothing (verified).
@@ -394,4 +474,6 @@ Built in the foundation: `buildMetadata`'s `path`/`locale`, `languageAlternates`
 - HTML: the `<html>` and `<body>` tags are identical. The document also contains the next-intl message payload and, in CSS, the Arabic font's `@font-face` rules (no preload, so no extra request).
 - Pixels: the language link in the navbar at 768 and 1440.
 - Unmatched URLs: section 2.3.
-- React Aria on English pages is exactly as before (no `I18nProvider`).
+- React Aria: English pages are wrapped in `<I18nProvider locale="en-US">` too. Without it React Aria follows the browser's language, so an Arabic browser on an English page got RTL overlays and Arabic built-in strings inside an LTR page. The server already rendered `en-US`: ten pages of the production build were compared before and after the change and the English HTML is identical (tags and text; only chunk file names differ between builds).
+- Until `ARABIC_RELEASED` is true (10.1) the head and pixel changes above do not apply: no language link, no canonical, hreflang or `og:locale`, and the sitemap is English only.
+- Class names: the shared widgets use logical utilities (`start-2`, `end-4`, `ps-4`, `border-e`), which compute to the same pixels in LTR.
