@@ -1,0 +1,282 @@
+{
+  "rule": "A file belongs to the owner whose listed path is its longest prefix. Everything under src/ that no package lists is the foundation's and frozen. A package edits only its own paths and its own namespace files, and never changes an exported signature or a component's props.",
+  "foundation": {
+    "name": "Foundation (package 0): frozen",
+    "namespaces": [
+      "common",
+      "shared"
+    ],
+    "paths": [
+      "src/",
+      "src/features/media/MediaCard.tsx",
+      "src/features/media/MediaCard.test.tsx",
+      "src/features/library/HeroLibraryControls.tsx",
+      "src/features/library/HeroLibraryControls.test.tsx",
+      "src/features/library/SeenMark.tsx",
+      "src/features/library/useSeenKeys.ts",
+      "src/features/library/seenMarks.test.tsx",
+      "src/features/ratings/RatingBadge.tsx",
+      "src/features/ratings/RatingBadge.test.tsx",
+      "src/features/common/RatingBadge.tsx",
+      "src/features/common/RatingBadge.test.tsx",
+      "src/features/common/ShareButton.tsx",
+      "src/features/common/ShareButton.test.tsx",
+      "src/features/common/saveFailedToast.ts",
+      "src/features/common/saveFailedToast.test.tsx",
+      "src/features/common/downloadBlob.ts",
+      "src/features/people/Biography.tsx",
+      "src/features/people/Biography.test.tsx",
+      "src/features/notes/noteDrafts.ts",
+      "src/features/notes/noteDrafts.test.ts"
+    ]
+  },
+  "packages": [
+    {
+      "id": 1,
+      "name": "Auth and emails",
+      "namespaces": [
+        "auth"
+      ],
+      "paths": [
+        "src/features/auth/",
+        "src/app/[locale]/auth/",
+        "src/lib/auth/",
+        "src/lib/authEmails.ts",
+        "src/lib/authEmails.test.ts",
+        "src/lib/authSchemas.ts",
+        "src/lib/email.ts",
+        "src/lib/email.test.ts",
+        "src/lib/actions/createAccount.ts",
+        "src/lib/actions/createAccount.test.ts",
+        "src/lib/actions/passwordReset.ts",
+        "src/lib/actions/passwordReset.test.ts"
+      ],
+      "harness": [
+        "behavior.mjs (auth pages, the /auth redirects)",
+        "signed-in.mjs (the sign-in itself)"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Browse: grids, filters, trending",
+      "namespaces": [
+        "media"
+      ],
+      "paths": [
+        "src/features/media/",
+        "src/app/[locale]/movies/genre/",
+        "src/app/[locale]/series/genre/",
+        "src/app/[locale]/trending/",
+        "src/app/[locale]/keywords/",
+        "src/lib/types/discover.ts",
+        "src/lib/types/trending.ts"
+      ],
+      "harness": [
+        "behavior.mjs",
+        "signed-in/home.mjs",
+        "signed-in/recent.mjs",
+        "signed-in/seen-marks.mjs"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Movie details, shared detail sections, favorites, ratings",
+      "namespaces": [
+        "details"
+      ],
+      "paths": [
+        "src/features/common/",
+        "src/features/movies/",
+        "src/features/favorites/",
+        "src/features/ratings/",
+        "src/app/[locale]/movies/[id]/",
+        "src/app/[locale]/favorites/",
+        "src/lib/types/crew.ts",
+        "src/lib/types/detail.ts",
+        "src/lib/types/enrichment.ts"
+      ],
+      "harness": [
+        "behavior.mjs",
+        "signed-in/hero-layout.mjs",
+        "signed-in/ratings.mjs",
+        "signed-in/where-to-watch.mjs",
+        "signed-in/library-find.mjs (the /favorites part)"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Series, seasons, episodes, networks",
+      "namespaces": [
+        "series"
+      ],
+      "paths": [
+        "src/features/series/",
+        "src/app/[locale]/series/[id]/",
+        "src/app/[locale]/networks/",
+        "src/lib/tmdb/seasons.ts",
+        "src/lib/tmdb/seasons.test.ts"
+      ],
+      "harness": [
+        "behavior.mjs",
+        "signed-in/episodes.mjs",
+        "signed-in/home.mjs",
+        "signed-in/hero-layout.mjs"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "People and following",
+      "namespaces": [
+        "people"
+      ],
+      "paths": [
+        "src/features/people/",
+        "src/features/following/",
+        "src/app/[locale]/people/",
+        "src/app/[locale]/following/",
+        "src/lib/follows.ts",
+        "src/lib/follows.test.ts",
+        "src/lib/follows.tz.test.ts",
+        "src/lib/tmdb/people.ts",
+        "src/lib/tmdb/people.test.ts",
+        "src/lib/types/person.ts"
+      ],
+      "harness": [
+        "behavior.mjs",
+        "signed-in/following.mjs",
+        "signed-in/hero-layout.mjs (the person checks)"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Search",
+      "namespaces": [
+        "search"
+      ],
+      "paths": [
+        "src/features/search/",
+        "src/app/[locale]/search/",
+        "src/app/api/search/"
+      ],
+      "harness": [
+        "behavior.mjs (search page, palette)"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Library: watchlist, upcoming, calendar control",
+      "namespaces": [
+        "library"
+      ],
+      "paths": [
+        "src/features/library/",
+        "src/features/upcoming/",
+        "src/app/[locale]/watchlist/",
+        "src/app/[locale]/upcoming/"
+      ],
+      "harness": [
+        "behavior.mjs",
+        "signed-in/watchlist.mjs",
+        "signed-in/library-find.mjs",
+        "signed-in/upcoming.mjs",
+        "signed-in/calendar.mjs",
+        "signed-in/where-to-watch.mjs (the Watchlist tab part)",
+        "signed-in/hero-layout.mjs"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Custom lists and shared lists",
+      "namespaces": [
+        "lists"
+      ],
+      "paths": [
+        "src/features/lists/",
+        "src/app/[locale]/lists/",
+        "src/app/[locale]/l/"
+      ],
+      "harness": [
+        "behavior.mjs (checks 41, 42)",
+        "signed-in/lists.mjs",
+        "signed-in/hero-layout.mjs"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Notes and Pick",
+      "namespaces": [
+        "notes",
+        "pick"
+      ],
+      "paths": [
+        "src/features/notes/",
+        "src/features/pick/",
+        "src/app/[locale]/notes/",
+        "src/app/[locale]/pick/",
+        "src/lib/notes.ts"
+      ],
+      "harness": [
+        "behavior.mjs (checks 49, 50)",
+        "signed-in/notes.mjs",
+        "signed-in/pick.mjs"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Stats and history",
+      "namespaces": [
+        "stats"
+      ],
+      "paths": [
+        "src/features/stats/",
+        "src/features/history/",
+        "src/app/[locale]/stats/",
+        "src/app/[locale]/history/",
+        "src/lib/stats.ts",
+        "src/lib/stats.test.ts",
+        "src/lib/history.ts",
+        "src/lib/history.test.ts"
+      ],
+      "harness": [
+        "behavior.mjs (checks 44, 51)",
+        "signed-in/stats.mjs",
+        "signed-in/history.mjs"
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Account and where you watch",
+      "namespaces": [
+        "account"
+      ],
+      "paths": [
+        "src/features/profiles/",
+        "src/app/[locale]/profiles/"
+      ],
+      "harness": [
+        "signed-in/account.mjs",
+        "signed-in/where-to-watch.mjs",
+        "signed-in/import-export.mjs (the export button)"
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Import",
+      "namespaces": [
+        "import"
+      ],
+      "paths": [
+        "src/features/import/",
+        "src/app/[locale]/import/",
+        "src/lib/libraryImport.ts",
+        "src/lib/libraryImport.test.ts",
+        "src/lib/csv.ts",
+        "src/lib/csv.test.ts"
+      ],
+      "harness": [
+        "behavior.mjs (check 47)",
+        "signed-in/import-export.mjs"
+      ]
+    }
+  ]
+}
