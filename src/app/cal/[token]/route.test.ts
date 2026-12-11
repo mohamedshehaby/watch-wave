@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { feedFindUnique, groupBy, episodeFindMany, statusFindMany, favoriteFindMany, getDetailsSettled, mockUserId } = vi.hoisted(() => ({
@@ -94,7 +95,19 @@ describe("GET /cal/[token]", () => {
     expect(groupBy.mock.calls[0][0].take).toBe(60);
     expect(statusFindMany.mock.calls[0][0].where).toEqual({ userId: OWNER, mediaType: "tv" });
     expect(favoriteFindMany.mock.calls[0][0].where).toEqual({ userId: OWNER, mediaType: "tv" });
-    expect(episodeFindMany.mock.calls[0][0].where).toEqual({ userId: OWNER, showId: { in: [2, 1] } });
+    // Only the candidate episodes (each show's last and next airing), never the whole watch history.
+    expect(episodeFindMany).toHaveBeenCalledTimes(1);
+    expect(episodeFindMany.mock.calls[0][0]).toEqual({
+      where: {
+        userId: OWNER,
+        OR: [
+          { showId: 2, seasonNumber: 1, episodeNumber: 2 },
+          { showId: 1, seasonNumber: 1, episodeNumber: 2 },
+        ],
+      },
+      select: { showId: true, seasonNumber: true, episodeNumber: true },
+      take: 2,
+    });
     expect(getDetailsSettled.mock.calls[0][0]).toEqual([
       { mediaType: "tv", tmdbId: 2 },
       { mediaType: "tv", tmdbId: 1 },
@@ -127,8 +140,56 @@ describe("GET /cal/[token]", () => {
     getDetailsSettled.mockResolvedValue([]);
     const res = await get(TOKEN);
     expect(res.status).toBe(503);
+    expect(res.headers.get("retry-after")).toBe("3600");
     expect(await res.text()).toBe("");
     expectSafeHeaders(res);
+    expect(episodeFindMany).not.toHaveBeenCalled();
+  });
+
+  it("bounds the watched read by two episodes per show, at most 120 for 60 shows", async () => {
+    const ids = Array.from({ length: 60 }, (_, i) => i + 1);
+    statusFindMany.mockResolvedValue(ids.map((tmdbId) => ({ tmdbId, updatedAt: new Date(Date.UTC(2026, 10, 1, 0, tmdbId)) })));
+    groupBy.mockResolvedValue([]);
+    getDetailsSettled.mockResolvedValue(
+      ids.map((id) => {
+        const show = tv(id, `Show ${id}`, "2026-12-20");
+        return { ...show, media: { ...show.media, lastEpisode: { ...show.media.nextEpisode, episodeNumber: 1, airDate: "2026-12-08" } } };
+      }),
+    );
+    expect((await get(TOKEN)).status).toBe(200);
+    const arg = episodeFindMany.mock.calls[0][0];
+    expect(arg.where.OR).toHaveLength(120);
+    expect(arg.take).toBe(120);
+    expect(arg.where.userId).toBe(OWNER);
+  });
+
+  describe("partial TMDB failure", () => {
+    const followed = (n: number) =>
+      statusFindMany.mockResolvedValue(
+        Array.from({ length: n }, (_, i) => ({ tmdbId: i + 1, updatedAt: new Date(Date.UTC(2026, 10, 1, 0, n - i)) })),
+      );
+    const loaded = (n: number) =>
+      getDetailsSettled.mockResolvedValue(Array.from({ length: n }, (_, i) => tv(i + 1, `Show ${i + 1}`, "2026-12-20")));
+    beforeEach(() => groupBy.mockResolvedValue([]));
+
+    it("serves the file when exactly half of the lookups succeeded", async () => {
+      followed(4);
+      loaded(2);
+      const res = await get(TOKEN);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("retry-after")).toBeNull();
+    });
+
+    it("answers 503 with Retry-After when fewer than half succeeded, without reading watched episodes", async () => {
+      followed(5);
+      loaded(2);
+      const res = await get(TOKEN);
+      expect(res.status).toBe(503);
+      expect(res.headers.get("retry-after")).toBe("3600");
+      expect(await res.text()).toBe("");
+      expectSafeHeaders(res);
+      expect(episodeFindMany).not.toHaveBeenCalled();
+    });
   });
 
   it("serves a valid empty calendar to a user who follows nothing", async () => {
@@ -148,10 +209,18 @@ describe("GET /cal/[token]", () => {
     feedFindUnique.mockRejectedValue(Object.assign(new Error(`query failed for ${TOKEN}`), { code: "P2021" }));
     const res = await get(TOKEN);
     expect(res.status).toBe(503);
+    expect(res.headers.get("retry-after")).toBe("3600");
     expect(await res.text()).toBe("");
     expectSafeHeaders(res);
     expect(JSON.stringify(error.mock.calls)).not.toContain(TOKEN);
     expect(error).toHaveBeenCalledWith("/cal failed", { name: "Error", code: "P2021" });
     error.mockRestore();
+  });
+});
+
+// These take a user id or resolve a token to one. As server actions they would be callable from any client.
+describe("the feed's id-taking reads", () => {
+  it.each(["src/lib/queries/followedShows.ts", "src/lib/queries/calendarFeed.ts"])("%s is not a server action file", (file) => {
+    expect(readFileSync(file, "utf8")).not.toMatch(/^\s*["']use server["']/);
   });
 });

@@ -57,3 +57,23 @@ export async function watchedEpisodeKeys(userId: string, showIds: number[]): Pro
   });
   return rows.map((r) => watchedKey(r.showId, r.seasonNumber, r.episodeNumber));
 }
+
+/**
+ * Which of these episodes the user has watched, as `showId:season:episode` keys. Bounded by the number of
+ * candidates, whatever the user has ticked: the read the anonymous calendar feed makes.
+ */
+export async function watchedAmong(
+  userId: string,
+  episodes: { showId: number; seasonNumber: number; episodeNumber: number }[],
+): Promise<string[]> {
+  if (episodes.length === 0) return [];
+  const rows = await db.episodeWatch.findMany({
+    where: {
+      userId,
+      OR: episodes.map(({ showId, seasonNumber, episodeNumber }) => ({ showId, seasonNumber, episodeNumber })),
+    },
+    select: { showId: true, seasonNumber: true, episodeNumber: true },
+    take: episodes.length,
+  });
+  return rows.map((r) => watchedKey(r.showId, r.seasonNumber, r.episodeNumber));
+}
