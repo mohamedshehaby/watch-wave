@@ -29,9 +29,12 @@ const watchStates = (userId: string, status: "WATCHLIST" | "WATCHED") =>
  */
 const SECTIONS = {
   account: async (userId: string) => {
-    const user = await db.user.findUnique({
-      where: { id: userId }, select: { name: true, email: true, createdAt: true, watchRegion: true, watchProviderIds: true },
-    });
+    const [user, feed] = await Promise.all([
+      db.user.findUnique({
+        where: { id: userId }, select: { name: true, email: true, createdAt: true, watchRegion: true, watchProviderIds: true },
+      }),
+      db.calendarFeed.findUnique({ where: { userId }, select: { userId: true } }),
+    ]);
     return (
       user && {
         name: user.name,
@@ -39,6 +42,8 @@ const SECTIONS = {
         createdAt: user.createdAt,
         watchRegion: user.watchRegion,
         watchProviderIds: user.watchProviderIds,
+        // Like a list's `shared`: the file says a calendar link exists, never the link (it is a capability).
+        calendarFeed: feed !== null,
       }
     );
   },
