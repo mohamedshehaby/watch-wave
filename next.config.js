@@ -1,3 +1,7 @@
+const createNextIntlPlugin = require("next-intl/plugin");
+
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   env: {
@@ -20,10 +24,40 @@ const nextConfig = {
   // list's link is also kept out of search results, though not out of robots.txt, so chat previews work.
   async headers() {
     const noReferrer = { key: "Referrer-Policy", value: "no-referrer" };
+    const sharedList = [noReferrer, { key: "X-Robots-Tag", value: "noindex, nofollow" }];
+    // Headers match the URL as requested (before the locale rewrite below), so Arabic needs its own rules.
     return [
       { source: "/auth/reset", headers: [noReferrer] },
       { source: "/auth/verify", headers: [noReferrer] },
-      { source: "/l/:token", headers: [noReferrer, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/l/:token", headers: sharedList },
+      { source: "/ar/auth/reset", headers: [noReferrer] },
+      { source: "/ar/auth/verify", headers: [noReferrer] },
+      { source: "/ar/l/:token", headers: sharedList },
+    ];
+  },
+
+  // English has no URL prefix, but every page lives under `src/app/[locale]`. These two rules are the
+  // whole of the locale routing (there is no proxy.ts): an unprefixed path is served by the `en`
+  // segment, and nothing else changes about an English response. Left alone: `/ar/...`, `/en/...`
+  // (redirected below), `/api/...`, `/cal/...`, `/_next/...` and anything with a file extension
+  // (sitemap.xml, robots.txt, favicon.ico, public files).
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/", destination: "/en" },
+        {
+          source: "/:path((?!en(?:/|$)|ar(?:/|$)|api(?:/|$)|cal(?:/|$)|_next/|.*\\..*).*)",
+          destination: "/en/:path",
+        },
+      ],
+    };
+  },
+
+  // `/en/...` would otherwise be a second URL for every English page.
+  async redirects() {
+    return [
+      { source: "/en", destination: "/", permanent: true },
+      { source: "/en/:path*", destination: "/:path*", permanent: true },
     ];
   },
 
@@ -36,4 +70,4 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+module.exports = withNextIntl(nextConfig);

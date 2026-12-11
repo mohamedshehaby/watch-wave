@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Container from "@/components/Container";
+import { languageAlternates } from "@/lib/metadata";
 import { paths } from "@/app/paths";
 import ListSkeleton from "@/components/ListSkeleton";
 import BillboardSkeleton from "@/components/BillboardSkeleton";
@@ -12,21 +14,31 @@ import RecentlyViewed from "@/features/media/RecentlyViewed";
 import { getHomeSliderItems } from "@/lib/tmdb/homeSlider";
 import { getMovies, type MovieListKind } from "@/lib/tmdb/movies";
 import { getTvShows, type TvListKind } from "@/lib/tmdb/series";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
-const movieRows: { title: string; kind: MovieListKind }[] = [
-  { title: "Now Playing Movies", kind: "now_playing" },
-  { title: "Upcoming Movies", kind: "upcoming" },
-];
+// Title and description are the layout's; the home page adds only its language versions.
+export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
+  const { locale } = await params;
+  const languages = languageAlternates(paths.home());
+  return { alternates: { canonical: languages[locale] ?? languages["x-default"], languages } };
+}
 
-const seriesRows: { title: string; kind: TvListKind }[] = [
-  { title: "On The Air Series", kind: "on_the_air" },
-  { title: "Popular Series", kind: "popular" },
-  { title: "Airing Today Series", kind: "airing_today" },
-];
+const movieRows = [
+  { title: "nowPlayingMovies", kind: "now_playing" },
+  { title: "upcomingMovies", kind: "upcoming" },
+] as const satisfies readonly { title: string; kind: MovieListKind }[];
+
+const seriesRows = [
+  { title: "onTheAirSeries", kind: "on_the_air" },
+  { title: "popularSeries", kind: "popular" },
+  { title: "airingTodaySeries", kind: "airing_today" },
+] as const satisfies readonly { title: string; kind: TvListKind }[];
 
 export default async function HomePage() {
+  const t = await getTranslations("common.home");
+
   return (
     <>
       <Suspense fallback={<BillboardSkeleton />}>
@@ -50,7 +62,7 @@ export default async function HomePage() {
         {movieRows.map((row) => (
           <Suspense key={row.kind} fallback={<ListSkeleton />}>
             <MediaGrid
-              title={row.title}
+              title={t(row.title)}
               href={paths.movies(row.kind)}
               fetchItems={() => getMovies(row.kind)}
             />
@@ -60,7 +72,7 @@ export default async function HomePage() {
         {seriesRows.map((row) => (
           <Suspense key={row.kind} fallback={<ListSkeleton />}>
             <MediaGrid
-              title={row.title}
+              title={t(row.title)}
               href={paths.series(row.kind)}
               fetchItems={() => getTvShows(row.kind)}
             />

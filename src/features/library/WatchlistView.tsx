@@ -1,6 +1,7 @@
 import React from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
+import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import Pagination from "@/components/Pagination";
 import { paths } from "@/app/paths";
@@ -41,7 +42,7 @@ async function WatchlistView({
   find?: LibraryFind;
 }) {
   const user = await getCurrentUser();
-  if (!user) redirect(paths.auth());
+  if (!user) redirect(await localized(paths.auth()));
   // The Watchlist tab only; Watched and Rated are unchanged.
   const prefs = tab === "watchlist" ? withServices(prefsOf(user)) : null;
   const filtered = isFiltered(find);
@@ -79,7 +80,7 @@ async function WatchlistView({
     // A full head may have left matching titles unchecked, so it counts as past the limit: no extra count query.
     const total = !filtered ? counts.watchlist : head.length < SERVICES_SCAN_MAX ? head.length : Infinity;
     const { items, pages, summary } = servicesPage(matches, total, page, find);
-    if (items.length === 0 && pages > 0) redirect(libraryHref(target, find, pages));
+    if (items.length === 0 && pages > 0) redirect(await localized(libraryHref(target, find, pages)));
 
     return (
       <Shell>
@@ -114,7 +115,7 @@ async function WatchlistView({
       // Filtered, the page's total is no longer the tab's count.
       filtered ? getRatingMap() : null,
     ]);
-    if (items.length === 0 && total > 0) redirect(libraryHref(target, find, Math.ceil(total / pageSize)));
+    if (items.length === 0 && total > 0) redirect(await localized(libraryHref(target, find, Math.ceil(total / pageSize))));
     const rated = ratingMap ? Object.keys(ratingMap).length : total;
     const pages = Math.ceil(total / pageSize);
     return (
@@ -133,7 +134,7 @@ async function WatchlistView({
     getRatingMap(),
   ]);
   if (items.length === 0 && total > 0) {
-    redirect(libraryHref(target, find, Math.ceil(total / pageSize)));
+    redirect(await localized(libraryHref(target, find, Math.ceil(total / pageSize))));
   }
 
   const pages = Math.ceil(total / pageSize);

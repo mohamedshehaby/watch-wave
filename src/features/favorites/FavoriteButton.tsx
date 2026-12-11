@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { FaHeart, FaRegHeart } from "react-icons/fa6";
 import { cn } from "@/lib/utils";

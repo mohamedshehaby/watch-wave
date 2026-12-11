@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Button, Table } from "@heroui/react";
 import { paths } from "@/app/paths";
 import { downloadBlob } from "@/features/common/downloadBlob";

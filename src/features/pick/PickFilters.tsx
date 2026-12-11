@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { paths } from "@/app/paths";
 import { ANY, Filter, Option } from "@/features/media/DiscoverFilters";
 import ServicesToggle from "@/features/media/ServicesToggle";

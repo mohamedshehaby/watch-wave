@@ -1,7 +1,8 @@
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
+import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import Heading from "@/components/Heading";
 import { paths } from "@/app/paths";
@@ -59,7 +60,7 @@ function Section({ title, episodes }: { title: string; episodes: UpcomingEpisode
 
 async function UpcomingView() {
   const user = await getCurrentUser();
-  if (!user) redirect(paths.auth());
+  if (!user) redirect(await localized(paths.auth()));
 
   // One more id than is checked, only to know whether to say the list was capped.
   const followed = await getFollowedShowIds(MAX_SHOWS + 1);

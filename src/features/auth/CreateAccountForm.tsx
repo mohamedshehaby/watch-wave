@@ -6,6 +6,7 @@ import { signIn } from "next-auth/react";
 import * as actions from "@/lib/actions";
 import type { CreateAccountFormState } from "@/lib/actions/createAccount";
 import { paths } from "@/app/paths";
+import { localizeHref } from "@/i18n/href";
 import FormSubmitButton from "@/features/auth/FormSubmitButton";
 import LabeledTextField from "@/features/auth/LabeledTextField";
 
@@ -35,7 +36,8 @@ async function submit(prev: FormState, formData: FormData): Promise<FormState> {
   if (!signedIn?.ok)
     return { errors: { _form: ["Account created. Please sign in."] } };
   // Full load, not router.push: useCurrentUser caches "signed out" with staleTime Infinity.
-  window.location.assign(paths.home());
+  // The page's own language: this runs outside a component, so there is no useLocale().
+  window.location.assign(localizeHref(paths.home(), document.documentElement.lang));
   return result;
 }
 

@@ -25,6 +25,7 @@ The idea behind Watch Wave stemmed from the desire to create a user-friendly pla
 - **Browse:** movies, series, seasons, episodes and people, with trailers, cast, reviews, images and recommendations.
 - **Filter:** genre pages by year, rating, language and more, plus trending, keyword and network pages.
 - **Search:** find movies, series and people from anywhere with Ctrl/Cmd+K.
+- **Arabic:** a right-to-left Arabic version lives under `/ar`, with Arabic titles and descriptions; the navigation is translated and the pages are being translated.
 - **Where to watch:** choose your country and streaming services, then filter genre pages and your watchlist to what is on them.
 
 ### Track (with an account)
@@ -120,6 +121,7 @@ Browser and screenshot checks are described in [scripts/visual/README.md](script
 - Prisma 6 with Postgres on Neon
 - NextAuth.js (email and password, GitHub, Google)
 - TanStack Query, Zod and React Hook Form
+- next-intl (English and Arabic)
 - Resend for email
 - Vitest and Playwright
 - Deployed on Vercel

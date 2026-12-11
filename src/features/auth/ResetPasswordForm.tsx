@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useActionState } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { paths } from "@/app/paths";
 import { resetPassword } from "@/lib/actions/passwordReset";
 import FormSubmitButton from "@/features/auth/FormSubmitButton";

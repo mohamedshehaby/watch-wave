@@ -2,7 +2,7 @@
 import React from "react";
 import { Button, Dropdown } from "@heroui/react";
 import { paths } from "@/app/paths";
-import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import DropdownBackdrop from "@/components/DropdownBackdrop";
 
 /**
@@ -33,14 +33,26 @@ function ChevronDown() {
   );
 }
 
+/** The list kinds the two menus offer; each has a label under `common.nav.lists`. */
+export type NavListKind =
+  | "trending"
+  | "now_playing"
+  | "popular"
+  | "top_rated"
+  | "upcoming"
+  | "on_the_air"
+  | "airing_today";
+
 function NavbarDropdown({
+  kind,
   title,
   menuItems,
 }: {
+  kind: "movies" | "series";
   title: string;
-  menuItems: string[];
+  menuItems: NavListKind[];
 }) {
-  const pathName = usePathname();
+  const t = useTranslations("common.nav.lists");
   const [isOpen, setIsOpen] = React.useState(false);
 
   return (
@@ -59,17 +71,13 @@ function NavbarDropdown({
         <Dropdown.Popover className="min-w-[200px] rounded-[14px] bg-surface p-1 shadow-nextui-md">
           <Dropdown.Menu aria-label={title} className="gap-0.5 p-1">
             {menuItems.map((item, index) => {
-              const label = `${item
-                .split("_")
-                .join(" ")
-                .charAt(0)
-                .toUpperCase()}${item.split("_").join(" ").slice(1)}`;
+              const label = t(item);
 
               return (
                 <Dropdown.Item
                   className="gap-4 rounded-[8px] px-2 py-1.5 text-lg font-normal text-foreground"
                   href={
-                    title === "Movies" ? paths.movies(item) : paths.series(item)
+                    kind === "movies" ? paths.movies(item) : paths.series(item)
                   }
                   id={`${item}-${index}`}
                   key={`${item}-${index}`}

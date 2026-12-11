@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { buttonVariants } from "@heroui/react";
 import { paths } from "@/app/paths";
 import ExportButton from "@/features/profiles/ExportButton";

@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { Label, SearchField } from "@heroui/react";
 import { Filter, Option } from "@/features/media/DiscoverFilters";
 import {

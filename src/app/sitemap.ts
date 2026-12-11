@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { paths } from "@/app/paths";
-import { siteUrl } from "@/lib/metadata";
+import { routing } from "@/i18n/routing";
+import { languageAlternates } from "@/lib/metadata";
 import { getMovieGenres, getTvGenres } from "@/lib/tmdb/genres";
 import { MOVIE_LISTS } from "@/lib/tmdb/movies";
 import { TV_LISTS } from "@/lib/tmdb/series";
@@ -14,7 +15,6 @@ import { TV_LISTS } from "@/lib/tmdb/series";
 const STATIC_PATHS = ["/", "/people", "/trending", "/search"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = siteUrl();
   const lastModified = new Date();
 
   // The genre catalogue is an optional input: a TMDB outage must degrade the
@@ -41,8 +41,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Dedupe defensively: TMDB has been known to repeat a genre id across the
   // movie and tv catalogues, and paths.* could collide if a list kind is ever
   // added twice.
-  return Array.from(new Set(routes)).map((route) => ({
-    url: `${base}${route}`,
-    lastModified,
-  }));
+  //
+  // Every page is listed once per language, each entry naming all its language versions (hreflang).
+  return Array.from(new Set(routes)).flatMap((route) => {
+    const languages = languageAlternates(route);
+    return routing.locales.map((locale) => ({
+      url: languages[locale],
+      lastModified,
+      alternates: { languages },
+    }));
+  });
 }

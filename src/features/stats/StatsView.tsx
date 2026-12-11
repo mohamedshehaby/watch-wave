@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
+import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import Heading from "@/components/Heading";
 import { paths } from "@/app/paths";
@@ -36,7 +37,7 @@ const BUTTON = "rounded-full bg-accent px-5 py-2 text-sm font-medium text-white 
  */
 async function StatsView({ year: rawYear }: { year?: string | string[] }) {
   const user = await getCurrentUser();
-  if (!user) redirect(paths.auth());
+  if (!user) redirect(await localized(paths.auth()));
 
   const currentYear = new Date().getUTCFullYear();
   const year = parseStatsYear(rawYear, currentYear);

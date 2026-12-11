@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, buttonVariants, Chip, Label, ListBox, ProgressBar, Select } from "@heroui/react";
 import { paths } from "@/app/paths";

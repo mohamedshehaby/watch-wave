@@ -1,6 +1,6 @@
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { FaStar } from "react-icons/fa6";
 import { paths } from "@/app/paths";
 import { stillUrl } from "@/lib/tmdb/images";

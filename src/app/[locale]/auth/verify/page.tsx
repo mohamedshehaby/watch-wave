@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { paths } from "@/app/paths";
 import AuthShell from "@/features/auth/AuthShell";
 import InvalidLink from "@/features/auth/InvalidLink";

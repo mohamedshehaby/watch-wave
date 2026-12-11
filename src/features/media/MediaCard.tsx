@@ -2,7 +2,7 @@
 import React from "react";
 import { Card } from "@heroui/react";
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { FaStar } from "react-icons/fa6";
 import { paths } from "@/app/paths";
 import { backdropUrl, logoUrl } from "@/lib/tmdb/images";

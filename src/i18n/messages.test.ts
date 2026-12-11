@@ -1,0 +1,81 @@
+import { readdirSync } from "node:fs";
+import path from "node:path";
+import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
+import { describe, expect, it } from "vitest";
+import { messages } from "./messages";
+import { routing } from "./routing";
+
+type Tree = { [key: string]: string | Tree };
+
+/** "nav.lists.popular" -> message, for every leaf. */
+function flatten(tree: Tree, prefix = ""): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(tree)) {
+    const id = prefix ? `${prefix}.${key}` : key;
+    if (typeof value === "string") out[id] = value;
+    else Object.assign(out, flatten(value, id));
+  }
+  return out;
+}
+
+/** Argument names a message takes, and the plural forms of each plural in it. */
+function inspect(elements: MessageFormatElement[], args: string[] = [], plurals: string[][] = []) {
+  for (const el of elements) {
+    if (el.type === TYPE.literal || el.type === TYPE.pound) continue;
+    if (!args.includes(el.value)) args.push(el.value);
+    if (el.type === TYPE.plural || el.type === TYPE.select) {
+      if (el.type === TYPE.plural && !el.pluralType?.startsWith("ordinal")) plurals.push(Object.keys(el.options));
+      for (const option of Object.values(el.options)) inspect(option.value, args, plurals);
+    }
+    if (el.type === TYPE.tag) inspect(el.children, args, plurals);
+  }
+  return { args: [...args].sort(), plurals };
+}
+
+const ARABIC_FORMS = ["zero", "one", "two", "few", "many", "other"];
+const flat = Object.fromEntries(routing.locales.map((locale) => [locale, flatten(messages[locale] as Tree)]));
+
+describe("messages", () => {
+  it("loads every namespace file of every locale", () => {
+    for (const locale of routing.locales) {
+      const files = readdirSync(path.join(process.cwd(), "messages", locale)).map((f) => f.replace(/\.json$/, ""));
+      expect(files.sort()).toEqual(Object.keys(messages[locale]).sort());
+    }
+  });
+
+  it("has the same keys in English and Arabic", () => {
+    expect(Object.keys(flat.ar).sort()).toEqual(Object.keys(flat.en).sort());
+  });
+
+  it("has no empty message", () => {
+    for (const locale of routing.locales) {
+      for (const [key, message] of Object.entries(flat[locale])) expect(message.trim(), `${locale}:${key}`).not.toBe("");
+    }
+  });
+
+  it("is valid ICU, with the same arguments in both languages", () => {
+    for (const [key, english] of Object.entries(flat.en)) {
+      const arabic = flat.ar[key];
+      if (arabic === undefined) continue; // reported by the key test
+      const en = inspect(parse(english));
+      const ar = inspect(parse(arabic));
+      expect(ar.args, `arguments of ${key}`).toEqual(en.args);
+    }
+  });
+
+  it("gives every Arabic plural all six forms", () => {
+    for (const [key, arabic] of Object.entries(flat.ar)) {
+      for (const forms of inspect(parse(arabic)).plurals) {
+        const named = forms.filter((form) => !form.startsWith("="));
+        expect(named.sort(), `plural forms of ar:${key}`).toEqual([...ARABIC_FORMS].sort());
+      }
+    }
+  });
+
+  it("actually translated the shared chrome (no English left in Arabic)", () => {
+    for (const [key, arabic] of Object.entries(flat.ar)) {
+      if (!key.startsWith("common.")) continue;
+      expect(arabic, `ar:${key}`).toMatch(/[؀-ۿ]/);
+    }
+  });
+});

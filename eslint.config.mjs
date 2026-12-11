@@ -6,4 +6,34 @@ export default defineConfig([
   // `eslint .` replaces `next lint`, which only ever looked at src/ — keep
   // build output and dot-directories (tooling, not app code) out of scope.
   globalIgnores(["**/.*/", "out/**", "build/**", "next-env.d.ts"]),
+  // Navigation must keep the visitor in their language (`/ar/...`): see src/i18n/navigation.ts.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.{ts,tsx}", "src/i18n/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "next/link",
+              message: "Import { Link } from '@/i18n/navigation' so the link keeps the visitor's language.",
+            },
+            {
+              name: "next/navigation",
+              importNames: ["useRouter", "usePathname"],
+              message: "Import useRouter/usePathname from '@/i18n/navigation' so navigation keeps the visitor's language.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.name='redirect'][arguments.0.type!='AwaitExpression']",
+          message: "Write redirect(await localized(href)) (from '@/i18n/server') so the redirect keeps the visitor's language.",
+        },
+      ],
+    },
+  },
 ]);

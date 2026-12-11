@@ -2,6 +2,7 @@ import React from "react";
 import { paths } from "@/app/paths";
 import MediaGrid from "@/features/media/MediaGrid";
 import { getTrendingMedia } from "@/lib/tmdb/trending";
+import { getTranslations } from "next-intl/server";
 
 /**
  * Optional section (spec §4): the home page must still render if TMDB's
@@ -17,10 +18,11 @@ async function TrendingRow() {
   });
 
   if (!page || page.items.length === 0) return null;
+  const t = await getTranslations("common.home");
 
   return (
     <MediaGrid
-      title="Trending This Week"
+      title={t("trendingThisWeek")}
       href={paths.trending({ type: "movie", window: "week" })}
       fetchItems={() => Promise.resolve(page)}
     />

@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { FaShuffle, FaStar } from "react-icons/fa6";
 import StatusControls from "@/features/library/StatusControls";

@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { paths } from "@/app/paths";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
   PALETTE_RESULT_LIMIT, buildPaletteRows, moveActiveIndex,

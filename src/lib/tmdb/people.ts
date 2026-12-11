@@ -1,4 +1,4 @@
-import { tmdbFetch } from "./client";
+import { tmdbFetch, tmdbFetchFilled } from "./client";
 import { genreNames, getMovieGenreMap, getTvGenreMap, type GenreMap } from "./genres";
 import { mapKnownFor } from "./search";
 import type {
@@ -88,7 +88,7 @@ export function mapPersonCredits(raw: RawCombinedCredits): PersonCredit[] {
 }
 
 export async function getPerson(id: string | number): Promise<Person> {
-  return mapPerson(await tmdbFetch<RawPerson>(`/person/${id}`));
+  return mapPerson(await tmdbFetchFilled<RawPerson>(`/person/${id}`, ["biography"]));
 }
 
 export async function getPersonFilmography(id: string | number): Promise<Filmography> {

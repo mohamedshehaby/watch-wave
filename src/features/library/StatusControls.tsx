@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FaBookmark, FaCircleCheck, FaRegBookmark, FaRegCircleCheck } from "react-icons/fa6";
 import { saveFailedToast } from "@/features/common/saveFailedToast";

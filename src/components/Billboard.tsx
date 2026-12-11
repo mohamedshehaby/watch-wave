@@ -2,7 +2,7 @@
 import React from "react";
 import type { MediaSummary } from "@/lib/types";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { mediaHref } from "@/features/media/MediaCard";
 import { backdropUrl } from "@/lib/tmdb/images";

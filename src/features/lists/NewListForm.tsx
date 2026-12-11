@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { saveFailedToast } from "@/features/common/saveFailedToast";

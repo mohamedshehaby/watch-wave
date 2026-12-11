@@ -1,6 +1,7 @@
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
+import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import Pagination from "@/components/Pagination";
 import { paths } from "@/app/paths";
@@ -43,11 +44,11 @@ function NoteItem({ note }: { note: NoteRow }) {
 
 async function NotesView({ q, page }: { q: string; page: number }) {
   const user = await getCurrentUser();
-  if (!user) redirect(paths.auth());
+  if (!user) redirect(await localized(paths.auth()));
 
   const { items, total, pageSize } = await getNotesPage(page, q);
   const pages = Math.ceil(total / pageSize);
-  if (items.length === 0 && total > 0) redirect(paths.notes({ q, page: pages }));
+  if (items.length === 0 && total > 0) redirect(await localized(paths.notes({ q, page: pages })));
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">

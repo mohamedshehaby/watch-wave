@@ -4,8 +4,10 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { signIn } from "next-auth/react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { paths } from "@/app/paths";
+import { useLocale } from "next-intl";
+import { localizeHref } from "@/i18n/href";
 import { FaGithub } from "react-icons/fa6";
 import { useMutation } from "@tanstack/react-query";
 import LabeledTextField from "@/features/auth/LabeledTextField";
@@ -24,6 +26,7 @@ const LoginSchema = z.object({
 type LoginSchemaType = z.infer<typeof LoginSchema>;
 
 function LoginForm() {
+  const locale = useLocale();
   const {
     isPending,
     data: result,
@@ -43,7 +46,7 @@ function LoginForm() {
         return { error: result.error === TOO_MANY_ATTEMPTS ? TOO_MANY_ATTEMPTS : INVALID_CREDENTIALS };
       }
       // Full load, not router.push: useCurrentUser caches the signed-out user with staleTime Infinity.
-      window.location.assign(paths.home());
+      window.location.assign(localizeHref(paths.home(), locale));
       return { error: null };
     },
   });
@@ -106,7 +109,7 @@ function LoginForm() {
         <Button
           onPress={() => {
             void signIn("github", {
-              callbackUrl: paths.home(),
+              callbackUrl: localizeHref(paths.home(), locale),
             });
           }}
           fullWidth

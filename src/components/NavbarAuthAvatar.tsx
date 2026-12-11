@@ -5,8 +5,10 @@ import { Avatar, Dropdown, Link, Spinner } from "@heroui/react";
 import { paths } from "@/app/paths";
 import { confirmDropNoteDrafts } from "@/features/notes/noteDrafts";
 import { signOut } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import DropdownBackdrop from "@/components/DropdownBackdrop";
+import { useLocale, useTranslations } from "next-intl";
+import { localizeHref } from "@/i18n/href";
 
 const FALLBACK_AVATAR = "https://i.pravatar.cc/150?u=a042581f4e29026704d";
 
@@ -31,6 +33,9 @@ function NavbarAuthAvatar() {
   const { user, isLoading } = useCurrentUser();
   const [isOpen, setIsOpen] = React.useState(false);
   const router = useRouter();
+  const locale = useLocale();
+  const t = useTranslations("common.userMenu");
+  const tNav = useTranslations("common.nav");
 
   if (isLoading) {
     return <Spinner />;
@@ -39,7 +44,7 @@ function NavbarAuthAvatar() {
   if (!user) {
     return (
       <Link className={SIGN_IN_BUTTON_CLASSES} href={paths.auth()}>
-        Sign In
+        {tNav("signIn")}
       </Link>
     );
   }
@@ -52,10 +57,10 @@ function NavbarAuthAvatar() {
           size="sm"
         >
           <Avatar.Image
-            alt={user?.name || "User"}
+            alt={user?.name || t("userFallback")}
             src={user?.image ? user?.image : FALLBACK_AVATAR}
           />
-          <Avatar.Fallback>{initialsOf(user?.name || "User")}</Avatar.Fallback>
+          <Avatar.Fallback>{initialsOf(user?.name || t("userFallback"))}</Avatar.Fallback>
         </Avatar>
       </Dropdown.Trigger>
 
@@ -66,11 +71,11 @@ function NavbarAuthAvatar() {
         placement="bottom end"
       >
         <Dropdown.Menu
-          aria-label="Profile Actions"
+          aria-label={t("label")}
           className="gap-0.5 p-1"
           onAction={(key) => {
             if (key === "logout") {
-              if (confirmDropNoteDrafts()) void signOut({ callbackUrl: paths.home() });
+              if (confirmDropNoteDrafts()) void signOut({ callbackUrl: localizeHref(paths.home(), locale) });
               return;
             }
             if (key === "account") router.push(paths.profiles());
@@ -83,10 +88,10 @@ function NavbarAuthAvatar() {
           <Dropdown.Item
             className="h-14 gap-2 rounded-[8px] px-2 py-1.5"
             id="profile"
-            textValue={`Signed in as ${user?.email}`}
+            textValue={t("signedInAsEmail", { email: user?.email ?? "" })}
           >
             <div className="flex flex-col">
-              <p className="font-semibold">Signed in as</p>
+              <p className="font-semibold">{t("signedInAs")}</p>
               <p className="font-semibold">{user?.email}</p>
             </div>
           </Dropdown.Item>
@@ -94,86 +99,86 @@ function NavbarAuthAvatar() {
           <Dropdown.Item
             className="gap-2 rounded-[8px] px-2 py-1.5"
             id="account"
-            textValue="Account"
+            textValue={t("account")}
           >
-            <span>Account</span>
+            <span>{t("account")}</span>
           </Dropdown.Item>
 
           <Dropdown.Item
             className="gap-2 rounded-[8px] px-2 py-1.5"
             id="favorites"
-            textValue="Favorites"
+            textValue={t("favorites")}
           >
-            <span>Favorites</span>
+            <span>{t("favorites")}</span>
           </Dropdown.Item>
 
           <Dropdown.Item
             className="gap-2 rounded-[8px] px-2 py-1.5"
             id="watchlist"
-            textValue="Watchlist"
+            textValue={t("watchlist")}
           >
-            <span>Watchlist</span>
+            <span>{t("watchlist")}</span>
           </Dropdown.Item>
 
           <Dropdown.Item
             className="gap-2 rounded-[8px] px-2 py-1.5"
             href={paths.pick()}
             id="pick"
-            textValue="Pick for me"
+            textValue={t("pick")}
           >
-            <span>Pick for me</span>
+            <span>{t("pick")}</span>
           </Dropdown.Item>
 
           <Dropdown.Item
             className="gap-2 rounded-[8px] px-2 py-1.5"
             id="upcoming"
-            textValue="Upcoming"
+            textValue={t("upcoming")}
           >
-            <span>Upcoming</span>
+            <span>{t("upcoming")}</span>
           </Dropdown.Item>
 
           <Dropdown.Item
             className="gap-2 rounded-[8px] px-2 py-1.5"
             href={paths.following()}
             id="following"
-            textValue="Following"
+            textValue={t("following")}
           >
-            <span>Following</span>
+            <span>{t("following")}</span>
           </Dropdown.Item>
 
           <Dropdown.Item
             className="gap-2 rounded-[8px] px-2 py-1.5"
             id="lists"
-            textValue="Lists"
+            textValue={t("lists")}
           >
-            <span>Lists</span>
+            <span>{t("lists")}</span>
           </Dropdown.Item>
 
           <Dropdown.Item
             className="gap-2 rounded-[8px] px-2 py-1.5"
             href={paths.notes()}
             id="notes"
-            textValue="Notes"
+            textValue={t("notes")}
           >
-            <span>Notes</span>
+            <span>{t("notes")}</span>
           </Dropdown.Item>
 
           <Dropdown.Item
             className="gap-2 rounded-[8px] px-2 py-1.5"
             href={paths.stats()}
             id="stats"
-            textValue="Stats"
+            textValue={t("stats")}
           >
-            <span>Stats</span>
+            <span>{t("stats")}</span>
           </Dropdown.Item>
 
           <Dropdown.Item
             className="gap-2 rounded-[8px] px-2 py-1.5"
             id="logout"
-            textValue="Log Out"
+            textValue={t("logOut")}
             variant="danger"
           >
-            <span>Log Out</span>
+            <span>{t("logOut")}</span>
           </Dropdown.Item>
         </Dropdown.Menu>
       </Dropdown.Popover>

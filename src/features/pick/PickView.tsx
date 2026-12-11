@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
+import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import { paths } from "@/app/paths";
 import { getWatchlistHead, getWatchStatusCounts } from "@/lib/actions/watchStatus";
@@ -88,7 +89,7 @@ export async function PickResults({ query: asked, prefs }: { query: PickQuery; p
 
 async function PickView({ query }: { query: PickQuery }) {
   const user = await getCurrentUser();
-  if (!user) redirect(paths.auth());
+  if (!user) redirect(await localized(paths.auth()));
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
