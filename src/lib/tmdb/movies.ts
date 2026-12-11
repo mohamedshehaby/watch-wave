@@ -1,4 +1,4 @@
-import { tmdbFetch } from "./client";
+import { tmdbFetch, tmdbFetchFilled } from "./client";
 import { genreNames, getMovieGenreMap, type GenreMap } from "./genres";
 import type {
   RawMovieDetails, RawMovieSummary, RawPaginated, RawVideoList,
@@ -76,7 +76,7 @@ export async function getMovies(kind: MovieListKind, page = 1): Promise<Paginate
 }
 
 export async function getMovieDetails(id: string | number): Promise<MovieDetails> {
-  return mapMovieDetails(await tmdbFetch<RawMovieDetails>(`/movie/${id}`));
+  return mapMovieDetails(await tmdbFetchFilled<RawMovieDetails>(`/movie/${id}`, ["overview", "tagline"]));
 }
 
 export async function getMovieVideos(id: string | number): Promise<Video[]> {

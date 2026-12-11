@@ -1,4 +1,4 @@
-import { tmdbFetch } from "./client";
+import { tmdbFetch, tmdbFetchFilled } from "./client";
 import { genreNames, getTvGenreMap, type GenreMap } from "./genres";
 import { mapVideo } from "./videos";
 import type { RawPaginated, RawTvDetailsWithCredits, RawTvSummary, RawVideoList } from "./types.raw";
@@ -98,7 +98,7 @@ export async function getTvShows(kind: TvListKind, page = 1): Promise<Paginated<
 }
 
 export async function getTvShowDetails(id: string | number): Promise<TvShowDetails> {
-  return mapTvShowDetails(await tmdbFetch<RawTvDetailsWithCredits>(`/tv/${id}`));
+  return mapTvShowDetails(await tmdbFetchFilled<RawTvDetailsWithCredits>(`/tv/${id}`, ["overview", "tagline"]));
 }
 
 export async function getTvShowVideos(id: string | number): Promise<Video[]> {

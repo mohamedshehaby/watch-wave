@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TmdbError, tmdbFetch } from "@/lib/tmdb/client";
+import { locale } from "next/root-params";
+import { TmdbError, tmdbFetch, tmdbFetchFilled } from "@/lib/tmdb/client";
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn().mockResolvedValue({
@@ -49,5 +50,49 @@ describe("tmdbFetch", () => {
     expect(err.status).toBe(404);
     expect(err.url).toContain("/movie/0");
     expect(err.url).not.toContain("test-key");
+  });
+});
+
+describe("language", () => {
+  const languages = (fetchMock: ReturnType<typeof vi.fn>) =>
+    fetchMock.mock.calls.map((call) => new URL(call[0] as string).searchParams.get("language"));
+
+  it("asks TMDB for Arabic on an Arabic page, and lets a caller override it", async () => {
+    vi.mocked(locale).mockResolvedValue("ar");
+    const fetchMock = mockFetch(200, {});
+    await tmdbFetch("/movie/1");
+    await tmdbFetch("/search/multi", { language: "en-US" });
+    expect(languages(fetchMock)).toEqual(["ar-SA", "en-US"]);
+    vi.mocked(locale).mockResolvedValue("en");
+  });
+
+  it("falls back to English where there is no page (a server action or route handler)", async () => {
+    vi.mocked(locale).mockRejectedValueOnce(new Error("used inside a Server Action"));
+    const fetchMock = mockFetch(200, {});
+    await tmdbFetch("/movie/1");
+    expect(languages(fetchMock)).toEqual(["en-US"]);
+  });
+
+  it("fills blank Arabic text from one English request, and only then", async () => {
+    vi.mocked(locale).mockResolvedValue("ar");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ title: "فيلم", overview: " ", tagline: "" }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ title: "Film", overview: "A film.", tagline: "Tag" }) });
+    vi.stubGlobal("fetch", fetchMock);
+    const filled = await tmdbFetchFilled<{ title: string; overview: string; tagline: string }>("/movie/1", ["overview", "tagline"]);
+    expect(filled).toEqual({ title: "فيلم", overview: "A film.", tagline: "Tag" });
+    expect(languages(fetchMock)).toEqual(["ar-SA", "en-US"]);
+
+    const translated = mockFetch(200, { overview: "نبذة", tagline: "" });
+    await tmdbFetchFilled<{ overview: string; tagline: string }>("/movie/2", ["overview", "tagline"]);
+    expect(translated).toHaveBeenCalledTimes(1);
+    vi.mocked(locale).mockResolvedValue("en");
+  });
+
+  it("never makes a second request on an English page", async () => {
+    const fetchMock = mockFetch(200, { overview: "" });
+    await tmdbFetchFilled<{ overview: string }>("/movie/3", ["overview"]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
