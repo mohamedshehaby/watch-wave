@@ -66,14 +66,16 @@ export async function watchedAmong(
   userId: string,
   episodes: { showId: number; seasonNumber: number; episodeNumber: number }[],
 ): Promise<string[]> {
-  if (episodes.length === 0) return [];
+  // Whole numbers only: Prisma reads an `undefined` field as "no filter", which would match every watched
+  // episode of that show.
+  const candidates = episodes
+    .map(({ showId, seasonNumber, episodeNumber }) => ({ showId, seasonNumber, episodeNumber }))
+    .filter((e) => Object.values(e).every(Number.isInteger));
+  if (candidates.length === 0) return [];
   const rows = await db.episodeWatch.findMany({
-    where: {
-      userId,
-      OR: episodes.map(({ showId, seasonNumber, episodeNumber }) => ({ showId, seasonNumber, episodeNumber })),
-    },
+    where: { userId, OR: candidates },
     select: { showId: true, seasonNumber: true, episodeNumber: true },
-    take: episodes.length,
+    take: candidates.length,
   });
   return rows.map((r) => watchedKey(r.showId, r.seasonNumber, r.episodeNumber));
 }

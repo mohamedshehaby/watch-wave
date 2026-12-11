@@ -163,6 +163,23 @@ describe("GET /cal/[token]", () => {
     expect(arg.where.userId).toBe(OWNER);
   });
 
+  it("never asks about a candidate missing a number (Prisma would drop that filter and match the whole show)", async () => {
+    const alpha = tv(1, "Alpha", "2026-12-15");
+    const broken = { ...alpha, media: { ...alpha.media, nextEpisode: { ...alpha.media.nextEpisode, episodeNumber: undefined } } };
+    getDetailsSettled.mockResolvedValue([tv(2, "Beta", "2026-12-20"), broken]);
+    expect((await get(TOKEN)).status).toBe(200);
+    const arg = episodeFindMany.mock.calls[0][0];
+    expect(arg.where.OR).toEqual([{ showId: 2, seasonNumber: 1, episodeNumber: 2 }]);
+    expect(arg.take).toBe(1);
+
+    episodeFindMany.mockClear();
+    // Nothing left to ask about: no query at all.
+    getDetailsSettled.mockResolvedValue([broken]);
+    statusFindMany.mockResolvedValue([]);
+    await get(TOKEN);
+    expect(episodeFindMany).not.toHaveBeenCalled();
+  });
+
   describe("partial TMDB failure", () => {
     const followed = (n: number) =>
       statusFindMany.mockResolvedValue(
@@ -221,6 +238,6 @@ describe("GET /cal/[token]", () => {
 // These take a user id or resolve a token to one. As server actions they would be callable from any client.
 describe("the feed's id-taking reads", () => {
   it.each(["src/lib/queries/followedShows.ts", "src/lib/queries/calendarFeed.ts"])("%s is not a server action file", (file) => {
-    expect(readFileSync(file, "utf8")).not.toMatch(/^\s*["']use server["']/);
+    expect(readFileSync(file, "utf8")).not.toMatch(/^\s*["']use server["']/m);
   });
 });
