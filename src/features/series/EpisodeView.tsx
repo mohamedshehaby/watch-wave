@@ -1,3 +1,4 @@
+import { getLocale } from "next-intl/server";
 import React, { Suspense } from "react";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
@@ -91,7 +92,8 @@ async function EpisodeView({
   });
 
   const src = stillUrl(episode.stillPath, "original");
-  const airDate = formatDate(episode.airDate);
+  const locale = await getLocale();
+  const airDate = formatDate(episode.airDate, locale);
   const { previous, next } = findEpisodeNeighbours(seasonDetails.episodes, number);
 
   return (

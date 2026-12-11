@@ -1,3 +1,5 @@
+import { intlLocale } from "@/i18n/format";
+import type { Locale } from "@/i18n/routing";
 import type { EpisodeAiring, TvShowDetails } from "@/lib/types";
 import { todayIso } from "@/lib/utils";
 
@@ -69,11 +71,11 @@ export function isNewEpisode(airDate: string | null, lastWatchedAt: Date, today:
 }
 
 /**
- * "Fri, Dec 6", always absolute: "Today"/"Tomorrow" by UTC date would be wrong all evening west of UTC.
+ * "Fri, Dec 6" ("الجمعة، 6 ديسمبر" in Arabic), always absolute: "Today"/"Tomorrow" by UTC date would be wrong all evening west of UTC.
  * Formatted in UTC so the date never shows as the day before.
  */
-export function airDateLabel(airDate: string): string {
-  return new Date(airDate).toLocaleDateString("en-US", {
+export function airDateLabel(airDate: string, locale: Locale): string {
+  return new Date(airDate).toLocaleDateString(intlLocale(locale), {
     weekday: "short", month: "short", day: "numeric", timeZone: "UTC",
   });
 }

@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_SERVICES, SERVICES_SCAN_MAX, prefsOf, regionName, servicesPage, withServices,
 } from "@/lib/whereToWatch";
+import { createTranslator } from "use-intl/core";
+import { messages } from "@/i18n/messages";
+
+// The summary is a structured value; the English sentence it renders to must not change.
+const t = createTranslator({ locale: "en", messages: messages.en, namespace: "shared.services" });
+const sentence = (summary: ReturnType<typeof servicesPage>["summary"]) => t(summary.kind, summary);
 
 describe("prefsOf", () => {
   it("is null signed out and without a country, even when ids are stored", () => {
@@ -34,7 +40,7 @@ describe("servicesPage with a search or sort", () => {
     [{ sort: "title" as const }, 201, "1 among the first 200 of your titles from A to Z"],
     [{ q: "x" }, Infinity, "1 among your 200 most recently added matching titles"],
   ])("%o of %d", (find, total, summary) => {
-    expect(servicesPage([1], total, 1, find).summary).toBe(summary);
+    expect(sentence(servicesPage([1], total, 1, find).summary)).toBe(summary);
   });
 });
 
@@ -49,11 +55,11 @@ describe("servicesPage", () => {
   });
 
   it("says how many of the user's titles match, or that it looked at the newest 200 only", () => {
-    expect(servicesPage(matches, 87, 1).summary).toBe("45 of your 87 titles");
-    expect(servicesPage([1], 1, 1).summary).toBe("1 of your 1 title");
+    expect(sentence(servicesPage(matches, 87, 1).summary)).toBe("45 of your 87 titles");
+    expect(sentence(servicesPage([1], 1, 1).summary)).toBe("1 of your 1 title");
     expect(SERVICES_SCAN_MAX).toBe(200);
-    expect(servicesPage(matches, 200, 1).summary).toBe("45 of your 200 titles");
-    expect(servicesPage(matches, 201, 1).summary).toBe("45 among your 200 most recently added titles");
+    expect(sentence(servicesPage(matches, 200, 1).summary)).toBe("45 of your 200 titles");
+    expect(sentence(servicesPage(matches, 201, 1).summary)).toBe("45 among your 200 most recently added titles");
   });
 
   it("has no pages when nothing matches", () => {
@@ -62,10 +68,11 @@ describe("servicesPage", () => {
 });
 
 describe("regionName", () => {
-  it("names a country in English and falls back to the code", () => {
-    expect(regionName("GB")).toBe("United Kingdom");
-    expect(regionName("US")).toBe("United States");
-    expect(regionName("not a code")).toBe("not a code");
+  it("names a country in the page's language and falls back to the code", () => {
+    expect(regionName("GB", "en")).toBe("United Kingdom");
+    expect(regionName("US", "en")).toBe("United States");
+    expect(regionName("GB", "ar")).toBe("المملكة المتحدة");
+    expect(regionName("not a code", "en")).toBe("not a code");
   });
 
   it("caps services at 50", () => {

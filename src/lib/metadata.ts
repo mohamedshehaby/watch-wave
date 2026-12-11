@@ -36,15 +36,16 @@ export function siteUrl(): string {
 
 export interface BuildMetadataInput {
   title: string;
-  /** A TMDB overview. Blank or null falls back to DEFAULT_DESCRIPTION. */
+  /** A TMDB overview. Blank or null falls back to DEFAULT_DESCRIPTION (on an Arabic page: to the layout's). */
   description?: string | null;
   /** A TMDB backdrop path such as "/abc.jpg", not a full URL. */
   image?: string | null;
   /**
    * The page's locale-free href from `paths.*`. With `locale`, adds the canonical URL and the
-   * hreflang alternates. Only for indexable pages; leave both out and the result is unchanged.
+   * hreflang alternates (once Arabic is released). Only for indexable pages.
    */
   path?: string;
+  /** The page's locale (`await getLocale()`). Every page passes it; `path` only the indexable ones. */
   locale?: string;
 }
 
@@ -74,7 +75,10 @@ export function localeRobots(locale: string): Metadata["robots"] | undefined {
 export function buildMetadata({ title, description, image, path, locale }: BuildMetadataInput): Metadata {
   const fullTitle = `${title} | ${SITE_NAME}`;
   const trimmed = description?.trim();
-  const text = trimmed && trimmed.length > 0 ? trimmed : DEFAULT_DESCRIPTION;
+  // The fallback sentence is English. A page in another language leaves the description out instead,
+  // so the layout's translated site description applies.
+  const fallback = locale === undefined || locale === routing.defaultLocale ? DEFAULT_DESCRIPTION : undefined;
+  const text = trimmed && trimmed.length > 0 ? trimmed : fallback;
   const imageUrl = backdropUrl(image ?? null, "w780");
 
   const languages = path !== undefined && locale !== undefined ? languageAlternates(path) : undefined;

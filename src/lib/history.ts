@@ -1,3 +1,5 @@
+import { intlLocale } from "@/i18n/format";
+import type { Locale } from "@/i18n/routing";
 import { paths } from "@/app/paths";
 import { parseStatsYear, type StatsYear } from "@/lib/stats";
 
@@ -30,8 +32,8 @@ export function parseHistoryYear(raw: unknown, currentYear: number): StatsYear {
 }
 
 /** "Fri, Dec 6, 2024", always absolute and in UTC (see airDateLabel); with the year, since history spans years. */
-export function historyDayLabel(day: string, locale = "en-US"): string {
-  return new Date(day).toLocaleDateString(locale, {
+export function historyDayLabel(day: string, locale: Locale): string {
+  return new Date(day).toLocaleDateString(intlLocale(locale), {
     weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
   });
 }

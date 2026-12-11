@@ -1,3 +1,4 @@
+import { useLocale } from "next-intl";
 import React from "react";
 import { Chip } from "@heroui/react";
 import { formatDate } from "@/lib/utils";
@@ -9,7 +10,8 @@ function CertificationBadge({ certification }: { certification: Certification })
 
   // formatDate returns null for an empty or unparsable date, which collapses the
   // title back to the plain region sentence rather than "released null".
-  const released = formatDate(releaseDate);
+  const locale = useLocale();
+  const released = formatDate(releaseDate, locale);
   const title = released ? `US certification, released ${released}` : "US certification";
 
   return (

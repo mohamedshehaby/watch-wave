@@ -1,5 +1,6 @@
 import React, { Suspense } from "react";
 import { headers } from "next/headers";
+import { getLocale } from "next-intl/server";
 import WhereToWatchClear from "@/features/profiles/WhereToWatchClear";
 import WhereToWatchForm from "@/features/profiles/WhereToWatchForm";
 import { getProviderCatalogue, getProviderRegions } from "@/lib/tmdb/providers";
@@ -9,7 +10,7 @@ type SavedPrefs = { watchRegion: string | null; watchProviderIds: number[] };
 
 /** TMDB's countries and the initial country's services, both through the 24h cache. */
 async function loadSettings(user: SavedPrefs) {
-  const codes = await getProviderRegions();
+  const [codes, locale] = await Promise.all([getProviderRegions(), getLocale()]);
   // Vercel's guess at the request's country pre-fills the form only: nothing is stored until Save.
   const guess = user.watchRegion ? null : ((await headers()).get("x-vercel-ip-country")?.toUpperCase() ?? null);
   const suggestion = guess && codes.includes(guess) ? guess : null;
@@ -17,7 +18,7 @@ async function loadSettings(user: SavedPrefs) {
   const catalogue = initialRegion ? await getProviderCatalogue(initialRegion) : [];
   return {
     // Named here, not in the browser, whose ICU data may name a country differently (React #418).
-    regions: codes.map((code) => ({ code, name: regionName(code) })).sort((a, b) => a.name.localeCompare(b.name)),
+    regions: codes.map((code) => ({ code, name: regionName(code, locale) })).sort((a, b) => a.name.localeCompare(b.name, locale)),
     initialRegion,
     suggested: suggestion !== null,
     savedIds: user.watchProviderIds,

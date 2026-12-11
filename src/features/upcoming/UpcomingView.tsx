@@ -1,4 +1,5 @@
 import React from "react";
+import { useLocale } from "next-intl";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
@@ -17,6 +18,7 @@ import { todayIso } from "@/lib/utils";
 
 /** One section; consecutive rows sharing a date sit under one date label. Renders nothing when empty. */
 function Section({ title, episodes }: { title: string; episodes: UpcomingEpisode[] }) {
+  const locale = useLocale();
   if (episodes.length === 0) return null;
   const days: UpcomingEpisode[][] = [];
   for (const e of episodes) {
@@ -30,7 +32,7 @@ function Section({ title, episodes }: { title: string; episodes: UpcomingEpisode
       <Heading as="h2">{title}</Heading>
       {days.map((day) => (
         <div key={day[0].airDate} className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium text-white/60">{airDateLabel(day[0].airDate)}</h3>
+          <h3 className="text-sm font-medium text-white/60">{airDateLabel(day[0].airDate, locale)}</h3>
           <ul className="flex flex-col gap-2">
             {day.map((e) => {
               const src = posterUrl(e.posterPath, "w92");

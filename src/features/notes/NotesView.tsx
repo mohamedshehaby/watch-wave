@@ -1,3 +1,4 @@
+import { useLocale } from "next-intl";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
@@ -15,6 +16,7 @@ import { formatDate, todayIso } from "@/lib/utils";
 const PREVIEW_LENGTH = 400;
 
 function NoteItem({ note }: { note: NoteRow }) {
+  const locale = useLocale();
   const src = posterUrl(note.posterPath, "w92");
   const edited = todayIso(note.updatedAt);
   return (
@@ -31,7 +33,7 @@ function NoteItem({ note }: { note: NoteRow }) {
             {note.title}
           </Link>
           <span className="text-xs text-white/60">
-            Edited <time dateTime={edited}>{formatDate(edited)}</time>
+            Edited <time dateTime={edited}>{formatDate(edited, locale)}</time>
           </span>
         </div>
         <div dir="auto">

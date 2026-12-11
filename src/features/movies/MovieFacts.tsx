@@ -1,3 +1,4 @@
+import { useLocale } from "next-intl";
 import React from "react";
 import { formatDate, formatRuntime } from "@/lib/utils";
 import type { MovieDetails } from "@/lib/types";
@@ -13,8 +14,9 @@ function MovieFacts({
   /** Filled by MovieDetailsView with a <Suspense>-wrapped <ExternalLinks>. */
   links?: React.ReactNode;
 }) {
-  const release = formatDate(movie.releaseDate);
-  const runtime = formatRuntime(movie.runtime);
+  const locale = useLocale();
+  const release = formatDate(movie.releaseDate, locale);
+  const runtime = formatRuntime(movie.runtime, locale);
 
   if (!release && !runtime && !movie.tagline && !movie.collection && !certification && !links) {
     return null;

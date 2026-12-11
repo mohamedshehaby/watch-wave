@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import {
   entryHref,
@@ -62,12 +63,13 @@ function Entry({ entry, shows }: { entry: HistoryEntry; shows: ShowNames | null 
 
 /** The page's day groups. `shows` is null while the names of the episode rows are still loading. */
 export function HistoryDays({ days, shows }: { days: HistoryDay[]; shows: ShowNames | null }) {
+  const locale = useLocale();
   return (
     <>
       {days.map(({ day, entries, more }) => (
         <section key={day} data-history-day={day} aria-labelledby={`history-${day}`} className="flex flex-col gap-3">
           <h2 id={`history-${day}`} className="text-md font-semibold text-white md:text-xl lg:text-2xl">
-            {historyDayLabel(day)}
+            {historyDayLabel(day, locale)}
           </h2>
           <ul className="flex flex-col gap-3">
             {entries.map((entry) => (

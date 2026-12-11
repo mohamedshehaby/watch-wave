@@ -1,3 +1,4 @@
+import { useLocale } from "next-intl";
 import React from "react";
 import NetworkRow from "@/features/series/NetworkRow";
 import { formatDate } from "@/lib/utils";
@@ -14,7 +15,8 @@ function SeriesFacts({
   /** Filled by SeriesDetailsView with a <Suspense>-wrapped <ExternalLinks>. */
   links?: React.ReactNode;
 }) {
-  const firstAired = formatDate(show.releaseDate);
+  const locale = useLocale();
+  const firstAired = formatDate(show.releaseDate, locale);
   const seasonsLabel = show.numberOfSeasons === 1 ? "1 season" : `${show.numberOfSeasons} seasons`;
   const episodesLabel = show.numberOfEpisodes === 1 ? "1 episode" : `${show.numberOfEpisodes} episodes`;
 

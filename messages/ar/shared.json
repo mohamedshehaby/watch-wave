@@ -1,1 +1,26 @@
-{}
+{
+  "listPages": {
+    "movies": {
+      "fallback": "الأفلام",
+      "trending": "الأفلام الرائجة",
+      "popular": "الأفلام الأكثر شعبية",
+      "top_rated": "الأفلام الأعلى تقييمًا",
+      "upcoming": "أفلام تُعرض قريبًا",
+      "now_playing": "أفلام تُعرض الآن"
+    },
+    "series": {
+      "fallback": "المسلسلات",
+      "trending": "المسلسلات الرائجة",
+      "popular": "المسلسلات الأكثر شعبية",
+      "top_rated": "المسلسلات الأعلى تقييمًا",
+      "on_the_air": "مسلسلات تُعرض حاليًا",
+      "airing_today": "مسلسلات تُعرض اليوم"
+    }
+  },
+  "services": {
+    "of": "{filtered, select, yes {{count} من أصل {total} من أعمالك المطابقة} other {{count} من أصل {total} من أعمالك}}",
+    "recent": "{filtered, select, yes {{count} ضمن أحدث {limit} عمل مطابق أضفتَه} other {{count} ضمن أحدث {limit} عمل أضفتَه}}",
+    "oldest": "{filtered, select, yes {{count} ضمن أقدم {limit} عمل مطابق أضفتَه} other {{count} ضمن أقدم {limit} عمل أضفتَه}}",
+    "az": "{filtered, select, yes {{count} ضمن أول {limit} عمل مطابق بالترتيب الأبجدي} other {{count} ضمن أول {limit} عمل من أعمالك بالترتيب الأبجدي}}"
+  }
+}

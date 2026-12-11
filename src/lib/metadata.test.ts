@@ -111,6 +111,14 @@ describe("buildMetadata language versions", () => {
   });
 });
 
+describe("buildMetadata description on an Arabic page", () => {
+  it("keeps a given description and leaves the English fallback out", () => {
+    expect(buildMetadata({ title: "ملاحظاتك", locale: "ar" }).description).toBeUndefined();
+    expect(buildMetadata({ title: "فيلم", description: " نبذة ", locale: "ar" }).description).toBe("نبذة");
+    expect(buildMetadata({ title: "Notes", locale: "en" }).description).toBe(DEFAULT_DESCRIPTION);
+  });
+});
+
 describe("before Arabic is released", () => {
   it("names no Arabic alternate anywhere", () => {
     gate.released = false;

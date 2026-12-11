@@ -1,3 +1,4 @@
+import { useLocale } from "next-intl";
 import React from "react";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
@@ -16,7 +17,8 @@ function EpisodeCard({
   episode: Episode;
 }) {
   const src = stillUrl(episode.stillPath, "w300");
-  const airDate = formatDate(episode.airDate);
+  const locale = useLocale();
+  const airDate = formatDate(episode.airDate, locale);
 
   return (
     <div className="group/ep relative">

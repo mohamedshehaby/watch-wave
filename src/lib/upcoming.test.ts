@@ -104,9 +104,12 @@ describe("isNewEpisode", () => {
 
 describe("airDateLabel", () => {
   it("is always the absolute UTC date, never Today or Tomorrow", () => {
-    expect(airDateLabel("2026-12-04")).toBe("Fri, Dec 4");
-    expect(airDateLabel("2026-12-05")).toBe("Sat, Dec 5");
-    expect(airDateLabel("2026-12-02")).toBe("Wed, Dec 2");
-    expect(airDateLabel("2027-01-14")).toBe("Thu, Jan 14");
+    expect(airDateLabel("2026-12-04", "en")).toBe("Fri, Dec 4");
+    expect(airDateLabel("2026-12-05", "en")).toBe("Sat, Dec 5");
+    expect(airDateLabel("2026-12-02", "en")).toBe("Wed, Dec 2");
+    expect(airDateLabel("2027-01-14", "en")).toBe("Thu, Jan 14");
+  });
+  it("is the same absolute date in Arabic, with Latin digits", () => {
+    expect(airDateLabel("2026-12-04", "ar")).toBe("الجمعة، 4 ديسمبر");
   });
 });

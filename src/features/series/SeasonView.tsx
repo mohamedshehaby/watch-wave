@@ -1,3 +1,4 @@
+import { getLocale } from "next-intl/server";
 import React from "react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -32,7 +33,8 @@ async function SeasonView({
   });
 
   const src = posterUrl(season.posterPath, "w342");
-  const airDate = formatDate(season.airDate);
+  const locale = await getLocale();
+  const airDate = formatDate(season.airDate, locale);
 
   return (
     <Container className="flex flex-col gap-12 pt-24 lg:pt-32">

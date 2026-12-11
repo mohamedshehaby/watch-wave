@@ -1,1 +1,26 @@
-{}
+{
+  "listPages": {
+    "movies": {
+      "fallback": "Movies",
+      "trending": "Trending Movies",
+      "popular": "Popular Movies",
+      "top_rated": "Top rated Movies",
+      "upcoming": "Upcoming Movies",
+      "now_playing": "Now playing Movies"
+    },
+    "series": {
+      "fallback": "Series",
+      "trending": "Trending Series",
+      "popular": "Popular Series",
+      "top_rated": "Top rated Series",
+      "on_the_air": "On the air Series",
+      "airing_today": "Airing today Series"
+    }
+  },
+  "services": {
+    "of": "{filtered, select, yes {{total, plural, one {{count} of your {total} matching title} other {{count} of your {total} matching titles}}} other {{total, plural, one {{count} of your {total} title} other {{count} of your {total} titles}}}}",
+    "recent": "{filtered, select, yes {{count} among your {limit} most recently added matching titles} other {{count} among your {limit} most recently added titles}}",
+    "oldest": "{filtered, select, yes {{count} among your {limit} least recently added matching titles} other {{count} among your {limit} least recently added titles}}",
+    "az": "{filtered, select, yes {{count} among the first {limit} of your matching titles from A to Z} other {{count} among the first {limit} of your titles from A to Z}}"
+  }
+}

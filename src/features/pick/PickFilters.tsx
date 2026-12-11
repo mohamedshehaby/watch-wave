@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "next-intl";
 import React from "react";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
@@ -11,6 +12,7 @@ import { formatRuntime } from "@/lib/utils";
 /** URL-driven, like DiscoverFilters: holds no state and pushes hrefs built by paths.pick. */
 function PickFilters({ query, genres, hasServices }: { query: PickQuery; genres: string[]; hasServices: boolean }) {
   const router = useRouter();
+  const locale = useLocale();
   const go = (patch: PickQuery) => router.push(paths.pick({ ...query, ...patch }));
 
   return (
@@ -35,7 +37,7 @@ function PickFilters({ query, genres, hasServices }: { query: PickQuery; genres:
         <Option id={ANY}>Any length</Option>
         {PICK_TIMES.map((minutes) => (
           <Option key={minutes} id={String(minutes)}>
-            {`Up to ${formatRuntime(minutes)}`}
+            {`Up to ${formatRuntime(minutes, locale)}`}
           </Option>
         ))}
       </Filter>

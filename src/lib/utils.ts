@@ -1,5 +1,7 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { intlLocale } from "@/i18n/format";
+import type { Locale } from "@/i18n/routing";
 
 /**
  * Merge conditional class names and de-duplicate conflicting Tailwind
@@ -11,17 +13,10 @@ export function cn(...inputs: ClassValue[]): string {
 }
 
 /**
- * Turn a snake_case TMDB list kind (e.g. "top_rated") into a display title
- * ("Top rated") — only the first word is capitalized, matching the output
- * the old inline page logic produced.
+ * "1963-12-18" -> "December 18, 1963" ("18 ديسمبر 1963" in Arabic, Latin digits); null for empty or
+ * unparsable input. `locale` is the page's: `useLocale()` in a component, `getLocale()` in an async one.
  */
-export function listTitle(kind: string): string {
-  const words = kind.split("_").join(" ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
-/** "1963-12-18" -> "December 18, 1963"; null for empty or unparsable input. */
-export function formatDate(iso: string | null | undefined): string | null {
+export function formatDate(iso: string | null | undefined, locale: Locale): string | null {
   if (!iso) return null;
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return null;
@@ -29,7 +24,7 @@ export function formatDate(iso: string | null | undefined): string | null {
   const date = new Date(Date.UTC(y, m - 1, d));
   if (Number.isNaN(date.getTime())) return null;
   if (date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
-  return date.toLocaleDateString("en-US", {
+  return date.toLocaleDateString(intlLocale(locale), {
     year: "numeric", month: "long", day: "numeric", timeZone: "UTC",
   });
 }
@@ -39,14 +34,22 @@ export function todayIso(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
-/** 139 -> "2h 19m"; 45 -> "45m"; 120 -> "2h"; null/undefined/<=0 -> null. */
-export function formatRuntime(minutes: number | null | undefined): string | null {
+// Written out, not `Intl` unit formatting: a Client Component calls this too, and the server's and
+// the browser's ICU abbreviate units differently (a React #418).
+const RUNTIME_UNITS: Record<Locale, { hours: (n: number) => string; minutes: (n: number) => string }> = {
+  en: { hours: (n) => `${n}h`, minutes: (n) => `${n}m` },
+  ar: { hours: (n) => `${n} س`, minutes: (n) => `${n} د` },
+};
+
+/** 139 -> "2h 19m" ("2 س 19 د" in Arabic); 45 -> "45m"; 120 -> "2h"; null/undefined/<=0 -> null. */
+export function formatRuntime(minutes: number | null | undefined, locale: Locale): string | null {
   if (!minutes || minutes <= 0) return null;
+  const units = RUNTIME_UNITS[locale];
   const hours = Math.floor(minutes / 60);
   const mins = minutes % 60;
-  if (hours === 0) return `${mins}m`;
-  if (mins === 0) return `${hours}h`;
-  return `${hours}h ${mins}m`;
+  if (hours === 0) return units.minutes(mins);
+  if (mins === 0) return units.hours(hours);
+  return `${units.hours(hours)} ${units.minutes(mins)}`;
 }
 
 /** First letter of the first two words, uppercased. */

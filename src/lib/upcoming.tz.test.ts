@@ -38,6 +38,6 @@ describe("upcoming dates in New York", () => {
   });
 
   it("labels an air date with its own calendar day, not the viewer's", () => {
-    expect(airDateLabel("2026-12-05")).toBe("Sat, Dec 5");
+    expect(airDateLabel("2026-12-05", "en")).toBe("Sat, Dec 5");
   });
 });

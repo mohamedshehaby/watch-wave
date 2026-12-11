@@ -1,3 +1,4 @@
+import { useLocale } from "next-intl";
 import React from "react";
 import Image from "next/image";
 import Biography from "@/features/people/Biography";
@@ -17,6 +18,7 @@ function Fact({ label, value }: { label: string; value: string | null }) {
 
 function PersonHero({ person, links, action }: { person: Person; links?: React.ReactNode; action?: React.ReactNode }) {
   const src = profileUrl(person.profilePath, "h632");
+  const locale = useLocale();
 
   return (
     <section className="flex flex-col gap-8 md:flex-row">
@@ -39,9 +41,9 @@ function PersonHero({ person, links, action }: { person: Person; links?: React.R
         </div>
         <dl className="flex flex-wrap gap-x-8 gap-y-3">
           <Fact label="Known for" value={person.knownForDepartment} />
-          <Fact label="Born" value={formatDate(person.birthday)} />
+          <Fact label="Born" value={formatDate(person.birthday, locale)} />
           <Fact label="Birthplace" value={person.placeOfBirth} />
-          <Fact label="Died" value={formatDate(person.deathday)} />
+          <Fact label="Died" value={formatDate(person.deathday, locale)} />
         </dl>
         {links}
         <Biography text={person.biography} />

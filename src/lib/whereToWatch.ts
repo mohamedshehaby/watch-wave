@@ -1,3 +1,5 @@
+import { intlLocale } from "@/i18n/format";
+import type { Locale } from "@/i18n/routing";
 import { isFiltered, type LibraryFind } from "@/lib/libraryFind";
 import type { WatchProvider } from "@/lib/types";
 
@@ -39,25 +41,38 @@ export function withServices(prefs: WatchPrefs | null): WatchPrefs | null {
 export function servicesPage<T>(matches: T[], total: number, page: number, find: LibraryFind = {}) {
   const pages = Math.ceil(matches.length / SERVICES_PAGE_SIZE);
   const items = matches.slice((page - 1) * SERVICES_PAGE_SIZE, page * SERVICES_PAGE_SIZE);
-  const noun = isFiltered(find) ? "matching title" : "title";
-  const scanned =
-    find.sort === "title"
-      ? `the first ${SERVICES_SCAN_MAX} of your ${noun}s from A to Z`
-      : `your ${SERVICES_SCAN_MAX} ${find.sort === "oldest" ? "least" : "most"} recently added ${noun}s`;
-  const summary =
-    total > SERVICES_SCAN_MAX
-      ? `${matches.length} among ${scanned}`
-      : `${matches.length} of your ${total} ${noun}${total === 1 ? "" : "s"}`;
+  const scanned = find.sort === "title" ? "az" : find.sort === "oldest" ? "oldest" : "recent";
+  const summary: ServicesSummary = {
+    kind: total > SERVICES_SCAN_MAX ? scanned : "of",
+    count: matches.length,
+    // Past the scan limit the total is unknown (it may be Infinity) and the sentence does not use it.
+    total: Math.min(total, SERVICES_SCAN_MAX),
+    limit: SERVICES_SCAN_MAX,
+    filtered: isFiltered(find) ? "yes" : "no",
+  };
   return { items, pages, summary };
 }
 
 /**
- * A country's English name ("GB" -> "United Kingdom"), or the code itself. Call it on the server only and
- * pass the string down: Node's and the browser's ICU data can name a country differently (a #418 waiting).
+ * The line above the filtered tab, as data: render it with `t(summary.kind, summary)` from the
+ * `shared.services` messages ("45 of your 87 titles", "45 among your 200 most recently added titles").
  */
-export function regionName(code: string): string {
+export type ServicesSummary = {
+  kind: "of" | "recent" | "oldest" | "az";
+  count: number;
+  total: number;
+  limit: number;
+  filtered: "yes" | "no";
+};
+
+/**
+ * A country's name in the page's language ("GB" -> "United Kingdom", "المملكة المتحدة"), or the code itself.
+ * Call it on the server only and pass the string down: Node's and the browser's ICU data can name a
+ * country differently (a #418 waiting).
+ */
+export function regionName(code: string, locale: Locale): string {
   try {
-    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+    return new Intl.DisplayNames([intlLocale(locale)], { type: "region" }).of(code) ?? code;
   } catch {
     return code;
   }

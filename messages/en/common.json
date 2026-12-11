@@ -37,7 +37,8 @@
     "notes": "Notes",
     "history": "History",
     "stats": "Stats",
-    "logOut": "Log Out"
+    "logOut": "Log Out",
+    "unsavedNote": "You have an unsaved note. Sign out and lose it?"
   },
   "search": {
     "placeholder": "Search...",
@@ -63,5 +64,32 @@
   },
   "errors": {
     "people": "Could not load popular people right now."
+  },
+  "toast": {
+    "saveFailed": "Could not save. Try again.",
+    "linkCopied": "Link copied",
+    "linkCopyFailed": "Could not copy the link"
+  },
+  "share": {
+    "label": "Share"
+  },
+  "biography": {
+    "empty": "No biography available.",
+    "readMore": "Read more",
+    "showLess": "Show less"
+  },
+  "pagination": {
+    "label": "pagination navigation",
+    "previous": "previous page button",
+    "next": "next page button",
+    "dots": "dots element",
+    "page": "pagination item {page}",
+    "activePage": "pagination item {page} active"
+  },
+  "card": {
+    "onYourServices": "On your services: {names}",
+    "yourRating": "Your rating: {value} out of 10",
+    "watched": "Watched",
+    "watchlist": "On your watchlist"
   }
 }

@@ -1,4 +1,5 @@
 import React from "react";
+import { getLocale } from "next-intl/server";
 import WatchProviders from "@/features/common/WatchProviders";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { PROVIDER_REGION, getWhereToWatch } from "@/lib/tmdb/providers";
@@ -23,7 +24,7 @@ async function WhereToWatchSection({ mediaType, id }: { mediaType: MediaType; id
   if (!result) return null;
   const { providers, yours } = result;
   const personal = user
-    ? { country: regionName(prefs?.region ?? PROVIDER_REGION), saved: prefs !== null, yours }
+    ? { country: regionName(prefs?.region ?? PROVIDER_REGION, await getLocale()), saved: prefs !== null, yours }
     : undefined;
   return <WatchProviders providers={providers} personal={personal} />;
 }

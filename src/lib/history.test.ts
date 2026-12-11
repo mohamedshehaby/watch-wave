@@ -36,11 +36,11 @@ describe("parseHistoryYear", () => {
 
 describe("historyDayLabel", () => {
   it("is an absolute UTC date with the year", () => {
-    expect(historyDayLabel("2024-12-06")).toBe("Fri, Dec 6, 2024");
-    expect(historyDayLabel("2026-01-01")).toBe("Thu, Jan 1, 2026");
+    expect(historyDayLabel("2024-12-06", "en")).toBe("Fri, Dec 6, 2024");
+    expect(historyDayLabel("2026-01-01", "en")).toBe("Thu, Jan 1, 2026");
   });
-  it("takes another locale", () => {
-    expect(historyDayLabel("2024-12-06", "en-GB")).toBe("Fri, 6 Dec 2024");
+  it("is the same date in Arabic, with Latin digits", () => {
+    expect(historyDayLabel("2024-12-06", "ar")).toBe("الجمعة، 6 ديسمبر 2024");
   });
 });
 

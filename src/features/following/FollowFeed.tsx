@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { localized } from "@/i18n/server";
 import Heading from "@/components/Heading";
@@ -12,6 +13,7 @@ import { todayIso } from "@/lib/utils";
 
 /** One section; consecutive rows in one month sit under one month label. Renders nothing when empty. */
 function Section({ title, items }: { title: string; items: FeedItem[] }) {
+  const locale = useLocale();
   if (items.length === 0) return null;
   const months: FeedItem[][] = [];
   for (const item of items) {
@@ -42,7 +44,7 @@ function Section({ title, items }: { title: string; items: FeedItem[] }) {
                     <div className="flex min-w-0 flex-col">
                       <span className="truncate text-sm font-medium text-white/90">{item.title}</span>
                       <span className="truncate text-xs text-white/60">
-                        {`${movie ? "Movie" : "Series"} · ${airDateLabel(item.date)}`}
+                        {`${movie ? "Movie" : "Series"} · ${airDateLabel(item.date, locale)}`}
                       </span>
                       <span className="truncate text-xs text-white/60">{reasonsLine(item.reasons)}</span>
                     </div>

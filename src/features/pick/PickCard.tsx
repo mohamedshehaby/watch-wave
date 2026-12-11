@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "next-intl";
 import React from "react";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
@@ -31,6 +32,7 @@ const wideOf = (title: PickTitle) => backdropUrl(title.backdropPath, "w780") ?? 
  * same on both sides and picking needs no request. `empty` shows when there was nothing to pick from.
  */
 function PickCard({ titles, empty }: { titles: PickTitle[]; empty: React.ReactNode }) {
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const [state, setState] = React.useState<PickState>(
     () => queryClient.getQueryData<PickState>(placeKey(titles)) ?? firstPick(titles),
@@ -45,7 +47,7 @@ function PickCard({ titles, empty }: { titles: PickTitle[]; empty: React.ReactNo
 
   const isOnly = otherPicks(current, titles).length === 0;
   const next = nextPick(state, titles).current ?? current;
-  const length = formatRuntime(current.runtime);
+  const length = formatRuntime(current.runtime, locale);
   const facts = [
     current.mediaType === "movie" ? "Movie" : "Series",
     current.year,

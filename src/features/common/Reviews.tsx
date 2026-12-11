@@ -1,3 +1,4 @@
+import { useLocale } from "next-intl";
 import React from "react";
 import Image from "next/image";
 import Heading from "@/components/Heading";
@@ -18,7 +19,8 @@ function reviewAvatarSrc(avatarPath: string | null): string | null {
 
 function ReviewCard({ review }: { review: Review }) {
   const src = reviewAvatarSrc(review.avatarPath);
-  const date = formatDate(review.createdAt);
+  const locale = useLocale();
+  const date = formatDate(review.createdAt, locale);
 
   return (
     <div className="flex flex-col gap-3 rounded-[14px] bg-[#27272a]/40 p-4">

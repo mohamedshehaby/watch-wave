@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import React from "react";
 import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
@@ -80,6 +81,7 @@ async function WatchlistView({
     // A full head may have left matching titles unchecked, so it counts as past the limit: no extra count query.
     const total = !filtered ? counts.watchlist : head.length < SERVICES_SCAN_MAX ? head.length : Infinity;
     const { items, pages, summary } = servicesPage(matches, total, page, find);
+    const tServices = await getTranslations("shared.services");
     if (items.length === 0 && pages > 0) redirect(await localized(libraryHref(target, find, pages)));
 
     return (
@@ -87,7 +89,7 @@ async function WatchlistView({
         <WatchlistTabBar tab={tab} counts={{ ...counts, rated: Object.keys(ratingMap).length }} />
         <div className="flex flex-col gap-1">
           {toggle(true)}
-          {total > 0 && <p className="text-sm text-white/60">{summary}</p>}
+          {total > 0 && <p className="text-sm text-white/60">{tServices(summary.kind, summary)}</p>}
         </div>
         {counts.watchlist > 0 && (
           <LibraryToolbar target={target} find={find} matches={total === 0 ? 0 : undefined} />
