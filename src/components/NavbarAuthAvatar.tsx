@@ -167,9 +167,9 @@ function NavbarAuthAvatar() {
             className="gap-2 rounded-[8px] px-2 py-1.5"
             href={paths.history()}
             id="history"
-            textValue="History"
+            textValue={t("history")}
           >
-            <span>History</span>
+            <span>{t("history")}</span>
           </Dropdown.Item>
 
           <Dropdown.Item
