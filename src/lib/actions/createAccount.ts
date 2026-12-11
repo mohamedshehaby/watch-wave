@@ -54,18 +54,11 @@ export async function createAccount(
     return { errors: { _form: [TOO_MANY_ATTEMPTS] } };
   }
 
-  // Case-insensitive, via the resolver sign-in uses: older accounts were stored as typed.
-  const existingUser = await findUserByEmail(result.data.email);
-
-  if (existingUser) {
-    return {
-      errors: {
-        _form: ["Email already exists"],
-      },
-    };
-  }
-
   try {
+    // Case-insensitive, via the resolver sign-in uses: older accounts were stored as typed.
+    if (await findUserByEmail(result.data.email)) {
+      return { errors: { _form: ["Email already exists"] } };
+    }
     const hashedPassword = await bcrypt.hash(result.data.password, 10);
     // emailVerified stays null until the emailed link is opened (soft gate: sign-in is never blocked).
     const user = await db.user.create({
@@ -78,13 +71,11 @@ export async function createAccount(
     });
     // Throttled per email and per IP inside sendVerificationEmail.
     after(() => sendVerificationEmail(user.id, result.data.email, ip));
-  } catch {
+  } catch (err) {
     // Never echo the raw error: a Prisma unique-constraint message would name the field and value.
-    return {
-      errors: {
-        _form: ["Could not create account. Please try again."],
-      },
-    };
+    // Logged by name and code only, so a failing database shows up in the server log.
+    logFailure("sign-up", err);
+    return { errors: { _form: ["Could not create account. Please try again."] } };
   }
 
   return { errors: {}, success: true };

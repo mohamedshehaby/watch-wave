@@ -178,11 +178,30 @@ describe("createAccount", () => {
     expect(mockCreate).toHaveBeenCalledTimes(1);
   });
 
-  it("returns a generic message, never the raw error, when the insert fails", async () => {
-    mockFindFirst.mockResolvedValue(null);
-    mockCreate.mockRejectedValue(new Error("Unique constraint failed on the fields: (`email`)"));
+  it("answers the generic message, logging no email, when the email lookup throws", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockFindFirst.mockRejectedValue(Object.assign(new Error("db down: ada@example.com"), { code: "P1001" }));
     expect(await createAccount({ errors: {} }, form(valid))).toEqual({
       errors: { _form: ["Could not create account. Please try again."] },
     });
+    expect(mockCreate).not.toHaveBeenCalled();
+    expect(err).toHaveBeenCalledWith("sign-up failed", { name: "Error", code: "P1001" });
+    expect(JSON.stringify(err.mock.calls)).not.toContain("ada@example.com");
+    err.mockRestore();
+  });
+
+  it("returns a generic message, never the raw error, when the insert fails", async () => {
+    mockFindFirst.mockResolvedValue(null);
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockCreate.mockRejectedValue(
+      Object.assign(new Error("Unique constraint failed on the fields: (`email`) ada@example.com"), { code: "P2002" }),
+    );
+    expect(await createAccount({ errors: {} }, form(valid))).toEqual({
+      errors: { _form: ["Could not create account. Please try again."] },
+    });
+    // Logged by name and code only, so the owner can see why in the server log without it naming anyone.
+    expect(err).toHaveBeenCalledWith("sign-up failed", { name: "Error", code: "P2002" });
+    expect(JSON.stringify(err.mock.calls)).not.toContain("ada@example.com");
+    err.mockRestore();
   });
 });
