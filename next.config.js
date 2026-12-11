@@ -46,7 +46,7 @@ const nextConfig = {
       beforeFiles: [
         { source: "/", destination: "/en" },
         {
-          source: "/:path((?!en(?:/|$)|ar(?:/|$)|api(?:/|$)|cal(?:/|$)|_next/|.*\\..*).*)",
+          source: "/:path((?!en(?:/|$)|ar(?:/|$)|api(?:/|$)|cal(?:/|$)|_next/|_vercel/|.*\\..*).*)",
           destination: "/en/:path",
         },
       ],

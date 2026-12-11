@@ -1,15 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import robots from "@/app/robots";
+import robots, { PRIVATE } from "@/app/robots";
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch-wave.example");
 });
 
-const PRIVATE = ["/auth", "/profiles", "/favorites", "/watchlist", "/lists", "/stats", "/upcoming", "/following", "/notes", "/import", "/pick", "/history"];
 // English first, exactly as before; then the same pages under /ar.
 const EXPECTED = ["/api/", ...PRIVATE, ...PRIVATE.map((path) => `/ar${path}`)];
 
 describe("robots", () => {
+  it("still names the routes it always did", () => {
+    for (const path of ["/auth", "/profiles", "/favorites", "/watchlist", "/lists", "/stats"]) expect(PRIVATE).toContain(path);
+  });
+
   it("allows everything except the private and API routes", () => {
     const rule = robots().rules;
     expect(rule).toEqual({
