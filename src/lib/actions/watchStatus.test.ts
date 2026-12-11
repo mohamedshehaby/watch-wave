@@ -16,6 +16,7 @@ vi.mock("@/lib/db", () => ({
 
 import {
   getWatchedKeys,
+  getSeenKeys,
   getWatchlistHead,
   getWatchStatus,
   getWatchStatusCounts,
@@ -226,5 +227,28 @@ describe("getWatchedKeys", () => {
       where: { userId: "user1", status: "WATCHED" },
       select: { mediaType: true, tmdbId: true },
     });
+  });
+});
+
+describe("getSeenKeys", () => {
+  it("returns empty lists when signed out, without touching the db", async () => {
+    mockCurrentUserId.mockResolvedValue(null);
+    expect(await getSeenKeys()).toEqual({ watched: [], watchlist: [] });
+    expectDbUntouched();
+  });
+
+  it("reads keys only, newest first and capped, one query per status", async () => {
+    findMany.mockImplementation(async ({ where }) =>
+      where.status === "WATCHED" ? [{ mediaType: "movie", tmdbId: 603 }] : [{ mediaType: "tv", tmdbId: 1399 }],
+    );
+    expect(await getSeenKeys()).toEqual({ watched: ["movie:603"], watchlist: ["tv:1399"] });
+    for (const status of ["WATCHED", "WATCHLIST"]) {
+      expect(findMany).toHaveBeenCalledWith({
+        where: { userId: "user1", status },
+        orderBy: { updatedAt: "desc" },
+        take: 10_000,
+        select: { mediaType: true, tmdbId: true },
+      });
+    }
   });
 });

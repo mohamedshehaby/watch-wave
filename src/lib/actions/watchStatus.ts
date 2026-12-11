@@ -6,6 +6,7 @@ import db from "@/lib/db";
 import { parseLibraryFind, type LibraryFind } from "@/lib/libraryFind";
 import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
 import { findWhere, rowsByTitle } from "@/lib/queries/libraryRows";
+import { SEEN_KEYS_MAX, type SeenKeys } from "@/lib/seenKeys";
 import { SERVICES_SCAN_MAX } from "@/lib/whereToWatch";
 import type { LibraryMedia, MediaType, Unauthenticated, WatchStateValue } from "@/lib/types";
 import { Prisma, type WatchState, type WatchStatus } from "@prisma/client";
@@ -127,4 +128,25 @@ export async function getWatchedKeys(): Promise<string[]> {
     select: { mediaType: true, tmdbId: true },
   });
   return rows.map((row) => `${row.mediaType}:${row.tmdbId}`);
+}
+
+/**
+ * Every browse card's "Watched" / "On your watchlist" mark reads this once per page, from the client.
+ * Keys only, the newest SEEN_KEYS_MAX per status (each query walks the [userId, status, updatedAt] index).
+ */
+export async function getSeenKeys(): Promise<SeenKeys> {
+  const userId = await currentUserId();
+  if (!userId) return { watched: [], watchlist: [] };
+
+  const keys = async (status: WatchState) => {
+    const rows = await db.watchStatus.findMany({
+      where: { userId, status },
+      orderBy: { updatedAt: "desc" },
+      take: SEEN_KEYS_MAX,
+      select: { mediaType: true, tmdbId: true },
+    });
+    return rows.map((row) => `${row.mediaType}:${row.tmdbId}`);
+  };
+  const [watched, watchlist] = await Promise.all([keys(TO_DB.watched), keys(TO_DB.watchlist)]);
+  return { watched, watchlist };
 }
