@@ -33,6 +33,14 @@ describe("sendVerificationEmail", () => {
     vi.unstubAllEnvs();
   });
 
+  it("links to the Arabic page for an Arabic visitor", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch.example/");
+    m.issueToken.mockResolvedValue("tok");
+    await sendVerificationEmail("u1", "ada@example.com", null, "ar");
+    expect(m.sendEmail.mock.calls[0][0].text).toContain("https://watch.example/ar/auth/verify?token=tok");
+    vi.unstubAllEnvs();
+  });
+
   it("is throttled: sends nothing, and issues no token, once the email or IP is over its limit", async () => {
     m.allowAuthEmail.mockResolvedValue(false);
     await sendVerificationEmail("u1", "ada@example.com", "203.0.113.9");

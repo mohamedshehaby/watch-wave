@@ -75,7 +75,7 @@ function NavbarAuthAvatar() {
           className="gap-0.5 p-1"
           onAction={(key) => {
             if (key === "logout") {
-              if (confirmDropNoteDrafts()) void signOut({ callbackUrl: localizeHref(paths.home(), locale) });
+              if (confirmDropNoteDrafts(t("unsavedNote"))) void signOut({ callbackUrl: localizeHref(paths.home(), locale) });
               return;
             }
             if (key === "account") router.push(paths.profiles());

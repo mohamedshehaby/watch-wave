@@ -251,18 +251,30 @@ describe("resendVerification", () => {
 
   it("is unauthenticated when signed out", async () => {
     m.currentUserId.mockResolvedValue(null);
-    expect(await resendVerification()).toEqual({ error: "unauthenticated" });
+    expect(await resendVerification("en")).toEqual({ error: "unauthenticated" });
     expect(m.afterCallbacks).toHaveLength(0);
   });
 
   it("sends a fresh verification link to an unverified password account", async () => {
     m.currentUserId.mockResolvedValue("u1");
     m.db.user.findUnique.mockResolvedValue(unverified);
-    expect(await resendVerification()).toEqual(GENERIC);
+    expect(await resendVerification("en")).toEqual(GENERIC);
     await runAfter();
     expect(m.allowAuthEmail).toHaveBeenCalledWith({ email: "ada@example.com", ip: "203.0.113.9" });
     expect(m.issueToken).toHaveBeenCalledWith("u1", "VERIFY_EMAIL");
     expect(m.sendEmail.mock.calls[0][0].text).toContain(`/auth/verify?token=${TOKEN}`);
+  });
+
+  it("keeps the link on the language the visitor is reading, and takes nothing else from the client", async () => {
+    m.currentUserId.mockResolvedValue("u1");
+    m.db.user.findUnique.mockResolvedValue(unverified);
+    await resendVerification("ar");
+    await runAfter();
+    expect(m.sendEmail.mock.calls[0][0].text).toContain(`/ar/auth/verify?token=${TOKEN}`);
+    await resendVerification("../evil");
+    await runAfter();
+    expect(m.sendEmail.mock.calls[1][0].text).toContain(`/auth/verify?token=${TOKEN}`);
+    expect(m.sendEmail.mock.calls[1][0].text).not.toContain("evil");
   });
 
   it.each([
@@ -271,7 +283,7 @@ describe("resendVerification", () => {
   ])("sends nothing for an %s account", async (_label, row) => {
     m.currentUserId.mockResolvedValue("u1");
     m.db.user.findUnique.mockResolvedValue(row);
-    expect(await resendVerification()).toEqual(GENERIC);
+    expect(await resendVerification("en")).toEqual(GENERIC);
     await runAfter();
     expect(m.sendEmail).not.toHaveBeenCalled();
   });
@@ -280,7 +292,7 @@ describe("resendVerification", () => {
     m.currentUserId.mockResolvedValue("u1");
     m.db.user.findUnique.mockResolvedValue(unverified);
     m.allowAuthEmail.mockResolvedValue(false);
-    await resendVerification();
+    await resendVerification("en");
     await runAfter();
     expect(m.issueToken).not.toHaveBeenCalled();
     expect(m.sendEmail).not.toHaveBeenCalled();

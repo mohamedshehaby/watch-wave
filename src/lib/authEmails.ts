@@ -5,12 +5,15 @@ import { findUserByEmail } from "@/lib/auth/findUserByEmail";
 import db from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/metadata";
+import { localizeHref } from "@/i18n/href";
+import { routing, type Locale } from "@/i18n/routing";
 
 // Server-only helpers for the reset and verification emails. Deliberately not a "use server"
 // module: these must never be callable from the browser.
 
-// Links always use the configured site origin, never the request's Host header.
-const link = (path: string) => `${siteUrl()}${path}`;
+// Links always use the configured site origin, never the request's Host header, and open the page
+// in the language the visitor was reading (`locale` comes from the action that sends the email).
+const link = (path: string, locale: Locale = routing.defaultLocale) => `${siteUrl()}${localizeHref(path, locale)}`;
 
 // Logs only error name/code: messages can echo the query (the email).
 export function logFailure(what: string, err: unknown) {
@@ -60,14 +63,19 @@ export async function processPasswordResetRequest(email: string, ip: string | nu
 }
 
 /** Throttled per email and per IP, like the reset email; runs after the response. */
-export async function sendVerificationEmail(userId: string, email: string, ip: string | null): Promise<void> {
+export async function sendVerificationEmail(
+  userId: string,
+  email: string,
+  ip: string | null,
+  locale: Locale = routing.defaultLocale,
+): Promise<void> {
   try {
     if (!(await allowAuthEmail({ email, ip }))) return;
     const token = await issueToken(userId, "VERIFY_EMAIL");
     await sendEmail({
       to: email,
       subject: "Verify your Watch Wave email",
-      text: `Open this link within 24 hours to verify your email address:\n\n${link(paths.verifyEmail(token))}`,
+      text: `Open this link within 24 hours to verify your email address:\n\n${link(paths.verifyEmail(token), locale)}`,
     });
   } catch (err) {
     logFailure("verification email", err);

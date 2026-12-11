@@ -33,10 +33,13 @@ export function dropNoteDrafts(): void {
   listeners.forEach((notify) => notify());
 }
 
-/** Drops the drafts and answers true, unless one has unsaved changes and the user wants to keep it. */
-export function confirmDropNoteDrafts(): boolean {
+/**
+ * Drops the drafts and answers true, unless one has unsaved changes and the user wants to keep it.
+ * `question` is the caller's translated `common.userMenu.unsavedNote`.
+ */
+export function confirmDropNoteDrafts(question: string): boolean {
   const unsaved = Array.from(drafts.values()).some(isEdited);
-  if (unsaved && !window.confirm("You have an unsaved note. Sign out and lose it?")) return false;
+  if (unsaved && !window.confirm(question)) return false;
   dropNoteDrafts();
   return true;
 }

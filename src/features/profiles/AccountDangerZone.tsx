@@ -4,7 +4,7 @@ import { useRouter } from "@/i18n/navigation";
 import { signOut } from "next-auth/react";
 import { AlertDialog, Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { paths } from "@/app/paths";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { localizeHref } from "@/i18n/href";
 import { confirmDropNoteDrafts, dropNoteDrafts } from "@/features/notes/noteDrafts";
 import { deleteAccount } from "@/lib/actions/account";
@@ -17,6 +17,7 @@ function AccountDangerZone({ email }: { email: string }) {
   const [pending, setPending] = React.useState(false);
   const router = useRouter();
   const locale = useLocale();
+  const tMenu = useTranslations("common.userMenu");
 
   const matches = typed.trim().toLowerCase() === email.toLowerCase();
 
@@ -66,7 +67,7 @@ function AccountDangerZone({ email }: { email: string }) {
     <div className="flex gap-3">
       <Button
         onPress={() => {
-          if (confirmDropNoteDrafts()) void signOut({ callbackUrl: localizeHref(paths.home(), locale) });
+          if (confirmDropNoteDrafts(tMenu("unsavedNote"))) void signOut({ callbackUrl: localizeHref(paths.home(), locale) });
         }}
         variant="secondary"
       >

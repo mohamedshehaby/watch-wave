@@ -2,17 +2,19 @@
 import React from "react";
 import { useRouter } from "@/i18n/navigation";
 import { Alert, Button } from "@heroui/react";
+import { useLocale } from "next-intl";
 import { resendVerification } from "@/lib/actions/passwordReset";
 
 /** Shown on /profiles to credentials users whose email is unverified. Never blocks anything. */
 function VerifyEmailBanner() {
   const [status, setStatus] = React.useState<"idle" | "pending" | "sent" | "failed">("idle");
   const router = useRouter();
+  const locale = useLocale();
 
   async function resend() {
     setStatus("pending");
     try {
-      const result = await resendVerification();
+      const result = await resendVerification(locale);
       if ("error" in result) {
         // Signed out meanwhile: the server view redirects to /auth.
         router.refresh();

@@ -4,6 +4,7 @@ import { Card } from "@heroui/react";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { FaStar } from "react-icons/fa6";
+import { useTranslations } from "next-intl";
 import { paths } from "@/app/paths";
 import { backdropUrl, logoUrl } from "@/lib/tmdb/images";
 import type { MediaSummary, WatchProvider } from "@/lib/types";
@@ -21,11 +22,12 @@ export function mediaHref(media: Pick<MediaSummary, "mediaType" | "id">) {
 
 /** Which of the user's services carry the title: up to three logos, then "+N"; one name for the whole badge. */
 export function ServicesBadge({ providers }: { providers: WatchProvider[] }) {
+  const t = useTranslations("common.card");
   const shown = providers.slice(0, 3);
   return (
     <span
       role="img"
-      aria-label={`On your services: ${providers.map((p) => p.name).join(", ")}`}
+      aria-label={t("onYourServices", { names: providers.map((p) => p.name).join(", ") })}
       className="inline-flex items-center gap-1 rounded-full bg-black/70 p-1"
     >
       {shown.map((provider) => {
@@ -42,7 +44,7 @@ export function ServicesBadge({ providers }: { providers: WatchProvider[] }) {
         );
       })}
       {providers.length > shown.length && (
-        <span className="pr-1 text-xs font-semibold text-white">+{providers.length - shown.length}</span>
+        <span className="pe-1 text-xs font-semibold text-white">+{providers.length - shown.length}</span>
       )}
     </span>
   );
@@ -86,7 +88,7 @@ function MediaCard({
         className="group relative h-[300px] cursor-pointer gap-0 overflow-hidden rounded-[14px] p-0 text-foreground shadow-nextui-md"
       >
         {userRating !== undefined && (
-          <div className="pointer-events-none absolute left-2 top-2 z-20">
+          <div className="pointer-events-none absolute start-2 top-2 z-20">
             <UserRatingBadge value={userRating} />
           </div>
         )}
@@ -96,12 +98,12 @@ function MediaCard({
           </div>
         )}
         {availableOn && availableOn.length > 0 && (
-          <div className="pointer-events-none absolute right-2 top-2 z-20">
+          <div className="pointer-events-none absolute end-2 top-2 z-20">
             <ServicesBadge providers={availableOn} />
           </div>
         )}
         {initialIsFavorite !== undefined && (
-          <div className="absolute right-2 top-2 z-20">
+          <div className="absolute end-2 top-2 z-20">
             <FavoriteButton
               mediaType={media.mediaType}
               tmdbId={media.id}
@@ -156,7 +158,7 @@ function MediaCard({
             <div className="flex grow gap-2 items-center">
               <div className="flex flex-row items-center justify-center gap-1">
                 <FaStar className="text-yellow-500" size="14" />
-                <p className="text-xs text-white/60 border-r pr-1 border-white/60">
+                <p className="text-xs text-white/60 border-e pe-1 border-white/60">
                   {media.rating.toFixed(1)}
                 </p>
                 {media.genres.map((genre, index) => (

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import { clearSignInFailures, consumeToken, hashToken, isWellFormedToken } from "@/lib/authTokens";
 import { clientIp, logFailure, processPasswordResetRequest, sendVerificationEmail } from "@/lib/authEmails";
+import { toLocale } from "@/i18n/href";
 import { passwordSchema } from "@/lib/authSchemas";
 import db from "@/lib/db";
 import type { Unauthenticated } from "@/lib/types";
@@ -77,7 +78,12 @@ export async function resetPassword(_prev: ResetPasswordState, formData: FormDat
   return { done: true, errors: {} };
 }
 
-export async function resendVerification(): Promise<{ sent: true } | Unauthenticated> {
+/**
+ * `locale` is the page's (`useLocale()`): an action has no page, so the client says which language
+ * the email's link should open. It is client input: `toLocale` turns anything unknown into English.
+ */
+export async function resendVerification(locale: unknown): Promise<{ sent: true } | Unauthenticated> {
+  const emailLocale = toLocale(locale);
   const userId = await currentUserId();
   if (!userId) return { error: "unauthenticated" };
   const ip = await clientIp();
@@ -88,7 +94,7 @@ export async function resendVerification(): Promise<{ sent: true } | Unauthentic
         select: { email: true, hashedPassword: true, emailVerified: true },
       });
       if (!user?.email || !user.hashedPassword || user.emailVerified) return;
-      await sendVerificationEmail(userId, user.email, ip);
+      await sendVerificationEmail(userId, user.email, ip, emailLocale);
     } catch (err) {
       logFailure("resend verification", err);
     }

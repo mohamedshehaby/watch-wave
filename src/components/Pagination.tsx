@@ -2,6 +2,7 @@
 import { Pagination as HeroUiPagination } from "@heroui/react";
 
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -103,6 +104,7 @@ function DotsIcon() {
 function Pagination({ total }: { total: number }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const t = useTranslations("common.pagination");
 
   // --- A: discovery — query preservation ---
   // The active page is derived from the URL rather than held in useState, so a
@@ -131,13 +133,13 @@ function Pagination({ total }: { total: number }) {
     <div className="w-full flex items-center  justify-center">
       <div className="overflow-x-auto scrollbar-none">
         <HeroUiPagination
-          aria-label="pagination navigation"
+          aria-label={t("label")}
           className="w-auto flex-row items-center justify-center gap-0"
         >
           <HeroUiPagination.Content className="gap-1 self-center">
             <HeroUiPagination.Item>
               <HeroUiPagination.Previous
-                aria-label="previous page button"
+                aria-label={t("previous")}
                 className={cn(
                   ITEM_CLASSES,
                   INACTIVE_ITEM_CLASSES,
@@ -145,7 +147,7 @@ function Pagination({ total }: { total: number }) {
                 )}
                 onPress={() => goToPage(previousPage)}
               >
-                <ChevronIcon />
+                <ChevronIcon className="rtl:rotate-180" />
               </HeroUiPagination.Previous>
             </HeroUiPagination.Item>
 
@@ -153,7 +155,7 @@ function Pagination({ total }: { total: number }) {
               page === DOTS ? (
                 <HeroUiPagination.Item key={`dots-${index}`}>
                   <HeroUiPagination.Link
-                    aria-label="dots element"
+                    aria-label={t("dots")}
                     className={cn(ITEM_CLASSES, INACTIVE_ITEM_CLASSES)}
                     onPress={() =>
                       goToPage(
@@ -171,8 +173,8 @@ function Pagination({ total }: { total: number }) {
                   <HeroUiPagination.Link
                     aria-label={
                       page === currentPage
-                        ? `pagination item ${page} active`
-                        : `pagination item ${page}`
+                        ? t("activePage", { page })
+                        : t("page", { page })
                     }
                     className={cn(
                       ITEM_CLASSES,
@@ -191,7 +193,7 @@ function Pagination({ total }: { total: number }) {
 
             <HeroUiPagination.Item>
               <HeroUiPagination.Next
-                aria-label="next page button"
+                aria-label={t("next")}
                 className={cn(
                   ITEM_CLASSES,
                   INACTIVE_ITEM_CLASSES,
@@ -199,7 +201,7 @@ function Pagination({ total }: { total: number }) {
                 )}
                 onPress={() => goToPage(nextPage)}
               >
-                <ChevronIcon className="rotate-180" />
+                <ChevronIcon className="rotate-180 rtl:rotate-0" />
               </HeroUiPagination.Next>
             </HeroUiPagination.Item>
           </HeroUiPagination.Content>
