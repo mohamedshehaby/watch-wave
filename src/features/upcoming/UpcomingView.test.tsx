@@ -3,7 +3,8 @@ import { render, screen, within } from "@testing-library/react";
 import UpcomingView from "@/features/upcoming/UpcomingView";
 import type { EpisodeAiring } from "@/lib/types";
 
-const { getCurrentUser, getFollowedShowIds, getWatchedEpisodeKeys, getDetailsSettled } = vi.hoisted(() => ({
+const { getCurrentUser, getFollowedShowIds, getWatchedEpisodeKeys, getDetailsSettled, getCalendarFeed } = vi.hoisted(() => ({
+  getCalendarFeed: vi.fn(),
   getCurrentUser: vi.fn(),
   getFollowedShowIds: vi.fn(),
   getWatchedEpisodeKeys: vi.fn(),
@@ -17,6 +18,10 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/queries/apiAuth", () => ({ getCurrentUser }));
 vi.mock("@/lib/actions/upcoming", () => ({ getFollowedShowIds, getWatchedEpisodeKeys }));
 vi.mock("@/lib/tmdb/details", () => ({ getDetailsSettled }));
+vi.mock("@/lib/actions/calendarFeed", () => ({ getCalendarFeed }));
+vi.mock("@/features/upcoming/CalendarFeedControl", () => ({
+  default: ({ token }: { token: string | null }) => <div data-testid="calendar-feed" data-token={String(token)} />,
+}));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: (props: Record<string, unknown>) => <img alt={String(props.alt)} src={String(props.src)} />,
@@ -42,6 +47,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-12-04T12:00:00Z"));
   getCurrentUser.mockResolvedValue({ id: "u1" });
   getWatchedEpisodeKeys.mockResolvedValue([]);
+  getCalendarFeed.mockResolvedValue({ token: null });
   shows();
 });
 
@@ -52,6 +58,25 @@ describe("UpcomingView", () => {
     expect(getFollowedShowIds).not.toHaveBeenCalled();
     expect(getDetailsSettled).not.toHaveBeenCalled();
     expect(getWatchedEpisodeKeys).not.toHaveBeenCalled();
+    expect(getCalendarFeed).not.toHaveBeenCalled();
+  });
+
+  it("hands the calendar control the feed's state, also on the empty page", async () => {
+    getCalendarFeed.mockResolvedValue({ token: "tok" });
+    render(await UpcomingView());
+    expect(screen.getByTestId("calendar-feed")).toHaveAttribute("data-token", "tok");
+    expect(screen.getByText("Nothing new or upcoming for the series you follow.")).toBeInTheDocument();
+  });
+
+  it("renders the page without the control when the feed's state cannot be read", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    getCalendarFeed.mockRejectedValue(new Error("relation does not exist"));
+    shows(tv(1, "Alpha", null, ep(1, 1, "2026-12-05")));
+    render(await UpcomingView());
+    expect(screen.queryByTestId("calendar-feed")).not.toBeInTheDocument();
+    expect(rowHrefs()).toEqual(["/series/1/season/1/episode/1"]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 
   it("checks the 60 most recently active series as tv shows and says so when there are more", async () => {
