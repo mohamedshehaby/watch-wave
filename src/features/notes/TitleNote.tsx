@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertDialog, Button, Description, FieldError, TextArea, TextField } from "@heroui/react";
 import { paths } from "@/app/paths";
@@ -131,9 +131,9 @@ export default function TitleNote(media: LibraryMedia) {
         {signedOut && (
           <p className="text-sm text-danger" role="alert">
             You are no longer signed in to this account, so this was not saved.{" "}
-            <a className="underline" href={paths.auth()} rel="noreferrer" target="_blank">
+            <Link className="underline" href={paths.auth()} rel="noreferrer" target="_blank">
               Sign in to it in a new tab
-            </a>
+            </Link>
             , then come back and try again.
           </p>
         )}

@@ -33,6 +33,16 @@ export default defineConfig([
           selector: "CallExpression[callee.name='redirect'][arguments.0.type!='AwaitExpression']",
           message: "Write redirect(await localized(href)) (from '@/i18n/server') so the redirect keeps the visitor's language.",
         },
+        {
+          selector:
+            "JSXOpeningElement[name.name='a'] > JSXAttribute[name.name='href'] > JSXExpressionContainer > CallExpression[callee.object.name='paths']",
+          message: "A raw <a href={paths.*()}> drops the visitor's language: use Link from '@/i18n/navigation', or localizeHref(href, locale) when it must be a plain anchor.",
+        },
+        {
+          selector:
+            "CallExpression[callee.object.property.name='location'] > CallExpression.arguments[callee.object.name='paths']",
+          message: "Wrap the href in localizeHref(href, locale) (from '@/i18n/href') so a full page load keeps the visitor's language.",
+        },
       ],
     },
   },

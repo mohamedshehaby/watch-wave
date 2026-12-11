@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
+import { localized } from "@/i18n/server";
 import Heading from "@/components/Heading";
 import { paths } from "@/app/paths";
 import { buildFollowFeed, monthLabel, reasonsLine, type FeedItem, type FollowedPerson } from "@/lib/follows";
@@ -67,11 +68,12 @@ async function FollowFeed({ people, watched }: { people: FollowedPerson[]; watch
   const loaded = await mapSettled(people, (p) => getPersonCredits(p.personId), (p) => `following person ${p.personId}`);
 
   if (people.length > 0 && loaded.length === 0) {
+    const retryHref = await localized(paths.following());
     return (
       <div className="flex flex-col items-center gap-3 py-12 text-center text-white/60">
         <p>Could not load new releases right now.</p>
         {/* A full load: a client navigation could be served from the router cache. */}
-        <a href={paths.following()} className="text-sm text-white underline-offset-4 hover:underline">
+        <a href={retryHref} className="text-sm text-white underline-offset-4 hover:underline">
           Try again
         </a>
       </div>
