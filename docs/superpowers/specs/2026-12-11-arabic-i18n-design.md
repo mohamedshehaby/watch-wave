@@ -135,9 +135,9 @@ Rule: only *required long text on a page that is about that one thing* falls bac
 
 Cards, grids, search hits, the home slider and `/pick` do **not** fall back: a blank overview there renders as no overview (those components already handle an empty string). So a grid of 20 cards never makes 40 requests.
 
-Implementation (TMDB package, section 9): a helper next to `tmdbFetch`, `tmdbFetchWithFallback(path, params, fill)`, that refetches in English only when the page locale is not English and `fill` reports something blank. English text shown on an Arabic page is wrapped in `dir="auto"` (see 7.4).
+Implementation: `tmdbFetchFilled(path, fields)` next to `tmdbFetch` (`src/lib/tmdb/client.ts`). When the first listed field is blank and the page is not English, it makes one English request and fills every blank listed field; a failed fallback keeps the blank. English text shown on an Arabic page is wrapped in `dir="auto"` (see 7.4).
 
-This is **designed, not built** in the foundation.
+**Built** for movie details, series details and person. **Not built** for seasons and episodes (the series package: the fill there is per episode inside the season response, so it needs its own few lines in `seasons.ts`).
 
 ### 5.2 Stored title snapshots
 
@@ -349,13 +349,15 @@ Twelve packages with disjoint files. "Strings" is a rough count of user-visible 
 | 11 | Account and where to watch | `account` | `features/profiles`; `app/[locale]/profiles/**`; `lib/whereToWatch.ts`, `lib/actions/watchPrefs.ts` (no strings expected) | ~100 | Country names: `regionName(code, locale)` on the server only (ICU differs between Node and browsers); the saved-button label must stay distinct from the name form's "Save" (`signed-in/account.mjs`); delete-account dialog with the typed email (`dir="ltr"`); `VerifyEmailBanner`; library counts are plurals; "Suggested from your location" |
 | 12 | Import and export | `import` | `features/import`; `app/[locale]/import/**`; `lib/libraryImport.ts`, `lib/csv.ts` | ~100 | Refusal and warning codes (section 8); progress and report counts are plurals with grouped numbers; the "not imported" table and **its CSV download stay English** (it is a data file; say so in the UI text); status words per row; file names `dir="ltr"`; `ExportButton` (in `features/profiles`, package 11) |
 
-Cross-cutting, after the packages (one small follow-up package): TMDB English fallback (5.1), `buildMetadata` alternates on every page that the packages converted, sitemap and robots (section 10), the three wave-5 features (`/history`, the calendar control, seen marks) once merged, and a full RTL pass at three widths.
+Each package passes `path` and `locale` to `buildMetadata` on its indexable pages (not on personal, noindex pages).
+
+Cross-cutting, after the packages (one small follow-up package): sitemap and robots (section 10), the three wave-5 features (`/history`, the calendar control, seen marks) once merged, and a full RTL pass at three widths.
 
 Order: packages are independent. 2 and 7 should start after the `MediaCard` and `/upcoming` branches have merged.
 
 ## 10. SEO
 
-Designed; the status of each item is in the foundation report.
+Built in the foundation: `buildMetadata`'s `path`/`locale`, `languageAlternates`, the sitemap, robots, and the alternates on the home page and the movie and series detail pages. Every other indexable page gets `path` and `locale` from the package that owns it.
 
 - `buildMetadata({ title, description, image, path?, locale? })`: with `path` (the locale-free `paths.*` value) it adds `alternates.canonical` for the current locale and `alternates.languages` (`en`, `ar`, `x-default` = English), as absolute URLs from `siteUrl()`; with `locale` it sets `openGraph.locale` (`en_US` / `ar_AR`) and `alternateLocale`. Without them it returns exactly what it returns today, so untouched pages do not change.
 - Sitemap: every entry gets `alternates.languages`, and each Arabic URL is listed as its own entry.
@@ -365,6 +367,7 @@ Designed; the status of each item is in the foundation report.
 ## 11. What changes for English
 
 - Response headers, status codes, URLs: nothing (verified).
+- `<head>`: the home page and the movie and series detail pages gain `<link rel="canonical">`, `<link rel="alternate" hreflang>` and `og:locale`. `robots.txt` gains the `/ar` rules and `sitemap.xml` the Arabic URLs.
 - HTML: the `<html>` and `<body>` tags are identical. The document also contains the next-intl message payload and, in CSS, the Arabic font's `@font-face` rules (no preload, so no extra request).
 - Pixels: the language link in the navbar at 768 and 1440.
 - Unmatched URLs: section 2.3.
