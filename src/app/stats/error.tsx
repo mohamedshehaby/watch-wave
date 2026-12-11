@@ -4,10 +4,10 @@ import Container from "@/components/Container";
 
 export default function StatsError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     console.error(error);
@@ -18,7 +18,7 @@ export default function StatsError({
       <p className="text-xl text-white">Could not load your stats right now.</p>
       <button
         type="button"
-        onClick={reset}
+        onClick={retry}
         className="rounded-full bg-accent px-5 py-2 text-sm font-medium text-white transition hover:opacity-90"
       >
         Try again
