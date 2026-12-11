@@ -37,7 +37,12 @@ export default async function calendarChecks({ page, base, test }) {
   const status = async (url) => (await fetch(url, { redirect: 'manual' })).status;
   const turnOff = async () => {
     await press();
+    // The switch is optimistic: the link field leaves the page before the delete commits, so wait for the
+    // server action's own answer before anyone fetches the dead link.
+    const saved = page.waitForResponse((r) => r.request().method() === 'POST' && 'next-action' in r.request().headers(), { timeout: T });
+    saved.catch(() => {});
     await confirm('Turn off the calendar link?', 'Turn off');
+    await saved;
     await field().waitFor({ state: 'detached', timeout: T });
   };
 

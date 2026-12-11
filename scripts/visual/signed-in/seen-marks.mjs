@@ -79,11 +79,17 @@ export default async function seenMarksChecks({ page, base, test }) {
     await test('SM3: the mark survives a reload and moves no card', async () => {
       await open(MOVIE);
       await card().waitFor({ timeout: 15000 });
-      const boxBefore = await card().boundingBox();
+      // Measured inside #collection: signed-in sections above it (the note, the hero controls) arrive late
+      // and move the whole grid down the page, which is not the mark's doing.
+      const box = () => card().evaluate((el) => {
+        const [c, g] = [el.getBoundingClientRect(), el.closest('#collection').getBoundingClientRect()];
+        return JSON.stringify([c.x - g.x, c.y - g.y, c.width, c.height]);
+      });
+      const boxBefore = await box();
       await page.locator('#collection [data-seen-mark="watched"]').first().waitFor({ timeout: 15000 });
-      const boxAfter = await card().boundingBox();
-      if (JSON.stringify(boxBefore) !== JSON.stringify(boxAfter)) throw new Error('the card moved when its mark arrived');
-      return 'mark back after reload; card box unchanged';
+      const boxAfter = await box();
+      if (boxBefore !== boxAfter) throw new Error(`the card moved in its grid when its mark arrived: ${boxBefore} -> ${boxAfter}`);
+      return 'mark back after reload; card box in its grid unchanged';
     });
 
     await test('SM4: Add to watchlist turns it into "On your watchlist"', async () => {
