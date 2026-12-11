@@ -13,6 +13,7 @@ import {
   hoursNotes,
   missingNote,
   monthBuckets,
+  nextHistoryHref,
   nextStatsHref,
   parseStatsYear,
   periodRange,
@@ -436,6 +437,13 @@ describe("genreTitles", () => {
     });
     // Show 10 is both finished and started: one entry. Movie 2 and show 11 failed: none.
     expect(genreTitles(planFetches(r), f)).toEqual([["Drama"], ["Comedy", "Drama"]]);
+  });
+});
+
+describe("nextHistoryHref", () => {
+  it("omits all time, which is the default", () => {
+    expect(nextHistoryHref("all")).toBe("/history");
+    expect(nextHistoryHref("2024")).toBe("/history?year=2024");
   });
 });
 

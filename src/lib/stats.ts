@@ -90,6 +90,12 @@ export function nextStatsHref(key: string, currentYear: number): string {
   return year === currentYear || !Number.isInteger(year) ? paths.stats() : paths.stats(year);
 }
 
+/** /history's year select: all time is the route's default, so only a year is in the URL. */
+export function nextHistoryHref(key: string): string {
+  const year = Number(key);
+  return Number.isInteger(year) ? paths.history({ year }) : paths.history();
+}
+
 /** UTC bounds for a Prisma `where`; undefined (no filter) for all time. */
 export function periodRange(year: StatsYear): { gte: Date; lt: Date } | undefined {
   if (year === "all") return undefined;

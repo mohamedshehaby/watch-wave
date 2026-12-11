@@ -125,6 +125,7 @@ describe("StatsView", () => {
     getStatsRows.mockResolvedValue(full);
     const { container } = render(await StatsView({}));
     expect(screen.getByText("Based on when you marked titles as watched.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "See your history" })).toHaveAttribute("href", "/history?year=2026");
     expect(tile(container, "movies")).toBe("2");
     expect(tile(container, "episodes")).toBe("3");
     expect(tile(container, "series")).toBe("2");

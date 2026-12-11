@@ -452,6 +452,17 @@ check files exist.
   the real Type select, the no-match state and its reset; no overflow at 390px; and that "Mark as watched" leaves the
   title on screen until the next pick, then drops it. A `finally` clears both movies. `behavior.mjs` check 49 is the
   signed-out side: `/pick` is a 307 to `/auth`.
+- **History.** `signed-in/history.mjs` has two halves. First it marks `/movies/11` (used by no other module)
+  watched from its hero and expects it as an entry of today's (UTC) day on `/history`, under an absolute date
+  heading, with the days in descending order; it filters with the year select, checks a page past the end
+  redirects and keeps the year, follows the `/stats` link and the avatar menu's "History" item, and puts the
+  movie back to unwatched in a `finally`. Then, to run the page's raw SQL on real rows, it seeds through Prisma
+  (guarded by `seedAllowed`, dev branch only, like `home.mjs`) two watched movies (`15`, `16`) one second apart
+  across midnight UTC in March 2003 and episodes of shows `60059` and `1668` (a three-episode run, a single
+  episode, a two-episode gap), and checks `/history?year=2003` renders exactly those two days, in order, with
+  the rows in time order and the labels "S1 E1-E3", "S2 E5" and "2 episodes"; that 2004 is empty; and that the
+  year select reaches 2003. It deletes exactly those rows in a `finally`. Days carry `data-history-day`, rows
+  `data-history-entry`.
 - **Stats.** `signed-in/stats.mjs` reads `/stats` (this year), marks the movie hero watched and rates it
   7, then expects the movies tile up by one, a non-zero hours tile (it streams in after the TMDB pass)
   and the rating-7 bin up by one; it switches the year select to "All time", and follows the Account

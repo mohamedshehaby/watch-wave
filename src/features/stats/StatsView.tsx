@@ -66,6 +66,12 @@ async function StatsView({ year: rawYear }: { year?: string | string[] }) {
       <div className="flex flex-col gap-2">
         <h1 className={TITLE}>Your stats</h1>
         <p className="text-sm text-muted">Based on when you marked titles as watched.</p>
+        <Link
+          className="self-start text-sm text-white underline-offset-4 hover:underline"
+          href={paths.history({ year: year === "all" ? undefined : year })}
+        >
+          See your history
+        </Link>
       </div>
       <YearSelect value={String(year)} years={years} currentYear={currentYear} />
     </header>

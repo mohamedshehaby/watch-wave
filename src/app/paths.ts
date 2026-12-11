@@ -106,6 +106,9 @@ export const paths = {
     withPage(withQuery(`/lists/${id}`, setFind(new URLSearchParams(), find).toString()), page),
   // A list's public, read-only link; short because it goes in chat messages.
   sharedList: (token: string, page?: number) => withPage(`/l/${token}`, page),
+  // No year = the route's default (all time).
+  history: (opts: { year?: number; page?: number } = {}) =>
+    withPage(opts.year ? `/history?year=${opts.year}` : "/history", opts.page),
   // No year = the route's default (the current year).
   stats: (year?: number | "all") => (year === undefined ? "/stats" : `/stats?year=${year}`),
   importLibrary: () => "/import",

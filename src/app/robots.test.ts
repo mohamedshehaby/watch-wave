@@ -5,7 +5,7 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch-wave.example");
 });
 
-const PRIVATE = ["/auth", "/profiles", "/favorites", "/watchlist", "/lists", "/stats", "/upcoming", "/following", "/notes", "/import", "/pick"];
+const PRIVATE = ["/auth", "/profiles", "/favorites", "/watchlist", "/lists", "/stats", "/upcoming", "/following", "/notes", "/import", "/pick", "/history"];
 // English first, exactly as before; then the same pages under /ar.
 const EXPECTED = ["/api/", ...PRIVATE, ...PRIVATE.map((path) => `/ar${path}`)];
 

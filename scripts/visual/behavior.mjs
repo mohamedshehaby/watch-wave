@@ -910,6 +910,15 @@ await test('50. /notes redirects to /auth signed out; detail pages have no "Your
   return '/notes 307 -> /auth; no note section on a movie or a series';
 });
 
+await test('51. /history redirects to /auth signed out', D, async (page) => {
+  for (const path of ['/history', '/history?year=2025&page=2']) {
+    const res = await page.request.get(base + path, { maxRedirects: 0 });
+    const location = res.headers()['location'] || '';
+    if (res.status() !== 307 || !location.endsWith('/auth')) throw new Error(`${path}: ${res.status()} -> ${location}`);
+  }
+  return '/history 307 -> /auth';
+});
+
 // Arabic version (/ar, right-to-left). English must be untouched; Arabic must stay Arabic as you move around.
 await test('54. /ar and /ar/movies/13 render lang="ar" dir="rtl" with an Arabic navbar', D, async (page) => {
   const out = [];
