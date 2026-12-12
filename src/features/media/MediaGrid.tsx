@@ -35,7 +35,7 @@ async function MediaGrid({
         {!hideTitle &&
           (heading ? (
             // Heading only takes a string; these are its h2 classes.
-            <h2 className="text-white  text-md md:text-xl lg:text-2xl font-semibold">{heading}</h2>
+            <h2 className="text-ink  text-md md:text-xl lg:text-2xl font-semibold">{heading}</h2>
           ) : (
             <Heading as="h2">{title}</Heading>
           ))}
@@ -47,7 +47,7 @@ async function MediaGrid({
       </div>
 
       {items.length === 0 && emptyText ? (
-        <p className="py-16 text-center text-white/60">{emptyText}</p>
+        <p className="py-16 text-center text-ink/60">{emptyText}</p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2  lg:grid-cols-4 gap-x-4 gap-y-4 ">
           {items.slice(0, displayCount).map((media, index) => (

@@ -194,7 +194,7 @@ function DiscoverFilters({
       {isFiltered && (
         <Link
           aria-label={t("reset")}
-          className="pb-2 text-sm text-white/60 underline-offset-4 transition hover:text-white hover:underline"
+          className="pb-2 text-sm text-ink/60 underline-offset-4 transition hover:text-ink hover:underline"
           href={mediaType === "movie" ? paths.movieGenre(genreId) : paths.seriesGenre(genreId)}
         >
           {t("reset")}

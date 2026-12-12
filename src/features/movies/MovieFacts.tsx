@@ -26,17 +26,17 @@ function MovieFacts({
   return (
     <section className="flex flex-col gap-2">
       {(release || runtime || certification) && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/60">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink/60">
           {release && <span>{release}</span>}
           {runtime && <span>{runtime}</span>}
           {certification}
         </div>
       )}
-      {movie.tagline && <p dir="auto" className="italic text-white/50">{movie.tagline}</p>}
+      {movie.tagline && <p dir="auto" className="italic text-ink-a50">{movie.tagline}</p>}
       {movie.collection && (
         <a
           href="#collection"
-          className="w-fit text-sm text-white/60 underline-offset-4 transition-colors hover:text-white/90 hover:underline"
+          className="w-fit text-sm text-ink/60 underline-offset-4 transition-colors hover:text-ink/90 hover:underline"
         >
           {t.rich("partOf", { name: movie.collection.name, bdi: (chunks) => <bdi>{chunks}</bdi> })}
         </a>

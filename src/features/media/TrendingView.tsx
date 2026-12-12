@@ -46,7 +46,7 @@ async function TrendingView({
       <TrendingToggle type={type} window={window} />
 
       {isEmpty ? (
-        <p className="py-16 text-center text-white/60">{t("empty")}</p>
+        <p className="py-16 text-center text-ink/60">{t("empty")}</p>
       ) : (
         <>
           <div className={GRID_CLASSES}>

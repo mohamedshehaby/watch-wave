@@ -13,7 +13,7 @@ export default function CollectionProgress({ ids }: { ids: number[] }) {
   const watched = useMemo(() => (seen ? watchedCount(seen, ids.map((id) => seenKey("movie", id))) : 0), [seen, ids]);
   if (watched === 0) return null;
   return (
-    <p data-collection-progress className="text-sm text-white/60">
+    <p data-collection-progress className="text-sm text-ink/60">
       {t("progress", { watched, total: ids.length })}
     </p>
   );

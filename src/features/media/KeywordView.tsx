@@ -30,7 +30,7 @@ async function KeywordView({
       {/* TMDB keyword names are lowercase ("superhero"); `capitalize` titles them
           without mutating the data. Heading only implements as="h2", so this is a raw h1.
           Keywords are mostly English in every language, hence the <bdi>. */}
-      <h1 className="text-3xl font-bold text-white capitalize drop-shadow-xl md:text-5xl">
+      <h1 className="text-3xl font-bold text-ink capitalize drop-shadow-xl md:text-5xl">
         {t.rich(mediaType === "movie" ? "moviesHeading" : "seriesHeading", {
           keyword: keyword.name,
           bdi: (chunks) => <bdi>{chunks}</bdi>,

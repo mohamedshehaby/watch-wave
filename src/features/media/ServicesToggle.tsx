@@ -43,11 +43,11 @@ function ServicesToggle({
               {t("onMine")}
             </Switch.Content>
           </Switch>
-          <span className="text-xs text-white/60">{t("credit")}</span>
+          <span className="text-xs text-ink/60">{t("credit")}</span>
         </>
       ) : (
         <Link
-          className="text-sm text-white underline underline-offset-4"
+          className="text-sm text-ink underline underline-offset-4"
           href={paths.profiles("where-to-watch")}
         >
           {t("choose")}
