@@ -29,13 +29,13 @@ async function SharedListView({ token, page }: { token: string; page: number }) 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
       <div className="flex flex-col gap-2">
-        <h1 dir="auto" className="break-words text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{list.name}</h1>
+        <h1 dir="auto" className="break-words text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">{list.name}</h1>
         <p className="text-muted">{t("summary", { count: list.total })}</p>
         {ownListId && (
           <p className="text-sm text-muted">
             {t.rich("ownerNote", {
               link: (chunks) => (
-                <Link href={paths.list(ownListId)} className="text-white underline underline-offset-4">
+                <Link href={paths.list(ownListId)} className="text-ink underline underline-offset-4">
                   {chunks}
                 </Link>
               ),
@@ -44,11 +44,11 @@ async function SharedListView({ token, page }: { token: string; page: number }) 
         )}
       </div>
       {rows.length === 0 ? (
-        <p className="py-16 text-center text-white/60">{t("empty")}</p>
+        <p className="py-16 text-center text-ink/60">{t("empty")}</p>
       ) : (
         <>
           {items.length === 0 ? (
-            <p className="text-white/60">{t("loadFailed")}</p>
+            <p className="text-ink/60">{t("loadFailed")}</p>
           ) : (
             <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
               {items.map(({ row, media }) => (

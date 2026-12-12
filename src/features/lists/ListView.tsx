@@ -33,12 +33,12 @@ async function ListView({ id, page, find = {} }: { id: string; page: number; fin
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
       <div className="flex flex-col gap-4">
-        <h1 dir="auto" className="break-words text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{list.name}</h1>
+        <h1 dir="auto" className="break-words text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">{list.name}</h1>
         <ListHeaderActions listId={list.id} name={list.name} />
         <ShareListControl listId={list.id} name={list.name} token={list.shareToken} />
       </div>
       {isEmpty ? (
-        <p className="py-16 text-center text-white/60">{(await getTranslations("lists.list"))("empty")}</p>
+        <p className="py-16 text-center text-ink/60">{(await getTranslations("lists.list"))("empty")}</p>
       ) : (
         <>
           <LibraryToolbar target={target} find={find} matches={total} />

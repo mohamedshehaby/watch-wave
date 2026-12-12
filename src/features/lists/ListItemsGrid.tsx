@@ -11,7 +11,7 @@ async function ListItemsGrid({ listId, items: rows }: { listId: string; items: C
 
   if (items.length === 0) {
     const t = await getTranslations("lists.list");
-    return <p className="text-white/60">{t("loadFailed")}</p>;
+    return <p className="text-ink/60">{t("loadFailed")}</p>;
   }
 
   return (

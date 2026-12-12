@@ -38,7 +38,7 @@ async function WatchStatusGrid({
 
   if (items.length === 0) {
     const t = await getTranslations("library.watchlist");
-    return <p className="text-white/60">{t("loadFailed")}</p>;
+    return <p className="text-ink/60">{t("loadFailed")}</p>;
   }
 
   return (

@@ -26,7 +26,7 @@ export default function RemoveFromListButton({ listId, media }: { listId: string
       onClick={() => {
         if (!isPending) mutate();
       }}
-      className="self-start rounded-full bg-white/10 px-3 py-1 text-sm text-white transition hover:bg-white/20 aria-disabled:cursor-not-allowed aria-disabled:opacity-70"
+      className="self-start rounded-full bg-ink/10 px-3 py-1 text-sm text-ink transition hover:bg-ink/20 aria-disabled:cursor-not-allowed aria-disabled:opacity-70"
     >
       {t("action")}
     </button>

@@ -98,7 +98,7 @@ function LibraryToolbar({
 
       <div
         className={cn(
-          "flex flex-wrap text-white/60",
+          "flex flex-wrap text-ink/60",
           none ? "justify-center py-16" : "text-sm",
           changed && !none && "mt-3",
         )}
@@ -107,7 +107,7 @@ function LibraryToolbar({
         <p role="status" className={cn(status && "me-3")}>{status}</p>
         {changed && (
           <Link
-            className="underline underline-offset-4 transition hover:text-white"
+            className="underline underline-offset-4 transition hover:text-ink"
             href={libraryHref(target, {})}
           >
             {t("reset")}

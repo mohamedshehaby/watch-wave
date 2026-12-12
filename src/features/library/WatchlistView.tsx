@@ -24,7 +24,7 @@ import WatchlistTabBar from "./WatchlistTabBar";
 function Shell({ heading, children }: { heading: string; children: React.ReactNode }) {
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{heading}</h1>
+      <h1 className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">{heading}</h1>
       {children}
     </Container>
   );
@@ -59,7 +59,7 @@ async function WatchlistView({
           offHref={libraryHref({ ...target, services: undefined }, find)}
           hasServices={prefs !== null}
         />
-        <Link className="pb-2 text-sm text-white underline underline-offset-4" href={paths.pick(on ? { services: "mine" } : {})}>
+        <Link className="pb-2 text-sm text-ink underline underline-offset-4" href={paths.pick(on ? { services: "mine" } : {})}>
           {t("pickForMe")}
         </Link>
       </div>
@@ -90,13 +90,13 @@ async function WatchlistView({
         <WatchlistTabBar tab={tab} counts={{ ...counts, rated: Object.keys(ratingMap).length }} />
         <div className="flex flex-col gap-1">
           {toggle(true)}
-          {total > 0 && <p className="text-sm text-white/60">{tServices(summary.kind, summary)}</p>}
+          {total > 0 && <p className="text-sm text-ink/60">{tServices(summary.kind, summary)}</p>}
         </div>
         {counts.watchlist > 0 && (
           <LibraryToolbar target={target} find={find} matches={total === 0 ? 0 : undefined} />
         )}
         {counts.watchlist > 0 && total === 0 ? null : items.length === 0 ? (
-          <p className="py-16 text-center text-white/60">
+          <p className="py-16 text-center text-ink/60">
             {counts.watchlist > 0
               ? t("noneOnServices", { filtered: filtered ? "yes" : "no" })
               : t(`empty.${tab}`)}
@@ -149,7 +149,7 @@ async function WatchlistView({
       {toggle(false)}
       {counts[tab] > 0 && <LibraryToolbar target={target} find={find} matches={total} />}
       {counts[tab] > 0 && total === 0 ? null : items.length === 0 ? (
-        <p className="py-16 text-center text-white/60">{emptyText}</p>
+        <p className="py-16 text-center text-ink/60">{emptyText}</p>
       ) : (
         <>
           <WatchStatusGrid items={items} ratingMap={ratingMap} prefs={prefs} />

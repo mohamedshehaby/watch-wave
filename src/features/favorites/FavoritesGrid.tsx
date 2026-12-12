@@ -13,13 +13,13 @@ async function FavoritesGrid({
 }) {
   const t = await getTranslations("details.favorites");
   if (favorites.length === 0) {
-    return <p className="text-white/60">{t("empty")}</p>;
+    return <p className="text-ink/60">{t("empty")}</p>;
   }
 
   const items = await getDetailsSettled(favorites, "favorite");
 
   if (items.length === 0) {
-    return <p className="text-white/60">{t("empty")}</p>;
+    return <p className="text-ink/60">{t("empty")}</p>;
   }
 
   return (
