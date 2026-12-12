@@ -1,4 +1,5 @@
 import React from "react";
+import { getTranslations } from "next-intl/server";
 import MediaCard from "@/features/media/MediaCard";
 import { getRowDetails, mapSettled } from "@/lib/tmdb/details";
 import { getWhereToWatch } from "@/lib/tmdb/providers";
@@ -36,7 +37,8 @@ async function WatchStatusGrid({
   );
 
   if (items.length === 0) {
-    return <p className="text-white/60">Could not load these titles right now.</p>;
+    const t = await getTranslations("library.watchlist");
+    return <p className="text-white/60">{t("loadFailed")}</p>;
   }
 
   return (

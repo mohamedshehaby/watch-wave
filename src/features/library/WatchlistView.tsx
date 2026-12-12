@@ -20,12 +20,11 @@ import LibraryToolbar from "./LibraryToolbar";
 import { libraryHref } from "./libraryHref";
 import WatchStatusGrid from "./WatchStatusGrid";
 import WatchlistTabBar from "./WatchlistTabBar";
-import { WATCHLIST_TABS } from "./watchlistTabs";
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ heading, children }: { heading: string; children: React.ReactNode }) {
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">Watchlist</h1>
+      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{heading}</h1>
       {children}
     </Container>
   );
@@ -44,6 +43,8 @@ async function WatchlistView({
 }) {
   const user = await getCurrentUser();
   if (!user) redirect(await localized(paths.auth()));
+  const t = await getTranslations("library.watchlist");
+  const heading = t("heading");
   // The Watchlist tab only; Watched and Rated are unchanged.
   const prefs = tab === "watchlist" ? withServices(prefsOf(user)) : null;
   const filtered = isFiltered(find);
@@ -59,7 +60,7 @@ async function WatchlistView({
           hasServices={prefs !== null}
         />
         <Link className="pb-2 text-sm text-white underline underline-offset-4" href={paths.pick(on ? { services: "mine" } : {})}>
-          Pick for me
+          {t("pickForMe")}
         </Link>
       </div>
     );
@@ -85,7 +86,7 @@ async function WatchlistView({
     if (items.length === 0 && pages > 0) redirect(await localized(libraryHref(target, find, pages)));
 
     return (
-      <Shell>
+      <Shell heading={heading}>
         <WatchlistTabBar tab={tab} counts={{ ...counts, rated: Object.keys(ratingMap).length }} />
         <div className="flex flex-col gap-1">
           {toggle(true)}
@@ -97,8 +98,8 @@ async function WatchlistView({
         {counts.watchlist > 0 && total === 0 ? null : items.length === 0 ? (
           <p className="py-16 text-center text-white/60">
             {counts.watchlist > 0
-              ? `None of ${filtered ? "the matching" : "your watchlist"} titles are on your services.`
-              : WATCHLIST_TABS.find((t) => t.id === tab)?.emptyText}
+              ? t("noneOnServices", { filtered: filtered ? "yes" : "no" })
+              : t(`empty.${tab}`)}
           </p>
         ) : (
           <>
@@ -121,7 +122,7 @@ async function WatchlistView({
     const rated = ratingMap ? Object.keys(ratingMap).length : total;
     const pages = Math.ceil(total / pageSize);
     return (
-      <Shell>
+      <Shell heading={heading}>
         <WatchlistTabBar tab={tab} counts={{ ...counts, rated }} />
         {rated > 0 && <LibraryToolbar target={target} find={find} matches={total} />}
         {(total > 0 || rated === 0) && <RatedGrid rows={items} />}
@@ -140,10 +141,10 @@ async function WatchlistView({
   }
 
   const pages = Math.ceil(total / pageSize);
-  const emptyText = WATCHLIST_TABS.find((t) => t.id === tab)?.emptyText;
+  const emptyText = t(`empty.${tab}`);
 
   return (
-    <Shell>
+    <Shell heading={heading}>
       <WatchlistTabBar tab={tab} counts={{ ...counts, rated: Object.keys(ratingMap).length }} />
       {toggle(false)}
       {counts[tab] > 0 && <LibraryToolbar target={target} find={find} matches={total} />}

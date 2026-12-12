@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { Label, SearchField } from "@heroui/react";
+import { useTranslations } from "next-intl";
 import { Filter, Option } from "@/features/media/DiscoverFilters";
 import {
   FIND_MAX,
@@ -11,18 +12,9 @@ import {
   isFiltered,
   parseLibraryFind,
   type LibraryFind,
-  type LibrarySort,
 } from "@/lib/libraryFind";
 import { cn } from "@/lib/utils";
 import { libraryHref, type LibraryTarget } from "./libraryHref";
-
-const SORT_LABELS: Record<LibrarySort, string> = {
-  added: "Newest first",
-  oldest: "Oldest first",
-  title: "Title A to Z",
-  rating: "Highest rated",
-  "rating-asc": "Lowest rated",
-};
 
 /**
  * Search, type and sort for /watchlist, /favorites and /lists/[id]. URL-driven like DiscoverFilters: the only
@@ -39,6 +31,7 @@ function LibraryToolbar({
   matches?: number;
 }) {
   const router = useRouter();
+  const t = useTranslations("library.client.toolbar");
   const current = find.q ?? "";
   const [text, setText] = useState(current);
   // Follow a ?q= that changed elsewhere (Back, Reset) without an effect, as SearchBox does.
@@ -54,8 +47,7 @@ function LibraryToolbar({
     router.push(libraryHref(target, parseLibraryFind({ ...find, ...patch }, sorts)));
 
   const none = isFiltered(find) && matches === 0;
-  const found = matches === 1 ? "1 title matches." : `${matches} titles match.`;
-  const status = matches === undefined || !isFiltered(find) ? null : none ? "No titles match." : found;
+  const status = matches === undefined || !isFiltered(find) ? null : t("matches", { count: matches });
   const changed = isFiltered(find) || find.sort !== undefined;
 
   return (
@@ -63,7 +55,7 @@ function LibraryToolbar({
       <div className="flex flex-wrap items-end gap-3">
         <form
           role="search"
-          aria-label="Search these titles"
+          aria-label={t("formLabel")}
           className="w-full sm:w-72"
           onSubmit={(event) => {
             event.preventDefault();
@@ -79,26 +71,26 @@ function LibraryToolbar({
               if (current) go({ q: "" });
             }}
           >
-            <Label>Search titles</Label>
+            <Label>{t("fieldLabel")}</Label>
             <SearchField.Group>
               <SearchField.SearchIcon />
-              <SearchField.Input placeholder="Title, then Enter" />
+              <SearchField.Input placeholder={t("placeholder")} />
               {/* HeroUI names it "Close". */}
-              <SearchField.ClearButton aria-label="Clear search" />
+              <SearchField.ClearButton aria-label={t("clear")} />
             </SearchField.Group>
           </SearchField>
         </form>
 
-        <Filter name="type" label="Type" value={find.type ?? "any"} onSelect={(type) => go({ type })}>
-          <Option id="any">All titles</Option>
-          <Option id="movie">Movies</Option>
-          <Option id="tv">Series</Option>
+        <Filter name="type" label={t("type")} value={find.type ?? "any"} onSelect={(type) => go({ type })}>
+          <Option id="any">{t("types.any")}</Option>
+          <Option id="movie">{t("types.movie")}</Option>
+          <Option id="tv">{t("types.tv")}</Option>
         </Filter>
 
-        <Filter name="sort" label="Sort" value={find.sort ?? "added"} onSelect={(sort) => go({ sort })}>
+        <Filter name="sort" label={t("sort")} value={find.sort ?? "added"} onSelect={(sort) => go({ sort })}>
           {sorts.map((sort) => (
             <Option key={sort} id={sort}>
-              {SORT_LABELS[sort]}
+              {t(`sorts.${sort}`)}
             </Option>
           ))}
         </Filter>
@@ -112,13 +104,13 @@ function LibraryToolbar({
         )}
       >
         {/* Always mounted: a live region only announces changes to itself. */}
-        <p role="status" className={cn(status && "mr-3")}>{status}</p>
+        <p role="status" className={cn(status && "me-3")}>{status}</p>
         {changed && (
           <Link
             className="underline underline-offset-4 transition hover:text-white"
             href={libraryHref(target, {})}
           >
-            Reset filters
+            {t("reset")}
           </Link>
         )}
       </div>

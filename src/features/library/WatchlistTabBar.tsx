@@ -2,6 +2,7 @@
 import React from "react";
 import { useRouter } from "@/i18n/navigation";
 import { Tabs } from "@heroui/react";
+import { useTranslations } from "next-intl";
 import { paths } from "@/app/paths";
 import type { WatchlistTab } from "@/lib/types";
 import { WATCHLIST_TABS } from "./watchlistTabs";
@@ -15,6 +16,7 @@ function WatchlistTabBar({
   counts: Partial<Record<WatchlistTab, number>>;
 }) {
   const router = useRouter();
+  const t = useTranslations("library.client.tabs");
 
   return (
     <Tabs
@@ -22,14 +24,14 @@ function WatchlistTabBar({
       onSelectionChange={(key) => router.push(paths.watchlist(key as WatchlistTab))}
     >
       <Tabs.ListContainer>
-        <Tabs.List aria-label="Library lists">
-          {WATCHLIST_TABS.map((t) => (
-            <Tabs.Tab key={t.id} id={t.id}>
-              {t.label}
-              {counts[t.id] !== undefined && (
+        <Tabs.List aria-label={t("label")}>
+          {WATCHLIST_TABS.map((item) => (
+            <Tabs.Tab key={item.id} id={item.id}>
+              {t(item.label)}
+              {counts[item.id] !== undefined && (
                 <>
                   {" "}
-                  <span className="text-white/60">{counts[t.id]}</span>
+                  <span className="text-white/60">{counts[item.id]}</span>
                 </>
               )}
               <Tabs.Indicator />

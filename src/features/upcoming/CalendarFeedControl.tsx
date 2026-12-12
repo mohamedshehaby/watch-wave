@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { AlertDialog, Button, Description, Input, Label, Switch, TextField, toast } from "@heroui/react";
@@ -11,33 +12,22 @@ import { resetCalendarFeed, setCalendarFeed } from "@/lib/actions/calendarFeed";
 
 type Change = "on" | "off" | "reset";
 
-const CONFIRM = {
-  off: {
-    heading: "Turn off the calendar link?",
-    body: "The link stops working, and calendars that use it stop updating.",
-    action: "Turn off",
-  },
-  reset: {
-    heading: "Reset the calendar link?",
-    body: "The current link stops working at once. Calendars that use it stop updating until you add the new link.",
-    action: "Reset link",
-  },
-};
-
-/** Clipboard only, never the OS share sheet: the link is a secret, not something to post. */
-async function copyLink(url: string) {
-  try {
-    await navigator.clipboard.writeText(url);
-    toast.success("Link copied");
-  } catch {
-    toast.danger("Could not copy the link");
-  }
-}
 
 /** The "Subscribe in your calendar" switch on /upcoming: off by default, on shows the private feed link. */
 export default function CalendarFeedControl({ token: initialToken }: { token: string | null }) {
   const router = useRouter();
   const saveFailedToast = useSaveFailedToast();
+  const t = useTranslations("library.client.calendar");
+  const tToast = useTranslations("common.toast");
+  /** Clipboard only, never the OS share sheet: the link is a secret, not something to post. */
+  const copyLink = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(tToast("linkCopied"));
+    } catch {
+      toast.danger(tToast("linkCopyFailed"));
+    }
+  };
   const hydrated = useIsHydrated();
   const [token, setToken] = useState(initialToken);
   // Adopt the server's token when it changes (router.refresh() after another tab reset or turned off the
@@ -80,7 +70,6 @@ export default function CalendarFeedControl({ token: initialToken }: { token: st
   const path = token && paths.calendarFeed(token);
   const url = path && `${hydrated ? window.location.origin : ""}${path}`;
   const webcal = path && hydrated ? `webcal://${window.location.host}${path}` : null;
-  const text = CONFIRM[lastConfirm];
 
   return (
     <div className="flex max-w-xl flex-col gap-3">
@@ -98,29 +87,29 @@ export default function CalendarFeedControl({ token: initialToken }: { token: st
           <Switch.Control>
             <Switch.Thumb />
           </Switch.Control>
-          Subscribe in your calendar
+          {t("subscribe")}
         </Switch.Content>
         <Description>
-          A private link adds these episodes to Google, Apple or Outlook calendar. Anyone with this link can see
-          which series you follow and which new episodes you have not watched.
+          {t("disclosure")}
         </Description>
       </Switch>
       {on && url && (
         <>
           <div className="flex flex-wrap items-end gap-2">
             <TextField className="w-full max-w-md" isReadOnly value={url}>
-              <Label>Calendar link</Label>
-              <Input />
+              <Label>{t("linkLabel")}</Label>
+              {/* A URL: left to right in both languages. */}
+              <Input dir="ltr" />
             </TextField>
             <Button onPress={() => copyLink(url)} variant="secondary">
-              Copy link
+              {t("copyLink")}
             </Button>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
             {webcal && (
               // A plain anchor: webcal:// is handed to the calendar app, never to the router.
               <a href={webcal} className="text-white underline-offset-4 hover:underline">
-                Open in calendar app
+                {t("openInApp")}
               </a>
             )}
             <Button
@@ -131,7 +120,7 @@ export default function CalendarFeedControl({ token: initialToken }: { token: st
                 if (!isPending) ask("reset");
               }}
             >
-              Reset link
+              {t("resetLink")}
             </Button>
           </div>
         </>
@@ -141,14 +130,14 @@ export default function CalendarFeedControl({ token: initialToken }: { token: st
         <AlertDialog.Container>
           <AlertDialog.Dialog className="sm:max-w-[400px]">
             <AlertDialog.Header>
-              <AlertDialog.Heading>{text.heading}</AlertDialog.Heading>
+              <AlertDialog.Heading>{t(`confirm.${lastConfirm}.heading`)}</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body>
-              <p>{text.body}</p>
+              <p>{t(`confirm.${lastConfirm}.body`)}</p>
             </AlertDialog.Body>
             <AlertDialog.Footer>
               <Button onPress={() => setConfirming(null)} variant="tertiary">
-                Cancel
+                {t("cancel")}
               </Button>
               <Button
                 onPress={() => {
@@ -157,7 +146,7 @@ export default function CalendarFeedControl({ token: initialToken }: { token: st
                 }}
                 variant="danger"
               >
-                {text.action}
+                {t(`confirm.${lastConfirm}.action`)}
               </Button>
             </AlertDialog.Footer>
           </AlertDialog.Dialog>

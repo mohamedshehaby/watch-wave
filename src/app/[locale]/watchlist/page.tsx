@@ -4,13 +4,14 @@ import { parseWatchlistTab } from "@/features/library/watchlistTabs";
 import { buildMetadata } from "@/lib/metadata";
 import { RATED_SORTS, parseLibraryFind } from "@/lib/libraryFind";
 import { parsePage } from "@/lib/params";
+import { getLocale, getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = buildMetadata({
-  title: "Watchlist",
-  description: "Movies and series you want to watch and have watched.",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const [t, locale] = await Promise.all([getTranslations("library.meta.watchlist"), getLocale()]);
+  return buildMetadata({ title: t("title"), description: t("description"), locale });
+}
 
 export default async function WatchlistPage({
   searchParams,
