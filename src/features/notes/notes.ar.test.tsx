@@ -1,0 +1,68 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createTranslator } from "use-intl/core";
+import { messages } from "@/i18n/messages";
+
+// The Arabic page: the same components with the Arabic messages (the setup file's mock is English).
+const ar = (namespace: string) =>
+  createTranslator({ locale: "ar", messages: messages.ar, namespace: namespace as never, timeZone: "UTC" });
+vi.mock("next-intl", () => ({ useLocale: () => "ar", useTranslations: (namespace: string) => ar(namespace) }));
+vi.mock("next-intl/server", () => ({ getLocale: async () => "ar", getTranslations: async (namespace: string) => ar(namespace) }));
+vi.mock("next/navigation", () => ({ redirect: vi.fn(), useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/components/Pagination", () => ({ default: () => null }));
+vi.mock("@/lib/queries/apiAuth", () => ({ getCurrentUser: async () => ({ id: "u1" }) }));
+vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: () => ({ user: { id: "u1" }, isLoading: false, error: null }) }));
+vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => vi.fn() }));
+const m = vi.hoisted(() => ({ page: vi.fn(), getNote: vi.fn(), setNote: vi.fn() }));
+vi.mock("@/lib/actions/notes", () => ({ getNotesPage: m.page, getNote: m.getNote, setNote: m.setNote }));
+
+import NotesView from "@/features/notes/NotesView";
+import TitleNote from "@/features/notes/TitleNote";
+import { dropNoteDrafts } from "@/features/notes/noteDrafts";
+
+beforeEach(() => dropNoteDrafts());
+
+describe("notes in Arabic", () => {
+  it("/notes: heading, search, the UTC edit date and a stored title that sets its own direction", async () => {
+    m.page.mockResolvedValue({
+      items: [{ mediaType: "movie", tmdbId: 603, title: "The Matrix", posterPath: null, body: "note", updatedAt: new Date("2026-12-07T23:30:00.000Z") }],
+      total: 1, pageSize: 20,
+    });
+    render(await NotesView({ q: "", page: 1 }));
+    expect(screen.getByRole("heading", { level: 1, name: "ملاحظاتك" })).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "ابحث في ملاحظاتك" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "The Matrix" })).toHaveAttribute("dir", "auto");
+    const time = screen.getByText("7 ديسمبر 2026");
+    expect(time).toHaveAttribute("datetime", "2026-12-07");
+    expect(time.parentElement).toHaveTextContent("آخر تعديل: 7 ديسمبر 2026");
+  });
+
+  it("/notes: isolates the search inside the no-match sentence", async () => {
+    m.page.mockResolvedValue({ items: [], total: 0, pageSize: 20 });
+    render(await NotesView({ q: "matrix", page: 1 }));
+    expect(screen.getByText("لا توجد ملاحظات تطابق «\u2068matrix\u2069».")).toBeInTheDocument();
+  });
+
+  it("the editor: Arabic labels, a counter that reads left to right, the limit and the sign-in link", async () => {
+    m.getNote.mockResolvedValue({ body: null });
+    m.setNote.mockResolvedValue({ error: "unauthenticated" });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TitleNote mediaType="movie" tmdbId={603} title="The Matrix" posterPath={null} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "إضافة ملاحظة" }));
+    const box = screen.getByRole("textbox", { name: "ملاحظتك" });
+    expect(box).toHaveAttribute("dir", "auto");
+    fireEvent.change(box, { target: { value: "x".repeat(2001) } });
+    expect(screen.getByText("لا يراها أحد غيرك. \u20662001 / 2000\u2069")).toBeInTheDocument();
+    expect(screen.getByText("الحد الأقصى لطول الملاحظة 2000 حرف.")).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: "مرحبا" } });
+    fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("لم تعد مسجّل الدخول بهذا الحساب");
+    expect(screen.getByRole("link", { name: "سجّل الدخول إليه في علامة تبويب جديدة" })).toHaveAttribute("target", "_blank");
+    // A failed save never loses the text.
+    expect(box).toHaveValue("مرحبا");
+  });
+});

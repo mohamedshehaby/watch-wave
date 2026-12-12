@@ -1,1 +1,43 @@
-{}
+{
+  "meta": {
+    "title": "Your notes"
+  },
+  "page": {
+    "heading": "Your notes",
+    "edited": "Edited <time>{date}</time>",
+    "noMatches": "No notes match “{q}”.",
+    "empty": "No notes yet. Add one from any movie or series page. Only you can see them."
+  },
+  "client": {
+    "search": {
+      "label": "Search your notes",
+      "placeholder": "Search titles and notes",
+      "clear": "Clear search",
+      "submit": "Search"
+    },
+    "note": {
+      "heading": "Your note",
+      "editLabel": "Edit your note",
+      "edit": "Edit",
+      "add": "Add a note"
+    },
+    "editor": {
+      "label": "Your note",
+      "counter": "Only you can see this. {count} / {max}",
+      "tooLong": "Notes can be up to {max} characters.",
+      "signedOut": "You are no longer signed in to this account, so this was not saved. <link>Sign in to it in a new tab</link>, then come back and try again.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "delete": "Delete note"
+    },
+    "confirm": {
+      "heading": "Delete your note?",
+      "body": "This cannot be undone.",
+      "keep": "Keep it",
+      "delete": "Delete"
+    },
+    "error": {
+      "message": "Could not load your notes right now."
+    }
+  }
+}

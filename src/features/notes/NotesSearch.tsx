@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { Button, SearchField } from "@heroui/react";
 import { paths } from "@/app/paths";
@@ -9,6 +10,7 @@ import { NOTES_QUERY_MAX } from "@/lib/notes";
 /** The /notes search box. `q` is the search the page is showing; submitting or clearing goes to page 1. */
 export default function NotesSearch({ q }: { q: string }) {
   const router = useRouter();
+  const t = useTranslations("notes.client.search");
   const [value, setValue] = useState(q);
   // Follow the URL on Back/Forward (the SearchBox pattern) without remounting, which would drop focus.
   const [synced, setSynced] = useState(q);
@@ -27,7 +29,7 @@ export default function NotesSearch({ q }: { q: string }) {
       role="search"
     >
       <SearchField
-        aria-label="Search your notes"
+        aria-label={t("label")}
         className="min-w-0 flex-1"
         maxLength={NOTES_QUERY_MAX}
         onChange={setValue}
@@ -38,12 +40,12 @@ export default function NotesSearch({ q }: { q: string }) {
       >
         <SearchField.Group>
           <SearchField.SearchIcon />
-          <SearchField.Input placeholder="Search titles and notes" />
-          <SearchField.ClearButton aria-label="Clear search" />
+          <SearchField.Input placeholder={t("placeholder")} />
+          <SearchField.ClearButton aria-label={t("clear")} />
         </SearchField.Group>
       </SearchField>
       <Button type="submit" variant="secondary">
-        Search
+        {t("submit")}
       </Button>
     </form>
   );
