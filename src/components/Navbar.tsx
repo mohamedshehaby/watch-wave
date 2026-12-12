@@ -147,7 +147,8 @@ function Navbar() {
           <NavbarLinks />
         </ul>
 
-        <div className="flex h-full flex-1 basis-0 flex-row flex-nowrap items-center justify-end gap-4">
+        {/* gap-2 below lg: with the theme switcher added, gap-4 made the bar 18px wider than a 768px screen. */}
+        <div className="flex h-full flex-1 basis-0 flex-row flex-nowrap items-center justify-end gap-2 lg:gap-4">
           {/* Desktop: the field opens the search overlay instead of taking
               inline input. The mobile menu below still renders the real
               SearchBox, which navigates straight to /search. */}
@@ -166,7 +167,7 @@ function Navbar() {
       {/* v2 rendered the mobile menu as a sibling of <header>, inside <nav>. */}
       {isMenuOpen && (
         <ul
-          className="fixed inset-x-0 bottom-0 top-[var(--navbar-height)] z-30 flex h-[calc(100vh-var(--navbar-height))] w-screen max-w-full flex-col gap-2 overflow-y-auto bg-background/70 px-6 pt-2 backdrop-blur-xl backdrop-saturate-150"
+          className="fixed inset-x-0 bottom-0 top-[var(--navbar-height)] z-30 flex h-[calc(100vh-var(--navbar-height))] w-screen max-w-full flex-col gap-2 overflow-y-auto bg-background/70 in-[.light]:bg-background/95 px-6 pt-2 backdrop-blur-xl backdrop-saturate-150"
           data-open={isMenuOpen}
           id={MOBILE_MENU_ID}
         >

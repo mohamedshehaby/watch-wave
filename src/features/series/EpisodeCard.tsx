@@ -55,7 +55,7 @@ function EpisodeCard({
             {episode.runtime ? <span>{t("runtime", { minutes: episode.runtime })}</span> : null}
             {episode.rating > 0 && (
               <span className="flex items-center gap-1">
-                <FaStar className="text-yellow-500" size="14" />
+                <FaStar className="text-star" size="14" />
                 {episode.rating.toFixed(1)}
               </span>
             )}

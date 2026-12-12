@@ -35,6 +35,7 @@
   --color-default-strong: var(--default-strong);
   --color-field-invalid: var(--field-invalid);
   --color-chart-movies: var(--chart-movies);
+  --color-star: var(--star);
 }
 
 /*
@@ -106,6 +107,7 @@
   --default-strong: #52525b;
   --field-invalid: #310413;
   --chart-movies: #da8378;
+  --star: oklch(79.5% 0.184 86.047); /* text-yellow-500: a rating star on the page (one on a poster stays yellow-500) */
 }
 
 /*
@@ -132,6 +134,17 @@
   --default-strong: #d4d4d8;
   --field-invalid: #fee7ef;
   --chart-movies: #8a3324; /* 8.1:1 on the page, 1.7:1 against the accent beside it (dark pair: 1.7:1) */
+  --star: #a16207; /* 4.9:1 on the page; yellow-500 is 1.9:1 there */
+
+  /* HeroUI's light status colours are too pale as TEXT on white (`text-danger` 3.6:1, `text-warning` 2.0:1). */
+  --danger: #c20e4d; /* 6.1:1 on the page, and under the white label of a danger button */
+  --danger-foreground: #ffffff;
+  --warning: #92400e; /* 7.1:1 */
+  --warning-foreground: #ffffff;
+
+  /* HeroUI's light fields are white on the white page with only a faint shadow: give them an edge (3.5:1). */
+  --field-border-width: 1px;
+  --field-border: rgb(17 24 28 / 0.5);
 
   /* Same blue ring as dark: HeroUI's default is the accent, and a red ring on a red button is invisible. */
   --focus: #006fee;
@@ -209,6 +222,12 @@
 }
 
 
+
+/* The coverflow shadow covers the whole slide, which is taller than the Billboard (h-[80dvh]) inside it: on the
+   white page the part below the picture showed as a grey band. Dark is untouched (it never showed there). */
+.light [class*="swiper-slide-shadow"] {
+    height: 80dvh !important; /* Swiper's own rule has the same specificity and loads later */
+}
 
 .swiper-pagination-bullet {
     background: var(--ink) !important;

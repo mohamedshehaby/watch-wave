@@ -137,7 +137,7 @@ function MediaCard({
         />
         {/* Always dark (the dark theme's --surface): without a backdrop image
             the footer's white text would sit on the light Card surface. */}
-        <div className="w-full h-full relative bg-[#18181b]">
+        <div className="w-full h-full relative in-[.light]:bg-[#18181b]">
           {src && (
             <Image
               fill

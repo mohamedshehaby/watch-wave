@@ -75,7 +75,7 @@ function PickCard({ titles, empty }: { titles: PickTitle[]; empty: React.ReactNo
           <span>{facts.join(" · ")}</span>
           {current.rating > 0 && (
             <span className="inline-flex items-center gap-1">
-              <FaStar aria-hidden className="text-yellow-500" />
+              <FaStar aria-hidden className="text-star" />
               <span className="sr-only">{`${t("tmdbRating")} `}</span>
               {current.rating.toFixed(1)}
             </span>

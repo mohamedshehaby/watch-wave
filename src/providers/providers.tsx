@@ -5,6 +5,7 @@ import { Spinner, Toast } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import ReactQueryProvider from "@/providers/ReactQueryProvider";
 import { AriaRouterProvider } from "@/providers/AriaRouterProvider";
+import { paintTheme, readThemeChoice } from "@/lib/theme";
 
 /**
  * HeroUI's default toast, with its English close button ("Close") and loading spinner ("Loading") named
@@ -37,6 +38,11 @@ export function ToastProvider() {
 }
 
 export default function Providers({ children }: { children: React.ReactNode }) {
+  // A 404 (any `notFound()`) reaches the browser as Next's empty error shell and is rendered on the client, so the
+  // inline THEME_SCRIPT never runs there and React writes the server's `class="dark"`. Repaint before first paint.
+  // On every other page this sets what the script already set.
+  React.useLayoutEffect(() => paintTheme(readThemeChoice()), []);
+
   return (
     <>
       <SessionProvider>
