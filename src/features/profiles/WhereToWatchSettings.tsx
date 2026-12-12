@@ -37,10 +37,10 @@ export async function WhereToWatchLoader({ user }: { user: SavedPrefs }) {
     const t = await getTranslations("account.whereToWatch");
     return (
       <div className="flex max-w-xl flex-col gap-3">
-        <p className="text-sm text-white/60">{t("loadFailed")}</p>
+        <p className="text-sm text-ink/60">{t("loadFailed")}</p>
         {user.watchRegion && (
           <>
-            <p className="text-sm text-white/60">
+            <p className="text-sm text-ink/60">
               {t("saved", { region: user.watchRegion, count: user.watchProviderIds.length })}
             </p>
             <div>

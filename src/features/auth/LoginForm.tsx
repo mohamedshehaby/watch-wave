@@ -87,7 +87,7 @@ function LoginForm() {
           isInvalid={!!errors.password}
           errorMessage={errorText(errors.password?.message)}
         />
-        <Link className="-mt-2 self-end text-sm text-neutral-400 hover:underline" href={paths.forgotPassword()}>
+        <Link className="-mt-2 self-end text-sm text-ink-muted hover:underline" href={paths.forgotPassword()}>
           {t("login.forgot")}
         </Link>
 
@@ -118,7 +118,7 @@ function LoginForm() {
           }}
           fullWidth
           variant="tertiary"
-          className="h-10 w-full gap-2 rounded-[12px] bg-default/40 px-4 text-sm font-normal subpixel-antialiased text-[#e4e4e7] shadow-none md:h-10"
+          className="h-10 w-full gap-2 rounded-[12px] bg-default/40 px-4 text-sm font-normal subpixel-antialiased text-ink-200 shadow-none md:h-10"
         >
           <FaGithub className="mx-0 my-0 size-6" size={24} />
           {t("login.github")}

@@ -14,7 +14,7 @@ function AuthModal({ isOpen, onOpenChange }: AuthModalProps) {
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Container>
-        <Modal.Dialog aria-label={t("signIn")} className="overflow-hidden rounded-md border-none bg-zinc-900 p-0 shadow-none">
+        <Modal.Dialog aria-label={t("signIn")} className="overflow-hidden rounded-md border-none bg-page p-0 shadow-none">
           <AuthForm />
         </Modal.Dialog>
       </Modal.Container>

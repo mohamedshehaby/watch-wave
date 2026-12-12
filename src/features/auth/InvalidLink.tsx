@@ -6,9 +6,9 @@ import { Link } from "@/i18n/navigation";
 function InvalidLink({ href, action }: { href: string; action: string }) {
   const t = useTranslations("auth.page");
   return (
-    <p className="text-neutral-300">
+    <p className="text-ink-soft">
       {t("invalidLink")}{" "}
-      <Link className="text-white underline" href={href}>
+      <Link className="text-ink underline" href={href}>
         {action}
       </Link>
     </p>

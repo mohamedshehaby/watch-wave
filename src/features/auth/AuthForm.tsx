@@ -9,13 +9,13 @@ function AuthForm() {
   const t = useTranslations("auth.client");
 
   return (
-    <div className="bg-black/70 px-16 py-16 mt-2 w-full rounded-md">
-      <h2 className="text-white text-4xl mb-8 font-semibold">
+    <div className="bg-background/70 px-16 py-16 mt-2 w-full rounded-md">
+      <h2 className="text-ink text-4xl mb-8 font-semibold">
         {isLogin ? t("signIn") : t("createAccount")}
       </h2>
       {isLogin ? <LoginForm /> : <CreateAccountForm />}
       <div className="flex flex-col gap-1 items-center mt-12 ">
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-ink-faint">
           {isLogin ? t("firstTime") : t("haveAccount")}
         </p>
         <button

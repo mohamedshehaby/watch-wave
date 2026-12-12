@@ -70,7 +70,7 @@ async function AccountView() {
           </Link>
         ))}
       </div>
-      <Link className="-mt-5 self-start text-sm text-white underline-offset-4 hover:underline" href={paths.stats()}>
+      <Link className="-mt-5 self-start text-sm text-ink underline-offset-4 hover:underline" href={paths.stats()}>
         {t("seeStats")}
       </Link>
 

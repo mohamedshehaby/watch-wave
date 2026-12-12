@@ -78,7 +78,7 @@ function WhereToWatchForm({
 
   return (
     <div className="flex max-w-xl flex-col gap-4">
-      <p className="text-sm text-white/60">{t("intro")}</p>
+      <p className="text-sm text-ink/60">{t("intro")}</p>
       <CountryPicker
         regions={regions}
         value={region}

@@ -17,9 +17,9 @@ function ResetPasswordForm({ token }: { token: string }) {
 
   if (state.done) {
     return (
-      <p role="status" className="text-neutral-300">
+      <p role="status" className="text-ink-soft">
         {t("reset.done")}{" "}
-        <Link className="text-white underline" href={paths.auth()}>
+        <Link className="text-ink underline" href={paths.auth()}>
           {t("signIn")}
         </Link>
       </p>

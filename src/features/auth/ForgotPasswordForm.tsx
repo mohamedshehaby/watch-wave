@@ -17,7 +17,7 @@ function ForgotPasswordForm() {
 
   if (state.sent) {
     return (
-      <p role="status" className="text-neutral-300">
+      <p role="status" className="text-ink-soft">
         {t("forgot.sent")}
       </p>
     );
@@ -26,7 +26,7 @@ function ForgotPasswordForm() {
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="locale" value={locale} />
-      <p className="text-sm text-neutral-400">{t("forgot.intro")}</p>
+      <p className="text-sm text-ink-muted">{t("forgot.intro")}</p>
       <LabeledTextField
         name="email"
         label={t("fields.email")}
