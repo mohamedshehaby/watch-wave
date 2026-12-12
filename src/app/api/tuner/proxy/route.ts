@@ -13,7 +13,8 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 300;
+// Hobby plan ceiling (60 s); a live stream reconnects when the relay cuts it. Raise on Pro.
+export const maxDuration = 60;
 
 const refuse = (status: number, error: string) => Response.json({ error }, { status, headers: SECURITY_HEADERS });
 // A Response cannot carry a body with these.
