@@ -1,12 +1,13 @@
 import React from "react";
+import { getTranslations } from "next-intl/server";
 import MediaCard from "@/features/media/MediaCard";
 import type { Rating } from "@prisma/client";
 import { getDetailsSettled } from "@/lib/tmdb/details";
 import RatingBadge from "./RatingBadge";
 
-const EMPTY = <p className="text-white/60">You haven&apos;t rated anything yet.</p>;
-
 export default async function RatedGrid({ rows }: { rows: Rating[] }) {
+  const t = await getTranslations("details.rated");
+  const EMPTY = <p className="text-white/60">{t("empty")}</p>;
   if (rows.length === 0) return EMPTY;
 
   const items = (await getDetailsSettled(rows, "rating")).map(({ row, media }) => ({
@@ -21,7 +22,7 @@ export default async function RatedGrid({ rows }: { rows: Rating[] }) {
       {items.map(({ media, value }) => (
         <div className="relative" key={`${media.mediaType}-${media.id}`}>
           <MediaCard media={media} seenMark={false} />
-          <div className="pointer-events-none absolute left-2 top-2 z-20">
+          <div className="pointer-events-none absolute start-2 top-2 z-20">
             <RatingBadge value={value} />
           </div>
         </div>
