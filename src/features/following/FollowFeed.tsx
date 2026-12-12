@@ -120,10 +120,14 @@ async function FollowFeed({ people, watched }: { people: FollowedPerson[]; watch
   }
 
   // An English page names everyone as TMDB does in English; the stored snapshot may be Arabic (followed from /ar).
+  // Either way the other name stays in `creditedName`, so self-appearance matching sees both.
   const english = toLocale(locale) === "en";
   const { recent, soon } = buildFollowFeed(
     loaded.map(({ item, value }) => ({
-      person: { ...item, name: english && value.name.trim() ? value.name : item.name, creditedName: value.name },
+      person:
+        english && value.name.trim()
+          ? { ...item, name: value.name, creditedName: item.name }
+          : { ...item, creditedName: value.name },
       credits: value.credits,
     })),
     new Set(watched),

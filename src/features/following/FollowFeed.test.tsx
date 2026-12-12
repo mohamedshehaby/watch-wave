@@ -140,6 +140,13 @@ describe("FollowFeed", () => {
     expect(rows()[0]).toHaveTextContent("براد بيت بدور Cliff Booth");
   });
 
+  it("still matches the stored name on an English page: a renamed person playing their old name is a self appearance", async () => {
+    creditsBy({ 287: [cast(1, "2026-12-20", "William Bradley Pitt"), cast(2, "2026-12-21", "Cliff Booth")] });
+    render(await FollowFeed({ people: [{ ...BRAD, name: "William Bradley Pitt" }], watched: [] }));
+    expect(hrefs()).toEqual(["/movies/2"]);
+    expect(rows()[0]).toHaveTextContent("Brad Pitt as Cliff Booth");
+  });
+
   it("says nothing is new and offers Try again in Arabic", async () => {
     i18n.locale = "ar";
     creditsBy({ 287: [cast(1, "2019-07-26", "Cliff Booth")] });
