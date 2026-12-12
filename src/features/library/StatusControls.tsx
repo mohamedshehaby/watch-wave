@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FaBookmark, FaCircleCheck, FaRegBookmark, FaRegCircleCheck } from "react-icons/fa6";
@@ -26,6 +27,7 @@ export default function StatusControls({
   const queryClient = useQueryClient();
   const router = useRouter();
   const saveFailedToast = useSaveFailedToast();
+  const t = useTranslations("library.client.status");
   const queryKey = ["watchStatus", mediaType, tmdbId];
 
   const { data: status } = useQuery({
@@ -91,7 +93,7 @@ export default function StatusControls({
     <>
       <button
         type="button"
-        aria-label={onList ? "Remove from watchlist" : "Add to watchlist"}
+        aria-label={onList ? t("removeFromWatchlist") : t("addToWatchlist")}
         aria-disabled={isPending || undefined}
         onClick={() => toggle("watchlist")}
         className={BUTTON}
@@ -100,7 +102,7 @@ export default function StatusControls({
       </button>
       <button
         type="button"
-        aria-label={watched ? "Mark as unwatched" : "Mark as watched"}
+        aria-label={watched ? t("markUnwatched") : t("markWatched")}
         aria-disabled={isPending || undefined}
         onClick={() => toggle("watched")}
         className={BUTTON}

@@ -1,5 +1,6 @@
 import React from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
@@ -19,6 +20,7 @@ import { todayIso } from "@/lib/utils";
 /** One section; consecutive rows sharing a date sit under one date label. Renders nothing when empty. */
 function Section({ title, episodes }: { title: string; episodes: UpcomingEpisode[] }) {
   const locale = useLocale();
+  const t = useTranslations("library.upcoming");
   if (episodes.length === 0) return null;
   const days: UpcomingEpisode[][] = [];
   for (const e of episodes) {
@@ -40,15 +42,24 @@ function Section({ title, episodes }: { title: string; episodes: UpcomingEpisode
                 <li key={watchedKey(e.showId, e.seasonNumber, e.episodeNumber)}>
                   <Link
                     href={paths.episode(e.showId, e.seasonNumber, e.episodeNumber)}
-                    className="flex items-center gap-4 rounded-[14px] bg-[#27272a]/40 p-2 pr-4 text-foreground transition hover:bg-[#27272a]"
+                    className="flex items-center gap-4 rounded-[14px] bg-[#27272a]/40 p-2 pe-4 text-foreground transition hover:bg-[#27272a]"
                   >
                     <div className="relative h-[69px] w-[46px] shrink-0 overflow-hidden rounded-[8px] bg-[#27272a]">
                       {src && <Image fill sizes="46px" alt="" className="object-cover" src={src} />}
                     </div>
                     <div className="flex min-w-0 flex-col">
-                      <span className="truncate text-sm font-medium text-white/90">{e.showTitle}</span>
+                      <span className="truncate text-sm font-medium text-white/90">
+                        <bdi>{e.showTitle}</bdi>
+                      </span>
                       <span className="truncate text-xs text-white/60">
-                        {`S${e.seasonNumber} · E${e.episodeNumber}${e.name ? ` — ${e.name}` : ""}`}
+                        {e.name
+                          ? t.rich("episodeNamed", {
+                              season: e.seasonNumber,
+                              episode: e.episodeNumber,
+                              name: e.name,
+                              bdi: (chunks) => <bdi>{chunks}</bdi>,
+                            })
+                          : t("episode", { season: e.seasonNumber, episode: e.episodeNumber })}
                       </span>
                     </div>
                   </Link>
@@ -65,6 +76,7 @@ function Section({ title, episodes }: { title: string; episodes: UpcomingEpisode
 async function UpcomingView() {
   const user = await getCurrentUser();
   if (!user) redirect(await localized(paths.auth()));
+  const t = await getTranslations("library.upcoming");
 
   // One more id than is checked, only to know whether to say the list was capped.
   const followed = await getFollowedShowIds(MAX_SHOWS + 1);
@@ -85,29 +97,29 @@ async function UpcomingView() {
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">Upcoming episodes</h1>
+      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{t("heading")}</h1>
       {feed && <CalendarFeedControl token={feed.token} />}
       {recent.length + thisWeek.length + later.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center text-white/60">
-          <p>Nothing new or upcoming for the series you follow.</p>
+          <p>{t("empty")}</p>
           <p className="flex gap-6 text-sm">
             <Link href={paths.series()} className="text-white underline-offset-4 hover:underline">
-              Browse series
+              {t("browseSeries")}
             </Link>
             <Link href={paths.watchlist()} className="text-white underline-offset-4 hover:underline">
-              Your watchlist
+              {t("yourWatchlist")}
             </Link>
           </p>
         </div>
       ) : (
         <>
-          <Section title="Recently aired" episodes={recent} />
-          <Section title="This week" episodes={thisWeek} />
-          <Section title="Later" episodes={later} />
+          <Section title={t("sections.recent")} episodes={recent} />
+          <Section title={t("sections.thisWeek")} episodes={thisWeek} />
+          <Section title={t("sections.later")} episodes={later} />
         </>
       )}
       {followed.length > MAX_SHOWS && (
-        <p className="text-sm text-white/50">{`Showing your ${MAX_SHOWS} most recently active series.`}</p>
+        <p className="text-sm text-white/50">{t("capped", { count: MAX_SHOWS })}</p>
       )}
     </Container>
   );

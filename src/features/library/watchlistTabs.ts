@@ -1,14 +1,10 @@
 import type { WatchlistTab, WatchStateValue } from "@/lib/types";
 
-export const WATCHLIST_TABS: readonly { id: WatchlistTab; label: string; emptyText: string }[] = [
-  {
-    id: "watchlist",
-    label: "Watchlist",
-    emptyText:
-      "Your watchlist is empty. Use the bookmark on any movie or series to save it for later.",
-  },
-  { id: "watched", label: "Watched", emptyText: "Nothing marked as watched yet." },
-  { id: "rated", label: "Rated", emptyText: "You haven't rated anything yet." },
+/** `label` is a key of `library.client.tabs`, `emptyText` a key of `library.watchlist.empty`: never shown as is. */
+export const WATCHLIST_TABS: readonly { id: WatchlistTab; label: WatchlistTab; emptyText: WatchlistTab }[] = [
+  { id: "watchlist", label: "watchlist", emptyText: "watchlist" },
+  { id: "watched", label: "watched", emptyText: "watched" },
+  { id: "rated", label: "rated", emptyText: "rated" },
 ];
 
 // Must agree with the default tab in `paths.watchlist` (the bare /watchlist URL).

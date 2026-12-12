@@ -1,1 +1,97 @@
-{}
+{
+  "meta": {
+    "watchlist": {
+      "title": "Watchlist",
+      "description": "Movies and series you want to watch and have watched."
+    },
+    "upcoming": {
+      "title": "Upcoming episodes"
+    }
+  },
+  "watchlist": {
+    "heading": "Watchlist",
+    "pickForMe": "Pick for me",
+    "loadFailed": "Could not load these titles right now.",
+    "noneOnServices": "{filtered, select, yes {None of the matching titles are on your services.} other {None of your watchlist titles are on your services.}}",
+    "empty": {
+      "watchlist": "Your watchlist is empty. Use the bookmark on any movie or series to save it for later.",
+      "watched": "Nothing marked as watched yet.",
+      "rated": "You haven't rated anything yet."
+    }
+  },
+  "upcoming": {
+    "heading": "Upcoming episodes",
+    "empty": "Nothing new or upcoming for the series you follow.",
+    "browseSeries": "Browse series",
+    "yourWatchlist": "Your watchlist",
+    "capped": "Showing your {count} most recently active series.",
+    "episode": "S{season} · E{episode}",
+    "episodeNamed": "S{season} · E{episode} — <bdi>{name}</bdi>",
+    "sections": {
+      "recent": "Recently aired",
+      "thisWeek": "This week",
+      "later": "Later"
+    }
+  },
+  "client": {
+    "status": {
+      "addToWatchlist": "Add to watchlist",
+      "removeFromWatchlist": "Remove from watchlist",
+      "markWatched": "Mark as watched",
+      "markUnwatched": "Mark as unwatched"
+    },
+    "tabs": {
+      "label": "Library lists",
+      "watchlist": "Watchlist",
+      "watched": "Watched",
+      "rated": "Rated"
+    },
+    "toolbar": {
+      "formLabel": "Search these titles",
+      "fieldLabel": "Search titles",
+      "placeholder": "Title, then Enter",
+      "clear": "Clear search",
+      "type": "Type",
+      "types": {
+        "any": "All titles",
+        "movie": "Movies",
+        "tv": "Series"
+      },
+      "sort": "Sort",
+      "sorts": {
+        "added": "Newest first",
+        "oldest": "Oldest first",
+        "title": "Title A to Z",
+        "rating": "Highest rated",
+        "rating-asc": "Lowest rated"
+      },
+      "matches": "{count, plural, =0 {No titles match.} one {{count} title matches.} other {{count} titles match.}}",
+      "reset": "Reset filters"
+    },
+    "errors": {
+      "watchlist": "Could not load your watchlist right now.",
+      "upcoming": "Could not load upcoming episodes right now."
+    },
+    "calendar": {
+      "subscribe": "Subscribe in your calendar",
+      "disclosure": "A private link adds these episodes to Google, Apple or Outlook calendar. Anyone with this link can see which series you follow and which new episodes you have not watched.",
+      "linkLabel": "Calendar link",
+      "copyLink": "Copy link",
+      "openInApp": "Open in calendar app",
+      "resetLink": "Reset link",
+      "cancel": "Cancel",
+      "confirm": {
+        "off": {
+          "heading": "Turn off the calendar link?",
+          "body": "The link stops working, and calendars that use it stop updating.",
+          "action": "Turn off"
+        },
+        "reset": {
+          "heading": "Reset the calendar link?",
+          "body": "The current link stops working at once. Calendars that use it stop updating until you add the new link.",
+          "action": "Reset link"
+        }
+      }
+    }
+  }
+}
