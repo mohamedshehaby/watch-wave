@@ -43,7 +43,7 @@ export default function ListHeaderActions({ listId, name }: { listId: string; na
   return (
     <div className="flex flex-wrap items-end gap-3">
       <form
-        className="flex items-end gap-2"
+        className="flex min-w-0 items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           const value = draft.trim();
@@ -51,7 +51,7 @@ export default function ListHeaderActions({ listId, name }: { listId: string; na
         }}
       >
         <TextField
-          className="w-64 max-w-full"
+          className="w-64 min-w-0 max-w-full"
           isInvalid={duplicate}
           maxLength={LIST_NAME_MAX}
           onChange={(v) => {
