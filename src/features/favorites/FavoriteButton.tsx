@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useMutation } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { FaHeart, FaRegHeart } from "react-icons/fa6";
 import { cn } from "@/lib/utils";
 import { toggleFavorite } from "@/lib/actions/favorites";
@@ -33,6 +34,7 @@ function FavoriteButton({
   mediaType, tmdbId, title, posterPath, initialIsFavorite, size = "sm", refreshOnSave = true,
 }: FavoriteButtonProps) {
   const router = useRouter();
+  const t = useTranslations("details.client.favorite");
   const saveFailedToast = useSaveFailedToast();
   const [isFavorite, setIsFavorite] = useState(initialIsFavorite);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -60,7 +62,7 @@ function FavoriteButton({
     },
   });
 
-  const label = isFavorite ? "Remove from favorites" : "Add to favorites";
+  const label = isFavorite ? t("remove") : t("add");
 
   return (
     <>

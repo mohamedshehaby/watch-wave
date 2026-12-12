@@ -2,6 +2,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { Modal } from "@heroui/react";
+import { useLocale, useTranslations } from "next-intl";
+import { isRtl } from "@/i18n/routing";
 import { backdropUrl } from "@/lib/tmdb/images";
 import type { ImageInfo } from "@/lib/types";
 
@@ -17,6 +19,10 @@ const ARROW_BUTTON_CLASSES =
 function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [index, setIndex] = useState(0);
+  const t = useTranslations("details.client.lightbox");
+  // The thumbnails run right to left in Arabic, so the arrow keys follow the direction on screen.
+  const forward = isRtl(useLocale()) ? "ArrowLeft" : "ArrowRight";
+  const back = forward === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
 
   const step = useCallback(
     (delta: number) => setIndex((current) => stepIndex(current, delta, images.length)),
@@ -26,17 +32,17 @@ function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "ArrowLeft") {
+      if (event.key === back) {
         event.preventDefault();
         step(-1);
-      } else if (event.key === "ArrowRight") {
+      } else if (event.key === forward) {
         event.preventDefault();
         step(1);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, step]);
+  }, [isOpen, step, forward, back]);
 
   // After the hooks, so the hook order stays stable for every render.
   if (images.length === 0) return null;
@@ -54,7 +60,7 @@ function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
             <li key={image.path} className="shrink-0">
               <button
                 type="button"
-                aria-label={`Open image ${position + 1} of ${images.length}`}
+                aria-label={t("open", { position: position + 1, total: images.length })}
                 onClick={() => {
                   setIndex(position);
                   setIsOpen(true);
@@ -64,7 +70,7 @@ function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
                 <Image
                   fill
                   sizes="208px"
-                  alt={`${title} thumbnail ${position + 1}`}
+                  alt={t("thumbnailAlt", { title, position: position + 1 })}
                   className="object-cover"
                   src={thumbSrc}
                 />
@@ -83,7 +89,7 @@ function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
       >
         <Modal.Container placement="center" size="cover">
           <Modal.Dialog
-            aria-label={`${title} images`}
+            aria-label={t("dialog", { title })}
             className="relative z-50 mx-1 my-1 flex h-full max-h-[90dvh] w-full max-w-[92dvw] flex-col gap-0 overflow-hidden rounded-[14px] bg-surface p-0 shadow-nextui-sm sm:mx-6 sm:my-10"
           >
             <Modal.Header className="flex flex-initial flex-row items-center gap-3 px-6 py-4">
@@ -109,7 +115,7 @@ function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
                   />
                 </svg>
               </Modal.CloseTrigger>
-              <span className="text-sm text-white/60">{`${index + 1} / ${images.length}`}</span>
+              <span dir="ltr" className="text-sm text-white/60">{`${index + 1} / ${images.length}`}</span>
             </Modal.Header>
 
             <Modal.Body className="flex h-full w-full flex-1 flex-col gap-3 px-6 py-2">
@@ -118,7 +124,7 @@ function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
                   <Image
                     fill
                     sizes="92vw"
-                    alt={`${title} image ${index + 1}`}
+                    alt={t("imageAlt", { title, position: index + 1 })}
                     className="object-contain"
                     src={fullSrc}
                   />
@@ -129,19 +135,19 @@ function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
             <Modal.Footer className="flex flex-initial items-center justify-center gap-4 px-6 py-4">
               <button
                 type="button"
-                aria-label="Previous image"
+                aria-label={t("previous")}
                 onClick={() => step(-1)}
                 className={ARROW_BUTTON_CLASSES}
               >
-                &larr;
+                <span aria-hidden className="inline-block rtl:-scale-x-100">&larr;</span>
               </button>
               <button
                 type="button"
-                aria-label="Next image"
+                aria-label={t("next")}
                 onClick={() => step(1)}
                 className={ARROW_BUTTON_CLASSES}
               >
-                &rarr;
+                <span aria-hidden className="inline-block rtl:-scale-x-100">&rarr;</span>
               </button>
             </Modal.Footer>
           </Modal.Dialog>

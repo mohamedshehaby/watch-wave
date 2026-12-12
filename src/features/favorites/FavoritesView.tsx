@@ -1,5 +1,6 @@
 import React from "react";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import Heading from "@/components/Heading";
@@ -16,14 +17,18 @@ async function FavoritesView({ find = {} }: { find?: LibraryFind }) {
   const user = await getCurrentUser();
   if (!user) redirect(await localized(paths.auth()));
 
-  const [favorites, ratingMap] = await Promise.all([getFavorites(undefined, find), getRatingMap()]);
+  const [favorites, ratingMap, t] = await Promise.all([
+    getFavorites(undefined, find),
+    getRatingMap(),
+    getTranslations("details.favorites"),
+  ]);
   // Only a search that found nothing has to ask whether there is anything to search.
   const noMatches =
     favorites.length === 0 && isFiltered(find) && (await getLibraryCounts()).favorites > 0;
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <Heading as="h2">My Favorites</Heading>
+      <Heading as="h2">{t("heading")}</Heading>
       {(favorites.length > 0 || noMatches) && (
         <LibraryToolbar target={{ page: "favorites" }} find={find} matches={favorites.length} />
       )}

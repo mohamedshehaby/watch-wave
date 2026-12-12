@@ -1,1 +1,83 @@
-{}
+{
+  "meta": {
+    "movieFallback": "فيلم"
+  },
+  "facts": {
+    "partOf": "جزء من <bdi>{name}</bdi>"
+  },
+  "crew": {
+    "directedBy": "إخراج",
+    "writtenBy": "تأليف",
+    "createdBy": "ابتكار",
+    "separator": "،"
+  },
+  "certification": {
+    "us": "التصنيف العمري في الولايات المتحدة",
+    "usReleased": "التصنيف العمري في الولايات المتحدة، تاريخ الإصدار {date}"
+  },
+  "links": {
+    "officialSite": "الموقع الرسمي: {name}",
+    "on": "{name} على {service}"
+  },
+  "gallery": {
+    "images": "الصور"
+  },
+  "keywords": {
+    "heading": "الكلمات المفتاحية"
+  },
+  "reviews": {
+    "heading": "المراجعات"
+  },
+  "videos": {
+    "heading": "الإعلانات التشويقية",
+    "empty": "لا توجد إعلانات تشويقية"
+  },
+  "whereToWatch": {
+    "heading": "أين تشاهد",
+    "credit": "البيانات من JustWatch",
+    "country": "البلد: {country} · <link>{saved, select, yes {تغيير} other {اختر بلدك}}</link>",
+    "yours": "خدماتك",
+    "stream": "بثّ",
+    "rent": "استئجار",
+    "buy": "شراء",
+    "notOnYours": "غير متوفّر على خدماتك.",
+    "noInfo": "لا توجد معلومات عن البثّ في هذا البلد بعد."
+  },
+  "favorites": {
+    "heading": "مفضّلتي",
+    "empty": "لا توجد أعمال في المفضّلة بعد."
+  },
+  "rated": {
+    "empty": "لم تقيّم أي عمل بعد."
+  },
+  "client": {
+    "breadcrumbs": {
+      "label": "مسار التنقّل"
+    },
+    "lightbox": {
+      "open": "فتح الصورة {position} من {total}",
+      "thumbnailAlt": "{title}: الصورة المصغّرة {position}",
+      "dialog": "صور {title}",
+      "imageAlt": "{title}: الصورة {position}",
+      "previous": "الصورة السابقة",
+      "next": "الصورة التالية"
+    },
+    "favorite": {
+      "add": "إضافة إلى المفضّلة",
+      "remove": "إزالة من المفضّلة"
+    },
+    "rating": {
+      "rate": "تقييم هذا العمل",
+      "change": "تقييمك: {value} من 10. تغيير التقييم",
+      "label": "تقييمك",
+      "star": "تقييم {value} من 10",
+      "clear": "مسح التقييم"
+    },
+    "collection": {
+      "progress": "{watched, plural, zero {لم تشاهد أي فيلم من أصل {total}.} one {شاهدتَ فيلمًا واحدًا من أصل {total}.} two {شاهدتَ فيلمين من أصل {total}.} few {شاهدتَ {watched} أفلام من أصل {total}.} many {شاهدتَ {watched} فيلمًا من أصل {total}.} other {شاهدتَ {watched} فيلم من أصل {total}.}}"
+    },
+    "errors": {
+      "favorites": "تعذّر تحميل المفضّلة حاليًا."
+    }
+  }
+}

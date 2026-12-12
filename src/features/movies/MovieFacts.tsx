@@ -1,4 +1,4 @@
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import React from "react";
 import { formatDate, formatRuntime } from "@/lib/utils";
 import type { MovieDetails } from "@/lib/types";
@@ -15,6 +15,7 @@ function MovieFacts({
   links?: React.ReactNode;
 }) {
   const locale = useLocale();
+  const t = useTranslations("details.facts");
   const release = formatDate(movie.releaseDate, locale);
   const runtime = formatRuntime(movie.runtime, locale);
 
@@ -31,13 +32,13 @@ function MovieFacts({
           {certification}
         </div>
       )}
-      {movie.tagline && <p className="italic text-white/50">{movie.tagline}</p>}
+      {movie.tagline && <p dir="auto" className="italic text-white/50">{movie.tagline}</p>}
       {movie.collection && (
         <a
           href="#collection"
           className="w-fit text-sm text-white/60 underline-offset-4 transition-colors hover:text-white/90 hover:underline"
         >
-          Part of {movie.collection.name}
+          {t.rich("partOf", { name: movie.collection.name, bdi: (chunks) => <bdi>{chunks}</bdi> })}
         </a>
       )}
       {links}

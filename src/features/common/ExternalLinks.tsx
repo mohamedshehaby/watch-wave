@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslations } from "next-intl";
 import { FaFacebookF, FaGlobe, FaImdb, FaInstagram, FaXTwitter } from "react-icons/fa6";
 import type { ExternalLinks as ExternalLinksData } from "@/lib/types";
 
@@ -20,11 +21,8 @@ const SERVICES: Service[] = [
   { key: "homepage", label: "Official site", icon: <FaGlobe size="16" /> },
 ];
 
-function accessibleLabel(service: Service, name: string): string {
-  return service.key === "homepage" ? `${name} official site` : `${name} on ${service.label}`;
-}
-
 function ExternalLinks({ links, name }: { links: ExternalLinksData; name: string }) {
+  const t = useTranslations("details.links");
   const present = SERVICES.filter((service) => links[service.key] !== null);
   if (present.length === 0) return null;
 
@@ -36,7 +34,7 @@ function ExternalLinks({ links, name }: { links: ExternalLinksData; name: string
             href={links[service.key] as string}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={accessibleLabel(service, name)}
+            aria-label={service.key === "homepage" ? t("officialSite", { name }) : t("on", { name, service: service.label })}
             className={ICON_CLASSES}
           >
             {service.icon}

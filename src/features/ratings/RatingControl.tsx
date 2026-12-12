@@ -5,6 +5,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Popover } from "@heroui/react";
 import { FaRegStar, FaStar } from "react-icons/fa6";
+import { useTranslations } from "next-intl";
 import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import RatingStars from "@/features/ratings/RatingStars";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -19,6 +20,7 @@ export default function RatingControl(props: LibraryMedia) {
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const t = useTranslations("details.client.rating");
   const saveFailedToast = useSaveFailedToast();
   const [isOpen, setIsOpen] = useState(false);
   const key = ["rating", user?.id, mediaType, tmdbId];
@@ -61,7 +63,7 @@ export default function RatingControl(props: LibraryMedia) {
   return (
     <Popover isOpen={isOpen} onOpenChange={setIsOpen}>
       <Button
-        aria-label={value === null ? "Rate this title" : `Your rating: ${value} out of 10. Change rating`}
+        aria-label={value === null ? t("rate") : t("change", { value })}
         className={TRIGGER_CLASSES}
       >
         {value === null ? (
@@ -74,7 +76,7 @@ export default function RatingControl(props: LibraryMedia) {
         )}
       </Button>
       <Popover.Content placement="bottom">
-        <Popover.Dialog aria-label="Your rating">
+        <Popover.Dialog aria-label={t("label")}>
           <RatingStars value={value} onSelect={(n) => (n === value ? setIsOpen(false) : mutate(n))} isDisabled={isPending} />
         </Popover.Dialog>
       </Popover.Content>
