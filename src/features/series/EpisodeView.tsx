@@ -114,29 +114,29 @@ async function EpisodeView({
       />
 
       <section className="flex flex-col gap-6">
-        <div className="relative aspect-video w-full overflow-hidden rounded-[14px] bg-[#27272a] shadow-nextui-md">
+        <div className="relative aspect-video w-full overflow-hidden rounded-[14px] bg-surface-secondary shadow-nextui-md">
           {src ? (
             <Image fill sizes="100vw" priority alt={episode.name} className="object-cover" src={src} />
           ) : (
-            <span className="flex h-full w-full items-center justify-center px-4 text-center text-xl font-semibold text-white/50">
+            <span className="flex h-full w-full items-center justify-center px-4 text-center text-xl font-semibold text-ink-a50">
               {episode.name}
             </span>
           )}
         </div>
 
         <div className="flex flex-col gap-4">
-          <span className="text-sm text-white/50">
+          <span className="text-sm text-ink-a50">
             {t.rich("context", {
               season: seasonDetails.name,
               number: episode.episodeNumber,
               bdi: (chunks) => <bdi>{chunks}</bdi>,
             })}
           </span>
-          <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">
+          <h1 className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">
             <bdi>{episode.name}</bdi>
           </h1>
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/60">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-ink/60">
             {airDate && <span>{airDate}</span>}
             {episode.runtime ? <span>{tSeason("runtime", { minutes: episode.runtime })}</span> : null}
             {episode.rating > 0 && (
@@ -150,7 +150,7 @@ async function EpisodeView({
           <EpisodeWatchToggle showId={show.id} seasonNumber={season} episodeNumber={number} variant="page" />
 
           {episode.overview && (
-            <p dir="auto" className="whitespace-pre-line text-sm leading-relaxed text-white/80 lg:text-base">
+            <p dir="auto" className="whitespace-pre-line text-sm leading-relaxed text-ink/80 lg:text-base">
               {episode.overview}
             </p>
           )}
@@ -170,12 +170,12 @@ async function EpisodeView({
 
       <nav
         aria-label={t("navigation")}
-        className="flex items-center justify-between gap-4 border-t border-white/10 pt-6"
+        className="flex items-center justify-between gap-4 border-t border-ink/10 pt-6"
       >
         {previous !== null ? (
           <Link
             href={paths.episode(seriesId, season, previous)}
-            className="text-sm text-white/70 underline-offset-4 transition-colors hover:text-white hover:underline"
+            className="text-sm text-ink/70 underline-offset-4 transition-colors hover:text-ink hover:underline"
           >
             {t("previous", { number: previous })}
           </Link>
@@ -185,7 +185,7 @@ async function EpisodeView({
         {next !== null ? (
           <Link
             href={paths.episode(seriesId, season, next)}
-            className="text-sm text-white/70 underline-offset-4 transition-colors hover:text-white hover:underline"
+            className="text-sm text-ink/70 underline-offset-4 transition-colors hover:text-ink hover:underline"
           >
             {t("next", { number: next })}
           </Link>

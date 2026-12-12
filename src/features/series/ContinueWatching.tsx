@@ -75,7 +75,7 @@ async function ContinueWatching() {
                 href={paths.episode(show.id, next.seasonNumber, next.episodeNumber)}
                 className="group relative flex w-[160px] shrink-0 flex-col gap-2 text-foreground"
               >
-                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[14px] bg-[#27272a] shadow-nextui-md">
+                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[14px] bg-surface-secondary shadow-nextui-md">
                   {src ? (
                     <Image
                       fill
@@ -85,14 +85,14 @@ async function ContinueWatching() {
                       src={src}
                     />
                   ) : (
-                    <span className="flex h-full w-full items-center justify-center px-2 text-center text-sm font-semibold text-white/50">
+                    <span className="flex h-full w-full items-center justify-center px-2 text-center text-sm font-semibold text-ink-a50">
                       {show.title}
                     </span>
                   )}
                 </div>
                 <div className="flex flex-col">
-                  <bdi className="truncate text-sm font-medium text-white/90">{show.title}</bdi>
-                  <span className="truncate text-xs text-white/60">
+                  <bdi className="truncate text-sm font-medium text-ink/90">{show.title}</bdi>
+                  <span className="truncate text-xs text-ink/60">
                     {t("next", { season: next.seasonNumber, episode: next.episodeNumber })}
                   </span>
                 </div>

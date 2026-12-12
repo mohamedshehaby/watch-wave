@@ -32,7 +32,7 @@ async function NetworkView({ networkId, page }: { networkId: number; page: numbe
             src={src}
           />
         )}
-        <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">
+        <h1 className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">
           {t.rich("network.heading", { name: network.name, bdi: (chunks) => <bdi>{chunks}</bdi> })}
         </h1>
       </div>

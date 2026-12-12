@@ -46,7 +46,7 @@ async function SeasonView({
       />
 
       <section className="flex flex-col gap-8 md:flex-row">
-        <div className="relative aspect-[2/3] w-[200px] shrink-0 overflow-hidden rounded-[14px] bg-[#27272a] shadow-nextui-md md:w-[280px]">
+        <div className="relative aspect-[2/3] w-[200px] shrink-0 overflow-hidden rounded-[14px] bg-surface-secondary shadow-nextui-md md:w-[280px]">
           {src ? (
             <Image
               fill
@@ -57,23 +57,23 @@ async function SeasonView({
               src={src}
             />
           ) : (
-            <span className="flex h-full w-full items-center justify-center px-4 text-center text-xl font-semibold text-white/50">
+            <span className="flex h-full w-full items-center justify-center px-4 text-center text-xl font-semibold text-ink-a50">
               {season.name}
             </span>
           )}
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
-          <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">
+          <h1 className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">
             <bdi>{season.name}</bdi>
           </h1>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/60">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-ink/60">
             <span>{show.title}</span>
             {airDate && <span>{airDate}</span>}
             <span>{t("episodeCount", { count: season.episodeCount })}</span>
           </div>
           {season.overview && (
-            <p dir="auto" className="whitespace-pre-line text-sm leading-relaxed text-white/80 lg:text-base">
+            <p dir="auto" className="whitespace-pre-line text-sm leading-relaxed text-ink/80 lg:text-base">
               {season.overview}
             </p>
           )}

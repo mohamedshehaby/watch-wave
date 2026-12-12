@@ -17,7 +17,7 @@ function NetworkRow({ networks }: { networks: Network[] }) {
             <Link
               href={paths.network(network.id)}
               aria-label={network.name}
-              className="flex h-10 items-center gap-2 rounded-[10px] bg-[#27272a] px-3 transition-colors hover:bg-[#3f3f46]"
+              className="flex h-10 items-center gap-2 rounded-[10px] bg-surface-secondary px-3 transition-colors hover:bg-default"
             >
               {src ? (
                 <Image
@@ -28,7 +28,7 @@ function NetworkRow({ networks }: { networks: Network[] }) {
                   src={src}
                 />
               ) : (
-                <span className="text-sm text-white/80">{network.name}</span>
+                <span className="text-sm text-ink/80">{network.name}</span>
               )}
             </Link>
           </li>

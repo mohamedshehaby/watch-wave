@@ -38,7 +38,7 @@ function SeasonPicker({
                 href={paths.season(seriesId, season.seasonNumber)}
                 className="group flex w-[160px] shrink-0 flex-col gap-2 text-foreground"
               >
-                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[14px] bg-[#27272a] shadow-nextui-md">
+                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[14px] bg-surface-secondary shadow-nextui-md">
                   {src ? (
                     <Image
                       fill
@@ -48,19 +48,19 @@ function SeasonPicker({
                       src={src}
                     />
                   ) : (
-                    <span className="flex h-full w-full items-center justify-center px-2 text-center text-sm font-semibold text-white/50">
+                    <span className="flex h-full w-full items-center justify-center px-2 text-center text-sm font-semibold text-ink-a50">
                       {season.name}
                     </span>
                   )}
                 </div>
                 <div className="flex flex-col">
-                  <bdi className="truncate text-sm font-medium text-white/90">
+                  <bdi className="truncate text-sm font-medium text-ink/90">
                     {season.name}
                   </bdi>
-                  <span className="truncate text-xs text-white/60">
+                  <span className="truncate text-xs text-ink/60">
                     {t("episodeCount", { count: season.episodeCount })}
                   </span>
-                  {year && <span className="truncate text-xs text-white/40">{year}</span>}
+                  {year && <span className="truncate text-xs text-ink-a40">{year}</span>}
                 </div>
               </Link>
             </li>

@@ -21,12 +21,12 @@ function SeriesFacts({
 
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/60">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink/60">
         <span>{t("counts", { seasons: show.numberOfSeasons, episodes: show.numberOfEpisodes })}</span>
         {firstAired && <span>{t("firstAired", { date: firstAired })}</span>}
         {certification}
       </div>
-      {show.tagline && <p dir="auto" className="italic text-white/50">{show.tagline}</p>}
+      {show.tagline && <p dir="auto" className="italic text-ink-a50">{show.tagline}</p>}
       <NetworkRow networks={show.networks} />
       {links}
     </section>

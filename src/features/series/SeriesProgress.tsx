@@ -15,7 +15,7 @@ export default function SeriesProgress({ showId, seasons }: Props) {
   const n = Math.min(count, total);
   if (!ready || n < 1) return null;
   return (
-    <p data-series-progress className="text-sm text-white/60">
+    <p data-series-progress className="text-sm text-ink/60">
       {t("episodesWatched", { watched: n, total })}
     </p>
   );

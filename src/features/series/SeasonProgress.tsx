@@ -29,7 +29,7 @@ export default function SeasonProgress({ showId, seasonNumber, seasonAirDate, ep
         </ProgressBar.Track>
       </ProgressBar>
       <div className="flex flex-wrap items-center gap-4">
-        <span className="text-sm text-white/60">{t("watched", { watched: n, total: m })}</span>
+        <span className="text-sm text-ink/60">{t("watched", { watched: n, total: m })}</span>
         <Button
           size="sm"
           variant="secondary"

@@ -25,9 +25,9 @@ function EpisodeCard({
     <div className="group/ep relative">
       <Link
         href={paths.episode(seriesId, episode.seasonNumber, episode.episodeNumber)}
-        className="group flex flex-col gap-4 rounded-[14px] bg-[#27272a]/40 p-3 text-foreground transition hover:bg-[#27272a] sm:flex-row"
+        className="group flex flex-col gap-4 rounded-[14px] bg-surface-secondary/40 p-3 text-foreground transition hover:bg-surface-secondary sm:flex-row"
       >
-        <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-[10px] bg-[#27272a] sm:w-[220px]">
+        <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-[10px] bg-surface-secondary sm:w-[220px]">
           {src ? (
             <Image
               fill
@@ -37,7 +37,7 @@ function EpisodeCard({
               src={src}
             />
           ) : (
-            <span className="flex h-full w-full items-center justify-center text-3xl font-semibold text-white/30">
+            <span className="flex h-full w-full items-center justify-center text-3xl font-semibold text-ink-a30">
               {episode.episodeNumber}
             </span>
           )}
@@ -46,11 +46,11 @@ function EpisodeCard({
         <div className="flex min-w-0 flex-col gap-2">
           {/* Clears the corner watch checkbox (sm up) only when it renders, so signed-out layout is untouched. */}
           <div className="flex items-baseline gap-3 sm:group-has-[input]/ep:pe-8">
-            <span className="text-lg font-semibold text-white/40">{episode.episodeNumber}</span>
-            <h3 dir="auto" className="truncate text-lg font-medium text-white/90">{episode.name}</h3>
+            <span className="text-lg font-semibold text-ink-a40">{episode.episodeNumber}</span>
+            <h3 dir="auto" className="truncate text-lg font-medium text-ink/90">{episode.name}</h3>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/60">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink/60">
             {airDate && <span>{airDate}</span>}
             {episode.runtime ? <span>{t("runtime", { minutes: episode.runtime })}</span> : null}
             {episode.rating > 0 && (
@@ -62,7 +62,7 @@ function EpisodeCard({
           </div>
 
           {episode.overview && (
-            <p dir="auto" className="line-clamp-3 text-sm leading-relaxed text-white/70">
+            <p dir="auto" className="line-clamp-3 text-sm leading-relaxed text-ink/70">
               {episode.overview}
             </p>
           )}
