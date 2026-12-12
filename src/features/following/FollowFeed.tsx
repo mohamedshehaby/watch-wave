@@ -119,8 +119,13 @@ async function FollowFeed({ people, watched }: { people: FollowedPerson[]; watch
     );
   }
 
+  // An English page names everyone as TMDB does in English; the stored snapshot may be Arabic (followed from /ar).
+  const english = toLocale(locale) === "en";
   const { recent, soon } = buildFollowFeed(
-    loaded.map(({ item, value }) => ({ person: { ...item, creditedName: value.name }, credits: value.credits })),
+    loaded.map(({ item, value }) => ({
+      person: { ...item, name: english && value.name.trim() ? value.name : item.name, creditedName: value.name },
+      credits: value.credits,
+    })),
     new Set(watched),
     todayIso(),
   );
