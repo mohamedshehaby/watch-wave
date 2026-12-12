@@ -18,14 +18,14 @@
   "client": {
     "filters": {
       "type": "الفئة",
-      "anyType": "كل الفئات",
+      "anyType": "أي فئة",
       "movies": "أفلام",
       "series": "مسلسلات",
       "time": "المدة",
       "anyLength": "أي مدة",
       "upTo": "حتى {runtime}",
       "genre": "النوع",
-      "anyGenre": "كل الأنواع",
+      "anyGenre": "أي نوع",
       "reset": "مسح عوامل التصفية"
     },
     "card": {
