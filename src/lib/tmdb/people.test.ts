@@ -3,7 +3,7 @@ import personFixture from "./__fixtures__/person-287.json";
 import creditsFixture from "./__fixtures__/person-287-combined-credits.json";
 import gilliganFixture from "./__fixtures__/person-66633-combined-credits.json";
 import popularFixture from "./__fixtures__/person-popular-1.json";
-import bothLanguages from "@/features/following/__fixtures__/person-287-feed-en-ar.json";
+import bothLanguages from "./__fixtures__/person-287-feed-en-ar.json";
 import movieGenres from "./__fixtures__/genres-movie.json";
 import tvGenres from "./__fixtures__/genres-tv.json";
 import {
