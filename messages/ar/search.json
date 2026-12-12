@@ -1,1 +1,34 @@
-{}
+{
+  "meta": {
+    "title": "بحث",
+    "results": "نتائج البحث عن «{query}»"
+  },
+  "page": {
+    "title": "بحث",
+    "results": "نتائج البحث عن «<q>{query}</q>»",
+    "prompt": "ابحث عن أفلام ومسلسلات ومشاهير",
+    "empty": "لا توجد نتائج عن «<q>{query}</q>»"
+  },
+  "client": {
+    "error": {
+      "message": "تعذّر تحميل نتائج البحث حاليًا."
+    },
+    "tabs": {
+      "label": "نوع نتائج البحث",
+      "tab": "{kind, select, movie {الأفلام} tv {المسلسلات} other {المشاهير}} ({count} في هذه الصفحة)"
+    },
+    "palette": {
+      "placeholder": "ابحث عن أفلام ومسلسلات ومشاهير...",
+      "results": "نتائج البحث",
+      "unavailable": "البحث غير متاح حاليًا",
+      "count": "{count, plural, zero {لا توجد نتائج} one {نتيجة واحدة} two {نتيجتان} few {{count} نتائج} many {{count} نتيجة} other {{count} نتيجة}}",
+      "searchAll": "عرض كل نتائج البحث عن «<q>{query}</q>»",
+      "kind": {
+        "movie": "فيلم",
+        "tv": "مسلسل",
+        "person": "شخص"
+      },
+      "department": "{department, select, Acting {التمثيل} Directing {الإخراج} Writing {الكتابة} Production {الإنتاج} Editing {المونتاج} Sound {الصوت} Camera {التصوير} Art {الإدارة الفنية} Lighting {الإضاءة} Crew {فريق العمل} Creator {مبتكر العمل} other {{department}}}"
+    }
+  }
+}

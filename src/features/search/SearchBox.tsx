@@ -72,9 +72,10 @@ function SearchBoxInner({ id, className }: { id: string; className?: string }) {
         type="search"
         value={value}
         onChange={(event) => setValue(event.target.value)}
+        dir="auto"
         placeholder={t("placeholder")}
         aria-label={t("inputLabel")}
-        className="w-full min-w-0 bg-transparent text-sm text-white placeholder:text-white/40 outline-none"
+        className="w-full min-w-0 bg-transparent text-sm text-white placeholder:text-white/40 outline-none rtl:placeholder-shown:[direction:rtl]"
       />
       <button
         type="submit"

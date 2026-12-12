@@ -1,1 +1,34 @@
-{}
+{
+  "meta": {
+    "title": "Search",
+    "results": "Search results for “{query}”"
+  },
+  "page": {
+    "title": "Search",
+    "results": "Search results for “<q>{query}</q>”",
+    "prompt": "Search for movies, series and people",
+    "empty": "No results for “<q>{query}</q>”"
+  },
+  "client": {
+    "error": {
+      "message": "Could not load search results right now."
+    },
+    "tabs": {
+      "label": "Search result type",
+      "tab": "{kind, select, movie {Movies} tv {Series} other {People}} ({count} on this page)"
+    },
+    "palette": {
+      "placeholder": "Search movies, series and people...",
+      "results": "Search results",
+      "unavailable": "Search is unavailable",
+      "count": "{count, plural, =0 {No results} one {# result} other {# results}}",
+      "searchAll": "Search all results for “<q>{query}</q>”",
+      "kind": {
+        "movie": "Movie",
+        "tv": "Series",
+        "person": "Person"
+      },
+      "department": "{department, select, other {{department}}}"
+    }
+  }
+}

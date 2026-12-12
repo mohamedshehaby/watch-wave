@@ -23,15 +23,15 @@ describe("buildPaletteRows", () => {
     expect(rows.slice(0, 3)).toEqual([
       {
         key: "movie-603", href: "/movies/603", title: "The Matrix", subtitle: "1999",
-        kindLabel: "Movie", imageUrl: "https://image.tmdb.org/t/p/w342/m.jpg",
+        kindLabel: "movie", imageUrl: "https://image.tmdb.org/t/p/w342/m.jpg",
       },
       {
         key: "tv-1", href: "/series/1", title: "The Matrix Series", subtitle: "2003",
-        kindLabel: "Series", imageUrl: null,
+        kindLabel: "tv", imageUrl: null,
       },
       {
         key: "person-6384", href: "/people/6384", title: "Keanu Reeves", subtitle: "Acting",
-        kindLabel: "Person", imageUrl: "https://image.tmdb.org/t/p/w185/k.jpg",
+        kindLabel: "person", imageUrl: "https://image.tmdb.org/t/p/w185/k.jpg",
       },
     ]);
   });
@@ -41,7 +41,9 @@ describe("buildPaletteRows", () => {
     const last = rows[rows.length - 1];
     expect(last.key).toBe(SEARCH_ALL_ROW_KEY);
     expect(last.href).toBe("/search?q=matrix");
-    expect(last.title).toBe("Search all results for “matrix”");
+    // The palette words the row ("Search all results for …"); the row carries the trimmed query.
+    expect(last.title).toBe("matrix");
+    expect(last.kindLabel).toBe("");
   });
 
   it("keeps the search-all row even when there are no hits", () => {

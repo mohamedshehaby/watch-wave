@@ -4,10 +4,10 @@ import { paths } from "@/app/paths";
 import Image from "next/image";
 import { useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import {
-  PALETTE_RESULT_LIMIT, buildPaletteRows, moveActiveIndex,
+  PALETTE_RESULT_LIMIT, SEARCH_ALL_ROW_KEY, buildPaletteRows, moveActiveIndex,
 } from "@/features/search/paletteRows";
 import type { Paginated, SearchHit } from "@/lib/types";
 
@@ -40,6 +40,8 @@ async function fetchHits(query: string, locale: string): Promise<SearchHit[]> {
  */
 function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
   const router = useRouter();
+  const t = useTranslations("search.client.palette");
+  const tSearch = useTranslations("common.search");
   const [value, setValue] = useState("");
   const locale = useLocale();
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -118,10 +120,8 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
 
   const hitCount = rows.length > 0 ? rows.length - 1 : 0;
   let status = "";
-  if (isError) status = "Search is unavailable";
-  else if (data && debouncedQuery) {
-    status = hitCount === 0 ? "No results" : `${hitCount} ${hitCount === 1 ? "result" : "results"}`;
-  }
+  if (isError) status = t("unavailable");
+  else if (data && debouncedQuery) status = t("count", { count: hitCount });
 
   return (
     <div className="flex w-full flex-col gap-2">
@@ -132,14 +132,15 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
         value={value}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={onKeyDown}
-        placeholder="Search movies, series and people..."
-        aria-label="Search movies, series and people"
+        dir="auto"
+        placeholder={t("placeholder")}
+        aria-label={tSearch("inputLabel")}
         role="combobox"
         aria-controls={LISTBOX_ID}
         aria-expanded={rows.length > 0}
         aria-autocomplete="list"
         aria-activedescendant={activeOptionId}
-        className="h-11 w-full rounded-[8px] bg-[#27272a] px-3 text-base text-white outline-none placeholder:text-white/40 focus:ring-1 focus:ring-white/40"
+        className="h-11 w-full rounded-[8px] bg-[#27272a] px-3 text-base text-white outline-none placeholder:text-white/40 focus:ring-1 focus:ring-white/40 rtl:placeholder-shown:[direction:rtl]"
       />
 
       <div role="status" aria-live="polite" className={isError ? "py-8 text-center text-sm text-white/60" : "sr-only"}>
@@ -150,7 +151,7 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
         <ul
           id={LISTBOX_ID}
           role="listbox"
-          aria-label="Search results"
+          aria-label={t("results")}
           className="max-h-[60vh] overflow-y-auto"
         >
           {rows.map((row, index) => (
@@ -170,11 +171,19 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
                   <Image fill alt="" src={row.imageUrl} className="object-cover" />
                 )}
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm text-white/90">{row.title}</span>
-              {row.subtitle && <span className="shrink-0 text-xs text-white/50">{row.subtitle}</span>}
+              <span className="min-w-0 flex-1 truncate text-sm text-white/90">
+                {row.key === SEARCH_ALL_ROW_KEY
+                  ? t.rich("searchAll", { query: row.title, q: (chunks) => <bdi>{chunks}</bdi> })
+                  : <bdi>{row.title}</bdi>}
+              </span>
+              {row.subtitle && (
+                <span className="shrink-0 text-xs text-white/50">
+                  {row.kindLabel === "person" ? t("department", { department: row.subtitle }) : row.subtitle}
+                </span>
+              )}
               {row.kindLabel && (
                 <span className="shrink-0 rounded-full border border-white/15 px-2 py-0.5 text-[10px] uppercase tracking-wide text-white/50">
-                  {row.kindLabel}
+                  {t(`kind.${row.kindLabel}`)}
                 </span>
               )}
             </li>

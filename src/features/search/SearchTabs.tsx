@@ -3,13 +3,8 @@ import React from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { Tabs } from "@heroui/react";
+import { useTranslations } from "next-intl";
 import { KIND_ORDER, type HitCounts, type SearchHit } from "@/lib/types";
-
-const TAB_LABEL: Record<SearchHit["kind"], string> = {
-  movie: "Movies",
-  tv: "Series",
-  person: "People",
-};
 
 /**
  * TMDB's /search/multi paginates across all three kinds together, so a count
@@ -25,6 +20,7 @@ function SearchTabs({
   counts: HitCounts;
   activeTab: SearchHit["kind"];
 }) {
+  const t = useTranslations("search.client.tabs");
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -39,10 +35,10 @@ function SearchTabs({
   return (
     <Tabs selectedKey={activeTab} onSelectionChange={(key) => selectTab(key as SearchHit["kind"])}>
       <Tabs.ListContainer>
-        <Tabs.List aria-label="Search result type">
+        <Tabs.List aria-label={t("label")}>
           {KIND_ORDER.map((kind) => (
             <Tabs.Tab key={kind} id={kind}>
-              {`${TAB_LABEL[kind]} (${counts[kind]} on this page)`}
+              {t("tab", { kind, count: counts[kind] })}
               <Tabs.Indicator />
             </Tabs.Tab>
           ))}
