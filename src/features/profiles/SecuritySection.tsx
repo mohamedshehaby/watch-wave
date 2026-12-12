@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { paths } from "@/app/paths";
 import { localizeHref } from "@/i18n/href";
+import { SettingsCard, SettingsRow } from "@/features/profiles/SettingsCard";
 import LabeledTextField from "@/features/auth/LabeledTextField";
 import { confirmDropNoteDrafts } from "@/features/notes/noteDrafts";
 import { changePassword, setPassword, signOutEverywhere } from "@/lib/actions/account";
@@ -60,11 +61,13 @@ function PasswordForm({ email, hasPassword }: Props) {
   const formError = error && error !== "wrongPassword" && error !== "passwordTooShort" ? error : null;
 
   return (
-    <form aria-labelledby="security-password" className="flex max-w-sm flex-col gap-3" onSubmit={(e) => void submit(e)}>
-      <h3 className="font-semibold" id="security-password">
-        {t(`${mode}.title`)}
-      </h3>
-      <p className="text-sm text-muted">{t(`${mode}.note`)}</p>
+    <form aria-labelledby="security-password" className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
+      <div className="flex flex-col gap-0.5">
+        <h3 className="font-semibold" id="security-password">
+          {t(`${mode}.title`)}
+        </h3>
+        <p className="text-sm text-muted">{t(`${mode}.note`)}</p>
+      </div>
       {hasPassword && (
         <LabeledTextField
           autoComplete="current-password"
@@ -90,9 +93,11 @@ function PasswordForm({ email, hasPassword }: Props) {
           {t(`errors.${formError}`)}
         </p>
       )}
-      <Button className="self-start" isPending={pending} type="submit">
-        {t(`${mode}.submit`)}
-      </Button>
+      <div className="flex justify-end">
+        <Button isPending={pending} type="submit">
+          {t(`${mode}.submit`)}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -132,11 +137,16 @@ function SignOutEverywhere() {
   }
 
   return (
-    <div className="flex flex-col items-start gap-3">
-      <p className="text-sm text-muted">{t("note")}</p>
-      <Button onPress={() => onOpenChange(true)} variant="secondary">
-        {t("button")}
-      </Button>
+    <>
+      <SettingsRow
+        action={
+          <Button onPress={() => onOpenChange(true)} variant="tertiary">
+            {t("button")}
+          </Button>
+        }
+        description={t("note")}
+        title={t("button")}
+      />
 
       <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
         <AlertDialog.Container>
@@ -163,7 +173,7 @@ function SignOutEverywhere() {
           </AlertDialog.Dialog>
         </AlertDialog.Container>
       </AlertDialog.Backdrop>
-    </div>
+    </>
   );
 }
 
@@ -171,13 +181,12 @@ function SignOutEverywhere() {
 function SecuritySection(props: Props) {
   const t = useTranslations("account.client.security");
   return (
-    <section aria-labelledby="security" className="flex flex-col gap-6">
-      <h2 className="scroll-mt-28 text-xl font-semibold" id="security">
-        {t("title")}
-      </h2>
+    <SettingsCard description={t("description")} id="security" title={t("title")}>
       <PasswordForm {...props} />
-      <SignOutEverywhere />
-    </section>
+      <div className="border-t border-ink/10 pt-5">
+        <SignOutEverywhere />
+      </div>
+    </SettingsCard>
   );
 }
 

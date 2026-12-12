@@ -10,12 +10,22 @@
       "watched": "Watched",
       "ratings": "Ratings"
     },
-    "seeStats": "See your stats"
+    "seeStats": "See your stats",
+    "subtitle": "Your profile, your settings and your data, in one place.",
+    "profileTitle": "Profile",
+    "danger": {
+      "title": "Danger zone",
+      "description": "Sign out of this browser, or delete your account for good."
+    }
   },
   "data": {
     "title": "Your data",
     "description": "Bring your ratings and watchlist from IMDb or Letterboxd, or download everything you've saved here.",
-    "import": "Import from IMDb or Letterboxd"
+    "import": "Import from IMDb or Letterboxd",
+    "importTitle": "Import",
+    "importNote": "CSV files of ratings and watchlists from IMDb or Letterboxd.",
+    "exportTitle": "Download",
+    "exportNote": "Everything you have saved here, in one JSON file."
   },
   "whereToWatch": {
     "title": "Where you watch",
@@ -24,7 +34,8 @@
   },
   "preferences": {
     "title": "Preferences",
-    "loadFailed": "Couldn't load your preferences. Try again later."
+    "loadFailed": "Couldn't load your preferences. Try again later.",
+    "description": "Where you land after signing in, your favorite genres and how episodes are shown."
   },
   "welcome": {
     "metaTitle": "Welcome",
@@ -46,7 +57,9 @@
       "confirmLabel": "Type your email to confirm",
       "mismatch": "That email does not match this account.",
       "failed": "Could not delete account, try again.",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "signOutNote": "Sign out of Watch Wave in this browser.",
+      "deleteNote": "Permanently delete your account and your library."
     },
     "verify": {
       "title": "Verify your email",
@@ -117,7 +130,8 @@
         "warning": "You will be signed out on every device, including this one, and will need to sign in again.",
         "failed": "Could not sign you out, try again.",
         "cancel": "Cancel"
-      }
+      },
+      "description": "Your password and the devices you are signed in on."
     },
     "preferences": {
       "language": {
@@ -152,6 +166,15 @@
       "saved": "Saved your preferences.",
       "saveAndContinue": "Save and continue",
       "skip": "Skip for now"
+    },
+    "nav": {
+      "label": "Account sections",
+      "profile": "Profile",
+      "whereToWatch": "Where you watch",
+      "preferences": "Preferences",
+      "security": "Security",
+      "data": "Your data",
+      "danger": "Danger zone"
     }
   }
 }

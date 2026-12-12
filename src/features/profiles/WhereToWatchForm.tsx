@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, toast } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { useSaveFailedToast } from "@/features/common/saveFailedToast";
+import { SettingsFooter } from "@/features/profiles/SettingsCard";
 import { CountryPicker, ServicesPicker } from "@/features/profiles/WhereToWatchPickers";
 import { getServiceCatalogue, setWatchPrefs } from "@/lib/actions/watchPrefs";
 import { MAX_SERVICES, type ServiceOption } from "@/lib/whereToWatch";
@@ -77,8 +78,8 @@ function WhereToWatchForm({
   });
 
   return (
-    <div className="flex max-w-xl flex-col gap-4">
-      <p className="text-sm text-ink/60">{t("intro")}</p>
+    <div className="flex flex-col gap-4">
+      <p className="-mt-2 text-sm text-muted">{t("intro")}</p>
       <CountryPicker
         regions={regions}
         value={region}
@@ -114,7 +115,14 @@ function WhereToWatchForm({
           {t("invalid")}
         </p>
       )}
-      <div className="flex gap-3">
+      <SettingsFooter>
+        <Button
+          isDisabled={save.isPending}
+          onPress={() => save.mutate({ region: null, providerIds: [] })}
+          variant="tertiary"
+        >
+          {t("clear")}
+        </Button>
         {/* Not "Save": signed-in/account.mjs clicks the name form's "Save" by exact name. */}
         <Button
           isDisabled={!ready}
@@ -123,14 +131,7 @@ function WhereToWatchForm({
         >
           {t("save")}
         </Button>
-        <Button
-          isDisabled={save.isPending}
-          onPress={() => save.mutate({ region: null, providerIds: [] })}
-          variant="tertiary"
-        >
-          {t("clear")}
-        </Button>
-      </div>
+      </SettingsFooter>
     </div>
   );
 }

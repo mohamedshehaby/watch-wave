@@ -32,26 +32,23 @@ function AccountNameForm({ initialName }: { initialName: string }) {
 
   return (
     <form
-      className="flex items-end gap-3"
+      className="flex flex-col gap-2"
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate();
       }}
     >
-      <TextField
-        className="w-full max-w-sm"
-        isInvalid={invalid}
-        name="name"
-        onChange={setName}
-        value={name}
-      >
-        <Label>{t("label")}</Label>
-        <Input />
-        <FieldError>{t("invalid")}</FieldError>
-      </TextField>
-      <Button isPending={save.isPending} type="submit">
-        {t("save")}
-      </Button>
+      <div className="flex items-start gap-3">
+        <TextField className="min-w-0 flex-1" isInvalid={invalid} name="name" onChange={setName} value={name}>
+          <Label>{t("label")}</Label>
+          <Input />
+          <FieldError>{t("invalid")}</FieldError>
+        </TextField>
+        {/* Pushed down by the label's height, so it lines up with the input, not the label. */}
+        <Button className="mt-6 shrink-0" isPending={save.isPending} type="submit">
+          {t("save")}
+        </Button>
+      </div>
       {save.isError && (
         <p className="text-sm text-danger" role="alert">
           {t("failed")}

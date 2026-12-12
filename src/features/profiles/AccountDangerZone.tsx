@@ -7,6 +7,7 @@ import { paths } from "@/app/paths";
 import { useLocale, useTranslations } from "next-intl";
 import { localizeHref } from "@/i18n/href";
 import { confirmDropNoteDrafts, dropNoteDrafts } from "@/features/notes/noteDrafts";
+import { SettingsRow } from "@/features/profiles/SettingsCard";
 import { deleteAccount } from "@/lib/actions/account";
 
 function AccountDangerZone({ email }: { email: string }) {
@@ -65,18 +66,31 @@ function AccountDangerZone({ email }: { email: string }) {
   }
 
   return (
-    <div className="flex gap-3">
-      <Button
-        onPress={() => {
-          if (confirmDropNoteDrafts(tMenu("unsavedNote"))) void signOut({ callbackUrl: localizeHref(paths.home(), locale) });
-        }}
-        variant="secondary"
-      >
-        {t("signOut")}
-      </Button>
-      <Button onPress={() => onOpenChange(true)} variant="danger">
-        {t("delete")}
-      </Button>
+    <>
+      <SettingsRow
+        action={
+          <Button
+            onPress={() => {
+              if (confirmDropNoteDrafts(tMenu("unsavedNote"))) void signOut({ callbackUrl: localizeHref(paths.home(), locale) });
+            }}
+            variant="tertiary"
+          >
+            {t("signOut")}
+          </Button>
+        }
+        description={t("signOutNote")}
+        title={t("signOut")}
+      />
+      <div className="border-t border-ink/10" />
+      <SettingsRow
+        action={
+          <Button onPress={() => onOpenChange(true)} variant="danger">
+            {t("delete")}
+          </Button>
+        }
+        description={t("deleteNote")}
+        title={t("delete")}
+      />
 
       <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
         <AlertDialog.Container>
@@ -123,7 +137,7 @@ function AccountDangerZone({ email }: { email: string }) {
           </AlertDialog.Dialog>
         </AlertDialog.Container>
       </AlertDialog.Backdrop>
-    </div>
+    </>
   );
 }
 

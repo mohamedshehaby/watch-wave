@@ -45,7 +45,7 @@ export function CountryPicker({
   const t = useTranslations("account.client.whereToWatch.country");
   return (
     <Autocomplete
-      className="w-full max-w-sm"
+      className="w-full"
       placeholder={t("placeholder")}
       selectionMode="single"
       value={value}
@@ -108,7 +108,7 @@ function MultiPicker({
   return (
     <div className="flex flex-col gap-3">
       <Autocomplete
-        className="w-full max-w-sm"
+        className="w-full"
         placeholder={labels.placeholder}
         selectionMode="multiple"
         isDisabled={isDisabled}

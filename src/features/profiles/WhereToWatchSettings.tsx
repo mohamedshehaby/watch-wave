@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import { headers } from "next/headers";
 import { useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
+import { SettingsCard, SettingsFooter } from "@/features/profiles/SettingsCard";
 import WhereToWatchClear from "@/features/profiles/WhereToWatchClear";
 import WhereToWatchForm from "@/features/profiles/WhereToWatchForm";
 import { getProviderCatalogue, getProviderRegions } from "@/lib/tmdb/providers";
@@ -36,16 +37,16 @@ export async function WhereToWatchLoader({ user }: { user: SavedPrefs }) {
   if (!data) {
     const t = await getTranslations("account.whereToWatch");
     return (
-      <div className="flex max-w-xl flex-col gap-3">
-        <p className="text-sm text-ink/60">{t("loadFailed")}</p>
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-muted">{t("loadFailed")}</p>
         {user.watchRegion && (
           <>
-            <p className="text-sm text-ink/60">
+            <p className="text-sm text-muted">
               {t("saved", { region: user.watchRegion, count: user.watchProviderIds.length })}
             </p>
-            <div>
+            <SettingsFooter>
               <WhereToWatchClear />
-            </div>
+            </SettingsFooter>
           </>
         )}
       </div>
@@ -59,15 +60,12 @@ function WhereToWatchSettings({ user }: { user: SavedPrefs }) {
   // A Server Component no client file imports, so it may read a server-only section.
   const t = useTranslations("account.whereToWatch");
   return (
-    <section aria-labelledby="where-to-watch" className="flex flex-col gap-4">
-      {/* Outside the Suspense, so /profiles#where-to-watch has its target before the form streams in. */}
-      <h2 className="scroll-mt-28 text-xl font-semibold" id="where-to-watch">
-        {t("title")}
-      </h2>
+    // The heading is outside the Suspense, so /profiles#where-to-watch has its target before the form streams in.
+    <SettingsCard id="where-to-watch" title={t("title")}>
       <Suspense fallback={null}>
         <WhereToWatchLoader user={user} />
       </Suspense>
-    </section>
+    </SettingsCard>
   );
 }
 

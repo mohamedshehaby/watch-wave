@@ -40,7 +40,7 @@ export default function ExportButton() {
   }
 
   return (
-    <Button isPending={pending} onPress={download} variant="secondary">
+    <Button isPending={pending} onPress={download} variant="tertiary">
       {pending && <Spinner color="current" size="sm" aria-label={tA11y("loading")} />}
       {t("download")}
     </Button>

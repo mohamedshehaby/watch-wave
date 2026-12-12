@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
+import { SettingsCard } from "@/features/profiles/SettingsCard";
 import PreferencesForm from "@/features/profiles/PreferencesForm";
 import { getPreferences } from "@/lib/actions/preferences";
 import { getMovieGenres, getTvGenres } from "@/lib/tmdb/genres";
@@ -14,7 +15,7 @@ export async function PreferencesLoader({ welcome = false }: { welcome?: boolean
   // The only place to edit these, so it says so rather than vanishing.
   if (!data) {
     const t = await getTranslations("account.preferences");
-    return <p className="text-sm text-ink/60">{t("loadFailed")}</p>;
+    return <p className="text-sm text-muted">{t("loadFailed")}</p>;
   }
   const [initial, movieGenres, tvGenres] = data;
   return <PreferencesForm initial={initial} movieGenres={movieGenres} tvGenres={tvGenres} welcome={welcome} />;
@@ -25,15 +26,12 @@ function PreferencesSection() {
   // A Server Component no client file imports, so it may read a server-only section.
   const t = useTranslations("account.preferences");
   return (
-    <section aria-labelledby="preferences" className="flex flex-col gap-4">
-      {/* Outside the Suspense, so /profiles#preferences has its target before the form streams in. */}
-      <h2 className="scroll-mt-28 text-xl font-semibold" id="preferences">
-        {t("title")}
-      </h2>
+    // The heading is outside the Suspense, so /profiles#preferences has its target before the form streams in.
+    <SettingsCard description={t("description")} id="preferences" title={t("title")}>
       <Suspense fallback={null}>
         <PreferencesLoader />
       </Suspense>
-    </section>
+    </SettingsCard>
   );
 }
 

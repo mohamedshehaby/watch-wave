@@ -6,10 +6,12 @@ import { useLocale, useTranslations } from "next-intl";
 import { paths } from "@/app/paths";
 import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { Filter, Option } from "@/features/media/DiscoverFilters";
+import { SettingsFooter } from "@/features/profiles/SettingsCard";
 import { GenresPicker } from "@/features/profiles/WhereToWatchPickers";
 import { localizeHref } from "@/i18n/href";
 import { useRouter } from "@/i18n/navigation";
 import { setPreferences } from "@/lib/actions/preferences";
+import { cn } from "@/lib/utils";
 import {
   MAX_GENRES,
   PREFERENCE_LANGUAGES,
@@ -77,8 +79,9 @@ function PreferencesForm({
   const busy = save.isPending || leaving;
 
   return (
-    <div className="flex max-w-xl flex-col gap-4">
-      <div className="flex flex-wrap gap-3">
+    <div className={cn("flex flex-col gap-5", welcome && "max-w-xl")}>
+      {/* Filter's own wrapper is 150px wide, sized for the genre pages' filter row; here each fills its column. */}
+      <div className="grid gap-4 sm:grid-cols-2 [&>[data-filter]]:w-full">
         <Filter
           name="pref-language"
           label={t("language.label")}
@@ -119,31 +122,32 @@ function PreferencesForm({
         onChange={(tvGenreIds) => set({ tvGenreIds })}
         atLimit={prefs.tvGenreIds.length >= MAX_GENRES}
       />
-      <Switch isSelected={prefs.hideSpoilers} onChange={(hideSpoilers) => set({ hideSpoilers })}>
-        <Switch.Content>
-          <Switch.Control>
+      {/* The label and its description on the start side, the switch on the end side. */}
+      <Switch className="w-full" isSelected={prefs.hideSpoilers} onChange={(hideSpoilers) => set({ hideSpoilers })}>
+        <Switch.Content className="w-full justify-between gap-4">
+          <span className="font-medium">{t("hideSpoilers.label")}</span>
+          <Switch.Control className="shrink-0">
             <Switch.Thumb />
           </Switch.Control>
-          {t("hideSpoilers.label")}
         </Switch.Content>
-        <Description>{t("hideSpoilers.description")}</Description>
+        <Description className="ps-0 pe-16">{t("hideSpoilers.description")}</Description>
       </Switch>
       {invalid && (
         <p className="text-sm text-danger" role="alert">
           {t("invalid")}
         </p>
       )}
-      <div className="flex gap-3">
-        {/* Not "Save": signed-in/account.mjs clicks the name form's "Save" by exact name. */}
-        <Button isPending={busy} onPress={() => save.mutate(prefs)}>
-          {t(welcome ? "saveAndContinue" : "save")}
-        </Button>
+      <SettingsFooter>
         {welcome && (
           <Button isDisabled={busy} onPress={() => goHome(initial.language)} variant="tertiary">
             {t("skip")}
           </Button>
         )}
-      </div>
+        {/* Not "Save": signed-in/account.mjs clicks the name form's "Save" by exact name. */}
+        <Button isPending={busy} onPress={() => save.mutate(prefs)}>
+          {t(welcome ? "saveAndContinue" : "save")}
+        </Button>
+      </SettingsFooter>
     </div>
   );
 }

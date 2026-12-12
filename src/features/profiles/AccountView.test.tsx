@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import AccountView from "@/features/profiles/AccountView";
 
 vi.mock("next/navigation", () => ({
@@ -74,5 +74,16 @@ describe("AccountView", () => {
     const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(follows(screen.getByText("name form"), section)).toBe(true);
     expect(follows(section, screen.getByText("danger zone"))).toBe(true);
+  });
+
+  it("has a section menu linking to every section, the danger zone included", async () => {
+    render(await AccountView());
+    const nav = screen.getByRole("navigation", { name: "Account sections" });
+    const hrefs = within(nav)
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(["#profile", "#where-to-watch", "#preferences", "#security", "#your-data", "#danger-zone"]);
+    expect(screen.getByRole("heading", { level: 2, name: "Danger zone" })).toHaveAttribute("id", "danger-zone");
+    expect(screen.getByRole("region", { name: "Danger zone" })).toContainElement(screen.getByTestId("danger-zone"));
   });
 });
