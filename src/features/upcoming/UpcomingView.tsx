@@ -34,7 +34,7 @@ function Section({ title, episodes }: { title: string; episodes: UpcomingEpisode
       <Heading as="h2">{title}</Heading>
       {days.map((day) => (
         <div key={day[0].airDate} className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium text-white/60">{airDateLabel(day[0].airDate, locale)}</h3>
+          <h3 className="text-sm font-medium text-ink/60">{airDateLabel(day[0].airDate, locale)}</h3>
           <ul className="flex flex-col gap-2">
             {day.map((e) => {
               const src = posterUrl(e.posterPath, "w92");
@@ -42,16 +42,16 @@ function Section({ title, episodes }: { title: string; episodes: UpcomingEpisode
                 <li key={watchedKey(e.showId, e.seasonNumber, e.episodeNumber)}>
                   <Link
                     href={paths.episode(e.showId, e.seasonNumber, e.episodeNumber)}
-                    className="flex items-center gap-4 rounded-[14px] bg-[#27272a]/40 p-2 pe-4 text-foreground transition hover:bg-[#27272a]"
+                    className="flex items-center gap-4 rounded-[14px] bg-surface-secondary/40 p-2 pe-4 text-foreground transition hover:bg-surface-secondary"
                   >
-                    <div className="relative h-[69px] w-[46px] shrink-0 overflow-hidden rounded-[8px] bg-[#27272a]">
+                    <div className="relative h-[69px] w-[46px] shrink-0 overflow-hidden rounded-[8px] bg-surface-secondary">
                       {src && <Image fill sizes="46px" alt="" className="object-cover" src={src} />}
                     </div>
                     <div className="flex min-w-0 flex-col">
-                      <span dir="auto" className="truncate text-sm font-medium text-white/90">
+                      <span dir="auto" className="truncate text-sm font-medium text-ink/90">
                         {e.showTitle}
                       </span>
-                      <span className="truncate text-xs text-white/60">
+                      <span className="truncate text-xs text-ink/60">
                         {e.name
                           ? t.rich("episodeNamed", {
                               season: e.seasonNumber,
@@ -97,16 +97,16 @@ async function UpcomingView() {
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{t("heading")}</h1>
+      <h1 className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">{t("heading")}</h1>
       {feed && <CalendarFeedControl token={feed.token} />}
       {recent.length + thisWeek.length + later.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-16 text-center text-white/60">
+        <div className="flex flex-col items-center gap-3 py-16 text-center text-ink/60">
           <p>{t("empty")}</p>
           <p className="flex gap-6 text-sm">
-            <Link href={paths.series()} className="text-white underline-offset-4 hover:underline">
+            <Link href={paths.series()} className="text-ink underline-offset-4 hover:underline">
               {t("browseSeries")}
             </Link>
-            <Link href={paths.watchlist()} className="text-white underline-offset-4 hover:underline">
+            <Link href={paths.watchlist()} className="text-ink underline-offset-4 hover:underline">
               {t("yourWatchlist")}
             </Link>
           </p>
@@ -119,7 +119,7 @@ async function UpcomingView() {
         </>
       )}
       {followed.length > MAX_SHOWS && (
-        <p className="text-sm text-white/50">{t("capped", { count: MAX_SHOWS })}</p>
+        <p className="text-sm text-ink-a50">{t("capped", { count: MAX_SHOWS })}</p>
       )}
     </Container>
   );

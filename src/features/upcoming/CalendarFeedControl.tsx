@@ -115,7 +115,7 @@ export default function CalendarFeedControl({ token: initialToken }: { token: st
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
             {webcal && (
               // A plain anchor: webcal:// is handed to the calendar app, never to the router.
-              <a href={webcal} className="text-white underline-offset-4 hover:underline">
+              <a href={webcal} className="text-ink underline-offset-4 hover:underline">
                 {t("openInApp")}
               </a>
             )}

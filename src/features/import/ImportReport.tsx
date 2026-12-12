@@ -125,7 +125,7 @@ export default function ImportReport({
     downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `watch-wave-not-imported-${todayIso()}.csv`);
   }
 
-  const link = "text-white underline-offset-4 hover:underline";
+  const link = "text-ink underline-offset-4 hover:underline";
   return (
     <section aria-labelledby="import-summary" className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold outline-none" id="import-summary" ref={headingRef} tabIndex={-1}>

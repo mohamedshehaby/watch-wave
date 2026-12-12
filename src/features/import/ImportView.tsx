@@ -14,7 +14,7 @@ export default async function ImportView() {
   if (!user) redirect(await localized(paths.auth()));
 
   const t = await getTranslations("import.page");
-  const name = (chunks: React.ReactNode) => <span className="text-white">{chunks}</span>;
+  const name = (chunks: React.ReactNode) => <span className="text-ink">{chunks}</span>;
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">

@@ -79,7 +79,7 @@ export default function TitleNote(media: LibraryMedia) {
       <section className="flex flex-col items-start gap-3">
         <Heading as="h2">{t("note.heading")}</Heading>
         {note && (
-          <p className="max-w-prose whitespace-pre-wrap text-white/80 wrap-anywhere" dir="auto">
+          <p className="max-w-prose whitespace-pre-wrap text-ink/80 wrap-anywhere" dir="auto">
             {note}
           </p>
         )}
