@@ -82,7 +82,7 @@ describe("stats in Arabic", () => {
   it("describes the ratings chart in one Arabic sentence", () => {
     render(<RatingHistogram histogram={ratingHistogram([7, 7, 8, 8, 9, 9, 10])} />);
     expect(screen.getByRole("img").getAttribute("aria-label")).toBe(
-      "تقييماتك من 1 إلى 10: الأكثر تكرارًا 7 و8 و9 (تقييمان لكلٍّ منها)، والمتوسط 8.3 من 7 تقييمات.",
+      "تقييماتك من 1 إلى 10: الأكثر تكرارًا 7 و8 و9 (تقييمان لكلٍّ منها)، والمتوسط 8.3 بناءً على 7 تقييمات.",
     );
     expect(screen.getByText("المتوسط 8.3 · 7 تقييمات")).toBeTruthy();
     expect(screen.getByRole("table", { name: "عدد التقييمات لكل درجة" })).toBeTruthy();
@@ -132,8 +132,8 @@ describe("history in Arabic", () => {
     expect(within(section).getAllByRole("listitem").map((li) => li.getAttribute("data-history-entry"))).toEqual([
       "movie:603", "episodes:1", "episodes:2", "episodes:3",
     ]);
-    expect(within(section).getByRole("link", { name: "مسلسل أول الموسم 2024، الحلقة 3" })).toBeTruthy();
-    expect(within(section).getByRole("link", { name: "مسلسل غير معروف الموسم 2، الحلقات 3-5" })).toBeTruthy();
+    expect(within(section).getByRole("link", { name: "مسلسل أول الموسم 2024 · الحلقة 3" })).toBeTruthy();
+    expect(within(section).getByRole("link", { name: "مسلسل غير معروف الموسم 2 · الحلقات 3-5" })).toBeTruthy();
     expect(within(section).getByRole("link", { name: "مسلسل 11 حلقة" })).toBeTruthy();
     expect(within(section).getByText("فيلم")).toBeTruthy();
     expect(within(section).getByRole("link", { name: "The Matrix" }).getAttribute("dir")).toBe("auto");

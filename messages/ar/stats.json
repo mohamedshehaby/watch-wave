@@ -9,8 +9,8 @@
       "allTime": "كل الفترات"
     },
     "errors": {
-      "stats": "تعذّر تحميل إحصائياتك الآن.",
-      "history": "تعذّر تحميل سجل مشاهدتك الآن."
+      "stats": "تعذّر تحميل إحصائياتك حاليًا.",
+      "history": "تعذّر تحميل سجل مشاهدتك حاليًا."
     }
   },
   "basis": "بحسب تاريخ وضعك علامة «تمّت المشاهدة» على الأعمال.",
@@ -69,7 +69,7 @@
   "ratings": {
     "bin": "{score}: {count, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمان} few {{formatted} تقييمات} many {{formatted} تقييمًا} other {{formatted} تقييم}}",
     "average": "المتوسط {mean} · {count, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمان} few {{formatted} تقييمات} many {{formatted} تقييمًا} other {{formatted} تقييم}}",
-    "summary": "تقييماتك من 1 إلى 10: الأكثر تكرارًا {modes} ({max, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمان} few {{maxFormatted} تقييمات} many {{maxFormatted} تقييمًا} other {{maxFormatted} تقييم}}{tied, select, yes { لكلٍّ منها} other {}})، والمتوسط {mean} من {total, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمين} few {{totalFormatted} تقييمات} many {{totalFormatted} تقييمًا} other {{totalFormatted} تقييم}}.",
+    "summary": "تقييماتك من 1 إلى 10: الأكثر تكرارًا {modes} ({max, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمان} few {{maxFormatted} تقييمات} many {{maxFormatted} تقييمًا} other {{maxFormatted} تقييم}}{tied, select, yes { لكلٍّ منها} other {}})، والمتوسط {mean} بناءً على {total, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمين} few {{totalFormatted} تقييمات} many {{totalFormatted} تقييمًا} other {{totalFormatted} تقييم}}.",
     "caption": "عدد التقييمات لكل درجة",
     "score": "الدرجة",
     "ratings": "التقييمات"
@@ -92,8 +92,8 @@
     "series": "مسلسل",
     "unknownSeries": "مسلسل غير معروف",
     "unnamedSeries": "مسلسل",
-    "episode": "الموسم {season}، الحلقة {episode}",
-    "episodeRun": "الموسم {season}، الحلقات {first}-{last}",
+    "episode": "الموسم {season} · الحلقة {episode}",
+    "episodeRun": "الموسم {season} · الحلقات {first}-{last}",
     "episodeCount": "{count, plural, zero {لا حلقات} one {حلقة واحدة} two {حلقتان} few {{formatted} حلقات} many {{formatted} حلقة} other {{formatted} حلقة}}",
     "more": "{count, plural, zero {لا مشاهدات أخرى في ذلك اليوم} one {مشاهدة واحدة أخرى في ذلك اليوم} two {مشاهدتان أخريان في ذلك اليوم} few {{formatted} مشاهدات أخرى في ذلك اليوم} many {{formatted} مشاهدة أخرى في ذلك اليوم} other {{formatted} مشاهدة أخرى في ذلك اليوم}}"
   }
