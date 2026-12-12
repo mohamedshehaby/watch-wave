@@ -142,6 +142,17 @@ describe("discoverMovies", () => {
     expect(url).not.toContain("services=");
   });
 
+  it("joins several genres with | (any of them) for both media types", async () => {
+    const movies = stubSequence([genresMovie, rawMovies]);
+    await discoverMovies({ genreId: [18, 28] });
+    expect(
+      decodeURIComponent(movies.mock.calls.map((c) => String(c[0])).find((u) => u.includes("/discover/movie"))!),
+    ).toContain("with_genres=18|28");
+    const tv = stubSequence([genresTv, rawTv]);
+    await discoverTvShows({ genreId: [35] });
+    expect(tv.mock.calls.map((c) => String(c[0])).find((u) => u.includes("/discover/tv"))).toContain("with_genres=35");
+  });
+
   it("sends with_keywords when a keywordId is given and omits with_genres", async () => {
     const fetchMock = stubSequence([genresMovie, rawMovies]);
     await discoverMovies({ keywordId: 9715 });

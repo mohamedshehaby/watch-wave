@@ -32,6 +32,23 @@ describe("account messages", () => {
     expect(en("client.whereToWatch.save")).toBe("Save country and services");
   });
 
+  // signed-in/preferences.mjs clicks "Save preferences" by exact name.
+  it("names the preferences buttons unlike any other button on the page, and counts genres in every Arabic form", () => {
+    expect(en("client.preferences.save")).toBe("Save preferences");
+    const keys = [
+      "client.preferences.save", "client.preferences.saveAndContinue", "client.preferences.skip",
+      "client.name.save", "client.whereToWatch.save", "client.whereToWatch.clear",
+      "client.security.change.submit", "client.security.set.submit", "client.security.everywhere.button",
+    ] as const;
+    for (const t of [en, ar]) expect(new Set(keys.map((key) => t(key))).size).toBe(keys.length);
+    const count = (n: number) => ar("client.preferences.genres.count", { count: n });
+    expect([0, 1, 2, 3, 11, 100].map(count)).toEqual(["بلا أنواع", "نوع واحد", "نوعان", "3 أنواع", "11 نوعًا", "100 نوع"]);
+    expect(en("client.preferences.genres.count", { count: 1 })).toBe("1 genre");
+    expect(en("client.preferences.genres.count", { count: 4 })).toBe("4 genres");
+    // The two languages are named in their own language on both pages.
+    for (const t of [en, ar]) expect([t("client.preferences.language.en"), t("client.preferences.language.ar")]).toEqual(["English", "العربية"]);
+  });
+
   it("names the security buttons unlike any other button on the page", () => {
     const security = ["client.security.change.submit", "client.security.set.submit", "client.security.everywhere.button"] as const;
     expect(security.map((key) => en(key))).toEqual(["Change password", "Set password", "Sign out everywhere"]);
