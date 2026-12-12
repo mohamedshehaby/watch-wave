@@ -128,7 +128,7 @@ Known limit: NextAuth's own `pages.signIn` (`authOptions.ts`) is `/auth`, so a r
 
 ### 4.4 Emails (link built for one; text is the auth package's)
 
-`src/lib/authEmails.ts` builds links with `siteUrl()` + `localizeHref(path, locale)`. Built: `resendVerification(locale)` validates with `toLocale`, reads it before `after()` and passes it to `sendVerificationEmail(userId, email, ip, locale)`, so the link opens the Arabic page. Its signature is frozen (the account package calls it). The auth package does the same for `requestPasswordReset` and `createAccount` (both are called only from its own forms, so adding the argument stays inside the package) and translates subject and body with `getTranslations({ locale, namespace: "auth.emails" })`. Until then the text of every email is English.
+`src/lib/authEmails.ts` builds links with `siteUrl()` + `localizeHref(path, locale)`. Built: `resendVerification(locale)` validates with `toLocale`, reads it before `after()` and passes it to `sendVerificationEmail(userId, email, ip, locale)`, so the link opens the Arabic page. Its signature is frozen (the account package calls it). The auth package does the same for `requestPasswordReset` and `createAccount` (both are called only from its own forms, so adding the argument stays inside the package; `requestPasswordReset` reads it from a hidden `locale` form field instead of an argument, so `ForgotPasswordForm` hands `useActionState` the server action itself and still posts before hydration) and translates subject and body with `getTranslations({ locale, namespace: "auth.emails" })`. Until then the text of every email is English.
 
 ## 5. TMDB
 

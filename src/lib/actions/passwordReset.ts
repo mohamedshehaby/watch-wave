@@ -27,15 +27,12 @@ const emailSchema = z.email({ message: "emailInvalid" });
 /**
  * Always answers { sent: true } for a well-formed email. The throttle, the account lookup and the send
  * run in after(), once the response has gone, so neither the answer nor its timing reveals whether
- * the account exists, is OAuth-only, or was throttled. `locale` is the page's language, passed by the
- * form like `resendVerification`'s: it only picks the email's language, and is read before after().
+ * the account exists, is OAuth-only, or was throttled. The form's hidden `locale` field is the page's
+ * language: it only picks the email's language, and is read before after(). It is a form field, not an
+ * argument, so the form can hand `useActionState` this action itself and still post before hydration.
  */
-export async function requestPasswordReset(
-  _prev: EmailRequestState,
-  formData: FormData,
-  locale?: unknown,
-): Promise<EmailRequestState> {
-  const emailLocale = toLocale(locale);
+export async function requestPasswordReset(_prev: EmailRequestState, formData: FormData): Promise<EmailRequestState> {
+  const emailLocale = toLocale(formData.get("locale"));
   const parsed = emailSchema.safeParse(String(formData.get("email") ?? "").trim().toLowerCase());
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const ip = await clientIp();
