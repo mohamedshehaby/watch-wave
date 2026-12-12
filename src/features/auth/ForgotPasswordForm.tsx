@@ -2,7 +2,7 @@
 
 import React, { useActionState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { requestPasswordReset, type EmailRequestState } from "@/lib/actions/passwordReset";
+import { requestPasswordReset } from "@/lib/actions/passwordReset";
 import FormSubmitButton from "@/features/auth/FormSubmitButton";
 import LabeledTextField from "@/features/auth/LabeledTextField";
 import { useAuthError } from "@/features/auth/useAuthError";
@@ -11,11 +11,9 @@ function ForgotPasswordForm() {
   const t = useTranslations("auth.client");
   const errorText = useAuthError();
   const locale = useLocale();
-  // The action has no page: the locale picks the language of the email and of its link.
-  const [state, action] = useActionState(
-    (prev: EmailRequestState, formData: FormData) => requestPasswordReset(prev, formData, locale),
-    {},
-  );
+  // The server action itself, never a client closure: only a server reference makes a form that posts
+  // before hydration. The action has no page, so the locale (the email's language) rides in the form.
+  const [state, action] = useActionState(requestPasswordReset, {});
 
   if (state.sent) {
     return (
@@ -27,6 +25,7 @@ function ForgotPasswordForm() {
 
   return (
     <form action={action} className="flex flex-col gap-4">
+      <input type="hidden" name="locale" value={locale} />
       <p className="text-sm text-neutral-400">{t("forgot.intro")}</p>
       <LabeledTextField
         name="email"

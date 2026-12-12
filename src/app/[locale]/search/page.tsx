@@ -23,8 +23,9 @@ export async function generateMetadata({
   const [t, locale] = await Promise.all([getTranslations("search.meta"), getLocale()]);
   return buildMetadata({
     title: query ? t("results", { query }) : t("title"),
-    // The sitemap lists the bare page; a results page is its own URL in each language.
-    path: query ? paths.search(query) : "/search",
+    // Results are not indexed per query: every search URL names the bare page, the one the sitemap lists,
+    // as its canonical.
+    path: paths.search(),
     locale,
   });
 }

@@ -63,8 +63,9 @@ export const paths = {
   episode: (seriesId: Id, seasonNumber: number, episodeNumber: number) =>
     `/series/${seriesId}/season/${seasonNumber}/episode/${episodeNumber}`,
   person: (id: Id) => `/people/${id}`,
-  search: (query: string, page?: number) =>
-    withPage(`/search?q=${encodeURIComponent(query)}`, page),
+  // No query: the bare page.
+  search: (query?: string, page?: number) =>
+    withPage(query ? `/search?q=${encodeURIComponent(query)}` : "/search", page),
   movieGenre: (genreId: Id, query?: DiscoverQuery) =>
     withQuery(`/movies/genre/${genreId}`, discoverQuery(query)),
   seriesGenre: (genreId: Id, query?: DiscoverQuery) =>

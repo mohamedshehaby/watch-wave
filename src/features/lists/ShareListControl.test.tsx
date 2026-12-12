@@ -196,6 +196,27 @@ describe("ShareListControl", () => {
     expect(linkField()).not.toBeInTheDocument();
   });
 
+  it("on, then off before the first refresh lands: that late refresh never brings the dead link back", async () => {
+    mockSetSharing.mockResolvedValueOnce({ token: TOKEN }).mockResolvedValueOnce({ token: null });
+    const { user, rerender } = setup(null);
+    await user.click(toggle());
+    await waitFor(() => expect(linkField()).toHaveValue(link(TOKEN)));
+    await user.click(toggle());
+    await user.click(screen.getByRole("button", { name: "Stop sharing" }));
+    await waitFor(() => expect(linkField()).not.toBeInTheDocument());
+    // The prop is still the null from before both writes: it equals the answer only by coincidence.
+    rerender(null);
+    // The first refresh arrives late, rendered while the link was on: its token is already dead.
+    rerender(TOKEN);
+    expect(toggle()).not.toBeChecked();
+    expect(linkField()).not.toBeInTheDocument();
+    // The last refresh catches up; after that a change made elsewhere is adopted again.
+    rerender(null);
+    expect(toggle()).not.toBeChecked();
+    rerender(NEW_TOKEN);
+    expect(linkField()).toHaveValue(link(NEW_TOKEN));
+  });
+
   it("a late refresh from before sharing was turned back on does not switch it off", async () => {
     mockSetSharing.mockResolvedValueOnce({ token: null }).mockResolvedValueOnce({ token: NEW_TOKEN });
     const { user, rerender } = setup(TOKEN);

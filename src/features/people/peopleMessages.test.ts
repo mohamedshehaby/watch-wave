@@ -41,7 +41,7 @@ describe("departments", () => {
 describe("Arabic wording with arguments", () => {
   it("isolates the person's name in the follow button's accessible name (an attribute cannot hold <bdi>)", () => {
     expect(ar("client.follow.followName", { name: "Brad Pitt" })).toBe("متابعة ⁨Brad Pitt⁩");
-    expect(ar("client.follow.unfollowName", { name: "Brad Pitt" })).toBe("تتابع ⁨Brad Pitt⁩. إلغاء المتابعة");
+    expect(ar("client.follow.unfollowName", { name: "Brad Pitt" })).toBe("تمّت المتابعة: ⁨Brad Pitt⁩. إلغاء المتابعة");
     expect(en("client.follow.followName", { name: "Brad Pitt" })).toBe("Follow Brad Pitt");
     expect(en("client.follow.unfollowName", { name: "Brad Pitt" })).toBe("Following Brad Pitt. Unfollow");
   });

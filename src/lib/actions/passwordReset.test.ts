@@ -97,7 +97,7 @@ describe("requestPasswordReset", () => {
   it("writes the reset email, and its link, in the form's language", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch.example");
     m.findUserByEmail.mockResolvedValue(known);
-    expect(await requestPasswordReset({}, form({ email: "ada@example.com" }), "ar")).toEqual(GENERIC);
+    expect(await requestPasswordReset({}, form({ email: "ada@example.com", locale: "ar" }))).toEqual(GENERIC);
     await runAfter();
     const mail = m.sendEmail.mock.calls[0][0];
     expect(mail.subject).toBe("إعادة تعيين كلمة مرورك على Watch Wave");
@@ -109,14 +109,14 @@ describe("requestPasswordReset", () => {
   it("answers an Arabic visitor exactly as an English one, whatever the account is", async () => {
     for (const user of [known, { ...known, hashedPassword: null }, null]) {
       m.findUserByEmail.mockResolvedValue(user);
-      expect(await requestPasswordReset({}, form({ email: "ada@example.com" }), "ar")).toEqual(GENERIC);
+      expect(await requestPasswordReset({}, form({ email: "ada@example.com", locale: "ar" }))).toEqual(GENERIC);
     }
   });
 
   it("treats a locale it does not know as English", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch.example");
     m.findUserByEmail.mockResolvedValue(known);
-    await requestPasswordReset({}, form({ email: "ada@example.com" }), "//evil.example");
+    await requestPasswordReset({}, form({ email: "ada@example.com", locale: "//evil.example" }));
     await runAfter();
     const mail = m.sendEmail.mock.calls[0][0];
     expect(mail.subject).toBe("Reset your Watch Wave password");

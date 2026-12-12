@@ -140,6 +140,6 @@ describe("search in Arabic: components", () => {
   it("shows the empty state with the query isolated", () => {
     render(<SearchResults query="zzzzz" hits={[]} totalPages={1} />);
     expect(screen.getByText("zzzzz").tagName).toBe("BDI");
-    expect(screen.getByText("zzzzz").closest("p")).toHaveTextContent(/^لا توجد نتائج عن «zzzzz»$/);
+    expect(screen.getByText("zzzzz").closest("p")).toHaveTextContent(/^لا توجد نتائج للبحث عن «zzzzz»$/);
   });
 });

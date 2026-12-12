@@ -29,6 +29,7 @@ describe("paths", () => {
   it("builds search and genre routes with encoding and optional page", () => {
     expect(paths.search("star wars")).toBe("/search?q=star%20wars");
     expect(paths.search("x", 3)).toBe("/search?q=x&page=3");
+    expect(paths.search()).toBe("/search");
     expect(paths.movieGenre(28)).toBe("/movies/genre/28");
     expect(paths.movieGenre(28, { page: 2 })).toBe("/movies/genre/28?page=2");
     expect(paths.seriesGenre(18)).toBe("/series/genre/18");

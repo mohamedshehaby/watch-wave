@@ -24,7 +24,7 @@
     "seeHistory": "عرض سجل مشاهدتك",
     "nothingYet": "لا شيء مسجّل بعد.",
     "yourRatings": "تقييماتك",
-    "monthByMonth": "{year} شهرًا بشهر",
+    "monthByMonth": "عام {year} شهرًا بشهر",
     "favoriteGenres": "الأنواع المفضّلة",
     "topRated": "الأعلى تقييمًا لديك",
     "mostWatchedSeries": "المسلسلات الأكثر مشاهدة"
@@ -48,8 +48,8 @@
     "estimatedEpisodes": "{formatted} من أصل {total, plural, zero {لا حلقات} one {حلقة واحدة} two {حلقتين} few {{totalFormatted} حلقات} many {{totalFormatted} حلقة} other {{totalFormatted} حلقة}}",
     "estimatedMovies": "{formatted} من أصل {total, plural, zero {لا أفلام} one {فيلم واحد} two {فيلمين} few {{totalFormatted} أفلام} many {{totalFormatted} فيلمًا} other {{totalFormatted} فيلم}}",
     "estimate": "{count, select, other {رقم تقديري: استُخدم متوسط مدة العرض في {parts}.}}",
-    "missing": "{count, select, other {لم تُحتسب لعدم توفّر مدة عرضها: {parts}.}}",
-    "failed": "{count, select, other {لم تُحتسب لتعذّر تحميلها: {parts}.}}"
+    "missing": "{count, select, other {لم يُحتسب ما يلي لعدم توفّر مدة العرض: {parts}.}}",
+    "failed": "{count, select, other {لم يُحتسب ما يلي لتعذّر تحميله: {parts}.}}"
   },
   "capNote": {
     "both": "استنادًا إلى {movies, plural, zero {لا أفلام} one {أحدث فيلم} two {أحدث فيلمين} few {أحدث {moviesFormatted} أفلام} many {أحدث {moviesFormatted} فيلمًا} other {أحدث {moviesFormatted} فيلم}} و{shows, plural, zero {لا مسلسلات} one {أحدث مسلسل} two {أحدث مسلسلين} few {أحدث {showsFormatted} مسلسلات} many {أحدث {showsFormatted} مسلسلًا} other {أحدث {showsFormatted} مسلسل}} لديك.",

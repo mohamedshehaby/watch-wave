@@ -67,7 +67,7 @@ describe("media in Arabic", () => {
   });
 
   it("puts the noun first in genre and keyword headings", () => {
-    expect(ar("genre.movies.heading", { genre: "حركة" })).toBe("أفلام حركة");
+    expect(ar("genre.movies.heading", { genre: "حركة" })).toBe("أفلام من نوع حركة");
     render(<h1>{ar.rich("keyword.seriesHeading", { keyword: "superhero", bdi })}</h1>);
     expect(screen.getByRole("heading")).toHaveTextContent("مسلسلات superhero");
   });
