@@ -88,6 +88,14 @@
   #__next {
     @apply h-full;
   }
+
+  /* Arabic pages: a page title or one-line label that may be English (an `h1` or a truncated element with
+     `dir="auto"`, or a truncated `<bdi>`: list names, card titles, cast names) runs left to right but stays aligned
+     with the right-to-left page. Paragraphs keep their own alignment. English pages have no `dir`, so this never
+     matches there. */
+  [dir="rtl"] :is(h1[dir="auto"], [dir="auto"].truncate, bdi.truncate) {
+    text-align: right;
+  }
 }
 
 .swiper {

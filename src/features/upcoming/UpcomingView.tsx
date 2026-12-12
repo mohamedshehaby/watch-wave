@@ -48,8 +48,8 @@ function Section({ title, episodes }: { title: string; episodes: UpcomingEpisode
                       {src && <Image fill sizes="46px" alt="" className="object-cover" src={src} />}
                     </div>
                     <div className="flex min-w-0 flex-col">
-                      <span className="truncate text-sm font-medium text-white/90">
-                        <bdi>{e.showTitle}</bdi>
+                      <span dir="auto" className="truncate text-sm font-medium text-white/90">
+                        {e.showTitle}
                       </span>
                       <span className="truncate text-xs text-white/60">
                         {e.name

@@ -78,8 +78,9 @@ function NavbarLinks({ inMenu = false }: { inMenu?: boolean }) {
           >
             {t("torrentSearch")}
           </a>
+          {/* rtl:right-auto: HeroUI's top-right placement pins `right: 0`; in RTL `end-[5%]` sets `left`, and the two together stretched the badge over the label. */}
           <Badge
-            className="absolute top-[5%] end-[5%] min-h-0 min-w-0 transform-none translate-x-1/2 -translate-y-1/2 rtl:-translate-x-1/2 flex-wrap place-content-center rounded-full border-2 border-black bg-danger px-1 text-xs leading-4 font-normal subpixel-antialiased text-danger-foreground"
+            className="absolute top-[5%] end-[5%] min-h-0 min-w-0 transform-none translate-x-1/2 -translate-y-1/2 rtl:-translate-x-1/2 rtl:right-auto flex-wrap place-content-center rounded-full border-2 border-black bg-danger px-1 text-xs leading-4 font-normal subpixel-antialiased text-danger-foreground"
             color="danger"
             size="sm"
           >

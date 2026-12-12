@@ -68,7 +68,7 @@ describe("series components in Arabic", () => {
   it("EpisodeCard: runtime unit, an isolated English name, and the checkbox at the reading end", () => {
     const { container } = render(<EpisodeCard seriesId={1399} episode={episode} />);
     expect(screen.getByText("62 د")).toBeInTheDocument();
-    expect(screen.getByText("Winter Is Coming.").tagName).toBe("BDI");
+    expect(screen.getByText("Winter Is Coming.")).toHaveAttribute("dir", "auto");
     expect(screen.getByText("An English overview.")).toHaveAttribute("dir", "auto");
     expect(screen.getByRole("checkbox", { name: "وضع علامة «تمّت المشاهدة» على الحلقة 1" })).toBeChecked();
     expect(container.querySelector(".end-3")).not.toBeNull();

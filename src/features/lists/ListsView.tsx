@@ -43,8 +43,8 @@ async function ListsView() {
                   );
                 })}
               </div>
-              <span className="truncate font-semibold text-white">
-                <bdi>{list.name}</bdi>
+              <span dir="auto" className="truncate font-semibold text-white">
+                {list.name}
               </span>
               <span className="text-sm text-muted">{t("titles", { count: list.itemCount })}</span>
               {list.shared && (

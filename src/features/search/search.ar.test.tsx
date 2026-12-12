@@ -110,7 +110,7 @@ describe("search in Arabic: components", () => {
     expect(options[1]).toHaveTextContent(/^Keanu Reevesالتمثيلشخص$/);
     expect(options[2]).toHaveTextContent(/^عرض كل نتائج البحث عن «matrix»$/);
     // A Latin title or query inside an Arabic row is isolated.
-    expect(screen.getByText("The Matrix").tagName).toBe("BDI");
+    expect(screen.getByText("The Matrix")).toHaveAttribute("dir", "auto");
     expect(screen.getByText("matrix").tagName).toBe("BDI");
     expect(screen.getByRole("status")).toHaveTextContent(/^نتيجتان$/);
   });

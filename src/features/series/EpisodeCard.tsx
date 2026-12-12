@@ -47,7 +47,7 @@ function EpisodeCard({
           {/* Clears the corner watch checkbox (sm up) only when it renders, so signed-out layout is untouched. */}
           <div className="flex items-baseline gap-3 sm:group-has-[input]/ep:pe-8">
             <span className="text-lg font-semibold text-white/40">{episode.episodeNumber}</span>
-            <h3 className="truncate text-lg font-medium text-white/90"><bdi>{episode.name}</bdi></h3>
+            <h3 dir="auto" className="truncate text-lg font-medium text-white/90">{episode.name}</h3>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/60">

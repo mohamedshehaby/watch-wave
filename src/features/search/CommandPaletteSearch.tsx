@@ -177,10 +177,14 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
                   <Image fill alt="" src={row.imageUrl} className="object-cover" />
                 )}
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm text-white/90">
+              {/* A hit's own direction on the truncating box, so a long English title loses its end, not its start. */}
+              <span
+                dir={row.key === SEARCH_ALL_ROW_KEY ? undefined : "auto"}
+                className="min-w-0 flex-1 truncate text-sm text-white/90"
+              >
                 {row.key === SEARCH_ALL_ROW_KEY
                   ? t.rich("searchAll", { query: row.title, q: (chunks) => <bdi>{chunks}</bdi> })
-                  : <bdi>{row.title}</bdi>}
+                  : row.title}
               </span>
               {row.subtitle && (
                 <span className="shrink-0 text-xs text-white/50">
