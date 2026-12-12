@@ -135,7 +135,9 @@ function MediaCard({
           aria-labelledby={seen ? `${linkId} ${markId}` : undefined}
           className="absolute inset-0 z-[15] rounded-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
         />
-        <div className="w-full h-full relative">
+        {/* Always dark (the dark theme's --surface): without a backdrop image
+            the footer's white text would sit on the light Card surface. */}
+        <div className="w-full h-full relative bg-[#18181b]">
           {src && (
             <Image
               fill
