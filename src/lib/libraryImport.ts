@@ -59,8 +59,16 @@ export type SkipReason = "unreadable" | "episode" | "notTitle";
 /** A data row of a file: what the report shows, plus what is sent (`send`) or why it is not (`skip`). */
 export type FileRow = { row: number; title: string; year: string; imdbId: string; send?: ImportRow; skip?: SkipReason };
 
+/** Why a file is refused, as a code the page translates (`import.client.refusals.<code>`), never a sentence. */
+export type ImportRefusal =
+  | { code: "unknown" | "zip" | "letterboxdOther" | "empty" | "tooBig" | "unreadable" }
+  | { code: "damaged"; values: { row: number } }
+  | { code: "tooManyRows"; values: { rows: number } };
+/** A warning on an accepted file (`import.client.warnings.<code>`). */
+export type ImportWarning = { code: "encoding" };
+
 export type ImportFile =
-  | { ok: false; name: string; error: string }
+  | { ok: false; name: string; error: ImportRefusal }
   | {
       ok: true;
       name: string;
@@ -70,25 +78,23 @@ export type ImportFile =
       target?: ImportTarget;
       fixed: boolean;
       rows: FileRow[];
-      warning?: string;
+      warning?: ImportWarning;
     };
-
-const UNKNOWN = "This isn't an IMDb or Letterboxd export. Use the original file, not a copy re-saved in a spreadsheet.";
 
 /** The file's kind, or a refusal, from its first bytes and header. */
 export function analyzeImportFile(name: string, text: string, today: string): ImportFile {
-  const refuse = (error: string): ImportFile => ({ ok: false, name, error });
+  const refuse = (error: ImportRefusal): ImportFile => ({ ok: false, name, error });
   if (text.startsWith("PK\u0003\u0004")) {
-    return refuse("That's the Letterboxd ZIP. Unzip it (double-click) and choose the CSV files inside.");
+    return refuse({ code: "zip" });
   }
   let records;
   try {
     records = parseCsv(text, MAX_IMPORT_ROWS + 2);
   } catch (error) {
-    if (error instanceof CsvError) return refuse(error.message);
+    if (error instanceof CsvError) return refuse({ code: "damaged", values: { row: error.row } });
     throw error;
   }
-  if (records.length === 0) return refuse(UNKNOWN);
+  if (records.length === 0) return refuse({ code: "unknown" });
   const columns = new Map(records[0].cells.map((cell, i) => [cell.trim().toLowerCase(), i]));
   const has = (column: string) => columns.has(column);
 
@@ -98,18 +104,16 @@ export function analyzeImportFile(name: string, text: string, today: string): Im
     source = "imdb";
     ratings = !has("position");
   } else if (has("name") && has("year") && has("letterboxd uri")) {
-    if (has("watched date") || has("review")) return refuse("Use ratings.csv, watched.csv and watchlist.csv instead.");
+    if (has("watched date") || has("review")) return refuse({ code: "letterboxdOther" });
     source = "letterboxd";
     ratings = has("rating");
   } else {
-    return refuse(UNKNOWN);
+    return refuse({ code: "unknown" });
   }
 
   const data = records.slice(1);
-  if (data.length === 0) return refuse("This file has no titles.");
-  if (data.length > MAX_IMPORT_ROWS) {
-    return refuse(`${data.length.toLocaleString("en-US")} rows; the limit is 10,000 per file. Split it and import each part.`);
-  }
+  if (data.length === 0) return refuse({ code: "empty" });
+  if (data.length > MAX_IMPORT_ROWS) return refuse({ code: "tooManyRows", values: { rows: data.length } });
 
   const lower = name.toLowerCase();
   const listDefault = lower.includes("watchlist") ? "watchlist" : lower.includes("watched") ? "watched" : undefined;
@@ -130,16 +134,14 @@ export function analyzeImportFile(name: string, text: string, today: string): Im
       return map(row, get, ratings, today);
     }),
     // U+FFFD: the file was not UTF-8 (re-saved by a spreadsheet); IMDb ids survive, accented names may not.
-    ...(text.includes("�") && {
-      warning: "Some characters didn't read correctly, so accented titles may not match. Use the original export.",
-    }),
+    ...(text.includes("�") && { warning: { code: "encoding" } as const }),
   };
 }
 
 /** Checks the size before reading: a file past the cap is never loaded into memory. */
 export async function readImportFile(file: File, today: string): Promise<ImportFile> {
   if (file.size > MAX_IMPORT_FILE_BYTES) {
-    return { ok: false, name: file.name, error: "This file is over 10 MB. Split it and import each part." };
+    return { ok: false, name: file.name, error: { code: "tooBig" } };
   }
   return analyzeImportFile(file.name, await file.text(), today);
 }

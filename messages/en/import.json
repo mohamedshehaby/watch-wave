@@ -1,1 +1,111 @@
-{}
+{
+  "meta": {
+    "title": "Import your library"
+  },
+  "page": {
+    "heading": "Import your library",
+    "intro": "Adds your ratings, watchlist and watched titles, with the dates from your file. Importing never removes anything, and a title you've already rated here keeps your rating.",
+    "exportFirst": "Download your data first if you want a copy of your library as it is now.",
+    "sourcesHeading": "Where to get your files",
+    "imdb": "<b>IMDb:</b> export your Ratings and your Watchlist. Each is a CSV file.",
+    "letterboxd": "<b>Letterboxd:</b> export your data from Settings, unzip it, then choose <file>ratings.csv</file>, <file>watched.csv</file> and <file>watchlist.csv</file> together."
+  },
+  "client": {
+    "files": {
+      "label": "Choose CSV files",
+      "help": "Up to 10,000 rows per file. Nothing is sent until you press Import.",
+      "kind": "{source} {target, select, ratings {ratings} watched {watched} watchlist {watchlist} other {list}}",
+      "titles": "{count, plural, one {{formatted} title} other {{formatted} titles}}",
+      "episodesSkipped": "{count, plural, one {{formatted} TV episode skipped} other {{formatted} TV episodes skipped}}",
+      "notTitlesSkipped": "{count, plural, one {{formatted} non-title row skipped} other {{formatted} non-title rows skipped}}",
+      "unreadableRows": "{count, plural, one {{formatted} row couldn't be read} other {{formatted} rows couldn't be read}}",
+      "importAs": "Import as",
+      "choose": "Choose",
+      "watchlist": "Watchlist",
+      "watched": "Watched",
+      "import": "{count, plural, one {Import {formatted} title} other {Import {formatted} titles}}"
+    },
+    "refusals": {
+      "unknown": "This isn't an IMDb or Letterboxd export. Use the original file, not a copy re-saved in a spreadsheet.",
+      "zip": "That's the Letterboxd ZIP. Unzip it (double-click) and choose the CSV files inside.",
+      "letterboxdOther": "Use ratings.csv, watched.csv and watchlist.csv instead.",
+      "empty": "This file has no titles.",
+      "tooManyRows": "{rows} rows; the limit is 10,000 per file. Split it and import each part.",
+      "tooBig": "This file is over 10 MB. Split it and import each part.",
+      "damaged": "This file looks damaged (row {row}).",
+      "unreadable": "This file couldn't be read."
+    },
+    "warnings": {
+      "encoding": "Some characters didn't read correctly, so accented titles may not match. Use the original export."
+    },
+    "progress": {
+      "label": "Importing",
+      "count": "{total, plural, other {{done} of {formatted} titles}}",
+      "lessThanMinute": "less than a minute left",
+      "minutesLeft": "{count, plural, one {about {formatted} minute left} other {about {formatted} minutes left}}",
+      "retrying": "{count, plural, one {Checking {formatted} title again in 10 seconds} other {Checking {formatted} titles again in 10 seconds}}",
+      "stop": "Stop",
+      "stopping": "Stopping after this batch…"
+    },
+    "pause": {
+      "stoppedTitle": "Import stopped",
+      "stoppedDescription": "{total, plural, other {{done} of {formatted} titles done. Resume to import the rest.}}",
+      "networkTitle": "Couldn't reach Watch Wave",
+      "networkDescription": "Check your connection, then resume.",
+      "networkRepeated": "If this keeps happening, reload the page and import the same files again. Nothing is added twice.",
+      "rateLimitedTitle": "You've imported a lot in the last hour",
+      "rateLimitedDescription": "Try again in a few minutes.",
+      "tmdbTitle": "TMDB isn't answering right now",
+      "tmdbDescription": "Resume in a few minutes. Titles it couldn't check are tried again at the end.",
+      "resume": "Resume",
+      "startOver": "Start over"
+    },
+    "signedOut": {
+      "title": "You've been signed out",
+      "description": "Sign in, then import the same files again; nothing is added twice.",
+      "signIn": "Sign in"
+    },
+    "done": {
+      "title": "Import finished",
+      "failed": "{count, plural, one {{formatted} title couldn't be checked because TMDB didn't answer.} other {{formatted} titles couldn't be checked because TMDB didn't answer.}}",
+      "retry": "Try these again"
+    },
+    "report": {
+      "heading": "Summary",
+      "categories": {
+        "imported": "Imported",
+        "already": "Already in your library",
+        "kept": "Kept your rating",
+        "notFound": "Not found",
+        "skipped": "Skipped",
+        "failed": "Couldn't check"
+      },
+      "seeThem": "See them in your <watchlist>Watchlist</watchlist>, <watched>Watched</watched> and <rated>Rated</rated> tabs.",
+      "notImported": "Not imported",
+      "tableLabel": "Titles not imported",
+      "columns": {
+        "file": "File",
+        "row": "Row",
+        "title": "Title",
+        "year": "Year",
+        "reason": "Reason"
+      },
+      "reasons": {
+        "added": "Imported",
+        "already": "Already in your library",
+        "kept": "Kept your rating",
+        "keptYours": "Kept your rating ({yours})",
+        "notOnTmdb": "Not on TMDB",
+        "noMatch": "No match on TMDB",
+        "ambiguous": "Several matches on TMDB",
+        "episode": "TV episode",
+        "notTitle": "Not a movie or series",
+        "unreadable": "Row couldn't be read",
+        "failed": "Couldn't check: TMDB didn't answer"
+      },
+      "showing": "Showing the first {shown} of {total}.",
+      "download": "Download the full list (CSV)",
+      "csvNote": "The downloaded file is in English."
+    }
+  }
+}

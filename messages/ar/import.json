@@ -1,1 +1,111 @@
-{}
+{
+  "meta": {
+    "title": "استيراد مكتبتك"
+  },
+  "page": {
+    "heading": "استيراد مكتبتك",
+    "intro": "يضيف تقييماتك وقائمة المشاهدة والأعمال التي شاهدتها، مع التواريخ الواردة في ملفك. الاستيراد لا يزيل أي شيء، والعمل الذي قيّمته هنا من قبل يحتفظ بتقييمك.",
+    "exportFirst": "نزّل بياناتك أولًا إن أردت نسخة من مكتبتك كما هي الآن.",
+    "sourcesHeading": "من أين تحصل على ملفاتك",
+    "imdb": "<b>IMDb:</b> صدّر تقييماتك (Ratings) وقائمة المشاهدة (Watchlist). كل منهما ملف CSV.",
+    "letterboxd": "<b>Letterboxd:</b> صدّر بياناتك من الإعدادات (Settings)، وفُكّ ضغط الملف، ثم اختر <file>ratings.csv</file> و<file>watched.csv</file> و<file>watchlist.csv</file> معًا."
+  },
+  "client": {
+    "files": {
+      "label": "اختر ملفات CSV",
+      "help": "حتى 10,000 صف لكل ملف. لا يُرسل شيء قبل أن تضغط «استيراد».",
+      "kind": "{target, select, ratings {تقييمات {source}} watched {مشاهدات {source}} watchlist {قائمة مشاهدة {source}} other {قائمة {source}}}",
+      "titles": "{count, plural, zero {لا أعمال} one {عمل واحد} two {عملان} few {{formatted} أعمال} many {{formatted} عملًا} other {{formatted} عمل}}",
+      "episodesSkipped": "{count, plural, zero {لم تُتخطَّ أي حلقة} one {تم تخطي حلقة واحدة} two {تم تخطي حلقتين} few {تم تخطي {formatted} حلقات} many {تم تخطي {formatted} حلقة} other {تم تخطي {formatted} حلقة}}",
+      "notTitlesSkipped": "{count, plural, zero {لم يُتخطَّ أي صف} one {تم تخطي صف واحد لا يخص فيلمًا أو مسلسلًا} two {تم تخطي صفين لا يخصان فيلمًا أو مسلسلًا} few {تم تخطي {formatted} صفوف لا تخص فيلمًا أو مسلسلًا} many {تم تخطي {formatted} صفًا لا تخص فيلمًا أو مسلسلًا} other {تم تخطي {formatted} صف لا تخص فيلمًا أو مسلسلًا}}",
+      "unreadableRows": "{count, plural, zero {لا صفوف تعذّرت قراءتها} one {تعذّرت قراءة صف واحد} two {تعذّرت قراءة صفين} few {تعذّرت قراءة {formatted} صفوف} many {تعذّرت قراءة {formatted} صفًا} other {تعذّرت قراءة {formatted} صف}}",
+      "importAs": "استيراد إلى",
+      "choose": "اختر",
+      "watchlist": "قائمة المشاهدة",
+      "watched": "تمّت المشاهدة",
+      "import": "{count, plural, zero {لا أعمال للاستيراد} one {استيراد عمل واحد} two {استيراد عملين} few {استيراد {formatted} أعمال} many {استيراد {formatted} عملًا} other {استيراد {formatted} عمل}}"
+    },
+    "refusals": {
+      "unknown": "هذا ليس ملف تصدير من IMDb أو Letterboxd. استخدم الملف الأصلي، لا نسخة أُعيد حفظها في برنامج جداول بيانات.",
+      "zip": "هذا ملف ZIP من Letterboxd. فُكّ ضغطه (بالنقر المزدوج) واختر ملفات CSV التي بداخله.",
+      "letterboxdOther": "استخدم الملفات ratings.csv و watched.csv و watchlist.csv بدلًا منه.",
+      "empty": "لا توجد أعمال في هذا الملف.",
+      "tooManyRows": "عدد صفوف الملف {rows}، والحد الأقصى 10,000 صف لكل ملف. قسّمه واستورد كل جزء على حدة.",
+      "tooBig": "حجم هذا الملف يتجاوز 10 ميغابايت. قسّمه واستورد كل جزء على حدة.",
+      "damaged": "يبدو أن هذا الملف تالف (الصف {row}).",
+      "unreadable": "تعذّرت قراءة هذا الملف."
+    },
+    "warnings": {
+      "encoding": "بعض الأحرف لم تُقرأ بشكل صحيح، فقد لا تُطابَق الأعمال التي في أسمائها أحرف خاصة. استخدم ملف التصدير الأصلي."
+    },
+    "progress": {
+      "label": "جارٍ الاستيراد",
+      "count": "{total, plural, zero {{done} من {formatted} عمل} one {{done} من عمل واحد} two {{done} من عملين} few {{done} من {formatted} أعمال} many {{done} من {formatted} عملًا} other {{done} من {formatted} عمل}}",
+      "lessThanMinute": "بقي أقل من دقيقة",
+      "minutesLeft": "{count, plural, zero {بقي أقل من دقيقة} one {بقيت دقيقة واحدة تقريبًا} two {بقيت دقيقتان تقريبًا} few {بقيت {formatted} دقائق تقريبًا} many {بقيت {formatted} دقيقة تقريبًا} other {بقيت {formatted} دقيقة تقريبًا}}",
+      "retrying": "{count, plural, zero {لا أعمال لإعادة التحقق منها} one {إعادة التحقق من عمل واحد بعد 10 ثوانٍ} two {إعادة التحقق من عملين بعد 10 ثوانٍ} few {إعادة التحقق من {formatted} أعمال بعد 10 ثوانٍ} many {إعادة التحقق من {formatted} عملًا بعد 10 ثوانٍ} other {إعادة التحقق من {formatted} عمل بعد 10 ثوانٍ}}",
+      "stop": "إيقاف",
+      "stopping": "سيتوقف بعد هذه الدفعة..."
+    },
+    "pause": {
+      "stoppedTitle": "توقف الاستيراد",
+      "stoppedDescription": "{total, plural, zero {اكتمل {done} من {formatted} عمل. استأنف لاستيراد الباقي.} one {اكتمل {done} من عمل واحد. استأنف لاستيراد الباقي.} two {اكتمل {done} من عملين. استأنف لاستيراد الباقي.} few {اكتمل {done} من {formatted} أعمال. استأنف لاستيراد الباقي.} many {اكتمل {done} من {formatted} عملًا. استأنف لاستيراد الباقي.} other {اكتمل {done} من {formatted} عمل. استأنف لاستيراد الباقي.}}",
+      "networkTitle": "تعذّر الوصول إلى Watch Wave",
+      "networkDescription": "تحقق من اتصالك ثم استأنف.",
+      "networkRepeated": "إذا تكرر ذلك، أعد تحميل الصفحة واستورد الملفات نفسها مرة أخرى. لا يُضاف شيء مرتين.",
+      "rateLimitedTitle": "استوردت الكثير خلال الساعة الماضية",
+      "rateLimitedDescription": "أعد المحاولة بعد بضع دقائق.",
+      "tmdbTitle": "TMDB لا يستجيب حاليًا",
+      "tmdbDescription": "استأنف بعد بضع دقائق. الأعمال التي تعذّر التحقق منها تُعاد محاولتها في النهاية.",
+      "resume": "استئناف",
+      "startOver": "البدء من جديد"
+    },
+    "signedOut": {
+      "title": "تم تسجيل خروجك",
+      "description": "سجّل الدخول ثم استورد الملفات نفسها مرة أخرى؛ لا يُضاف شيء مرتين.",
+      "signIn": "تسجيل الدخول"
+    },
+    "done": {
+      "title": "اكتمل الاستيراد",
+      "failed": "{count, plural, zero {لا أعمال تعذّر التحقق منها.} one {تعذّر التحقق من عمل واحد لأن TMDB لم يستجب.} two {تعذّر التحقق من عملين لأن TMDB لم يستجب.} few {تعذّر التحقق من {formatted} أعمال لأن TMDB لم يستجب.} many {تعذّر التحقق من {formatted} عملًا لأن TMDB لم يستجب.} other {تعذّر التحقق من {formatted} عمل لأن TMDB لم يستجب.}}",
+      "retry": "أعد محاولة هذه الأعمال"
+    },
+    "report": {
+      "heading": "الملخص",
+      "categories": {
+        "imported": "تم استيرادها",
+        "already": "موجودة في مكتبتك من قبل",
+        "kept": "بقي تقييمك كما هو",
+        "notFound": "لم يُعثر عليها",
+        "skipped": "تم تخطيها",
+        "failed": "تعذّر التحقق منها"
+      },
+      "seeThem": "تجدها في تبويبات <watchlist>قائمة المشاهدة</watchlist> و<watched>تمّت المشاهدة</watched> و<rated>تقييماتك</rated>.",
+      "notImported": "لم تُستورد",
+      "tableLabel": "الأعمال التي لم تُستورد",
+      "columns": {
+        "file": "الملف",
+        "row": "الصف",
+        "title": "العمل",
+        "year": "السنة",
+        "reason": "السبب"
+      },
+      "reasons": {
+        "added": "تم استيراده",
+        "already": "موجود في مكتبتك من قبل",
+        "kept": "بقي تقييمك كما هو",
+        "keptYours": "بقي تقييمك كما هو ({yours})",
+        "notOnTmdb": "غير موجود على TMDB",
+        "noMatch": "لا يوجد تطابق على TMDB",
+        "ambiguous": "عدة تطابقات على TMDB",
+        "episode": "حلقة من مسلسل",
+        "notTitle": "ليس فيلمًا أو مسلسلًا",
+        "unreadable": "تعذّرت قراءة الصف",
+        "failed": "تعذّر التحقق: TMDB لم يستجب"
+      },
+      "showing": "عرض أول {shown} من {total}.",
+      "download": "تنزيل القائمة كاملة (CSV)",
+      "csvNote": "الملف الذي يُنزَّل باللغة الإنجليزية لأنه ملف بيانات."
+    }
+  }
+}
