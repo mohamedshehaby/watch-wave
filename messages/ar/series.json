@@ -29,7 +29,7 @@
   },
   "continueWatching": {
     "heading": "متابعة المشاهدة",
-    "next": "م{season} · ح{episode}",
+    "next": "الموسم {season} · الحلقة {episode}",
     "newEpisode": "حلقة جديدة"
   },
   "network": {

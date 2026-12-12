@@ -26,7 +26,8 @@ describe("series messages", () => {
   });
 
   it("renders the labels a signed-in viewer sees in Arabic", () => {
-    expect(ar("continueWatching.next", { season: 1, episode: 5 })).toBe("م1 · ح5");
+    // The same form /upcoming uses, so one episode reads the same on both pages.
+    expect(ar("continueWatching.next", { season: 2, episode: 5 })).toBe("الموسم 2 · الحلقة 5");
     expect(ar("continueWatching.newEpisode")).toBe("حلقة جديدة");
     expect(ar("client.toggle.card", { number: 3 })).toBe("وضع علامة «تمّت المشاهدة» على الحلقة 3");
     expect(ar("client.progress.episodesWatched", { watched: 23, total: 62 })).toBe("الحلقات التي شاهدتها: 23 من 62");
