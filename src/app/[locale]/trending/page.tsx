@@ -12,12 +12,25 @@ import { parsePage } from "@/lib/params";
 import { getLocale, getTranslations } from "next-intl/server";
 import { paths } from "@/app/paths";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const [t, locale] = await Promise.all([getTranslations("media.trending"), getLocale()]);
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string; window?: string }>;
+}): Promise<Metadata> {
+  const [{ type, window }, t, locale] = await Promise.all([
+    searchParams,
+    getTranslations("media.trending"),
+    getLocale(),
+  ]);
   return buildMetadata({
     title: t("title"),
     description: t("metaDescription"),
-    path: paths.trending(),
+    // Each type and window is its own page. The defaults (and anything the page falls back from) are left
+    // out, because paths.trending writes whatever it is given; so is the page number.
+    path: paths.trending({
+      type: isTrendingType(type) && type !== DEFAULT_TRENDING_TYPE ? type : undefined,
+      window: isTrendingWindow(window) && window !== DEFAULT_TRENDING_WINDOW ? window : undefined,
+    }),
     locale,
   });
 }
