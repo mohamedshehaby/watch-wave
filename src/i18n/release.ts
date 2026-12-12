@@ -4,4 +4,4 @@
  * English only, no page names an Arabic alternate (hreflang, canonical, og:locale) and every `/ar`
  * page says `noindex, nofollow`. Flip it to true in the commit that releases Arabic.
  */
-export const ARABIC_RELEASED = false;
+export const ARABIC_RELEASED = true;
