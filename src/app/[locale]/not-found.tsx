@@ -3,6 +3,8 @@ import { getTranslations } from "next-intl/server";
 /**
  * Next's built-in 404, copied so English is pixel-identical to what it was before this file
  * existed, with the sentence translated and the divider on the reading side of the number.
+ * Its two colour sets (Next's own values) follow the app's theme class on <html>, not the OS setting:
+ * the default is dark, and a visitor who chose light on a dark OS must not get a black page.
  */
 export default async function NotFound() {
   const t = await getTranslations("common.notFound");
@@ -26,7 +28,7 @@ export default async function NotFound() {
         <div>
           <style
             dangerouslySetInnerHTML={{
-              __html: `body{color:#000;background:#fff;margin:0}.next-error-h1{border-inline-end:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-inline-end:1px solid rgba(255,255,255,.3)}}`,
+              __html: `body{color:#fff;background:#000;margin:0}.next-error-h1{border-inline-end:1px solid rgba(255,255,255,.3)}.light body{color:#000;background:#fff}.light .next-error-h1{border-inline-end:1px solid rgba(0,0,0,.3)}`,
             }}
           />
           <h1

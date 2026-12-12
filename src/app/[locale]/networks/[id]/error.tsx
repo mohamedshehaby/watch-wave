@@ -19,7 +19,7 @@ export default function NetworkError({
 
   return (
     <Container className="flex flex-col items-center gap-4 pt-32 text-center">
-      <p className="text-xl text-white">{t("network")}</p>
+      <p className="text-xl text-ink">{t("network")}</p>
       <button
         type="button"
         onClick={retry}

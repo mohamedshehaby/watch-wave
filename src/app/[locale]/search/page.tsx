@@ -43,7 +43,7 @@ export default async function SearchPage({
 
   return (
     <Container className="flex flex-col gap-12 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">
+      <h1 className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">
         {query ? t.rich("results", { query, q: (chunks) => <bdi>{chunks}</bdi> }) : t("title")}
       </h1>
       <SearchView query={query} page={page} tab={tab} />

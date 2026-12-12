@@ -19,7 +19,7 @@ export default function FavoritesError({
 
   return (
     <Container className="flex flex-col items-center gap-4 pt-32 text-center">
-      <p className="text-xl text-white">{t("favorites")}</p>
+      <p className="text-xl text-ink">{t("favorites")}</p>
       <button
         type="button"
         onClick={retry}
