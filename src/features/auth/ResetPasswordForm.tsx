@@ -1,21 +1,26 @@
 "use client";
 
 import React, { useActionState } from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { paths } from "@/app/paths";
 import { resetPassword } from "@/lib/actions/passwordReset";
 import FormSubmitButton from "@/features/auth/FormSubmitButton";
 import LabeledTextField from "@/features/auth/LabeledTextField";
+import { useAuthError } from "@/features/auth/useAuthError";
 
 function ResetPasswordForm({ token }: { token: string }) {
   const [state, action] = useActionState(resetPassword, { errors: {} });
+  const t = useTranslations("auth.client");
+  const errorText = useAuthError();
+  const formError = state.errors._form?.[0];
 
   if (state.done) {
     return (
       <p role="status" className="text-neutral-300">
-        Your password was updated and other sessions were signed out.{" "}
+        {t("reset.done")}{" "}
         <Link className="text-white underline" href={paths.auth()}>
-          Sign in
+          {t("signIn")}
         </Link>
       </p>
     );
@@ -26,22 +31,22 @@ function ResetPasswordForm({ token }: { token: string }) {
       <input type="hidden" name="token" value={token} />
       <LabeledTextField
         name="password"
-        label="New password"
+        label={t("fields.newPassword")}
         type="password"
         autoComplete="new-password"
         required
         isInvalid={!!state.errors.password}
-        errorMessage={state.errors.password?.join(", ")}
+        errorMessage={errorText(state.errors.password?.[0])}
       />
-      {state.errors._form && (
+      {formError && (
         <p className="text-danger" role="alert">
-          {state.errors._form}{" "}
+          {errorText(formError === "failed" ? "resetFailed" : formError)}{" "}
           <Link className="underline" href={paths.forgotPassword()}>
-            Request a new link
+            {t("reset.requestNewLink")}
           </Link>
         </p>
       )}
-      <FormSubmitButton>Set new password</FormSubmitButton>
+      <FormSubmitButton>{t("reset.submit")}</FormSubmitButton>
     </form>
   );
 }

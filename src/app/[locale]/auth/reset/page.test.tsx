@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 
 vi.mock("@/lib/actions/passwordReset", () => ({ resetPassword: vi.fn() }));
 
-import ResetPage, { metadata } from "./page";
+import ResetPage, { generateMetadata } from "./page";
 
 const TOKEN = "T".repeat(43);
 
@@ -20,7 +20,9 @@ describe("/auth/reset", () => {
     expect(screen.getByLabelText("New password")).toBeTruthy();
   });
 
-  it("sends no referrer, so the token cannot leak to other sites", () => {
+  it("sends no referrer, so the token cannot leak to other sites, under a translated title", async () => {
+    const metadata = await generateMetadata();
     expect(metadata.referrer).toBe("no-referrer");
+    expect(metadata.title).toBe("Reset password | Watch Wave");
   });
 });

@@ -28,6 +28,9 @@ function LabeledTextField({
   defaultValue,
   ...inputProps
 }: LabeledTextFieldProps) {
+  // Emails and passwords are typed left to right in any language; on an Arabic page the text still
+  // sits under the label, at the right. The name field follows the page.
+  const isLatin = inputProps.type === "email" || inputProps.type === "password";
   return (
     <TextField
       className="group flex w-full flex-col gap-0"
@@ -40,14 +43,15 @@ function LabeledTextField({
       defaultValue={defaultValue === undefined ? undefined : String(defaultValue)}
     >
       <div className="group/field relative inline-flex h-14 w-full flex-col items-start justify-center gap-0 rounded-[12px] bg-[#27272a] px-3 py-2 shadow-xs transition-colors duration-150 group-data-[invalid=true]:bg-[#310413] group-data-[invalid=true]:outline-1 group-data-[invalid=true]:outline-danger has-[input:focus-visible]:z-10 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-[#006fee] has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-black motion-reduce:transition-none">
-        <Label className="pointer-events-none absolute z-10 block max-w-full origin-top-left overflow-hidden pe-2 text-sm font-normal text-ellipsis whitespace-nowrap text-[#a1a1aa] group-data-[invalid=true]:text-danger! transition-[transform,color] duration-200 ease-out after:hidden group-has-[input:focus]/field:-translate-y-[11px] group-has-[input:focus]/field:scale-[0.85] group-has-[input:focus]/field:text-[#d4d4d8] group-has-[input:not(:placeholder-shown)]/field:-translate-y-[11px] group-has-[input:not(:placeholder-shown)]/field:scale-[0.85] group-has-[input:not(:placeholder-shown)]/field:text-[#d4d4d8] motion-reduce:transition-none">
+        <Label className="pointer-events-none absolute z-10 block max-w-full origin-top-left rtl:origin-top-right overflow-hidden pe-2 text-sm font-normal text-ellipsis whitespace-nowrap text-[#a1a1aa] group-data-[invalid=true]:text-danger! transition-[transform,color] duration-200 ease-out after:hidden group-has-[input:focus]/field:-translate-y-[11px] group-has-[input:focus]/field:scale-[0.85] group-has-[input:focus]/field:text-[#d4d4d8] group-has-[input:not(:placeholder-shown)]/field:-translate-y-[11px] group-has-[input:not(:placeholder-shown)]/field:scale-[0.85] group-has-[input:not(:placeholder-shown)]/field:text-[#d4d4d8] motion-reduce:transition-none">
           {label}
         </Label>
         <div className="box-border inline-flex h-full w-full items-end pb-0.5">
           <Input
             {...inputProps}
             placeholder=" "
-            className="h-5 min-h-0 w-full rounded-none border-0 bg-transparent p-0 text-sm leading-5 font-normal text-white shadow-none outline-none placeholder:text-transparent focus:ring-0 focus-visible:ring-0 data-[invalid=true]:bg-transparent data-[invalid=true]:outline-none"
+            dir={isLatin ? "ltr" : undefined}
+            className="rtl:text-right h-5 min-h-0 w-full rounded-none border-0 bg-transparent p-0 text-sm leading-5 font-normal text-white shadow-none outline-none placeholder:text-transparent focus:ring-0 focus-visible:ring-0 data-[invalid=true]:bg-transparent data-[invalid=true]:outline-none"
           />
         </div>
       </div>
