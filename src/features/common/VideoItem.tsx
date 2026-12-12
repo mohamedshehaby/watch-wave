@@ -60,7 +60,7 @@ function VideoItem({ video }: { video: { key: string; name: string } }) {
                   />
                 </svg>
               </Modal.CloseTrigger>
-              <h2 className="text-xl font-semibold">{video.name}</h2>
+              <h2 dir="auto" className="text-xl font-semibold">{video.name}</h2>
             </Modal.Header>
             <Modal.Body className="flex h-full w-full flex-1 flex-col gap-3 px-6 py-2 lg:py-6">
               <iframe

@@ -1,1 +1,83 @@
-{}
+{
+  "meta": {
+    "movieFallback": "Movie"
+  },
+  "facts": {
+    "partOf": "Part of <bdi>{name}</bdi>"
+  },
+  "crew": {
+    "directedBy": "Directed by",
+    "writtenBy": "Written by",
+    "createdBy": "Created by",
+    "separator": ","
+  },
+  "certification": {
+    "us": "US certification",
+    "usReleased": "US certification, released {date}"
+  },
+  "links": {
+    "officialSite": "{name} official site",
+    "on": "{name} on {service}"
+  },
+  "gallery": {
+    "images": "Images"
+  },
+  "keywords": {
+    "heading": "Keywords"
+  },
+  "reviews": {
+    "heading": "Reviews"
+  },
+  "videos": {
+    "heading": "Trailers",
+    "empty": "No trailers available"
+  },
+  "whereToWatch": {
+    "heading": "Where to watch",
+    "credit": "Data by JustWatch",
+    "country": "Country: {country} · <link>{saved, select, yes {Change} other {Set your country}}</link>",
+    "yours": "Yours",
+    "stream": "Stream",
+    "rent": "Rent",
+    "buy": "Buy",
+    "notOnYours": "Not on your services.",
+    "noInfo": "No streaming information for this country yet."
+  },
+  "favorites": {
+    "heading": "My Favorites",
+    "empty": "No favorites yet."
+  },
+  "rated": {
+    "empty": "You haven't rated anything yet."
+  },
+  "client": {
+    "breadcrumbs": {
+      "label": "Breadcrumb"
+    },
+    "lightbox": {
+      "open": "Open image {position} of {total}",
+      "thumbnailAlt": "{title} thumbnail {position}",
+      "dialog": "{title} images",
+      "imageAlt": "{title} image {position}",
+      "previous": "Previous image",
+      "next": "Next image"
+    },
+    "favorite": {
+      "add": "Add to favorites",
+      "remove": "Remove from favorites"
+    },
+    "rating": {
+      "rate": "Rate this title",
+      "change": "Your rating: {value} out of 10. Change rating",
+      "label": "Your rating",
+      "star": "Rate {value} out of 10",
+      "clear": "Clear rating"
+    },
+    "collection": {
+      "progress": "You have watched {watched} of {total}."
+    },
+    "errors": {
+      "favorites": "Could not load your favorites right now."
+    }
+  }
+}

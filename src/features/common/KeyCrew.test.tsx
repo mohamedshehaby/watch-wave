@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import KeyCrew from "@/features/common/KeyCrew";
-import { CREATOR_JOB } from "@/lib/types";
+import { CREATOR_JOB, CREW_GROUPS } from "@/lib/types";
+import { messages } from "@/i18n/messages";
 import type { CrewMember } from "@/lib/types";
 
 const member = (over: Partial<CrewMember>): CrewMember => ({
@@ -42,5 +43,15 @@ describe("KeyCrew", () => {
   it("renders nothing when no crew member matches a known group", () => {
     const { container } = render(<KeyCrew crew={[member({ job: "Producer" })]} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("has a message for every crew group, in both languages", () => {
+    // CREW_GROUPS keeps English labels for src/lib/follows.ts; a new group without a message would show English on /ar.
+    render(<KeyCrew crew={CREW_GROUPS.map((group, id) => member({ id, job: group.jobs[0] }))} />);
+    for (const label of Object.values(messages.en.details.crew)) {
+      if (label !== ",") expect(screen.getByText(label)).toBeInTheDocument();
+    }
+    expect(Object.keys(messages.en.details.crew)).toHaveLength(CREW_GROUPS.length + 1);
+    expect(messages.ar.details.crew.directedBy).toBe("إخراج");
   });
 });

@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { paths } from "@/app/paths";
 import { CREW_GROUPS } from "@/lib/types";
@@ -9,7 +10,11 @@ import type { CrewMember } from "@/lib/types";
  * An optional section: it renders nothing rather than an empty heading when
  * the crew list is empty or holds no job CREW_GROUPS knows about.
  */
+// CREW_GROUPS keeps its English labels (src/lib/follows.ts ranks by them); this maps each to its message.
+const LABEL_KEYS = { "Directed by": "directedBy", "Written by": "writtenBy", "Created by": "createdBy" } as const;
+
 function KeyCrew({ crew }: { crew: CrewMember[] }) {
+  const t = useTranslations("details.crew");
   const groups = CREW_GROUPS.map((group) => ({
     label: group.label,
     members: crew.filter((member) => group.jobs.includes(member.job)),
@@ -24,7 +29,9 @@ function KeyCrew({ crew }: { crew: CrewMember[] }) {
           key={group.label}
           className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm"
         >
-          <span className="text-white/50">{group.label}</span>
+          <span className="text-white/50">
+            {group.label in LABEL_KEYS ? t(LABEL_KEYS[group.label as keyof typeof LABEL_KEYS]) : group.label}
+          </span>
           {group.members.map((member, index) => (
             <span key={`${member.id}-${member.job}`} className="text-white/80">
               <Link
@@ -33,7 +40,7 @@ function KeyCrew({ crew }: { crew: CrewMember[] }) {
               >
                 {member.name}
               </Link>
-              {index < group.members.length - 1 && ","}
+              {index < group.members.length - 1 && t("separator")}
             </span>
           ))}
         </div>

@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslations } from "next-intl";
 import Heading from "@/components/Heading";
 import Lightbox from "@/features/common/Lightbox";
 import type { ImageInfo } from "@/lib/types";
@@ -11,17 +12,18 @@ import type { ImageInfo } from "@/lib/types";
 function ImageGallery({
   images,
   title,
-  heading = "Images",
+  heading,
 }: {
   images: ImageInfo[];
   title: string;
   heading?: string;
 }) {
+  const t = useTranslations("details.gallery");
   if (images.length === 0) return null;
 
   return (
     <section className="flex flex-col gap-4">
-      <Heading as="h2">{heading}</Heading>
+      <Heading as="h2">{heading ?? t("images")}</Heading>
       <Lightbox images={images} title={title} />
     </section>
   );

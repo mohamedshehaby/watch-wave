@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import Heading from "@/components/Heading";
@@ -58,7 +59,7 @@ function ProviderRow({
 
 /** Signed in only: the country the section reads and the user's own services among its offers. */
 export interface PersonalProviders {
-  /** The country's English name, from the server (`regionName`). */
+  /** The country's name in the page's language, from the server (`regionName`). */
   country: string;
   /** False when the user saved no country and the section falls back to the United States. */
   saved: boolean;
@@ -67,6 +68,7 @@ export interface PersonalProviders {
 }
 
 function WatchProviders({ providers, personal }: { providers: WatchProvidersData; personal?: PersonalProviders }) {
+  const t = useTranslations("details.whereToWatch");
   const { link, flatrate, rent, buy } = providers;
   const hasPublic = flatrate.length > 0 || rent.length > 0 || buy.length > 0;
   const yours = personal?.yours ?? null;
@@ -79,24 +81,29 @@ function WatchProviders({ providers, personal }: { providers: WatchProvidersData
     <section className="flex flex-col gap-4">
       {/* TMDB's watch data comes from JustWatch, which asks to be credited wherever it is shown. */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <Heading as="h2">Where to watch</Heading>
-        <span className="text-xs text-white/60">Data by JustWatch</span>
+        <Heading as="h2">{t("heading")}</Heading>
+        <span className="text-xs text-white/60">{t("credit")}</span>
       </div>
       {personal && (
         <p className="-mt-2 text-sm text-white/60">
-          Country: {personal.country} ·{" "}
-          <Link className="text-white underline underline-offset-4" href={paths.profiles("where-to-watch")}>
-            {personal.saved ? "Change" : "Set your country"}
-          </Link>
+          {t.rich("country", {
+            country: personal.country,
+            saved: personal.saved ? "yes" : "no",
+            link: (chunks) => (
+              <Link className="text-white underline underline-offset-4" href={paths.profiles("where-to-watch")}>
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       )}
       <div className="flex flex-col gap-3">
-        {hasYours && <ProviderRow label="Yours" providers={yours} link={link} />}
-        {yours?.length === 0 && hasPublic && <p className="text-sm text-white/60">Not on your services.</p>}
-        {!hasPublic && !hasYours && <p className="text-sm text-white/60">No streaming information for this country yet.</p>}
-        <ProviderRow label="Stream" providers={flatrate} link={link} />
-        <ProviderRow label="Rent" providers={rent} link={link} />
-        <ProviderRow label="Buy" providers={buy} link={link} />
+        {hasYours && <ProviderRow label={t("yours")} providers={yours} link={link} />}
+        {yours?.length === 0 && hasPublic && <p className="text-sm text-white/60">{t("notOnYours")}</p>}
+        {!hasPublic && !hasYours && <p className="text-sm text-white/60">{t("noInfo")}</p>}
+        <ProviderRow label={t("stream")} providers={flatrate} link={link} />
+        <ProviderRow label={t("rent")} providers={rent} link={link} />
+        <ProviderRow label={t("buy")} providers={buy} link={link} />
       </div>
     </section>
   );

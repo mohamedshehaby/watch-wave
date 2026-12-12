@@ -1,4 +1,4 @@
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import React from "react";
 import Image from "next/image";
 import Heading from "@/components/Heading";
@@ -35,7 +35,7 @@ function ReviewCard({ review }: { review: Review }) {
           )}
         </div>
         <div className="flex flex-col">
-          <span className="text-sm font-medium text-white/90">{review.author}</span>
+          <span dir="auto" className="text-sm font-medium text-white/90">{review.author}</span>
           {date && <span className="text-xs text-white/50">{date}</span>}
         </div>
         <RatingBadge rating={review.rating} />
@@ -46,12 +46,13 @@ function ReviewCard({ review }: { review: Review }) {
 }
 
 function Reviews({ reviews }: { reviews: Review[] }) {
+  const t = useTranslations("details.reviews");
   if (reviews.length === 0) return null;
   const visible = reviews.slice(0, REVIEW_LIMIT);
 
   return (
     <section className="flex flex-col gap-4">
-      <Heading as="h2">Reviews</Heading>
+      <Heading as="h2">{t("heading")}</Heading>
       <ul className="flex flex-col gap-4">
         {visible.map((review) => (
           <li key={review.id}>

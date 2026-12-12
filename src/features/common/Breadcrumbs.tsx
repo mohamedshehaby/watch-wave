@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import { Breadcrumbs as HeroBreadcrumbs } from "@heroui/react";
+import { useTranslations } from "next-intl";
 
 export interface Crumb {
   label: string;
@@ -8,10 +9,11 @@ export interface Crumb {
 }
 
 function Breadcrumbs({ items }: { items: Crumb[] }) {
+  const t = useTranslations("details.client.breadcrumbs");
   if (items.length === 0) return null;
 
   return (
-    <nav aria-label="Breadcrumb">
+    <nav aria-label={t("label")}>
       <HeroBreadcrumbs className="text-sm text-white/60">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
