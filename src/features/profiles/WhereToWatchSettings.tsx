@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import { headers } from "next/headers";
-import { getLocale } from "next-intl/server";
+import { useTranslations } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 import WhereToWatchClear from "@/features/profiles/WhereToWatchClear";
 import WhereToWatchForm from "@/features/profiles/WhereToWatchForm";
 import { getProviderCatalogue, getProviderRegions } from "@/lib/tmdb/providers";
@@ -33,13 +34,15 @@ export async function WhereToWatchLoader({ user }: { user: SavedPrefs }) {
   });
   // The only place to edit these, so it says so rather than vanishing. Clear needs no TMDB, so it stays.
   if (!data) {
-    const n = user.watchProviderIds.length;
+    const t = await getTranslations("account.whereToWatch");
     return (
       <div className="flex max-w-xl flex-col gap-3">
-        <p className="text-sm text-white/60">Couldn&apos;t load streaming services. Try again later.</p>
+        <p className="text-sm text-white/60">{t("loadFailed")}</p>
         {user.watchRegion && (
           <>
-            <p className="text-sm text-white/60">{`Saved: ${user.watchRegion}, ${n} ${n === 1 ? "service" : "services"}`}</p>
+            <p className="text-sm text-white/60">
+              {t("saved", { region: user.watchRegion, count: user.watchProviderIds.length })}
+            </p>
             <div>
               <WhereToWatchClear />
             </div>
@@ -53,11 +56,13 @@ export async function WhereToWatchLoader({ user }: { user: SavedPrefs }) {
 
 /** The account page's "Where you watch" section: one country and the services the user pays for or uses free. */
 function WhereToWatchSettings({ user }: { user: SavedPrefs }) {
+  // A Server Component no client file imports, so it may read a server-only section.
+  const t = useTranslations("account.whereToWatch");
   return (
     <section aria-labelledby="where-to-watch" className="flex flex-col gap-4">
       {/* Outside the Suspense, so /profiles#where-to-watch has its target before the form streams in. */}
       <h2 className="scroll-mt-28 text-xl font-semibold" id="where-to-watch">
-        Where you watch
+        {t("title")}
       </h2>
       <Suspense fallback={null}>
         <WhereToWatchLoader user={user} />

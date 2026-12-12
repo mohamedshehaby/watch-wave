@@ -3,12 +3,14 @@ import React from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
+import { useTranslations } from "next-intl";
 import { updateName } from "@/lib/actions/account";
 
 function AccountNameForm({ initialName }: { initialName: string }) {
   const [name, setName] = React.useState(initialName);
   const [invalid, setInvalid] = React.useState(false);
   const router = useRouter();
+  const t = useTranslations("account.client.name");
   const queryClient = useQueryClient();
 
   const save = useMutation({
@@ -43,16 +45,16 @@ function AccountNameForm({ initialName }: { initialName: string }) {
         onChange={setName}
         value={name}
       >
-        <Label>Name</Label>
+        <Label>{t("label")}</Label>
         <Input />
-        <FieldError>Name must be 1–50 characters.</FieldError>
+        <FieldError>{t("invalid")}</FieldError>
       </TextField>
       <Button isPending={save.isPending} type="submit">
-        Save
+        {t("save")}
       </Button>
       {save.isError && (
         <p className="text-sm text-danger" role="alert">
-          Could not save name, try again.
+          {t("failed")}
         </p>
       )}
     </form>

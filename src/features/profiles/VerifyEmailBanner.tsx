@@ -2,7 +2,7 @@
 import React from "react";
 import { useRouter } from "@/i18n/navigation";
 import { Alert, Button } from "@heroui/react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { resendVerification } from "@/lib/actions/passwordReset";
 
 /** Shown on /profiles to credentials users whose email is unverified. Never blocks anything. */
@@ -10,6 +10,7 @@ function VerifyEmailBanner() {
   const [status, setStatus] = React.useState<"idle" | "pending" | "sent" | "failed">("idle");
   const router = useRouter();
   const locale = useLocale();
+  const t = useTranslations("account.client.verify");
 
   async function resend() {
     setStatus("pending");
@@ -30,18 +31,14 @@ function VerifyEmailBanner() {
     <Alert status="accent">
       <Alert.Indicator />
       <Alert.Content>
-        <Alert.Title>Verify your email</Alert.Title>
+        <Alert.Title>{t("title")}</Alert.Title>
         <Alert.Description>
-          {status === "sent"
-            ? "We sent a new link. Check your inbox."
-            : status === "failed"
-              ? "Could not send the email, try again."
-              : "Open the link we emailed you to confirm this address."}
+          {t(status === "sent" ? "sent" : status === "failed" ? "failed" : "prompt")}
         </Alert.Description>
       </Alert.Content>
       {status !== "sent" && (
         <Button isPending={status === "pending"} onPress={() => void resend()} size="sm" variant="secondary">
-          Resend verification email
+          {t("resend")}
         </Button>
       )}
     </Alert>

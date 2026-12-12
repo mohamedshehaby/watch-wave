@@ -3,6 +3,7 @@ import React from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, toast } from "@heroui/react";
+import { useTranslations } from "next-intl";
 import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { CountryPicker, ServicesPicker } from "@/features/profiles/WhereToWatchPickers";
 import { getServiceCatalogue, setWatchPrefs } from "@/lib/actions/watchPrefs";
@@ -26,6 +27,7 @@ function WhereToWatchForm({
   initialCatalogue: ServiceOption[];
 }) {
   const router = useRouter();
+  const t = useTranslations("account.client.whereToWatch");
   const saveFailedToast = useSaveFailedToast();
   const queryClient = useQueryClient();
   const [region, setRegion] = React.useState(initialRegion);
@@ -69,17 +71,14 @@ function WhereToWatchForm({
       // useCurrentUser caches with staleTime Infinity; the genre-page switch reads it.
       void queryClient.invalidateQueries({ queryKey: ["user"] });
       router.refresh();
-      toast.success(result.region ? "Saved your country and services." : "Cleared your country and services.");
+      toast.success(t(result.region ? "saved" : "cleared"));
     },
     onError: () => saveFailedToast(),
   });
 
   return (
     <div className="flex max-w-xl flex-col gap-4">
-      <p className="text-sm text-white/60">
-        Titles count as on your services when they&apos;re included with your subscription or free. Rentals and
-        purchases don&apos;t count. Streaming data by JustWatch.
-      </p>
+      <p className="text-sm text-white/60">{t("intro")}</p>
       <CountryPicker
         regions={regions}
         value={region}
@@ -88,7 +87,7 @@ function WhereToWatchForm({
           setHint(false);
           setInvalid(false);
         }}
-        description={hint ? "Suggested from your location. Nothing is saved until you press Save." : undefined}
+        description={hint ? t("suggested") : undefined}
       />
       <ServicesPicker
         catalogue={services}
@@ -99,24 +98,20 @@ function WhereToWatchForm({
       />
       {catalogue.isError && (
         <p className="text-sm text-danger" role="alert">
-          Couldn&apos;t load streaming services. Try again later.
+          {t("loadFailed")}
         </p>
       )}
       {unlisted > 0 && (
         <Alert status="warning">
           <Alert.Indicator />
           <Alert.Content>
-            <Alert.Description>
-              {unlisted === 1
-                ? "1 service you picked isn't listed for this country and will be removed when you save."
-                : `${unlisted} services you picked aren't listed for this country and will be removed when you save.`}
-            </Alert.Description>
+            <Alert.Description>{t("unlisted", { count: unlisted })}</Alert.Description>
           </Alert.Content>
         </Alert>
       )}
       {invalid && (
         <p className="text-sm text-danger" role="alert">
-          Choose a country from the list and at most 50 services.
+          {t("invalid")}
         </p>
       )}
       <div className="flex gap-3">
@@ -126,14 +121,14 @@ function WhereToWatchForm({
           isPending={save.isPending}
           onPress={() => save.mutate({ region, providerIds: kept })}
         >
-          Save country and services
+          {t("save")}
         </Button>
         <Button
           isDisabled={save.isPending}
           onPress={() => save.mutate({ region: null, providerIds: [] })}
           variant="tertiary"
         >
-          Clear
+          {t("clear")}
         </Button>
       </div>
     </div>
