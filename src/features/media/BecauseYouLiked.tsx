@@ -7,6 +7,7 @@ import { getWatchedKeys } from "@/lib/actions/watchStatus";
 import { getMovieRecommendations, getTvRecommendations } from "@/lib/tmdb/recommendations";
 import { buildRows, MAX_SEEDS, pickSeeds, SEED_MIN_RATING, type Seed } from "@/lib/becauseYouLiked";
 import type { MediaType } from "@/lib/types";
+import { getTranslations } from "next-intl/server";
 
 // Prisma stores mediaType as a plain string; drop anything but movie/tv.
 const isMedia = <T extends { mediaType: string }>(row: T): row is T & { mediaType: MediaType } =>
@@ -59,12 +60,15 @@ async function loadRows() {
 async function BecauseYouLiked() {
   const rows = await loadRows();
   if (!rows) return null;
+  const t = await getTranslations("media.home");
   return (
     <>
       {rows.map(({ seed, items }) => (
         <MediaGrid
           key={`${seed.mediaType}:${seed.tmdbId}`}
-          title={`Because you liked ${seed.title}`}
+          title={seed.title}
+          // The title can be in another script than the sentence around it.
+          heading={t.rich("becauseYouLiked", { title: seed.title, bdi: (chunks) => <bdi>{chunks}</bdi> })}
           fetchItems={() => Promise.resolve({ items, page: 1, totalPages: 1, totalResults: items.length })}
         />
       ))}

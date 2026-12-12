@@ -7,6 +7,7 @@ import { TmdbError } from "@/lib/tmdb/client";
 import { discoverMovies, discoverTvShows } from "@/lib/tmdb/discover";
 import { getKeyword } from "@/lib/tmdb/keywords";
 import type { MediaType } from "@/lib/types";
+import { getTranslations } from "next-intl/server";
 
 async function KeywordView({
   keywordId,
@@ -22,18 +23,22 @@ async function KeywordView({
     throw e;
   });
 
-  const heading = `${keyword.name} ${mediaType === "movie" ? "Movies" : "Series"}`;
+  const t = await getTranslations("media.keyword");
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
       {/* TMDB keyword names are lowercase ("superhero"); `capitalize` titles them
-          without mutating the data. Heading only implements as="h2", so this is a raw h1. */}
+          without mutating the data. Heading only implements as="h2", so this is a raw h1.
+          Keywords are mostly English in every language, hence the <bdi>. */}
       <h1 className="text-3xl font-bold text-white capitalize drop-shadow-xl md:text-5xl">
-        {heading}
+        {t.rich(mediaType === "movie" ? "moviesHeading" : "seriesHeading", {
+          keyword: keyword.name,
+          bdi: (chunks) => <bdi>{chunks}</bdi>,
+        })}
       </h1>
       <Suspense fallback={<ListSkeleton itemsNumber={20} />}>
         <MediaGrid
-          title={heading}
+          title={keyword.name}
           hideTitle
           fetchItems={() =>
             mediaType === "movie"

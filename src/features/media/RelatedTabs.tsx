@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import { Tabs } from "@heroui/react";
+import { useTranslations } from "next-intl";
 import Heading from "@/components/Heading";
 import MediaCard from "@/features/media/MediaCard";
 import type { MediaSummary, MediaType } from "@/lib/types";
@@ -20,13 +21,8 @@ function RelatedGrid({ items }: { items: MediaSummary[] }) {
   );
 }
 
-/** Heading used when only one of the two lists has items and the tab strip
- * would be a one-item menu. Keeps the wording the page had before tabs. */
-function soloTitle(mediaType: MediaType, kind: "similar" | "recommended") {
-  const noun = mediaType === "movie" ? "Movies" : "Tv Shows";
-  return kind === "similar" ? `Similar ${noun}` : `Recommended ${noun}`;
-}
-
+/** Shown when only one of the two lists has items and the tab strip would be a
+ * one-item menu. Keeps the wording the page had before tabs. */
 function SoloSection({ title, items }: { title: string; items: MediaSummary[] }) {
   return (
     <div className="flex flex-col gap-4">
@@ -45,27 +41,28 @@ function RelatedTabs({
   similar: MediaSummary[];
   recommended: MediaSummary[];
 }) {
+  const t = useTranslations("media.client.related");
   const hasSimilar = similar.length > 0;
   const hasRecommended = recommended.length > 0;
 
   if (!hasSimilar && !hasRecommended) return null;
   if (!hasRecommended) {
-    return <SoloSection title={soloTitle(mediaType, "similar")} items={similar} />;
+    return <SoloSection title={t(`${mediaType}.similar`)} items={similar} />;
   }
   if (!hasSimilar) {
-    return <SoloSection title={soloTitle(mediaType, "recommended")} items={recommended} />;
+    return <SoloSection title={t(`${mediaType}.recommended`)} items={recommended} />;
   }
 
   return (
     <Tabs defaultSelectedKey="similar">
       <Tabs.ListContainer>
-        <Tabs.List aria-label="Related titles">
+        <Tabs.List aria-label={t("label")}>
           <Tabs.Tab id="similar">
-            Similar
+            {t("similar")}
             <Tabs.Indicator />
           </Tabs.Tab>
           <Tabs.Tab id="recommended">
-            Recommended
+            {t("recommended")}
             <Tabs.Indicator />
           </Tabs.Tab>
         </Tabs.List>

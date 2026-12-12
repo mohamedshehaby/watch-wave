@@ -1,1 +1,103 @@
-{}
+{
+  "home": {
+    "becauseYouLiked": "لأنك أحببت <bdi>{title}</bdi>"
+  },
+  "genre": {
+    "empty": "لا توجد أعمال مطابقة لعوامل التصفية هذه.",
+    "movies": {
+      "heading": "أفلام {genre}",
+      "metaFallback": "أفلام حسب النوع",
+      "metaDescription": "تصفّح أفلام {genre} على {site}."
+    },
+    "series": {
+      "heading": "مسلسلات {genre}",
+      "metaFallback": "مسلسلات حسب النوع",
+      "metaDescription": "تصفّح مسلسلات {genre} على {site}."
+    }
+  },
+  "keyword": {
+    "moviesHeading": "أفلام <bdi>{keyword}</bdi>",
+    "seriesHeading": "مسلسلات <bdi>{keyword}</bdi>",
+    "metaFallback": "كلمة مفتاحية",
+    "metaTitle": "أعمال «{keyword}»",
+    "metaDescription": "أفلام ومسلسلات مرتبطة بالكلمة المفتاحية «{keyword}» على {site}."
+  },
+  "trending": {
+    "title": "الرائج",
+    "metaDescription": "الأفلام والمسلسلات والمشاهير الأكثر رواجًا اليوم وهذا الأسبوع.",
+    "empty": "لا يوجد محتوى رائج هنا حاليًا."
+  },
+  "client": {
+    "filters": {
+      "sort": "ترتيب",
+      "year": "السنة",
+      "rating": "التقييم",
+      "language": "اللغة",
+      "status": "الحالة",
+      "anyYear": "أي سنة",
+      "anyRating": "أي تقييم",
+      "anyLanguage": "أي لغة",
+      "anyStatus": "أي حالة",
+      "ratingAtLeast": "{rating} فأكثر",
+      "reset": "مسح عوامل التصفية",
+      "sorts": {
+        "popularity": "الأكثر شعبية",
+        "rating": "الأعلى تقييمًا",
+        "newest": "الأحدث أولًا"
+      },
+      "statuses": {
+        "returning": "مستمر",
+        "ended": "انتهى"
+      },
+      "languages": {
+        "en": "الإنجليزية",
+        "es": "الإسبانية",
+        "fr": "الفرنسية",
+        "de": "الألمانية",
+        "it": "الإيطالية",
+        "ja": "اليابانية",
+        "ko": "الكورية",
+        "hi": "الهندية",
+        "ar": "العربية",
+        "pt": "البرتغالية",
+        "zh": "الصينية"
+      }
+    },
+    "services": {
+      "onMine": "على خدماتي",
+      "credit": "البيانات من JustWatch",
+      "choose": "اختر خدماتك"
+    },
+    "trending": {
+      "typeLabel": "نوع المحتوى الرائج",
+      "windowLabel": "الفترة الزمنية للرائج",
+      "types": {
+        "movie": "الأفلام",
+        "tv": "المسلسلات",
+        "person": "المشاهير"
+      },
+      "windows": {
+        "day": "اليوم",
+        "week": "هذا الأسبوع"
+      }
+    },
+    "related": {
+      "label": "أعمال ذات صلة",
+      "similar": "أعمال مشابهة",
+      "recommended": "توصيات",
+      "movie": {
+        "similar": "أفلام مشابهة",
+        "recommended": "أفلام موصى بها"
+      },
+      "tv": {
+        "similar": "مسلسلات مشابهة",
+        "recommended": "مسلسلات موصى بها"
+      }
+    },
+    "errors": {
+      "trending": "تعذّر تحميل الرائج حاليًا.",
+      "genre": "تعذّر تحميل هذا النوع حاليًا.",
+      "keyword": "تعذّر تحميل هذه الكلمة المفتاحية حاليًا."
+    }
+  }
+}

@@ -10,6 +10,7 @@ import { getMovieGenres, getTvGenres } from "@/lib/tmdb/genres";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { prefsOf, withServices } from "@/lib/whereToWatch";
 import type { DiscoverQuery, MediaType } from "@/lib/types";
+import { getTranslations } from "next-intl/server";
 
 /**
  * One genre page of titles. `services=mine` means the viewer's own country and services: resolved here, inside
@@ -43,7 +44,8 @@ async function GenreGridView({
   const genre = genres.find((g) => g.id === genreId);
   if (!genre) notFound();
 
-  const heading = `${genre.name} ${mediaType === "movie" ? "Movies" : "Series"}`;
+  const t = await getTranslations("media.genre");
+  const heading = t(mediaType === "movie" ? "movies.heading" : "series.heading", { genre: genre.name });
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
@@ -63,7 +65,7 @@ async function GenreGridView({
           fetchItems={() => fetchGenrePage(mediaType, genreId, query)}
           displayCount={21}
           showPagination
-          emptyText="No titles match these filters."
+          emptyText={t("empty")}
         />
       </Suspense>
     </Container>

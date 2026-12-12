@@ -24,32 +24,24 @@ export interface DiscoverQuery {
 
 export const DISCOVER_SORTS: readonly DiscoverSort[] = ["popularity", "rating", "newest"];
 
-export const DISCOVER_SORT_LABELS: Record<DiscoverSort, string> = {
-  popularity: "Most popular",
-  rating: "Highest rated",
-  newest: "Newest first",
-};
-
 export const TV_STATUS_FILTERS: readonly TvStatusFilter[] = ["returning", "ended"];
 
-export const TV_STATUS_LABELS: Record<TvStatusFilter, string> = {
-  returning: "Returning",
-  ended: "Ended",
-};
+export type DiscoverLanguageCode = "en" | "es" | "fr" | "de" | "it" | "ja" | "ko" | "hi" | "ar" | "pt" | "zh";
 
-/** The languages offered in the filter row, in TMDB catalogue-size order. */
-export const DISCOVER_LANGUAGES: readonly { code: string; label: string }[] = [
-  { code: "en", label: "English" },
-  { code: "es", label: "Spanish" },
-  { code: "fr", label: "French" },
-  { code: "de", label: "German" },
-  { code: "it", label: "Italian" },
-  { code: "ja", label: "Japanese" },
-  { code: "ko", label: "Korean" },
-  { code: "hi", label: "Hindi" },
-  { code: "ar", label: "Arabic" },
-  { code: "pt", label: "Portuguese" },
-  { code: "zh", label: "Chinese" },
+/** The languages offered in the filter row, in TMDB catalogue-size order. Each code, like each sort
+ * and status above, is also its message key (`media.client.filters.languages.<code>`). */
+export const DISCOVER_LANGUAGES: readonly { code: DiscoverLanguageCode }[] = [
+  { code: "en" },
+  { code: "es" },
+  { code: "fr" },
+  { code: "de" },
+  { code: "it" },
+  { code: "ja" },
+  { code: "ko" },
+  { code: "hi" },
+  { code: "ar" },
+  { code: "pt" },
+  { code: "zh" },
 ];
 
 /** The "5+ / 6+ / 7+ / 8+" options the Select offers. */

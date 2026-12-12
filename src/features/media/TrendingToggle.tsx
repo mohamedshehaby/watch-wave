@@ -2,11 +2,10 @@
 import React from "react";
 import { useRouter } from "@/i18n/navigation";
 import { Tabs } from "@heroui/react";
+import { useTranslations } from "next-intl";
 import { paths } from "@/app/paths";
 import {
-  TRENDING_TYPE_LABELS,
   TRENDING_TYPES,
-  TRENDING_WINDOW_LABELS,
   TRENDING_WINDOWS,
   type TrendingType,
   type TrendingWindow,
@@ -20,6 +19,7 @@ import {
  */
 function TrendingToggle({ type, window }: { type: TrendingType; window: TrendingWindow }) {
   const router = useRouter();
+  const t = useTranslations("media.client.trending");
 
   return (
     <div className="flex flex-wrap items-center gap-4">
@@ -30,10 +30,10 @@ function TrendingToggle({ type, window }: { type: TrendingType; window: Trending
         }
       >
         <Tabs.ListContainer>
-          <Tabs.List aria-label="Trending media type">
+          <Tabs.List aria-label={t("typeLabel")}>
             {TRENDING_TYPES.map((option) => (
               <Tabs.Tab key={option} id={option}>
-                {TRENDING_TYPE_LABELS[option]}
+                {t(`types.${option}`)}
                 <Tabs.Indicator />
               </Tabs.Tab>
             ))}
@@ -48,10 +48,10 @@ function TrendingToggle({ type, window }: { type: TrendingType; window: Trending
         }
       >
         <Tabs.ListContainer>
-          <Tabs.List aria-label="Trending time window">
+          <Tabs.List aria-label={t("windowLabel")}>
             {TRENDING_WINDOWS.map((option) => (
               <Tabs.Tab key={option} id={option}>
-                {TRENDING_WINDOW_LABELS[option]}
+                {t(`windows.${option}`)}
                 <Tabs.Indicator />
               </Tabs.Tab>
             ))}

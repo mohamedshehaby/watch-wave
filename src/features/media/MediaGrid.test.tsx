@@ -56,4 +56,16 @@ describe("MediaGrid", () => {
     render(await MediaGrid({ title: "Action Movies", emptyText: "No titles match these filters.", fetchItems: () => Promise.resolve(page) }));
     expect(screen.queryByText("No titles match these filters.")).not.toBeInTheDocument();
   });
+
+  it("renders a heading node in place of the title, with the same h2", async () => {
+    render(
+      await MediaGrid({
+        title: "The Matrix",
+        heading: <>Because you liked <bdi>The Matrix</bdi></>,
+        fetchItems: () => Promise.resolve(page),
+      }),
+    );
+    const heading = screen.getByRole("heading", { level: 2, name: "Because you liked The Matrix" });
+    expect(heading.querySelector("bdi")).toHaveTextContent("The Matrix");
+  });
 });

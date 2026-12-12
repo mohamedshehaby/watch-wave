@@ -3,6 +3,7 @@ import React from "react";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { Label, ListBox, Select } from "@heroui/react";
+import { useTranslations } from "next-intl";
 import { paths } from "@/app/paths";
 import ServicesToggle from "@/features/media/ServicesToggle";
 import {
@@ -10,10 +11,8 @@ import {
   DISCOVER_LANGUAGES,
   DISCOVER_MIN_RATINGS,
   DISCOVER_SORTS,
-  DISCOVER_SORT_LABELS,
   DISCOVER_YEAR_FLOOR,
   TV_STATUS_FILTERS,
-  TV_STATUS_LABELS,
   type DiscoverQuery,
   type DiscoverSort,
   type MediaType,
@@ -99,6 +98,7 @@ function DiscoverFilters({
   query: DiscoverQuery;
 }) {
   const router = useRouter();
+  const t = useTranslations("media.client.filters");
   const currentYear = new Date().getFullYear();
   const years = Array.from(
     { length: currentYear - DISCOVER_YEAR_FLOOR + 1 },
@@ -122,24 +122,24 @@ function DiscoverFilters({
     <div className="flex flex-wrap items-end gap-3">
       <Filter
         name="sort"
-        label="Sort"
+        label={t("sort")}
         value={sort}
         onSelect={(id) => go({ sort: id as DiscoverSort })}
       >
         {DISCOVER_SORTS.map((option) => (
           <Option key={option} id={option}>
-            {DISCOVER_SORT_LABELS[option]}
+            {t(`sorts.${option}`)}
           </Option>
         ))}
       </Filter>
 
       <Filter
         name="year"
-        label="Year"
+        label={t("year")}
         value={query.year ? String(query.year) : ANY}
         onSelect={(id) => go({ year: id === ANY ? undefined : Number(id) })}
       >
-        <Option id={ANY}>Any year</Option>
+        <Option id={ANY}>{t("anyYear")}</Option>
         {years.map((year) => (
           <Option key={year} id={String(year)}>
             {String(year)}
@@ -149,28 +149,28 @@ function DiscoverFilters({
 
       <Filter
         name="rating"
-        label="Rating"
+        label={t("rating")}
         value={query.minRating ? String(query.minRating) : ANY}
         onSelect={(id) => go({ minRating: id === ANY ? undefined : Number(id) })}
       >
-        <Option id={ANY}>Any rating</Option>
+        <Option id={ANY}>{t("anyRating")}</Option>
         {DISCOVER_MIN_RATINGS.map((rating) => (
           <Option key={rating} id={String(rating)}>
-            {`${rating}+`}
+            {t("ratingAtLeast", { rating })}
           </Option>
         ))}
       </Filter>
 
       <Filter
         name="lang"
-        label="Language"
+        label={t("language")}
         value={query.language ?? ANY}
         onSelect={(id) => go({ language: id === ANY ? undefined : id })}
       >
-        <Option id={ANY}>Any language</Option>
+        <Option id={ANY}>{t("anyLanguage")}</Option>
         {DISCOVER_LANGUAGES.map((language) => (
           <Option key={language.code} id={language.code}>
-            {language.label}
+            {t(`languages.${language.code}`)}
           </Option>
         ))}
       </Filter>
@@ -178,14 +178,14 @@ function DiscoverFilters({
       {mediaType === "tv" && (
         <Filter
           name="status"
-          label="Status"
+          label={t("status")}
           value={query.status ?? ANY}
           onSelect={(id) => go({ status: id === ANY ? undefined : (id as TvStatusFilter) })}
         >
-          <Option id={ANY}>Any status</Option>
+          <Option id={ANY}>{t("anyStatus")}</Option>
           {TV_STATUS_FILTERS.map((status) => (
             <Option key={status} id={status}>
-              {TV_STATUS_LABELS[status]}
+              {t(`statuses.${status}`)}
             </Option>
           ))}
         </Filter>
@@ -193,11 +193,11 @@ function DiscoverFilters({
 
       {isFiltered && (
         <Link
-          aria-label="Reset filters"
+          aria-label={t("reset")}
           className="pb-2 text-sm text-white/60 underline-offset-4 transition hover:text-white hover:underline"
           href={mediaType === "movie" ? paths.movieGenre(genreId) : paths.seriesGenre(genreId)}
         >
-          Reset filters
+          {t("reset")}
         </Link>
       )}
 
