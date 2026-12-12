@@ -47,12 +47,12 @@ describe("Lightbox in Arabic", () => {
   it("is labelled in Arabic and steps forward with ArrowLeft, the way the strip runs", () => {
     render(<Lightbox images={images} title="Dune" />);
     fireEvent.click(screen.getByRole("button", { name: "فتح الصورة 1 من 3" }));
-    expect(screen.getByRole("dialog", { name: "صور Dune" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "صور \u2068Dune\u2069" })).toBeInTheDocument();
     expect(screen.getByText("1 / 3")).toHaveAttribute("dir", "ltr");
 
     fireEvent.keyDown(window, { key: "ArrowLeft" });
     expect(screen.getByText("2 / 3")).toBeInTheDocument();
-    expect(screen.getByAltText("Dune: الصورة 2")).toBeInTheDocument();
+    expect(screen.getByAltText("\u2068Dune\u2069: الصورة 2")).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(screen.getByText("1 / 3")).toBeInTheDocument();
