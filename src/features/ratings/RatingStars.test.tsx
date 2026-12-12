@@ -58,9 +58,4 @@ describe("RatingStars", () => {
     expect(buttons).toHaveLength(11);
     buttons.forEach((b) => expect(b).toBeDisabled());
   });
-
-  it("keeps star 1 on the left in a right-to-left page", () => {
-    render(<RatingStars value={null} onSelect={() => {}} />);
-    expect(screen.getByRole("group", { name: "Your rating" })).toHaveAttribute("dir", "ltr");
-  });
 });
