@@ -28,7 +28,7 @@ import {
 } from "@/lib/stats";
 import { getStatsDetails } from "@/lib/tmdb/statsDetails";
 
-const TITLE = "text-3xl font-bold text-white drop-shadow-xl md:text-5xl";
+const TITLE = "text-3xl font-bold text-ink drop-shadow-xl md:text-5xl";
 const PANEL = "flex flex-col items-center gap-4 rounded-[14px] bg-surface px-6 py-16 text-center";
 const BUTTON = "rounded-full bg-accent px-5 py-2 text-sm font-medium text-white transition hover:opacity-90";
 
@@ -50,7 +50,7 @@ async function StatsView({ year: rawYear }: { year?: string | string[] }) {
       <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
         <h1 className={TITLE}>{t("page.title")}</h1>
         <div className={PANEL}>
-          <p className="text-white/80">{t("page.empty")}</p>
+          <p className="text-ink/80">{t("page.empty")}</p>
           <Link className={BUTTON} href={paths.trending()}>
             {t("browseTrending")}
           </Link>
@@ -69,7 +69,7 @@ async function StatsView({ year: rawYear }: { year?: string | string[] }) {
         <h1 className={TITLE}>{t("page.title")}</h1>
         <p className="text-sm text-muted">{t("basis")}</p>
         <Link
-          className="self-start text-sm text-white underline-offset-4 hover:underline"
+          className="self-start text-sm text-ink underline-offset-4 hover:underline"
           href={paths.history({ year: year === "all" ? undefined : year })}
         >
           {t("page.seeHistory")}
@@ -85,7 +85,7 @@ async function StatsView({ year: rawYear }: { year?: string | string[] }) {
       <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
         {header}
         <div className={PANEL}>
-          <p className="text-white/80">
+          <p className="text-ink/80">
             {year === "all" ? t("page.nothingYet") : t("nothingInYear", { year: String(year) })}
           </p>
           {year !== "all" && (

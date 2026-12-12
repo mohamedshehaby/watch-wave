@@ -5,9 +5,10 @@ import { MONTH_CHART_MIN, formatCount, joinAnd, monthName } from "@/lib/stats";
 type Month = { episodes: number; movies: number };
 
 // Episodes take the accent; movies a lighter tint of it, checked with the dataviz palette
-// validator against the page background (#18181b) for contrast and colour-vision separation.
+// validator against the page background for contrast and colour-vision separation
+// (--chart-movies in globals.css: #da8378 on the dark page, #8a3324 on the light one).
 const EPISODES = "var(--accent)";
-const MOVIES = "#da8378";
+const MOVIES = "var(--chart-movies)";
 
 /** Episodes and movies per month of one year, stacked; below MONTH_CHART_MIN active months a sentence. */
 export default function MonthBars({ year, months }: { year: number; months: Month[] }) {
@@ -31,7 +32,7 @@ export default function MonthBars({ year, months }: { year: number; months: Mont
 
   if (active === 0) return null;
   if (active < MONTH_CHART_MIN) {
-    return <p className="text-white/80">{t("months.allIn", { month: name(busiest), counts: describe(months[busiest]) })}</p>;
+    return <p className="text-ink/80">{t("months.allIn", { month: name(busiest), counts: describe(months[busiest]) })}</p>;
   }
 
   const summary = t("months.summary", {
@@ -44,7 +45,7 @@ export default function MonthBars({ year, months }: { year: number; months: Mont
 
   return (
     <div className="flex max-w-3xl flex-col gap-3">
-      <ul aria-label={t("months.legend")} className="flex gap-4 text-sm text-white/80">
+      <ul aria-label={t("months.legend")} className="flex gap-4 text-sm text-ink/80">
         <li className="flex items-center gap-2">
           <span aria-hidden="true" className="size-3 rounded-sm" style={{ background: EPISODES }} />
           {t("months.episodes")}
@@ -58,7 +59,7 @@ export default function MonthBars({ year, months }: { year: number; months: Mont
           grows past 24px. Each month's whole column is its hover target. The time axis reads January to
           December from the left in every language. */}
       <div role="img" aria-label={summary} dir="ltr">
-        <div className="flex h-40 items-end border-b border-white/20 pt-5">
+        <div className="flex h-40 items-end border-b border-ink/20 pt-5">
           {months.map((m, i) => (
             <div
               key={i}
@@ -85,7 +86,7 @@ export default function MonthBars({ year, months }: { year: number; months: Mont
                     <div className="min-h-[2px] rounded-t-[4px]" style={{ flex: `${m.movies} 1 0`, background: MOVIES }} />
                   )}
                   {i === busiest && (
-                    <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-xs tabular-nums text-white">
+                    <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-xs tabular-nums text-ink">
                       {totals[i]}
                     </span>
                   )}

@@ -14,7 +14,7 @@ export default function GenreBars({ genres, titles }: { genres: Genre[]; titles:
 
   if (titles < GENRE_CHART_MIN) {
     return (
-      <p className="text-white/80">
+      <p className="text-ink/80">
         {genres
           .map((g) => t("genres.textItem", { name: label(g), formatted: n(g.count) }))
           .join(t("listSeparator"))}
@@ -39,7 +39,7 @@ export default function GenreBars({ genres, titles }: { genres: Genre[]; titles:
               title={t("genres.barTitle", { name: label(g), count: g.count, formatted: n(g.count) })}
               className="grid grid-cols-[7rem_1fr] items-center gap-3 text-sm"
             >
-              <span dir="auto" className="truncate text-white/80">
+              <span dir="auto" className="truncate text-ink/80">
                 {label(g)}
               </span>
               <span className="flex items-center gap-2">
@@ -48,7 +48,7 @@ export default function GenreBars({ genres, titles }: { genres: Genre[]; titles:
                   className="h-4 min-w-[2px] rounded-r-[4px] bg-accent"
                   style={{ width: `calc((100% - 3rem) * ${g.count / max})` }}
                 />
-                <span className="tabular-nums text-white">{n(g.count)}</span>
+                <span className="tabular-nums text-ink">{n(g.count)}</span>
               </span>
             </li>
           ))}

@@ -30,7 +30,7 @@ export default function StatTile({
       data-value={value}
       data-estimated={estimated || undefined}
     >
-      <div className="flex items-baseline text-2xl font-semibold tabular-nums text-white">
+      <div className="flex items-baseline text-2xl font-semibold tabular-nums text-ink">
         {display ?? formatCount(value, locale)}
       </div>
       <span className="text-sm text-muted">{label}</span>

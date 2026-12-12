@@ -13,7 +13,7 @@ import { buildHistoryDays, HISTORY_DAYS, HISTORY_MAX_SHOWS, parseHistoryYear } f
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { yearOptions } from "@/lib/stats";
 
-const TITLE = "text-3xl font-bold text-white drop-shadow-xl md:text-5xl";
+const TITLE = "text-3xl font-bold text-ink drop-shadow-xl md:text-5xl";
 const PANEL = "flex flex-col items-center gap-4 rounded-[14px] bg-surface px-6 py-16 text-center";
 const BUTTON = "rounded-full bg-accent px-5 py-2 text-sm font-medium text-white transition hover:opacity-90";
 /**
@@ -36,7 +36,7 @@ async function HistoryView({ year: rawYear, page }: { year?: string | string[]; 
       <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
         <h1 className={TITLE}>{t("history.title")}</h1>
         <div className={PANEL}>
-          <p className="text-white/80">{t("history.empty")}</p>
+          <p className="text-ink/80">{t("history.empty")}</p>
           <Link className={BUTTON} href={paths.trending()}>
             {t("browseTrending")}
           </Link>
@@ -69,7 +69,7 @@ async function HistoryView({ year: rawYear, page }: { year?: string | string[]; 
 
       {totalDays === 0 ? (
         <div className={PANEL}>
-          <p className="text-white/80">{t("nothingInYear", { year: String(year) })}</p>
+          <p className="text-ink/80">{t("nothingInYear", { year: String(year) })}</p>
           <Link className={BUTTON} href={paths.history()}>
             {t("seeAllTime")}
           </Link>

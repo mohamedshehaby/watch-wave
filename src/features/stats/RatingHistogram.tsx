@@ -31,7 +31,7 @@ export default function RatingHistogram({ histogram }: { histogram: Histogram })
   if (total < RATING_CHART_MIN) {
     return (
       <div className="flex flex-col gap-2">
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-white/80">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-ink/80">
           {bins.map((n, i) =>
             n > 0 ? (
               <li key={i} data-rating-bin={i + 1} data-count={n}>
@@ -76,7 +76,7 @@ export default function RatingHistogram({ histogram }: { histogram: Histogram })
                 <rect x={i * SLOT} y={0} width={SLOT} height={BASE + AXIS} fill="transparent" />
                 {n > 0 && <path d={columnPath(x, BASE, BAR, height)} className="fill-accent" />}
                 {modes.includes(i + 1) && (
-                  <text x={x + BAR / 2} y={BASE - height - 4} textAnchor="middle" className="fill-white text-[10px]">
+                  <text x={x + BAR / 2} y={BASE - height - 4} textAnchor="middle" className="fill-ink text-[10px]">
                     {n}
                   </text>
                 )}
@@ -86,7 +86,7 @@ export default function RatingHistogram({ histogram }: { histogram: Histogram })
               </g>
             );
           })}
-          <line x1={0} x2={SLOT * 10} y1={BASE} y2={BASE} className="stroke-white/20" />
+          <line x1={0} x2={SLOT * 10} y1={BASE} y2={BASE} className="stroke-ink/20" />
         </svg>
       </div>
       <p className="text-sm text-muted">{average}</p>

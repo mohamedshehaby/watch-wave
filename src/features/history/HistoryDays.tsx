@@ -37,8 +37,8 @@ function Entry({ entry, shows }: { entry: HistoryEntry; shows: ShowNames | null 
   const show = isTitle || !shows ? undefined : shows.get(entry.showId);
   const src = posterUrl(isTitle ? entry.posterPath : (show?.posterPath ?? null), "w92");
   return (
-    <li data-history-entry={entryKey(entry)} className="flex items-center gap-4 rounded-[14px] bg-[#27272a]/40 p-3">
-      <div className="relative h-[69px] w-[46px] shrink-0 overflow-hidden rounded-[8px] bg-[#27272a]">
+    <li data-history-entry={entryKey(entry)} className="flex items-center gap-4 rounded-[14px] bg-surface-secondary/40 p-3">
+      <div className="relative h-[69px] w-[46px] shrink-0 overflow-hidden rounded-[8px] bg-surface-secondary">
         {src && <Image fill sizes="46px" alt="" className="object-cover" src={src} />}
       </div>
       {isTitle ? (
@@ -47,26 +47,26 @@ function Entry({ entry, shows }: { entry: HistoryEntry; shows: ShowNames | null 
           <Link
             href={entryHref(entry)}
             dir="auto"
-            className="max-w-full truncate font-medium text-white underline-offset-4 hover:underline"
+            className="max-w-full truncate font-medium text-ink underline-offset-4 hover:underline"
           >
             {entry.title}
           </Link>
-          <span className="text-xs text-white/60">{entry.mediaType === "movie" ? t("movie") : t("series")}</span>
+          <span className="text-xs text-ink/60">{entry.mediaType === "movie" ? t("movie") : t("series")}</span>
         </div>
       ) : (
         // The episode label is part of the link's name, so two rows of one show are told apart.
         <Link href={entryHref(entry)} className="group flex min-w-0 flex-1 flex-col items-start">
           {shows ? (
-            <span dir="auto" className="max-w-full truncate font-medium text-white underline-offset-4 group-hover:underline">
+            <span dir="auto" className="max-w-full truncate font-medium text-ink underline-offset-4 group-hover:underline">
               {/* null: the lookup failed. Absent: past the page's lookup cap, its name was never asked for. */}
               {show ? show.title : show === null ? t("unknownSeries") : t("unnamedSeries")}
             </span>
           ) : (
-            <span aria-hidden className="my-1 h-4 w-40 max-w-full animate-pulse rounded bg-[#27272a]" />
+            <span aria-hidden className="my-1 h-4 w-40 max-w-full animate-pulse rounded bg-surface-secondary" />
           )}
           {/* A real space between the two lines keeps the name "Show S2 E3"; a flex container does not render it. */}
           {" "}
-          <span className="text-xs text-white/60">{episodes()}</span>
+          <span className="text-xs text-ink/60">{episodes()}</span>
         </Link>
       )}
     </li>
@@ -81,7 +81,7 @@ export function HistoryDays({ days, shows }: { days: HistoryDay[]; shows: ShowNa
     <>
       {days.map(({ day, entries, more }) => (
         <section key={day} data-history-day={day} aria-labelledby={`history-${day}`} className="flex flex-col gap-3">
-          <h2 id={`history-${day}`} className="text-md font-semibold text-white md:text-xl lg:text-2xl">
+          <h2 id={`history-${day}`} className="text-md font-semibold text-ink md:text-xl lg:text-2xl">
             {historyDayLabel(day, locale)}
           </h2>
           <ul className="flex flex-col gap-3">

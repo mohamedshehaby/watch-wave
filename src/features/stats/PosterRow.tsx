@@ -36,7 +36,7 @@ export default function PosterRow({ items }: { items: PosterItem[] }) {
                 )}
               </div>
               {/* A stored or TMDB title can be in the other language: it sets its own direction. */}
-              <span dir="auto" className="truncate text-sm text-white">
+              <span dir="auto" className="truncate text-sm text-ink">
                 {item.title}
               </span>
               {item.caption && <span className="text-xs text-muted">{item.caption}</span>}
