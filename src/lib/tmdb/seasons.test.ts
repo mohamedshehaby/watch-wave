@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import seasonFixture from "./__fixtures__/tv-season-1399-1.json";
 import episodeFixture from "./__fixtures__/tv-episode-1399-1-1.json";
+import { locale } from "next/root-params";
 import {
   GUEST_STAR_LIMIT,
+  fillSeasonBlanks,
   getEpisodeDetails,
   getSeasonDetails,
+  withSeasonText,
   mapEpisode,
   mapEpisodeDetails,
   mapSeasonDetails,
@@ -19,7 +22,10 @@ import type {
 const rawSeason = seasonFixture as unknown as RawSeasonDetails;
 const rawEpisode = episodeFixture as unknown as RawEpisodeDetails;
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.mocked(locale).mockResolvedValue("en");
+});
 
 describe("mapEpisode", () => {
   it("maps snake_case fields onto the domain shape", () => {
@@ -161,5 +167,82 @@ describe("getters", () => {
     const episode = await getEpisodeDetails("1399", "2", "5");
     expect(String(fetchMock.mock.calls[0][0])).toContain("/tv/1399/season/2/episode/5");
     expect(episode.episodeNumber).toBe(rawEpisode.episode_number);
+  });
+});
+
+describe("blank Arabic text falls back to English, bounded", () => {
+  const ep = (n: number, name: string, overview: string): RawEpisode => ({
+    ...rawSeason.episodes[0], id: n, episode_number: n, name, overview,
+  });
+  const arabic: RawSeasonDetails = {
+    ...rawSeason, overview: "", episodes: [ep(1, "الشتاء قادم", "نبذة"), ep(2, "", " "), ep(3, "الحلقة 3", "")],
+  };
+  const english: RawSeasonDetails = {
+    ...rawSeason, overview: "Season one.", episodes: [ep(1, "Winter Is Coming", "One."), ep(2, "The Kingsroad", "Two.")],
+  };
+  const respond = (...bodies: unknown[]) => {
+    const fetchMock = vi.fn();
+    for (const body of bodies) fetchMock.mockResolvedValueOnce({ ok: true, status: 200, json: async () => body });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  };
+  const languages = (fetchMock: ReturnType<typeof vi.fn>) =>
+    fetchMock.mock.calls.map((call) => new URL(String(call[0])).searchParams.get("language"));
+
+  it("fills only what is blank, matching episodes by number", () => {
+    const filled = fillSeasonBlanks(arabic, english);
+    expect(filled.overview).toBe("Season one.");
+    expect(filled.episodes.map((e) => [e.name, e.overview])).toEqual([
+      ["الشتاء قادم", "نبذة"],
+      ["The Kingsroad", "Two."],
+      ["الحلقة 3", ""], // English has no episode 3: the blank stays
+    ]);
+  });
+
+  it("makes one English request for the whole season on an Arabic page that asks for it", async () => {
+    vi.mocked(locale).mockResolvedValue("ar");
+    const fetchMock = respond(arabic, english);
+    const season = await getSeasonDetails(1399, 1, true);
+    expect(languages(fetchMock)).toEqual(["ar-SA", "en-US"]);
+    expect(season.overview).toBe("Season one.");
+    expect(season.episodes[1].name).toBe("The Kingsroad");
+  });
+
+  it("never makes a second request for cards and stats, for a fully translated season, or on an English page", async () => {
+    vi.mocked(locale).mockResolvedValue("ar");
+    const defaulted = respond(arabic);
+    await getSeasonDetails(1399, 1);
+    expect(defaulted).toHaveBeenCalledTimes(1);
+
+    const translated = respond({ ...arabic, overview: "نبذة الموسم", episodes: [ep(1, "الشتاء قادم", "نبذة")] });
+    await getSeasonDetails(1399, 1, true);
+    expect(translated).toHaveBeenCalledTimes(1);
+
+    vi.mocked(locale).mockResolvedValue("en");
+    const englishPage = respond({ ...english, overview: "" });
+    await getSeasonDetails(1399, 1, true);
+    expect(englishPage).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the blanks when the English request fails", async () => {
+    vi.mocked(locale).mockResolvedValue("ar");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => arabic })
+      .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
+    vi.stubGlobal("fetch", fetchMock);
+    const season = await getSeasonDetails(1399, 1, true);
+    expect(season.overview).toBe("");
+    expect(season.episodes).toHaveLength(3);
+  });
+
+  it("gives the episode page its blank text from the season it already fetched", () => {
+    const season = mapSeasonDetails(fillSeasonBlanks(arabic, english));
+    const blank = mapEpisodeDetails({ ...rawEpisode, episode_number: 2, name: "", overview: "" });
+    expect(withSeasonText(blank, season)).toMatchObject({ name: "The Kingsroad", overview: "Two." });
+    const own = mapEpisodeDetails({ ...rawEpisode, episode_number: 2, name: "اسم", overview: "نبذة" });
+    expect(withSeasonText(own, season)).toMatchObject({ name: "اسم", overview: "نبذة" });
+    const unknown = mapEpisodeDetails({ ...rawEpisode, episode_number: 99, name: "", overview: "" });
+    expect(withSeasonText(unknown, season)).toBe(unknown);
   });
 });
