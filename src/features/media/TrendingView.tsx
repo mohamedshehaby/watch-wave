@@ -7,6 +7,7 @@ import PersonCard from "@/features/people/PersonCard";
 import { TmdbError } from "@/lib/tmdb/client";
 import { getTrendingMedia, getTrendingPeople } from "@/lib/tmdb/trending";
 import type { TrendingType, TrendingWindow } from "@/lib/types";
+import { getTranslations } from "next-intl/server";
 
 /** Same grid classes MediaGrid and SearchResults use. */
 const GRID_CLASSES = "grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-4";
@@ -37,6 +38,7 @@ async function TrendingView({
       : await getTrendingMedia(type, window, page).catch(required<never>);
 
   const totalPages = (people ?? media)!.totalPages;
+  const t = await getTranslations("media.trending");
   const isEmpty = (people?.items.length ?? media?.items.length ?? 0) === 0;
 
   return (
@@ -44,7 +46,7 @@ async function TrendingView({
       <TrendingToggle type={type} window={window} />
 
       {isEmpty ? (
-        <p className="py-16 text-center text-white/60">Nothing is trending here right now.</p>
+        <p className="py-16 text-center text-white/60">{t("empty")}</p>
       ) : (
         <>
           <div className={GRID_CLASSES}>

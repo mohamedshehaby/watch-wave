@@ -1,1 +1,103 @@
-{}
+{
+  "home": {
+    "becauseYouLiked": "Because you liked <bdi>{title}</bdi>"
+  },
+  "genre": {
+    "empty": "No titles match these filters.",
+    "movies": {
+      "heading": "{genre} Movies",
+      "metaFallback": "Movies by genre",
+      "metaDescription": "Browse {genre} movies on {site}."
+    },
+    "series": {
+      "heading": "{genre} Series",
+      "metaFallback": "Series by genre",
+      "metaDescription": "Browse {genre} series on {site}."
+    }
+  },
+  "keyword": {
+    "moviesHeading": "<bdi>{keyword}</bdi> Movies",
+    "seriesHeading": "<bdi>{keyword}</bdi> Series",
+    "metaFallback": "Keyword",
+    "metaTitle": "“{keyword}” titles",
+    "metaDescription": "Movies and series tagged “{keyword}” on {site}."
+  },
+  "trending": {
+    "title": "Trending",
+    "metaDescription": "Movies, series and people trending today and this week.",
+    "empty": "Nothing is trending here right now."
+  },
+  "client": {
+    "filters": {
+      "sort": "Sort",
+      "year": "Year",
+      "rating": "Rating",
+      "language": "Language",
+      "status": "Status",
+      "anyYear": "Any year",
+      "anyRating": "Any rating",
+      "anyLanguage": "Any language",
+      "anyStatus": "Any status",
+      "ratingAtLeast": "{rating}+",
+      "reset": "Reset filters",
+      "sorts": {
+        "popularity": "Most popular",
+        "rating": "Highest rated",
+        "newest": "Newest first"
+      },
+      "statuses": {
+        "returning": "Returning",
+        "ended": "Ended"
+      },
+      "languages": {
+        "en": "English",
+        "es": "Spanish",
+        "fr": "French",
+        "de": "German",
+        "it": "Italian",
+        "ja": "Japanese",
+        "ko": "Korean",
+        "hi": "Hindi",
+        "ar": "Arabic",
+        "pt": "Portuguese",
+        "zh": "Chinese"
+      }
+    },
+    "services": {
+      "onMine": "On my services",
+      "credit": "Data by JustWatch",
+      "choose": "Choose your services"
+    },
+    "trending": {
+      "typeLabel": "Trending media type",
+      "windowLabel": "Trending time window",
+      "types": {
+        "movie": "Movies",
+        "tv": "Series",
+        "person": "People"
+      },
+      "windows": {
+        "day": "Today",
+        "week": "This week"
+      }
+    },
+    "related": {
+      "label": "Related titles",
+      "similar": "Similar",
+      "recommended": "Recommended",
+      "movie": {
+        "similar": "Similar Movies",
+        "recommended": "Recommended Movies"
+      },
+      "tv": {
+        "similar": "Similar Tv Shows",
+        "recommended": "Recommended Tv Shows"
+      }
+    },
+    "errors": {
+      "trending": "Could not load what is trending right now.",
+      "genre": "Could not load this genre right now.",
+      "keyword": "Could not load this keyword right now."
+    }
+  }
+}

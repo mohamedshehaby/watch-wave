@@ -8,6 +8,8 @@ import { getTranslations } from "next-intl/server";
 
 interface MediaGridProps {
   title: string;
+  /** Rendered as the heading instead of `title`, for a heading that needs markup (a `<bdi>` name). */
+  heading?: React.ReactNode;
   href?: string;
   fetchItems: () => Promise<Paginated<MediaSummary>>;
   displayCount?: number;
@@ -22,7 +24,7 @@ interface MediaGridProps {
 }
 
 async function MediaGrid({
-  title, href, fetchItems, displayCount = 4, showPagination = false, hideTitle = false, emptyText, favoriteKeys,
+  title, heading, href, fetchItems, displayCount = 4, showPagination = false, hideTitle = false, emptyText, favoriteKeys,
 }: MediaGridProps) {
   const { items, totalPages } = await fetchItems();
   const t = await getTranslations("common.actions");
@@ -30,7 +32,13 @@ async function MediaGrid({
   return (
     <div className="flex gap-4 flex-col">
       <div className="flex justify-between items-center">
-        {!hideTitle && <Heading as="h2">{title}</Heading>}
+        {!hideTitle &&
+          (heading ? (
+            // Heading only takes a string; these are its h2 classes.
+            <h2 className="text-white  text-md md:text-xl lg:text-2xl font-semibold">{heading}</h2>
+          ) : (
+            <Heading as="h2">{title}</Heading>
+          ))}
         {href && (
           <Link href={href} underline={"hover"}>
             {t("seeAll")}

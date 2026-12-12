@@ -4,6 +4,8 @@ import KeywordView from "@/features/media/KeywordView";
 import { buildMetadata, SITE_NAME } from "@/lib/metadata";
 import { parseId, parsePage } from "@/lib/params";
 import { getKeyword } from "@/lib/tmdb/keywords";
+import { getLocale, getTranslations } from "next-intl/server";
+import { paths } from "@/app/paths";
 
 export async function generateMetadata({
   params,
@@ -11,17 +13,20 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
+  const [t, locale] = await Promise.all([getTranslations("media.keyword"), getLocale()]);
   const keywordId = parseId(id);
-  if (keywordId === null) return buildMetadata({ title: "Keyword" });
+  if (keywordId === null) return buildMetadata({ title: t("metaFallback"), locale });
 
   // Never throw from metadata: an unknown keyword still lets the page body
   // call notFound().
   const keyword = await getKeyword(keywordId).catch(() => null);
-  if (!keyword) return buildMetadata({ title: "Keyword" });
+  if (!keyword) return buildMetadata({ title: t("metaFallback"), locale });
 
   return buildMetadata({
-    title: `“${keyword.name}” titles`,
-    description: `Movies and series tagged “${keyword.name}” on ${SITE_NAME}.`,
+    title: t("metaTitle", { keyword: keyword.name }),
+    description: t("metaDescription", { keyword: keyword.name, site: SITE_NAME }),
+    path: paths.keyword(keywordId),
+    locale,
   });
 }
 

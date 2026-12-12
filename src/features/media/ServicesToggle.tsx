@@ -3,6 +3,7 @@ import React from "react";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { Switch } from "@heroui/react";
+import { useTranslations } from "next-intl";
 import { paths } from "@/app/paths";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { prefsOf, withServices } from "@/lib/whereToWatch";
@@ -25,6 +26,7 @@ function ServicesToggle({
   hasServices?: boolean;
 }) {
   const router = useRouter();
+  const t = useTranslations("media.client.services");
   const { user, isLoading } = useCurrentUser();
   if (hasServices === undefined && (isLoading || !user)) return null;
   const withMine = hasServices ?? withServices(prefsOf(user)) !== null;
@@ -38,17 +40,17 @@ function ServicesToggle({
               <Switch.Control>
                 <Switch.Thumb />
               </Switch.Control>
-              On my services
+              {t("onMine")}
             </Switch.Content>
           </Switch>
-          <span className="text-xs text-white/60">Data by JustWatch</span>
+          <span className="text-xs text-white/60">{t("credit")}</span>
         </>
       ) : (
         <Link
           className="text-sm text-white underline underline-offset-4"
           href={paths.profiles("where-to-watch")}
         >
-          Choose your services
+          {t("choose")}
         </Link>
       )}
     </div>
