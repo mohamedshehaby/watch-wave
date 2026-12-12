@@ -56,7 +56,7 @@ function Section({ title, items }: { title: string; items: FeedItem[] }) {
       <Heading as="h2">{title}</Heading>
       {months.map((month) => (
         <div key={month[0].date.slice(0, 7)} className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium text-white/60">{monthLabel(month[0].date, locale)}</h3>
+          <h3 className="text-sm font-medium text-ink/60">{monthLabel(month[0].date, locale)}</h3>
           <ul className="flex flex-col gap-2">
             {month.map((item) => {
               const src = posterUrl(item.posterPath, "w92");
@@ -65,17 +65,17 @@ function Section({ title, items }: { title: string; items: FeedItem[] }) {
                 <li key={`${item.mediaType}:${item.id}`}>
                   <Link
                     href={movie ? paths.movieDetails(item.id) : paths.seriesDetails(item.id)}
-                    className="flex items-center gap-4 rounded-[14px] bg-[#27272a]/40 p-2 pe-4 text-foreground transition hover:bg-[#27272a]"
+                    className="flex items-center gap-4 rounded-[14px] bg-surface-secondary/40 p-2 pe-4 text-foreground transition hover:bg-surface-secondary"
                   >
-                    <div className="relative h-[69px] w-[46px] shrink-0 overflow-hidden rounded-[8px] bg-[#27272a]">
+                    <div className="relative h-[69px] w-[46px] shrink-0 overflow-hidden rounded-[8px] bg-surface-secondary">
                       {src && <Image fill sizes="46px" alt="" className="object-cover" src={src} />}
                     </div>
                     <div className="flex min-w-0 flex-col">
-                      <span dir="auto" className="truncate text-sm font-medium text-white/90">{item.title}</span>
-                      <span className="truncate text-xs text-white/60">
+                      <span dir="auto" className="truncate text-sm font-medium text-ink/90">{item.title}</span>
+                      <span className="truncate text-xs text-ink/60">
                         {t("row", { type: item.mediaType, date: airDateLabel(item.date, locale) })}
                       </span>
-                      <span className="truncate text-xs text-white/60">
+                      <span className="truncate text-xs text-ink/60">
                         <Reasons reasons={item.reasons} />
                       </span>
                     </div>
@@ -109,10 +109,10 @@ async function FollowFeed({ people, watched }: { people: FollowedPerson[]; watch
   if (people.length > 0 && loaded.length === 0) {
     const retryHref = await localized(paths.following());
     return (
-      <div className="flex flex-col items-center gap-3 py-12 text-center text-white/60">
+      <div className="flex flex-col items-center gap-3 py-12 text-center text-ink/60">
         <p>{t("loadFailed")}</p>
         {/* A full load: a client navigation could be served from the router cache. */}
-        <a href={retryHref} className="text-sm text-white underline-offset-4 hover:underline">
+        <a href={retryHref} className="text-sm text-ink underline-offset-4 hover:underline">
           {tCommon("tryAgain")}
         </a>
       </div>
@@ -134,7 +134,7 @@ async function FollowFeed({ people, watched }: { people: FollowedPerson[]; watch
     todayIso(),
   );
   if (recent.length + soon.length === 0) {
-    return <p className="py-12 text-center text-white/60">{t("nothing")}</p>;
+    return <p className="py-12 text-center text-ink/60">{t("nothing")}</p>;
   }
   return (
     <>

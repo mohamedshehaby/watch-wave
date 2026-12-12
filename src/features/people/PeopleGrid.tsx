@@ -7,7 +7,7 @@ import type { Paginated, PersonSummary } from "@/lib/types";
 function PeopleGrid({ people }: { people: Paginated<PersonSummary> }) {
   const t = useTranslations("people.list");
   if (people.items.length === 0) {
-    return <p className="py-16 text-center text-white/60">{t("empty")}</p>;
+    return <p className="py-16 text-center text-ink/60">{t("empty")}</p>;
   }
 
   return (

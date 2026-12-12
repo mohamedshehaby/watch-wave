@@ -10,7 +10,7 @@ function Biography({ text, limit = DEFAULT_LIMIT }: { text: string; limit?: numb
   const t = useTranslations("common.biography");
 
   if (!text.trim()) {
-    return <p className="text-sm text-white/60">{t("empty")}</p>;
+    return <p className="text-sm text-ink/60">{t("empty")}</p>;
   }
 
   const needsToggle = text.length > limit;
@@ -20,14 +20,14 @@ function Biography({ text, limit = DEFAULT_LIMIT }: { text: string; limit?: numb
 
   return (
     <div className="flex flex-col gap-2">
-      <p id={textId} dir="auto" className="whitespace-pre-line text-sm leading-relaxed text-white/80 lg:text-base">{shown}</p>
+      <p id={textId} dir="auto" className="whitespace-pre-line text-sm leading-relaxed text-ink/80 lg:text-base">{shown}</p>
       {needsToggle && (
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
           aria-controls={textId}
-          className="self-start text-sm text-white/60 underline-offset-4 transition-colors hover:text-white/90 hover:underline"
+          className="self-start text-sm text-ink/60 underline-offset-4 transition-colors hover:text-ink/90 hover:underline"
         >
           {expanded ? t("showLess") : t("readMore")}
         </button>

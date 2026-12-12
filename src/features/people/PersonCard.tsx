@@ -16,7 +16,7 @@ function PersonCard({ person }: { person: PersonSummary }) {
   return (
     <Link href={paths.person(person.id)} className="block text-foreground">
       <Card className="group h-[300px] cursor-pointer gap-0 overflow-hidden rounded-[14px] p-0 shadow-nextui-md">
-        <div className="relative h-full w-full bg-[#27272a]">
+        <div className="relative h-full w-full bg-surface-secondary">
           {src ? (
             <Image
               fill
@@ -25,7 +25,7 @@ function PersonCard({ person }: { person: PersonSummary }) {
               src={src}
             />
           ) : (
-            <span className="flex h-full w-full items-center justify-center text-5xl font-semibold text-white/30">
+            <span className="flex h-full w-full items-center justify-center text-5xl font-semibold text-ink-a30">
               {initials(person.name)}
             </span>
           )}

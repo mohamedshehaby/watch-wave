@@ -31,18 +31,18 @@ async function FollowingView() {
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{t("heading")}</h1>
+      <h1 className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">{t("heading")}</h1>
       {people.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-16 text-center text-white/60">
+        <div className="flex flex-col items-center gap-3 py-16 text-center text-ink/60">
           <p>{t("empty")}</p>
           <p className="text-sm">
             {t("emptyHint")}
           </p>
           <p className="flex gap-6 text-sm">
-            <Link href={paths.people()} className="text-white underline-offset-4 hover:underline">
+            <Link href={paths.people()} className="text-ink underline-offset-4 hover:underline">
               {t("browse")}
             </Link>
-            <Link href={paths.trending({ type: "person" })} className="text-white underline-offset-4 hover:underline">
+            <Link href={paths.trending({ type: "person" })} className="text-ink underline-offset-4 hover:underline">
               {t("trending")}
             </Link>
           </p>
@@ -53,7 +53,7 @@ async function FollowingView() {
             <FollowFeed people={people.slice(0, MAX_FEED_PEOPLE)} watched={watched} />
           </Suspense>
           {people.length > MAX_FEED_PEOPLE && (
-            <p className="text-sm text-white/50">
+            <p className="text-sm text-ink-a50">
               {t("capped", { count: MAX_FEED_PEOPLE })}
             </p>
           )}
@@ -67,7 +67,7 @@ async function FollowingView() {
                 return (
                   <li
                     key={person.personId}
-                    className="flex items-center gap-3 rounded-[14px] bg-[#27272a]/40 p-2 pe-3"
+                    className="flex items-center gap-3 rounded-[14px] bg-surface-secondary/40 p-2 pe-3"
                   >
                     <Avatar aria-hidden className="shrink-0">
                       {src && <Avatar.Image alt="" src={src} />}
@@ -77,12 +77,12 @@ async function FollowingView() {
                       <Link
                         href={paths.person(person.personId)}
                         dir="auto"
-                        className="truncate text-sm font-medium text-white/90 underline-offset-4 hover:underline"
+                        className="truncate text-sm font-medium text-ink/90 underline-offset-4 hover:underline"
                       >
                         {person.name}
                       </Link>
                       {person.knownForDepartment && (
-                        <span className="truncate text-xs text-white/60">
+                        <span className="truncate text-xs text-ink/60">
                           {department ? tDepartments(department) : person.knownForDepartment}
                         </span>
                       )}

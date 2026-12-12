@@ -10,8 +10,8 @@ function Fact({ label, value }: { label: string; value: string | null }) {
   if (!value) return null;
   return (
     <div className="flex flex-col">
-      <dt className="text-xs uppercase tracking-wide text-white/40">{label}</dt>
-      <dd dir="auto" className="text-sm text-white/80">{value}</dd>
+      <dt className="text-xs uppercase tracking-wide text-ink-a40">{label}</dt>
+      <dd dir="auto" className="text-sm text-ink/80">{value}</dd>
     </div>
   );
 }
@@ -26,11 +26,11 @@ function PersonHero({ person, links, action }: { person: Person; links?: React.R
 
   return (
     <section className="flex flex-col gap-8 md:flex-row">
-      <div className="relative aspect-[2/3] w-[200px] shrink-0 overflow-hidden rounded-[14px] bg-[#27272a] shadow-nextui-md md:w-[280px]">
+      <div className="relative aspect-[2/3] w-[200px] shrink-0 overflow-hidden rounded-[14px] bg-surface-secondary shadow-nextui-md md:w-[280px]">
         {src ? (
           <Image fill sizes="280px" priority alt={person.name} className="object-cover" src={src} />
         ) : (
-          <span className="flex h-full w-full items-center justify-center text-6xl font-semibold text-white/50">
+          <span className="flex h-full w-full items-center justify-center text-6xl font-semibold text-ink-a50">
             {initials(person.name)}
           </span>
         )}
@@ -40,7 +40,7 @@ function PersonHero({ person, links, action }: { person: Person; links?: React.R
         {/* The action (Follow, signed in only) sits right of the name and wraps under it when the name leaves
             no room. Rendering nothing leaves the <h1> alone in the row, laid out exactly as before. */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <h1 dir="auto" className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{person.name}</h1>
+          <h1 dir="auto" className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">{person.name}</h1>
           {action}
         </div>
         <dl className="flex flex-wrap gap-x-8 gap-y-3">

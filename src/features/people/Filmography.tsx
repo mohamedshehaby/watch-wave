@@ -23,7 +23,7 @@ function Section({ kind, items }: { kind: "movies" | "series"; items: Filmograph
             onClick={() => setShowAll((v) => !v)}
             aria-expanded={showAll}
             aria-controls={gridId}
-            className="text-sm text-white/60 underline-offset-4 transition-colors hover:text-white/90 hover:underline"
+            className="text-sm text-ink/60 underline-offset-4 transition-colors hover:text-ink/90 hover:underline"
           >
             {showAll ? t("showLess") : t("showAll", { count: items.length })}
           </button>
