@@ -22,7 +22,7 @@ describe("localizeHref", () => {
   });
 
   it("never prefixes routes that exist once, external URLs or relative hrefs", () => {
-    for (const href of ["/api/export", "/api/search?q=a", "/cal/abc.ics", "https://www.imdb.com/title/tt1", "?page=2", "#collection"]) {
+    for (const href of ["/api/export", "/api/search?q=a", "/cal/abc.ics", "/tuner/", "/tuner", "https://www.imdb.com/title/tt1", "?page=2", "#collection"]) {
       expect(localizeHref(href, "ar")).toBe(href);
     }
   });

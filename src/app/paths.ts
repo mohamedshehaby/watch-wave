@@ -117,4 +117,7 @@ export const paths = {
   importLibrary: () => "/import",
   // A JSON download that ExportButton fetches; never a link, which would be prefetched.
   exportLibrary: () => "/api/export",
+  // Tuner (live TV): static files in public/tuner, outside the locale segment, so a plain anchor or a full
+  // load, never Link. The trailing slash is the scope of its service worker.
+  tuner: () => "/tuner/",
 };

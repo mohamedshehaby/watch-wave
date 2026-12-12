@@ -5,7 +5,8 @@ export default defineConfig([
   ...nextCoreWebVitals,
   // `eslint .` replaces `next lint`, which only ever looked at src/ — keep
   // build output and dot-directories (tooling, not app code) out of scope.
-  globalIgnores(["**/.*/", "out/**", "build/**", "next-env.d.ts"]),
+  // public/tuner is another project's minified build (see its README).
+  globalIgnores(["**/.*/", "out/**", "build/**", "next-env.d.ts", "public/tuner/**"]),
   // Navigation must keep the visitor in their language (`/ar/...`): see src/i18n/navigation.ts.
   {
     files: ["src/**/*.{ts,tsx}"],

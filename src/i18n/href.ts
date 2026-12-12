@@ -1,7 +1,7 @@
 import { routing, type Locale } from "./routing";
 
 /** Paths that exist once, outside the locale segment. */
-const UNLOCALIZED = /^\/(api|cal)(\/|$)/;
+const UNLOCALIZED = /^\/(api|cal|tuner)(\/|$)/;
 
 /**
  * Prefixes an internal href from `paths.*` for a locale: `/movies/13` -> `/ar/movies/13`.

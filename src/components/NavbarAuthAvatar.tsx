@@ -84,6 +84,8 @@ function NavbarAuthAvatar() {
             if (key === "watchlist") router.push(paths.watchlist());
             if (key === "upcoming") router.push(paths.upcoming());
             if (key === "lists") router.push(paths.lists());
+            // Static files outside the locale segment (localizeHref leaves it alone): a full load, not the router.
+            if (key === "tuner") window.location.assign(localizeHref(paths.tuner(), locale));
           }}
         >
           <Dropdown.Item
@@ -180,6 +182,14 @@ function NavbarAuthAvatar() {
             textValue={t("stats")}
           >
             <span>{t("stats")}</span>
+          </Dropdown.Item>
+
+          <Dropdown.Item
+            className="gap-2 rounded-[8px] px-2 py-1.5"
+            id="tuner"
+            textValue={t("liveTv")}
+          >
+            <span>{t("liveTv")}</span>
           </Dropdown.Item>
 
           <Dropdown.Item

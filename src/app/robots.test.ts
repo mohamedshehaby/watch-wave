@@ -6,7 +6,7 @@ beforeEach(() => {
 });
 
 // English first, exactly as before; then the same pages under /ar.
-const EXPECTED = ["/api/", ...PRIVATE, ...PRIVATE.map((path) => `/ar${path}`)];
+const EXPECTED = ["/api/", "/tuner", ...PRIVATE, ...PRIVATE.map((path) => `/ar${path}`)];
 
 describe("robots", () => {
   it("still names the routes it always did", () => {
