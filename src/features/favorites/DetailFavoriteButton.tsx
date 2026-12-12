@@ -13,7 +13,7 @@ interface DetailFavoriteButtonProps {
 
 function DetailFavoriteButton(props: DetailFavoriteButtonProps) {
   return (
-    <div className="absolute right-4 top-4 z-20 md:right-8 md:top-8">
+    <div className="absolute end-4 top-4 z-20 md:end-8 md:top-8">
       <FavoriteButton {...props} size="md" />
     </div>
   );

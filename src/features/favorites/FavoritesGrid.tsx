@@ -1,4 +1,5 @@
 import React from "react";
+import { getTranslations } from "next-intl/server";
 import MediaCard from "@/features/media/MediaCard";
 import { getDetailsSettled } from "@/lib/tmdb/details";
 import type { Favorite } from "@prisma/client";
@@ -10,14 +11,15 @@ async function FavoritesGrid({
   favorites: Favorite[];
   ratingMap?: Record<string, number>;
 }) {
+  const t = await getTranslations("details.favorites");
   if (favorites.length === 0) {
-    return <p className="text-white/60">No favorites yet.</p>;
+    return <p className="text-white/60">{t("empty")}</p>;
   }
 
   const items = await getDetailsSettled(favorites, "favorite");
 
   if (items.length === 0) {
-    return <p className="text-white/60">No favorites yet.</p>;
+    return <p className="text-white/60">{t("empty")}</p>;
   }
 
   return (
