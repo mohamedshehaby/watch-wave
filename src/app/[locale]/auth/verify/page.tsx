@@ -31,9 +31,9 @@ export default async function VerifyEmailPage({
   return (
     <AuthShell title={t("titles.verify")}>
       {verified ? (
-        <p className="text-neutral-300">
+        <p className="text-ink-soft">
           {t("page.verified")}{" "}
-          <Link className="text-white underline" href={paths.profiles()}>
+          <Link className="text-ink underline" href={paths.profiles()}>
             {t("page.goToAccount")}
           </Link>
         </p>
