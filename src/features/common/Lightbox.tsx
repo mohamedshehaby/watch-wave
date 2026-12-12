@@ -20,6 +20,7 @@ function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const t = useTranslations("details.client.lightbox");
+  const tA11y = useTranslations("common.a11y");
   // The thumbnails run right to left in Arabic, so the arrow keys follow the direction on screen.
   const forward = isRtl(useLocale()) ? "ArrowLeft" : "ArrowRight";
   const back = forward === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
@@ -95,7 +96,7 @@ function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
             <Modal.Header className="flex flex-initial flex-row items-center gap-3 px-6 py-4">
               {/* v2's ModalContent shipped a close button by default: 32x32 at
                   top-1/right-1, 16px icon, foreground-500 — matched here and in VideoItem. */}
-              <Modal.CloseTrigger className="absolute end-1 top-1 size-8 rounded-full bg-transparent p-2 text-[#a1a1aa] transition-colors hover:bg-[#27272a] active:bg-[#3f3f46]">
+              <Modal.CloseTrigger aria-label={tA11y("close")} className="absolute end-1 top-1 size-8 rounded-full bg-transparent p-2 text-[#a1a1aa] transition-colors hover:bg-[#27272a] active:bg-[#3f3f46]">
                 <svg
                   aria-hidden="true"
                   className="mx-0 my-0 size-4"

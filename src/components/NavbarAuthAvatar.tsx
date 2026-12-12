@@ -36,9 +36,10 @@ function NavbarAuthAvatar() {
   const locale = useLocale();
   const t = useTranslations("common.userMenu");
   const tNav = useTranslations("common.nav");
+  const tA11y = useTranslations("common.a11y");
 
   if (isLoading) {
-    return <Spinner />;
+    return <Spinner aria-label={tA11y("loading")} />;
   }
 
   if (!user) {

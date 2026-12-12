@@ -2,6 +2,7 @@
 import React from "react";
 import { useRouter } from "@/i18n/navigation";
 import { Tabs } from "@heroui/react";
+import TabsListContainer from "@/components/TabsListContainer";
 import { useTranslations } from "next-intl";
 import { paths } from "@/app/paths";
 import {
@@ -29,7 +30,7 @@ function TrendingToggle({ type, window }: { type: TrendingType; window: Trending
           router.push(paths.trending({ type: key as TrendingType, window }))
         }
       >
-        <Tabs.ListContainer>
+        <TabsListContainer>
           <Tabs.List aria-label={t("typeLabel")}>
             {TRENDING_TYPES.map((option) => (
               <Tabs.Tab key={option} id={option}>
@@ -38,7 +39,7 @@ function TrendingToggle({ type, window }: { type: TrendingType; window: Trending
               </Tabs.Tab>
             ))}
           </Tabs.List>
-        </Tabs.ListContainer>
+        </TabsListContainer>
       </Tabs>
 
       <Tabs
@@ -47,7 +48,7 @@ function TrendingToggle({ type, window }: { type: TrendingType; window: Trending
           router.push(paths.trending({ type, window: key as TrendingWindow }))
         }
       >
-        <Tabs.ListContainer>
+        <TabsListContainer>
           <Tabs.List aria-label={t("windowLabel")}>
             {TRENDING_WINDOWS.map((option) => (
               <Tabs.Tab key={option} id={option}>
@@ -56,7 +57,7 @@ function TrendingToggle({ type, window }: { type: TrendingType; window: Trending
               </Tabs.Tab>
             ))}
           </Tabs.List>
-        </Tabs.ListContainer>
+        </TabsListContainer>
       </Tabs>
     </div>
   );

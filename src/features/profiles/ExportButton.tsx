@@ -14,6 +14,7 @@ import { todayIso } from "@/lib/utils";
 export default function ExportButton() {
   const router = useRouter();
   const t = useTranslations("account.client.export");
+  const tA11y = useTranslations("common.a11y");
   const [pending, setPending] = React.useState(false);
 
   async function download() {
@@ -40,7 +41,7 @@ export default function ExportButton() {
 
   return (
     <Button isPending={pending} onPress={download} variant="secondary">
-      {pending && <Spinner color="current" size="sm" />}
+      {pending && <Spinner color="current" size="sm" aria-label={tA11y("loading")} />}
       {t("download")}
     </Button>
   );

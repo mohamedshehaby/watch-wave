@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import { Tabs } from "@heroui/react";
+import TabsListContainer from "@/components/TabsListContainer";
 import { useTranslations } from "next-intl";
 import Heading from "@/components/Heading";
 import MediaCard from "@/features/media/MediaCard";
@@ -55,7 +56,7 @@ function RelatedTabs({
 
   return (
     <Tabs defaultSelectedKey="similar">
-      <Tabs.ListContainer>
+      <TabsListContainer>
         <Tabs.List aria-label={t("label")}>
           <Tabs.Tab id="similar">
             {t("similar")}
@@ -66,7 +67,7 @@ function RelatedTabs({
             <Tabs.Indicator />
           </Tabs.Tab>
         </Tabs.List>
-      </Tabs.ListContainer>
+      </TabsListContainer>
       <Tabs.Panel className="pt-4" id="similar">
         <RelatedGrid items={similar} />
       </Tabs.Panel>

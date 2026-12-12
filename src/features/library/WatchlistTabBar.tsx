@@ -2,6 +2,7 @@
 import React from "react";
 import { useRouter } from "@/i18n/navigation";
 import { Tabs } from "@heroui/react";
+import TabsListContainer from "@/components/TabsListContainer";
 import { useTranslations } from "next-intl";
 import { paths } from "@/app/paths";
 import type { WatchlistTab } from "@/lib/types";
@@ -23,7 +24,7 @@ function WatchlistTabBar({
       selectedKey={tab}
       onSelectionChange={(key) => router.push(paths.watchlist(key as WatchlistTab))}
     >
-      <Tabs.ListContainer>
+      <TabsListContainer>
         <Tabs.List aria-label={t("label")}>
           {WATCHLIST_TABS.map((item) => (
             <Tabs.Tab key={item.id} id={item.id}>
@@ -38,7 +39,7 @@ function WatchlistTabBar({
             </Tabs.Tab>
           ))}
         </Tabs.List>
-      </Tabs.ListContainer>
+      </TabsListContainer>
     </Tabs>
   );
 }

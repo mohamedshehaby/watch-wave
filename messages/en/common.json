@@ -1,4 +1,12 @@
 {
+  "a11y": {
+    "loading": "Loading",
+    "close": "Close",
+    "removeTag": "Remove tag",
+    "scrollTabsPrevious": "Scroll tabs left",
+    "scrollTabsNext": "Scroll tabs right"
+  },
+  "listSeparator": ", ",
   "site": {
     "description": "A user-friendly platform where movie and TV show enthusiasts can easily access information about their favorite entertainment content."
   },
