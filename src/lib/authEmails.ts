@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { getTranslations } from "next-intl/server";
 import { paths } from "@/app/paths";
 import { allowAuthEmail, consumeToken, issueToken } from "@/lib/authTokens";
 import { findUserByEmail } from "@/lib/auth/findUserByEmail";
@@ -13,7 +14,10 @@ import { routing, type Locale } from "@/i18n/routing";
 
 // Links always use the configured site origin, never the request's Host header, and open the page
 // in the language the visitor was reading (`locale` comes from the action that sends the email).
-const link = (path: string, locale: Locale = routing.defaultLocale) => `${siteUrl()}${localizeHref(path, locale)}`;
+const link = (path: string, locale: Locale) => `${siteUrl()}${localizeHref(path, locale)}`;
+
+// Subject and body in that same language. The locale is explicit, so this needs no page (it runs in after()).
+const emailText = (locale: Locale) => getTranslations({ locale, namespace: "auth.emails" });
 
 // Logs only error name/code: messages can echo the query (the email).
 export function logFailure(what: string, err: unknown) {
@@ -32,30 +36,30 @@ export async function clientIp(): Promise<string | null> {
 }
 
 /** Runs after the response is sent; whatever happens here is invisible to the requester. */
-export async function processPasswordResetRequest(email: string, ip: string | null): Promise<void> {
+export async function processPasswordResetRequest(
+  email: string,
+  ip: string | null,
+  locale: Locale = routing.defaultLocale,
+): Promise<void> {
   try {
     if (!(await allowAuthEmail({ email, ip }))) return;
     // Same resolver as sign-in, so a reset always changes the password of the account sign-in will use.
     const user = await findUserByEmail(email);
     if (!user?.email) return;
+    const t = await emailText(locale);
     if (!user.hashedPassword) {
       await sendEmail({
         to: user.email,
-        subject: "Your Watch Wave sign-in",
-        text:
-          "Someone asked to reset the password for this Watch Wave account. " +
-          "This account signs in with GitHub or Google and has no password, so there is nothing to reset. " +
-          `Sign in with that provider instead: ${link(paths.auth())}\n\nIf this wasn't you, you can ignore this email.`,
+        subject: t("oauth.subject"),
+        text: t("oauth.body", { link: link(paths.auth(), locale) }),
       });
       return;
     }
     const token = await issueToken(user.id, "RESET_PASSWORD");
     await sendEmail({
       to: user.email,
-      subject: "Reset your Watch Wave password",
-      text:
-        `Open this link within 1 hour to choose a new password:\n\n${link(paths.resetPassword(token))}\n\n` +
-        "If you didn't ask for this, you can ignore this email; your password stays the same.",
+      subject: t("reset.subject"),
+      text: t("reset.body", { link: link(paths.resetPassword(token), locale) }),
     });
   } catch (err) {
     logFailure("password reset request", err);
@@ -72,10 +76,11 @@ export async function sendVerificationEmail(
   try {
     if (!(await allowAuthEmail({ email, ip }))) return;
     const token = await issueToken(userId, "VERIFY_EMAIL");
+    const t = await emailText(locale);
     await sendEmail({
       to: email,
-      subject: "Verify your Watch Wave email",
-      text: `Open this link within 24 hours to verify your email address:\n\n${link(paths.verifyEmail(token), locale)}`,
+      subject: t("verify.subject"),
+      text: t("verify.body", { link: link(paths.verifyEmail(token), locale) }),
     });
   } catch (err) {
     logFailure("verification email", err);

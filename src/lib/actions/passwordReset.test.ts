@@ -94,6 +94,37 @@ describe("requestPasswordReset", () => {
     vi.unstubAllEnvs();
   });
 
+  it("writes the reset email, and its link, in the form's language", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch.example");
+    m.findUserByEmail.mockResolvedValue(known);
+    expect(await requestPasswordReset({}, form({ email: "ada@example.com" }), "ar")).toEqual(GENERIC);
+    await runAfter();
+    const mail = m.sendEmail.mock.calls[0][0];
+    expect(mail.subject).toBe("إعادة تعيين كلمة مرورك على Watch Wave");
+    expect(mail.text).toContain(`https://watch.example/ar/auth/reset?token=${TOKEN}`);
+    expect(mail.text).toContain("افتح هذا الرابط خلال ساعة واحدة");
+    vi.unstubAllEnvs();
+  });
+
+  it("answers an Arabic visitor exactly as an English one, whatever the account is", async () => {
+    for (const user of [known, { ...known, hashedPassword: null }, null]) {
+      m.findUserByEmail.mockResolvedValue(user);
+      expect(await requestPasswordReset({}, form({ email: "ada@example.com" }), "ar")).toEqual(GENERIC);
+    }
+  });
+
+  it("treats a locale it does not know as English", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch.example");
+    m.findUserByEmail.mockResolvedValue(known);
+    await requestPasswordReset({}, form({ email: "ada@example.com" }), "//evil.example");
+    await runAfter();
+    const mail = m.sendEmail.mock.calls[0][0];
+    expect(mail.subject).toBe("Reset your Watch Wave password");
+    expect(mail.text).toContain(`https://watch.example/auth/reset?token=${TOKEN}`);
+    expect(mail.text).not.toContain("evil");
+    vi.unstubAllEnvs();
+  });
+
   it("gives an unknown email the same answer and sends nothing", async () => {
     m.findUserByEmail.mockResolvedValue(null);
     expect(await requestPasswordReset({}, form({ email: "nobody@example.com" }))).toEqual(GENERIC);
@@ -139,7 +170,7 @@ describe("requestPasswordReset", () => {
 
   it("rejects a malformed email up front (this reveals nothing about accounts)", async () => {
     const res = await requestPasswordReset({}, form({ email: "not-an-email" }));
-    expect(res.error).toBeTruthy();
+    expect(res.error).toBe("emailInvalid");
     expect(res.sent).toBeUndefined();
     expect(m.afterCallbacks).toHaveLength(0);
   });
@@ -148,13 +179,13 @@ describe("requestPasswordReset", () => {
 describe("resetPassword", () => {
   it("rejects a password that breaks the sign-up rule before consuming the token", async () => {
     const res = await resetPassword({ errors: {} }, form({ token: TOKEN, password: "short" }));
-    expect(res.errors.password).toEqual(["Password must be at least 8 characters long"]);
+    expect(res.errors.password).toEqual(["passwordTooShort"]);
     expect(m.consumeToken).not.toHaveBeenCalled();
   });
 
   it("refuses a malformed token without hashing or touching the db", async () => {
     const res = await resetPassword({ errors: {} }, form({ token: "bogus", password: "a-new-password" }));
-    expect(res.errors._form?.[0]).toMatch(/invalid or has expired/);
+    expect(res.errors._form).toEqual(["invalidLink"]);
     expect(m.hash).not.toHaveBeenCalled();
     expect(m.consumeToken).not.toHaveBeenCalled();
   });
@@ -163,14 +194,14 @@ describe("resetPassword", () => {
     m.consumeToken.mockResolvedValue(null);
     const res = await resetPassword({ errors: {} }, form({ token: TOKEN, password: "a-new-password" }));
     expect(res.done).toBeUndefined();
-    expect(res.errors._form?.[0]).toMatch(/invalid or has expired/);
+    expect(res.errors._form).toEqual(["invalidLink"]);
     expect(m.db.user.update).not.toHaveBeenCalled();
   });
 
   it("refuses an unknown token before hashing the password (cheap hash lookup first)", async () => {
     m.db.authToken.findUnique.mockResolvedValue(null);
     const res = await resetPassword({ errors: {} }, form({ token: TOKEN, password: "a-new-password" }));
-    expect(res.errors._form?.[0]).toMatch(/invalid or has expired/);
+    expect(res.errors._form).toEqual(["invalidLink"]);
     expect(m.db.authToken.findUnique).toHaveBeenCalledWith({ where: { tokenHash: hashToken(TOKEN) }, select: { id: true } });
     expect(m.hash).not.toHaveBeenCalled();
     expect(m.consumeToken).not.toHaveBeenCalled();
@@ -232,7 +263,7 @@ describe("resetPassword", () => {
     const res = await resetPassword({ errors: {} }, form({ token: TOKEN, password: "a-new-password" }));
     expect(committed).toBe(false);
     expect(m.consumeToken.mock.calls[0][2]).toBe(m.db);
-    expect(res.errors._form).toEqual(["Could not reset your password. Please try again."]);
+    expect(res.errors._form).toEqual(["failed"]);
     err.mockRestore();
   });
 
@@ -241,7 +272,7 @@ describe("resetPassword", () => {
     m.consumeToken.mockResolvedValue("u1");
     m.db.$transaction.mockRejectedValue(new Error("connection to db-host failed"));
     const res = await resetPassword({ errors: {} }, form({ token: TOKEN, password: "a-new-password" }));
-    expect(res.errors._form).toEqual(["Could not reset your password. Please try again."]);
+    expect(res.errors._form).toEqual(["failed"]);
     err.mockRestore();
   });
 });
