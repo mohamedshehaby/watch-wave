@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
 import { localized } from "@/i18n/server";
+import { getTranslations } from "next-intl/server";
 import { Chip } from "@heroui/react";
 import Container from "@/components/Container";
 import { paths } from "@/app/paths";
@@ -14,16 +15,14 @@ async function ListsView() {
   const user = await getCurrentUser();
   if (!user) redirect(await localized(paths.auth()));
 
-  const lists = await getLists();
+  const [lists, t] = await Promise.all([getLists(), getTranslations("lists.index")]);
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">Your lists</h1>
+      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{t("heading")}</h1>
       <NewListForm className="max-w-md" />
       {lists.length === 0 ? (
-        <p className="py-16 text-center text-white/60">
-          No lists yet. Create one above, or from any movie or series page.
-        </p>
+        <p className="py-16 text-center text-white/60">{t("empty")}</p>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {lists.map((list) => (
@@ -44,13 +43,13 @@ async function ListsView() {
                   );
                 })}
               </div>
-              <span className="truncate font-semibold text-white">{list.name}</span>
-              <span className="text-sm text-muted">
-                {list.itemCount} {list.itemCount === 1 ? "title" : "titles"}
+              <span className="truncate font-semibold text-white">
+                <bdi>{list.name}</bdi>
               </span>
+              <span className="text-sm text-muted">{t("titles", { count: list.itemCount })}</span>
               {list.shared && (
                 <Chip className="self-start" size="sm" variant="secondary">
-                  Shared
+                  {t("shared")}
                 </Chip>
               )}
             </Link>

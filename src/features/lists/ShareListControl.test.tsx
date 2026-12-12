@@ -171,6 +171,44 @@ describe("ShareListControl", () => {
     expect(linkField()).toHaveValue(link(TOKEN));
   });
 
+  it("a refresh rendered before this tab's latest answer never brings a dead link back", async () => {
+    mockSetSharing
+      .mockResolvedValueOnce({ token: TOKEN })
+      .mockResolvedValueOnce({ token: null })
+      .mockResolvedValueOnce({ token: NEW_TOKEN });
+    const { user, rerender } = setup(null);
+    // On, off, on again, all before the first router.refresh() has landed.
+    await user.click(toggle());
+    await waitFor(() => expect(linkField()).toHaveValue(link(TOKEN)));
+    await user.click(toggle());
+    await user.click(screen.getByRole("button", { name: "Stop sharing" }));
+    await waitFor(() => expect(linkField()).not.toBeInTheDocument());
+    await user.click(toggle());
+    await waitFor(() => expect(linkField()).toHaveValue(link(NEW_TOKEN)));
+    // The first refresh arrives late, rendered before the link was stopped: its token is already dead.
+    rerender(TOKEN);
+    expect(linkField()).toHaveValue(link(NEW_TOKEN));
+    // The last refresh catches up; after that a change made elsewhere is adopted again.
+    rerender(NEW_TOKEN);
+    expect(linkField()).toHaveValue(link(NEW_TOKEN));
+    rerender(null);
+    expect(toggle()).not.toBeChecked();
+    expect(linkField()).not.toBeInTheDocument();
+  });
+
+  it("a late refresh from before sharing was turned back on does not switch it off", async () => {
+    mockSetSharing.mockResolvedValueOnce({ token: null }).mockResolvedValueOnce({ token: NEW_TOKEN });
+    const { user, rerender } = setup(TOKEN);
+    await user.click(toggle());
+    await user.click(screen.getByRole("button", { name: "Stop sharing" }));
+    await waitFor(() => expect(linkField()).not.toBeInTheDocument());
+    await user.click(toggle());
+    await waitFor(() => expect(linkField()).toHaveValue(link(NEW_TOKEN)));
+    rerender(null);
+    expect(toggle()).toBeChecked();
+    expect(linkField()).toHaveValue(link(NEW_TOKEN));
+  });
+
   it.each([["unauthenticated"], ["notFound"]])("on %s refreshes, so the page redirects or 404s", async (error) => {
     mockSetSharing.mockResolvedValue({ error });
     const { user } = setup(null);

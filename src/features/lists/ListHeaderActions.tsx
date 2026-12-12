@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { AlertDialog, Button, FieldError, Input, Label, TextField } from "@heroui/react";
@@ -13,7 +14,8 @@ export default function ListHeaderActions({ listId, name }: { listId: string; na
   const router = useRouter();
   const saveFailedToast = useSaveFailedToast();
   const [draft, setDraft] = useState(name);
-  const [error, setError] = useState<string | null>(null);
+  const [duplicate, setDuplicate] = useState(false);
+  const t = useTranslations("lists.client.header");
   const [confirming, setConfirming] = useState(false);
 
   const rename = useMutation({
@@ -21,7 +23,7 @@ export default function ListHeaderActions({ listId, name }: { listId: string; na
     onError: () => saveFailedToast(),
     onSuccess: (result) => {
       if ("error" in result && result.error === "duplicate") {
-        setError("You already have a list with that name.");
+        setDuplicate(true);
         return;
       }
       // Renamed, or the list/session is gone: the server page re-renders (or 404s / redirects).
@@ -50,41 +52,43 @@ export default function ListHeaderActions({ listId, name }: { listId: string; na
       >
         <TextField
           className="w-64 max-w-full"
-          isInvalid={error !== null}
+          isInvalid={duplicate}
           maxLength={LIST_NAME_MAX}
           onChange={(v) => {
             setDraft(v);
-            setError(null);
+            setDuplicate(false);
           }}
           value={draft}
         >
-          <Label>List name</Label>
-          <Input />
-          <FieldError>{error}</FieldError>
+          <Label>{t("nameLabel")}</Label>
+          <Input dir="auto" />
+          <FieldError>{duplicate && t("duplicate")}</FieldError>
         </TextField>
         <Button isPending={rename.isPending} type="submit" variant="secondary">
-          Rename
+          {t("rename")}
         </Button>
       </form>
       <Button onPress={() => setConfirming(true)} variant="danger">
-        Delete list
+        {t("deleteList")}
       </Button>
 
       <AlertDialog.Backdrop isOpen={confirming} onOpenChange={setConfirming}>
         <AlertDialog.Container>
           <AlertDialog.Dialog className="sm:max-w-[400px]">
             <AlertDialog.Header>
-              <AlertDialog.Heading>{`Delete "${name}"?`}</AlertDialog.Heading>
+              <AlertDialog.Heading>
+                {t.rich("confirmHeading", { name, bdi: (chunks) => <bdi>{chunks}</bdi> })}
+              </AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body>
-              <p>The list goes away; the titles stay in your library. This cannot be undone.</p>
+              <p>{t("confirmBody")}</p>
             </AlertDialog.Body>
             <AlertDialog.Footer>
               <Button onPress={() => setConfirming(false)} variant="tertiary">
-                Cancel
+                {t("cancel")}
               </Button>
               <Button isPending={remove.isPending} onPress={() => remove.mutate()} variant="danger">
-                Delete
+                {t("delete")}
               </Button>
             </AlertDialog.Footer>
           </AlertDialog.Dialog>

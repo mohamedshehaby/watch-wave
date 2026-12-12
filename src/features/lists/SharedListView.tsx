@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "@/i18n/navigation";
 import { notFound, redirect } from "next/navigation";
 import { localized } from "@/i18n/server";
+import { getTranslations } from "next-intl/server";
 import Container from "@/components/Container";
 import Pagination from "@/components/Pagination";
 import { paths } from "@/app/paths";
@@ -23,30 +24,31 @@ async function SharedListView({ token, page }: { token: string; page: number }) 
   if (list.total > 0 && page > pages) redirect(await localized(paths.sharedList(token, pages)));
 
   const { items: rows, ownListId } = await getSharedListPage(token, page);
-  const items = await getDetailsSettled(rows, "shared list item");
+  const [items, t] = await Promise.all([getDetailsSettled(rows, "shared list item"), getTranslations("lists.shared")]);
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
       <div className="flex flex-col gap-2">
-        <h1 className="break-words text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{list.name}</h1>
-        <p className="text-muted">
-          {list.total} {list.total === 1 ? "title" : "titles"} · A list on Watch Wave
-        </p>
+        <h1 dir="auto" className="break-words text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{list.name}</h1>
+        <p className="text-muted">{t("summary", { count: list.total })}</p>
         {ownListId && (
           <p className="text-sm text-muted">
-            You are sharing this list.{" "}
-            <Link href={paths.list(ownListId)} className="text-white underline underline-offset-4">
-              Edit list
-            </Link>
+            {t.rich("ownerNote", {
+              link: (chunks) => (
+                <Link href={paths.list(ownListId)} className="text-white underline underline-offset-4">
+                  {chunks}
+                </Link>
+              ),
+            })}
           </p>
         )}
       </div>
       {rows.length === 0 ? (
-        <p className="py-16 text-center text-white/60">This list is empty.</p>
+        <p className="py-16 text-center text-white/60">{t("empty")}</p>
       ) : (
         <>
           {items.length === 0 ? (
-            <p className="text-white/60">Could not load these titles right now.</p>
+            <p className="text-white/60">{t("loadFailed")}</p>
           ) : (
             <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
               {items.map(({ row, media }) => (

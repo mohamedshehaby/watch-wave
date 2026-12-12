@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 import ListView from "@/features/lists/ListView";
 import { buildMetadata } from "@/lib/metadata";
 import { parseLibraryFind } from "@/lib/libraryFind";
@@ -5,7 +7,10 @@ import { parsePage } from "@/lib/params";
 
 export const dynamic = "force-dynamic";
 // Generic on purpose: a list's name is private, and metadata must not read the database or throw.
-export const metadata = buildMetadata({ title: "List" });
+export async function generateMetadata(): Promise<Metadata> {
+  const [t, locale] = await Promise.all([getTranslations("lists.meta"), getLocale()]);
+  return buildMetadata({ title: t("list"), locale });
+}
 
 export default async function ListPage({
   params,
