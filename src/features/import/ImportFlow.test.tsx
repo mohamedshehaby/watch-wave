@@ -132,6 +132,41 @@ describe("ImportFlow: choosing files", () => {
     expect(within(fileItem("watchlist.csv")).queryByText("Letterboxd watchlist")).not.toBeInTheDocument();
   });
 
+  it("turns each refusal and warning code into its sentence, with the row and a grouped count", async () => {
+    const user = setup();
+    const rows = Array.from({ length: 10_001 }, (_, i) => `2021-03-04,Film ${i},2000,x`);
+    await choose(
+      user,
+      csv("damaged.csv", `${LB_LIST}\n2021-03-04,"Heat,1995,x`),
+      csv("big.csv", [LB_LIST, ...rows].join("\n")),
+      csv("export.zip", "PK\u0003\u0004\u0014\u0000binary"),
+      csv("other.csv", "Title,Score\nHeat,5"),
+      csv("empty.csv", LB_LIST),
+      csv("watched.csv", `${LB_LIST}\n2021-03-04,Am\uFFFDlie,2001,x`),
+    );
+    expect(await screen.findByText("This file looks damaged (row 2).")).toBeInTheDocument();
+    expect(screen.getByText("10,001 rows; the limit is 10,000 per file. Split it and import each part.")).toBeInTheDocument();
+    expect(screen.getByText("That's the Letterboxd ZIP. Unzip it (double-click) and choose the CSV files inside.")).toBeInTheDocument();
+    expect(
+      screen.getByText("This isn't an IMDb or Letterboxd export. Use the original file, not a copy re-saved in a spreadsheet."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("This file has no titles.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Some characters didn't read correctly, so accented titles may not match. Use the original export."),
+    ).toBeInTheDocument();
+  });
+
+  it("says a file is too big or unreadable without loading it", async () => {
+    const user = setup();
+    const big = csv("huge.csv", "x");
+    Object.defineProperty(big, "size", { value: 10 * 1024 * 1024 + 1 });
+    const broken = csv("broken.csv", "x");
+    broken.text = () => Promise.reject(new Error("no"));
+    await choose(user, big, broken);
+    expect(await screen.findByText("This file is over 10 MB. Split it and import each part.")).toBeInTheDocument();
+    expect(screen.getByText("This file couldn't be read.")).toBeInTheDocument();
+  });
+
   it("choosing files again replaces the selection", async () => {
     const user = setup();
     await choose(user, csv("imdb-ratings.csv", imdbRatings));
@@ -364,6 +399,7 @@ describe("ImportFlow: the report", () => {
     const reasons = within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("gridcell").at(-1)?.textContent);
     expect(reasons).toEqual(["Kept your rating (6)", "TV episode", "Not on TMDB", "Row couldn't be read", "Several matches on TMDB"]);
 
+    expect(screen.getByText("The downloaded file is in English.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Download the full list (CSV)" }));
     expect(click).toHaveBeenCalledTimes(1);
     // Blob.text() would strip the BOM, which is the point of the check.

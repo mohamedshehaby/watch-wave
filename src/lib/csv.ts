@@ -8,7 +8,9 @@ const CR = 13;
 
 const MAX_CELLS = 256;
 
+/** A damaged file. The UI shows `code` and `row` as a translated message; `message` is for logs and tests. */
 export class CsvError extends Error {
+  readonly code = "damaged";
   constructor(readonly row: number) {
     super(`This file looks damaged (row ${row}).`);
     this.name = "CsvError";

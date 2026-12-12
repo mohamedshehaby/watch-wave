@@ -68,6 +68,8 @@ describe("parseCsv", () => {
   it("refuses an unterminated quote with the row it started on", () => {
     expect(() => parseCsv('h\nok\n"never closed,1\nmore')).toThrow(new CsvError(3));
     expect(() => parseCsv('h\nok\n"never closed,1\nmore')).toThrow("This file looks damaged (row 3).");
+    // What the import page translates: the code and the row, never the English message.
+    expect(new CsvError(3)).toMatchObject({ code: "damaged", row: 3 });
   });
 
   it("refuses text after a closing quote", () => {

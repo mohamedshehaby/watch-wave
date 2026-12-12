@@ -1,10 +1,12 @@
 "use client";
 import React from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, buttonVariants, Chip, Label, ListBox, ProgressBar, Select } from "@heroui/react";
 import { paths } from "@/app/paths";
+import { intlLocale } from "@/i18n/format";
 import ImportReport from "@/features/import/ImportReport";
 import { importRows } from "@/lib/actions/libraryImport";
 import {
@@ -14,6 +16,7 @@ import {
   type FileRow,
   type ImportBatch,
   type ImportFile,
+  type ImportRefusal,
   type ImportResult,
   type ImportTarget,
 } from "@/lib/libraryImport";
@@ -25,21 +28,7 @@ type ReadyFile = Extract<ImportFile, { ok: true }> & { target: ImportTarget };
 type Phase = "idle" | "running" | "stopping" | "paused" | "signedOut" | "done";
 type Pause = "stopped" | "network" | "rateLimited" | "tmdb";
 
-const num = (count: number) => count.toLocaleString("en-US");
-const plural = (count: number, one: string, many: string) => `${num(count)} ${count === 1 ? one : many}`;
 const rowCount = (batches: ImportBatch[]) => batches.reduce((sum, b) => sum + b.rows.length, 0);
-
-function fileSummary(rows: FileRow[]): string {
-  const skipped = (reason: FileRow["skip"]) => rows.filter((r) => r.skip === reason).length;
-  const parts = [plural(rows.filter((r) => r.send).length, "title", "titles")];
-  if (skipped("episode")) parts.push(plural(skipped("episode"), "TV episode skipped", "TV episodes skipped"));
-  if (skipped("notTitle")) parts.push(plural(skipped("notTitle"), "non-title row skipped", "non-title rows skipped"));
-  if (skipped("unreadable")) parts.push(plural(skipped("unreadable"), "row couldn't be read", "rows couldn't be read"));
-  return parts.join(" · ");
-}
-
-const timeLeft = (ms: number) =>
-  ms < 60_000 ? "less than a minute left" : `about ${plural(Math.ceil(ms / 60_000), "minute", "minutes")} left`;
 
 /**
  * Reads the chosen CSVs in the browser, then sends their rows to importRows one batch of 100 at a time (ratings
@@ -48,6 +37,8 @@ const timeLeft = (ms: number) =>
  * the same files is always safe.
  */
 export default function ImportFlow() {
+  const t = useTranslations("import.client");
+  const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [files, setFiles] = React.useState<ImportFile[]>([]);
@@ -74,6 +65,29 @@ export default function ImportFlow() {
   // Resume re-sends the paused run's own queue, so its targets and files cannot change underneath it.
   const locked = busy || phase === "paused";
   const fileInput = React.useRef<HTMLInputElement>(null);
+
+  // Counts are grouped ("1,234") in the page's language, with Latin digits in both.
+  const num = (count: number) => count.toLocaleString(intlLocale(locale));
+  const counted = (count: number) => ({ count, formatted: num(count) });
+
+  function fileSummary(rows: FileRow[]): string {
+    const skipped = (reason: FileRow["skip"]) => rows.filter((r) => r.skip === reason).length;
+    const parts = [t("files.titles", counted(rows.filter((r) => r.send).length))];
+    if (skipped("episode")) parts.push(t("files.episodesSkipped", counted(skipped("episode"))));
+    if (skipped("notTitle")) parts.push(t("files.notTitlesSkipped", counted(skipped("notTitle"))));
+    if (skipped("unreadable")) parts.push(t("files.unreadableRows", counted(skipped("unreadable"))));
+    return parts.join(" · ");
+  }
+
+  /** A refusal code from lib/libraryImport (or lib/csv) as a sentence. */
+  function refusalText(refusal: ImportRefusal): string {
+    if (refusal.code === "damaged") return t("refusals.damaged", { row: String(refusal.values.row) });
+    if (refusal.code === "tooManyRows") return t("refusals.tooManyRows", { rows: num(refusal.values.rows) });
+    return t(`refusals.${refusal.code}`);
+  }
+
+  const timeLeft = (ms: number) =>
+    ms < 60_000 ? t("progress.lessThanMinute") : t("progress.minutesLeft", counted(Math.ceil(ms / 60_000)));
 
   const ready = React.useMemo(() => {
     const ok = files.flatMap((f, i) => (f.ok ? [{ ...f, target: choices[i] }] : []));
@@ -114,7 +128,7 @@ export default function ImportFlow() {
     const today = todayIso();
     const read = await Promise.all(
       chosen.map((file) =>
-        readImportFile(file, today).catch((): ImportFile => ({ ok: false, name: file.name, error: "This file couldn't be read." })),
+        readImportFile(file, today).catch((): ImportFile => ({ ok: false, name: file.name, error: { code: "unreadable" } })),
       ),
     );
     setFiles(read);
@@ -176,7 +190,7 @@ export default function ImportFlow() {
         }
         l.retried = true;
         l.total += rowCount(again);
-        show(`Checking ${plural(rowCount(again), "title", "titles")} again in 10 seconds`);
+        show(t("progress.retrying", counted(rowCount(again))));
         await new Promise<void>((resolve) => {
           const timer = setTimeout(resolve, RETRY_DELAY_MS);
           l.wake = () => {
@@ -246,33 +260,27 @@ export default function ImportFlow() {
 
   const pauseCopy: Record<Pause, { title: string; description: string }> = {
     stopped: {
-      title: "Import stopped",
-      description: `${num(progress.done)} of ${num(progress.total)} titles done. Resume to import the rest.`,
+      title: t("pause.stoppedTitle"),
+      description: t("pause.stoppedDescription", { total: progress.total, done: num(progress.done), formatted: num(progress.total) }),
     },
     network: {
-      title: "Couldn't reach Watch Wave",
-      description:
-        pause.throws > 1
-          ? "If this keeps happening, reload the page and import the same files again. Nothing is added twice."
-          : "Check your connection, then resume.",
+      title: t("pause.networkTitle"),
+      description: pause.throws > 1 ? t("pause.networkRepeated") : t("pause.networkDescription"),
     },
-    rateLimited: { title: "You've imported a lot in the last hour", description: "Try again in a few minutes." },
-    tmdb: {
-      title: "TMDB isn't answering right now",
-      description: "Resume in a few minutes. Titles it couldn't check are tried again at the end.",
-    },
+    rateLimited: { title: t("pause.rateLimitedTitle"), description: t("pause.rateLimitedDescription") },
+    tmdb: { title: t("pause.tmdbTitle"), description: t("pause.tmdbDescription") },
   };
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <label className="font-medium" htmlFor="import-files">
-          Choose CSV files
+          {t("files.label")}
         </label>
         <input
           accept=".csv,text/csv"
           aria-describedby="import-files-help"
-          className="text-sm text-muted file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-default file:px-4 file:py-2 file:text-sm file:font-medium file:text-default-foreground hover:file:opacity-90 disabled:opacity-50"
+          className="text-sm text-muted file:me-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-default file:px-4 file:py-2 file:text-sm file:font-medium file:text-default-foreground hover:file:opacity-90 disabled:opacity-50"
           disabled={locked}
           id="import-files"
           ref={fileInput}
@@ -281,7 +289,7 @@ export default function ImportFlow() {
           type="file"
         />
         <p className="text-sm text-muted" id="import-files-help">
-          Up to 10,000 rows per file. Nothing is sent until you press Import.
+          {t("files.help")}
         </p>
       </div>
 
@@ -290,17 +298,19 @@ export default function ImportFlow() {
           {files.map((file, i) => (
             <li className="flex flex-col gap-2 rounded-[14px] bg-surface p-4" key={`${i}-${file.name}`}>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="break-all font-medium">{file.name}</span>
+                <span className="break-all font-medium" dir="ltr">
+                  {file.name}
+                </span>
                 {file.ok && (
                   <Chip size="sm" variant="secondary">
-                    {file.source === "imdb" ? "IMDb" : "Letterboxd"} {choices[i] ?? "list"}
+                    {t("files.kind", { source: file.source === "imdb" ? "IMDb" : "Letterboxd", target: choices[i] ?? "list" })}
                   </Chip>
                 )}
               </div>
               {file.ok ? (
                 <>
                   <p className="text-sm text-muted">{fileSummary(file.rows)}</p>
-                  {file.warning && <p className="text-sm text-warning">{file.warning}</p>}
+                  {file.warning && <p className="text-sm text-warning">{t(`warnings.${file.warning.code}`)}</p>}
                   {!file.fixed && (
                     <ImportAs
                       isDisabled={locked}
@@ -310,7 +320,7 @@ export default function ImportFlow() {
                   )}
                 </>
               ) : (
-                <p className="text-sm text-danger">{file.error}</p>
+                <p className="text-sm text-danger">{refusalText(file.error)}</p>
               )}
             </li>
           ))}
@@ -319,24 +329,25 @@ export default function ImportFlow() {
 
       {files.length > 0 && (phase === "idle" || phase === "done") && (
         <Button className="self-start" isDisabled={!ready.plan || ready.total === 0} onPress={start}>
-          Import {plural(ready.total, "title", "titles")}
+          {t("files.import", counted(ready.total))}
         </Button>
       )}
 
       {busy && (
         <div className="flex max-w-md flex-col gap-3">
           <ProgressBar maxValue={Math.max(progress.total, 1)} value={progress.done}>
-            <Label>Importing</Label>
+            <Label>{t("progress.label")}</Label>
             <ProgressBar.Output />
             <ProgressBar.Track>
               <ProgressBar.Fill />
             </ProgressBar.Track>
           </ProgressBar>
           <p className="text-sm text-muted" role="status">
-            {num(progress.done)} of {num(progress.total)} titles{progress.note && ` · ${progress.note}`}
+            {t("progress.count", { total: progress.total, done: num(progress.done), formatted: num(progress.total) })}
+            {progress.note && ` · ${progress.note}`}
           </p>
           <Button className="self-start" isPending={phase === "stopping"} onPress={stop} variant="secondary">
-            {phase === "stopping" ? "Stopping after this batch…" : "Stop"}
+            {phase === "stopping" ? t("progress.stopping") : t("progress.stop")}
           </Button>
         </div>
       )}
@@ -349,10 +360,10 @@ export default function ImportFlow() {
             <Alert.Description>{pauseCopy[pause.reason].description}</Alert.Description>
             <div className="mt-2 flex gap-2">
               <Button onPress={() => void drive()} size="sm" variant="secondary">
-                Resume
+                {t("pause.resume")}
               </Button>
               <Button onPress={startOver} size="sm" variant="ghost">
-                Start over
+                {t("pause.startOver")}
               </Button>
             </div>
           </Alert.Content>
@@ -363,10 +374,10 @@ export default function ImportFlow() {
         <Alert role="alert" status="danger">
           <Alert.Indicator />
           <Alert.Content>
-            <Alert.Title>You&apos;ve been signed out</Alert.Title>
-            <Alert.Description>Sign in, then import the same files again; nothing is added twice.</Alert.Description>
+            <Alert.Title>{t("signedOut.title")}</Alert.Title>
+            <Alert.Description>{t("signedOut.description")}</Alert.Description>
             <Link className={buttonVariants({ className: "mt-2 self-start", size: "sm", variant: "secondary" })} href={paths.auth()}>
-              Sign in
+              {t("signedOut.signIn")}
             </Link>
           </Alert.Content>
         </Alert>
@@ -376,14 +387,12 @@ export default function ImportFlow() {
         <Alert status="success">
           <Alert.Indicator />
           <Alert.Content>
-            <Alert.Title>Import finished</Alert.Title>
+            <Alert.Title>{t("done.title")}</Alert.Title>
             {failedCount > 0 && (
               <>
-                <Alert.Description>
-                  {plural(failedCount, "title", "titles")} couldn&apos;t be checked because TMDB didn&apos;t answer.
-                </Alert.Description>
+                <Alert.Description>{t("done.failed", counted(failedCount))}</Alert.Description>
                 <Button className="mt-2 self-start" onPress={retryFailed} size="sm" variant="secondary">
-                  Try these again
+                  {t("done.retry")}
                 </Button>
               </>
             )}
@@ -407,27 +416,28 @@ function ImportAs({
   onChange: (target: ImportTarget | undefined) => void;
   isDisabled: boolean;
 }) {
+  const t = useTranslations("import.client.files");
   return (
     <Select
       className="w-[180px]"
       isDisabled={isDisabled}
       onChange={(key) => onChange(key === "watchlist" || key === "watched" ? key : undefined)}
-      placeholder="Choose"
+      placeholder={t("choose")}
       value={value ?? null}
     >
-      <Label>Import as</Label>
+      <Label>{t("importAs")}</Label>
       <Select.Trigger>
         <Select.Value />
         <Select.Indicator />
       </Select.Trigger>
       <Select.Popover>
         <ListBox>
-          <ListBox.Item id="watchlist" textValue="Watchlist">
-            Watchlist
+          <ListBox.Item id="watchlist" textValue={t("watchlist")}>
+            {t("watchlist")}
             <ListBox.ItemIndicator />
           </ListBox.Item>
-          <ListBox.Item id="watched" textValue="Watched">
-            Watched
+          <ListBox.Item id="watched" textValue={t("watched")}>
+            {t("watched")}
             <ListBox.ItemIndicator />
           </ListBox.Item>
         </ListBox>

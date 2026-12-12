@@ -37,7 +37,7 @@ const imdbListRow = (pos: number, id: string, type = "Movie", created = "2020-02
 
 const analyze = (name: string, ...lines: string[]) => analyzeImportFile(name, lines.join("\r\n"), TODAY);
 const ok = (file: ReturnType<typeof analyzeImportFile>) => {
-  if (!file.ok) throw new Error(`expected a readable file, got: ${file.error}`);
+  if (!file.ok) throw new Error(`expected a readable file, got: ${JSON.stringify(file.error)}`);
   return file;
 };
 
@@ -98,7 +98,7 @@ describe("analyzeImportFile: detection", () => {
     expect(analyze(name, header, "2021-03-04,Heat,1995,https://boxd.it/3,4,,,2021-03-04")).toEqual({
       ok: false,
       name,
-      error: "Use ratings.csv, watched.csv and watchlist.csv instead.",
+      error: { code: "letterboxdOther" },
     });
   });
 
@@ -106,7 +106,7 @@ describe("analyzeImportFile: detection", () => {
     expect(analyzeImportFile("letterboxd-export.zip", "PK\u0003\u0004\u0014\u0000binary", TODAY)).toEqual({
       ok: false,
       name: "letterboxd-export.zip",
-      error: "That's the Letterboxd ZIP. Unzip it (double-click) and choose the CSV files inside.",
+      error: { code: "zip" },
     });
   });
 
@@ -117,18 +117,18 @@ describe("analyzeImportFile: detection", () => {
   ])("refuses %s with the original-file hint", (_what, text) => {
     expect(analyzeImportFile("export.csv", text, TODAY)).toMatchObject({
       ok: false,
-      error: "This isn't an IMDb or Letterboxd export. Use the original file, not a copy re-saved in a spreadsheet.",
+      error: { code: "unknown" },
     });
   });
 
   it("refuses a header with no rows", () => {
-    expect(analyze("ratings.csv", LB_RATINGS, "")).toMatchObject({ ok: false, error: "This file has no titles." });
+    expect(analyze("ratings.csv", LB_RATINGS, "")).toMatchObject({ ok: false, error: { code: "empty" } });
   });
 
   it("refuses a damaged file with the row number", () => {
     expect(analyze("ratings.csv", LB_RATINGS, '2021-03-04,"Heat,1995,x,4')).toMatchObject({
       ok: false,
-      error: "This file looks damaged (row 2).",
+      error: { code: "damaged", values: { row: 2 } },
     });
   });
 
@@ -137,27 +137,27 @@ describe("analyzeImportFile: detection", () => {
     expect(analyze("watched.csv", LB_LIST, ...rows(MAX_IMPORT_ROWS)).ok).toBe(true);
     expect(analyze("watched.csv", LB_LIST, ...rows(MAX_IMPORT_ROWS + 1))).toMatchObject({
       ok: false,
-      error: "10,001 rows; the limit is 10,000 per file. Split it and import each part.",
+      error: { code: "tooManyRows", values: { rows: MAX_IMPORT_ROWS + 1 } },
     });
   });
 
   it("refuses a huge file by the row limit without parsing all of it", () => {
     expect(analyze("watched.csv", LB_LIST, ..."x\n".repeat(MAX_IMPORT_ROWS + 50).split("\n"), '"unterminated')).toMatchObject({
       ok: false,
-      error: expect.stringContaining("the limit is 10,000 per file"),
+      error: { code: "tooManyRows" },
     });
   });
 
   it("refuses a record with too many cells as damaged", () => {
     expect(analyze("watched.csv", LB_LIST, ",".repeat(1000))).toMatchObject({
       ok: false,
-      error: "This file looks damaged (row 2).",
+      error: { code: "damaged", values: { row: 2 } },
     });
   });
 
   it("warns when the file was not UTF-8 (replacement characters), and still reads it", () => {
     const file = ok(analyze("watched.csv", LB_LIST, "2021-03-04,Am�lie,2001,x"));
-    expect(file.warning).toBe("Some characters didn't read correctly, so accented titles may not match. Use the original export.");
+    expect(file.warning).toEqual({ code: "encoding" });
     expect(ok(analyze("watched.csv", LB_LIST, "2021-03-04,Amélie,2001,x")).warning).toBeUndefined();
   });
 });
@@ -170,7 +170,7 @@ describe("readImportFile", () => {
     await expect(readImportFile(big, TODAY)).resolves.toEqual({
       ok: false,
       name: "ratings.csv",
-      error: "This file is over 10 MB. Split it and import each part.",
+      error: { code: "tooBig" },
     });
   });
 
