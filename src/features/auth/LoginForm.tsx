@@ -29,6 +29,7 @@ type LoginSchemaType = z.infer<typeof LoginSchema>;
 function LoginForm() {
   const locale = useLocale();
   const t = useTranslations("auth.client");
+  const tA11y = useTranslations("common.a11y");
   const errorText = useAuthError();
   const {
     isPending,
@@ -101,7 +102,7 @@ function LoginForm() {
         >
           {({ isPending: isSubmitting }) => (
             <>
-              {isSubmitting && <Spinner color="current" size="sm" />}
+              {isSubmitting && <Spinner color="current" size="sm" aria-label={tA11y("loading")} />}
               {t("login.submit")}
             </>
           )}

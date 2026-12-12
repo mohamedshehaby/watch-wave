@@ -18,12 +18,13 @@ import { logoUrl } from "@/lib/tmdb/images";
 import type { ServiceOption } from "@/lib/whereToWatch";
 
 function Search({ label }: { label: string }) {
+  const t = useTranslations("common.a11y");
   return (
     <SearchField autoFocus aria-label={label} variant="secondary">
       <SearchField.Group>
         <SearchField.SearchIcon />
         <SearchField.Input placeholder={label} />
-        <SearchField.ClearButton />
+        <SearchField.ClearButton aria-label={t("close")} />
       </SearchField.Group>
     </SearchField>
   );
@@ -89,6 +90,7 @@ export function ServicesPicker({
 }) {
   const { contains } = useFilter({ sensitivity: "base" });
   const t = useTranslations("account.client.whereToWatch.services");
+  const tA11y = useTranslations("common.a11y");
   const chosen = catalogue.filter((service) => value.includes(service.id));
   return (
     <div className="flex flex-col gap-3">
@@ -142,6 +144,7 @@ export function ServicesPicker({
             {chosen.map((service) => (
               <Tag key={service.id} id={service.id} textValue={service.name}>
                 {service.name}
+                <Tag.RemoveButton aria-label={tA11y("removeTag")} />
               </Tag>
             ))}
           </TagGroup.List>

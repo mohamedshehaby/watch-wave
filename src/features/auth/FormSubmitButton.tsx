@@ -1,5 +1,6 @@
 import React from "react";
 import { Button, Spinner } from "@heroui/react";
+import { useTranslations } from "next-intl";
 
 import { useFormStatus } from "react-dom";
 
@@ -9,6 +10,7 @@ export const PRIMARY_SUBMIT_BUTTON_CLASSES =
 
 function FormSubmitButton({ children }: { children: React.ReactNode }) {
   const { pending } = useFormStatus();
+  const t = useTranslations("common.a11y");
 
   return (
     <Button
@@ -20,7 +22,7 @@ function FormSubmitButton({ children }: { children: React.ReactNode }) {
     >
       {({ isPending }) => (
         <>
-          {isPending && <Spinner color="current" size="sm" />}
+          {isPending && <Spinner color="current" size="sm" aria-label={t("loading")} />}
           {children}
         </>
       )}

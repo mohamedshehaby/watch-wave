@@ -3,6 +3,7 @@ import React from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { Tabs } from "@heroui/react";
+import TabsListContainer from "@/components/TabsListContainer";
 import { useTranslations } from "next-intl";
 import { KIND_ORDER, type HitCounts, type SearchHit } from "@/lib/types";
 
@@ -34,7 +35,7 @@ function SearchTabs({
 
   return (
     <Tabs selectedKey={activeTab} onSelectionChange={(key) => selectTab(key as SearchHit["kind"])}>
-      <Tabs.ListContainer>
+      <TabsListContainer>
         <Tabs.List aria-label={t("label")}>
           {KIND_ORDER.map((kind) => (
             <Tabs.Tab key={kind} id={kind}>
@@ -43,7 +44,7 @@ function SearchTabs({
             </Tabs.Tab>
           ))}
         </Tabs.List>
-      </Tabs.ListContainer>
+      </TabsListContainer>
     </Tabs>
   );
 }
