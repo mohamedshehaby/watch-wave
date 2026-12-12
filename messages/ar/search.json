@@ -27,8 +27,7 @@
         "movie": "فيلم",
         "tv": "مسلسل",
         "person": "شخص"
-      },
-      "department": "{department, select, Acting {التمثيل} Directing {الإخراج} Writing {الكتابة} Production {الإنتاج} Editing {المونتاج} Sound {الصوت} Camera {التصوير} Art {الإدارة الفنية} Lighting {الإضاءة} Crew {فريق العمل} Creator {ابتكار الأعمال} other {{department}}}"
+      }
     }
   }
 }

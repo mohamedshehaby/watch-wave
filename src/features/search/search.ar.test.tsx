@@ -67,11 +67,6 @@ describe("search in Arabic: messages", () => {
     expect(t("meta.title")).toBe("بحث");
   });
 
-  it("translates the departments TMDB sends in English and passes an unknown one through", () => {
-    expect(t("client.palette.department", { department: "Acting" })).toBe("التمثيل");
-    expect(t("client.palette.department", { department: "Directing" })).toBe("الإخراج");
-    expect(t("client.palette.department", { department: "Visual Effects" })).toBe("Visual Effects");
-  });
 });
 
 describe("search in Arabic: components", () => {
@@ -118,6 +113,14 @@ describe("search in Arabic: components", () => {
     expect(screen.getByText("The Matrix").tagName).toBe("BDI");
     expect(screen.getByText("matrix").tagName).toBe("BDI");
     expect(screen.getByRole("status")).toHaveTextContent(/^نتيجتان$/);
+  });
+
+  it("names a person's department from the same table as the person page, and passes an unknown one through", async () => {
+    await searchPalette([personHit("Visual Effects"), personHit("Costume & Make-Up"), personHit("Creator"), personHit("Stunts")]);
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(5));
+    expect(screen.getAllByRole("option").slice(0, 4).map((o) => o.textContent)).toEqual([
+      "Keanu Reevesالمؤثرات البصريةشخص", "Keanu Reevesالأزياء والمكياجشخص", "Keanu Reevesابتكار الأعمالشخص", "Keanu ReevesStuntsشخص",
+    ]);
   });
 
   it("says in Arabic that search is unavailable", async () => {

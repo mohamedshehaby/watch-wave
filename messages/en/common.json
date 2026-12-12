@@ -91,5 +91,20 @@
     "yourRating": "Your rating: {value} out of 10",
     "watched": "Watched",
     "watchlist": "On your watchlist"
+  },
+  "departments": {
+    "acting": "Acting",
+    "art": "Art",
+    "camera": "Camera",
+    "costume": "Costume & Make-Up",
+    "creator": "Creator",
+    "crew": "Crew",
+    "directing": "Directing",
+    "editing": "Editing",
+    "lighting": "Lighting",
+    "production": "Production",
+    "sound": "Sound",
+    "visualEffects": "Visual Effects",
+    "writing": "Writing"
   }
 }

@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   PALETTE_RESULT_LIMIT, SEARCH_ALL_ROW_KEY, buildPaletteRows, moveActiveIndex,
 } from "@/features/search/paletteRows";
-import type { Paginated, SearchHit } from "@/lib/types";
+import { departmentKey, type Paginated, type SearchHit } from "@/lib/types";
 
 /** Long enough that a typed word is one request, short enough to feel live. */
 export const PALETTE_DEBOUNCE_MS = 250;
@@ -42,6 +42,12 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const t = useTranslations("search.client.palette");
   const tSearch = useTranslations("common.search");
+  const tDepartments = useTranslations("common.departments");
+  // TMDB's department is English in every language; one it adds later is shown as sent.
+  const department = (value: string) => {
+    const key = departmentKey(value);
+    return key ? tDepartments(key) : value;
+  };
   const [value, setValue] = useState("");
   const locale = useLocale();
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -178,7 +184,7 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
               </span>
               {row.subtitle && (
                 <span className="shrink-0 text-xs text-white/50">
-                  {row.kindLabel === "person" ? t("department", { department: row.subtitle }) : row.subtitle}
+                  {row.kindLabel === "person" ? department(row.subtitle) : row.subtitle}
                 </span>
               )}
               {row.kindLabel && (

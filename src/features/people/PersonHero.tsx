@@ -20,7 +20,7 @@ function PersonHero({ person, links, action }: { person: Person; links?: React.R
   const src = profileUrl(person.profilePath, "h632");
   const locale = useLocale();
   const t = useTranslations("people.hero");
-  const tDepartments = useTranslations("people.departments");
+  const tDepartments = useTranslations("common.departments");
   // TMDB's department is English in every language; one it adds later is shown as sent.
   const department = departmentKey(person.knownForDepartment);
 
