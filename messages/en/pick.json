@@ -1,1 +1,47 @@
-{}
+{
+  "meta": {
+    "title": "Pick something to watch"
+  },
+  "page": {
+    "heading": "Pick something to watch",
+    "loading": "Looking through your Watchlist…",
+    "capped": "Picked from the {count} titles you added most recently.",
+    "empty": {
+      "noTitles": "Your Watchlist is empty. Add a few titles and come back.",
+      "noTitlesLink": "See what's trending",
+      "unreleased": "Nothing on your Watchlist is out yet.",
+      "unreleasedLink": "Your Watchlist",
+      "noMatches": "No titles on your Watchlist match these filters.",
+      "noMatchesLink": "Reset filters"
+    }
+  },
+  "client": {
+    "filters": {
+      "type": "Type",
+      "anyType": "Any type",
+      "movies": "Movies",
+      "series": "Series",
+      "time": "Time",
+      "anyLength": "Any length",
+      "upTo": "Up to {runtime}",
+      "genre": "Genre",
+      "anyGenre": "Any genre",
+      "reset": "Reset filters"
+    },
+    "card": {
+      "label": "Your pick",
+      "movie": "Movie",
+      "series": "Series",
+      "perEpisode": "About {runtime} an episode",
+      "tmdbRating": "TMDB rating",
+      "another": "Pick another",
+      "details": "View details",
+      "onlyOne": "No other title matches.",
+      "announcement": "{title}, {facts}",
+      "listSeparator": ", "
+    },
+    "error": {
+      "message": "Could not load your Watchlist titles right now."
+    }
+  }
+}

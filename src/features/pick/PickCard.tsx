@@ -1,5 +1,5 @@
 "use client";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import React from "react";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
@@ -33,6 +33,7 @@ const wideOf = (title: PickTitle) => backdropUrl(title.backdropPath, "w780") ?? 
  */
 function PickCard({ titles, empty }: { titles: PickTitle[]; empty: React.ReactNode }) {
   const locale = useLocale();
+  const t = useTranslations("pick.client.card");
   const queryClient = useQueryClient();
   const [state, setState] = React.useState<PickState>(
     () => queryClient.getQueryData<PickState>(placeKey(titles)) ?? firstPick(titles),
@@ -49,14 +50,14 @@ function PickCard({ titles, empty }: { titles: PickTitle[]; empty: React.ReactNo
   const next = nextPick(state, titles).current ?? current;
   const length = formatRuntime(current.runtime, locale);
   const facts = [
-    current.mediaType === "movie" ? "Movie" : "Series",
+    current.mediaType === "movie" ? t("movie") : t("series"),
     current.year,
-    length && (current.mediaType === "movie" ? length : `About ${length} an episode`),
+    length && (current.mediaType === "movie" ? length : t("perEpisode", { runtime: length })),
   ].filter(Boolean);
 
   return (
     <section
-      aria-label="Your pick"
+      aria-label={t("label")}
       data-pick={pickKey(current)}
       className="flex flex-col overflow-hidden rounded-[14px] bg-[#27272a]/40 md:min-h-[450px] md:flex-row"
     >
@@ -69,20 +70,20 @@ function PickCard({ titles, empty }: { titles: PickTitle[]; empty: React.ReactNo
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-8">
-        <h2 className="text-2xl font-semibold text-white [overflow-wrap:anywhere] md:text-4xl">{current.title}</h2>
+        <h2 className="text-2xl font-semibold text-white [overflow-wrap:anywhere] md:text-4xl" dir="auto">{current.title}</h2>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-white/70">
           <span>{facts.join(" · ")}</span>
           {current.rating > 0 && (
             <span className="inline-flex items-center gap-1">
               <FaStar aria-hidden className="text-yellow-500" />
-              <span className="sr-only">TMDB rating </span>
+              <span className="sr-only">{`${t("tmdbRating")} `}</span>
               {current.rating.toFixed(1)}
             </span>
           )}
           {!!current.yours?.length && <ServicesBadge providers={current.yours} />}
         </div>
-        {current.genres.length > 0 && <p className="text-sm text-white/60">{current.genres.join(", ")}</p>}
-        {current.overview && <p className="max-w-prose text-white/80">{current.overview}</p>}
+        {current.genres.length > 0 && <p className="text-sm text-white/60">{current.genres.join(t("listSeparator"))}</p>}
+        {current.overview && <p className="max-w-prose text-white/80" dir="auto">{current.overview}</p>}
 
         {/* Under the picture on a phone and at the card's foot from md, so it stays put as the text changes. */}
         <div className="order-first flex flex-wrap items-center gap-3 md:order-last md:mt-auto">
@@ -98,10 +99,10 @@ function PickCard({ titles, empty }: { titles: PickTitle[]; empty: React.ReactNo
             }}
           >
             <FaShuffle aria-hidden />
-            Pick another
+            {t("another")}
           </button>
           <Link className="button button--tertiary" href={mediaHref(current)}>
-            View details
+            {t("details")}
           </Link>
           <StatusControls
             key={pickKey(current)}
@@ -111,11 +112,11 @@ function PickCard({ titles, empty }: { titles: PickTitle[]; empty: React.ReactNo
             posterPath={current.posterPath}
             initialStatus="watchlist"
           />
-          {isOnly && <p className="text-sm text-white/60">No other title matches.</p>}
+          {isOnly && <p className="text-sm text-white/60">{t("onlyOne")}</p>}
         </div>
       </div>
       <p aria-live="polite" className="sr-only">
-        {announced && `${current.title}, ${facts.join(", ")}`}
+        {announced && t("announcement", { title: current.title, facts: facts.join(t("listSeparator")) })}
       </p>
     </section>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertDialog, Button, Description, FieldError, TextArea, TextField } from "@heroui/react";
@@ -10,7 +11,7 @@ import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { isEdited, setNoteDraft, useNoteDraft } from "@/features/notes/noteDrafts";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getNote, setNote } from "@/lib/actions/notes";
-import { NOTE_MAX, NOTE_TOO_LONG, cleanNote } from "@/lib/notes";
+import { NOTE_MAX, cleanNote } from "@/lib/notes";
 import type { LibraryMedia } from "@/lib/types";
 
 /**
@@ -24,6 +25,7 @@ export default function TitleNote(media: LibraryMedia) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const saveFailedToast = useSaveFailedToast();
+  const t = useTranslations("notes.client");
   // Who this section belongs to. Kept when the session lookup later says signed out (another control may
   // refetch it), so an open editor stays; a different user gets their own note and their own draft.
   const [lastUserId, setLastUserId] = useState("");
@@ -75,14 +77,14 @@ export default function TitleNote(media: LibraryMedia) {
   if (!draft) {
     return (
       <section className="flex flex-col items-start gap-3">
-        <Heading as="h2">Your note</Heading>
+        <Heading as="h2">{t("note.heading")}</Heading>
         {note && (
           <p className="max-w-prose whitespace-pre-wrap text-white/80 wrap-anywhere" dir="auto">
             {note}
           </p>
         )}
         <Button
-          aria-label={note ? "Edit your note" : undefined}
+          aria-label={note ? t("note.editLabel") : undefined}
           autoFocus={moveFocus}
           onPress={() => {
             setNoteDraft(draftKey, { opened: note ?? "", text: note ?? "" });
@@ -92,7 +94,7 @@ export default function TitleNote(media: LibraryMedia) {
           size="sm"
           variant="secondary"
         >
-          {note ? "Edit" : "Add a note"}
+          {note ? t("note.edit") : t("note.add")}
         </Button>
       </section>
     );
@@ -103,7 +105,7 @@ export default function TitleNote(media: LibraryMedia) {
 
   return (
     <section className="flex flex-col gap-3">
-      <Heading as="h2">Your note</Heading>
+      <Heading as="h2">{t("note.heading")}</Heading>
       <form
         className="flex max-w-prose flex-col gap-3"
         onFocus={() => setMoveFocus(true)}
@@ -116,7 +118,7 @@ export default function TitleNote(media: LibraryMedia) {
       >
         {/* No maxLength: it would silently cut a long paste. */}
         <TextField
-          aria-label="Your note"
+          aria-label={t("editor.label")}
           autoFocus={moveFocus}
           fullWidth
           isInvalid={tooLong}
@@ -126,34 +128,37 @@ export default function TitleNote(media: LibraryMedia) {
           value={draft.text}
         >
           <TextArea className="resize-y" dir="auto" rows={5} />
-          <Description>{`Only you can see this. ${body.length} / ${NOTE_MAX}`}</Description>
-          <FieldError>{NOTE_TOO_LONG}</FieldError>
+          {/* Strings, not numbers: ICU would group 2000 as "2,000". */}
+          <Description>{t("editor.counter", { count: String(body.length), max: String(NOTE_MAX) })}</Description>
+          <FieldError>{t("editor.tooLong", { max: String(NOTE_MAX) })}</FieldError>
         </TextField>
         {signedOut && (
           <p className="text-sm text-danger" role="alert">
-            You are no longer signed in to this account, so this was not saved.{" "}
-            <Link className="underline" href={paths.auth()} rel="noreferrer" target="_blank">
-              Sign in to it in a new tab
-            </Link>
-            , then come back and try again.
+            {t.rich("editor.signedOut", {
+              link: (chunks) => (
+                <Link className="underline" href={paths.auth()} rel="noreferrer" target="_blank">
+                  {chunks}
+                </Link>
+              ),
+            })}
           </p>
         )}
         <div className="flex flex-wrap gap-2">
           <Button isPending={isPending} size="sm" type="submit">
-            Save
+            {t("editor.save")}
           </Button>
           <Button isPending={isPending} onPress={close} size="sm" variant="tertiary">
-            Cancel
+            {t("editor.cancel")}
           </Button>
           {note && (
             <Button
-              className="ml-auto"
+              className="ms-auto"
               isPending={isPending}
               onPress={() => setConfirming(true)}
               size="sm"
               variant="danger-soft"
             >
-              Delete note
+              {t("editor.delete")}
             </Button>
           )}
         </div>
@@ -163,14 +168,14 @@ export default function TitleNote(media: LibraryMedia) {
         <AlertDialog.Container>
           <AlertDialog.Dialog className="sm:max-w-[400px]">
             <AlertDialog.Header>
-              <AlertDialog.Heading>Delete your note?</AlertDialog.Heading>
+              <AlertDialog.Heading>{t("confirm.heading")}</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body>
-              <p>This cannot be undone.</p>
+              <p>{t("confirm.body")}</p>
             </AlertDialog.Body>
             <AlertDialog.Footer>
               <Button onPress={() => setConfirming(false)} variant="tertiary">
-                Keep it
+                {t("confirm.keep")}
               </Button>
               <Button
                 onPress={() => {
@@ -179,7 +184,7 @@ export default function TitleNote(media: LibraryMedia) {
                 }}
                 variant="danger"
               >
-                Delete
+                {t("confirm.delete")}
               </Button>
             </AlertDialog.Footer>
           </AlertDialog.Dialog>

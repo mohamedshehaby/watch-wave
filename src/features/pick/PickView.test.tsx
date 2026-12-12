@@ -71,6 +71,19 @@ describe("PickResults", () => {
     expect(filters().query).toEqual({ time: 90 });
   });
 
+  // On /ar TMDB answers with Arabic genre names, and the URL's genre was taken from them: both sides of the
+  // comparison are in the page's language. A name left over from the other language is dropped, not matched.
+  it("matches the URL's genre against the candidates' names in the same language", async () => {
+    watchlist([movie(1, { genres: ["دراما"] }), movie(2, { genres: ["كوميديا"] })]);
+    const arabic = render(await PickResults({ query: { genre: "دراما" }, prefs: null }));
+    expect(screen.getByTestId("ids")).toHaveTextContent(/^1$/);
+    expect(filters()).toMatchObject({ query: { genre: "دراما" }, genres: ["دراما", "كوميديا"] });
+    arabic.unmount();
+    render(await PickResults({ query: { genre: "Drama" }, prefs: null }));
+    expect(screen.getByTestId("ids")).toHaveTextContent("1,2");
+    expect(filters().query).toEqual({});
+  });
+
   it("services=mine keeps only titles known to be on them", async () => {
     watchlist([movie(1), movie(2), movie(3)]);
     m.getWhereToWatch.mockImplementation(async (_t: string, id: number) => {
