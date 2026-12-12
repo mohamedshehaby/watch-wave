@@ -33,8 +33,8 @@ const movieHit: SearchHit = {
   kind: "movie", mediaType: "movie", id: 603, title: "The Matrix", overview: "",
   posterPath: "/m.jpg", backdropPath: null, releaseDate: "1999-03-30", rating: 8.2, genres: [],
 };
-const personHit = (department: string): SearchHit => ({
-  kind: "person", id: 6384, name: "Keanu Reeves", profilePath: null, knownForDepartment: department, knownFor: [],
+const personHit = (department: string, id = 6384): SearchHit => ({
+  kind: "person", id, name: "Keanu Reeves", profilePath: null, knownForDepartment: department, knownFor: [],
 });
 
 const t = createTranslator({ locale: "ar", messages: messages.ar, namespace: "search" });
@@ -116,7 +116,7 @@ describe("search in Arabic: components", () => {
   });
 
   it("names a person's department from the same table as the person page, and passes an unknown one through", async () => {
-    await searchPalette([personHit("Visual Effects"), personHit("Costume & Make-Up"), personHit("Creator"), personHit("Stunts")]);
+    await searchPalette([personHit("Visual Effects", 1), personHit("Costume & Make-Up", 2), personHit("Creator", 3), personHit("Stunts", 4)]);
     await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(5));
     expect(screen.getAllByRole("option").slice(0, 4).map((o) => o.textContent)).toEqual([
       "Keanu Reevesالمؤثرات البصريةشخص", "Keanu Reevesالأزياء والمكياجشخص", "Keanu Reevesابتكار الأعمالشخص", "Keanu ReevesStuntsشخص",
