@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import Heading from "@/components/Heading";
 import { paths } from "@/app/paths";
@@ -60,10 +61,11 @@ async function loadCards() {
 async function ContinueWatching() {
   const cards = await loadCards();
   if (cards.length === 0) return null;
+  const t = await getTranslations("series.continueWatching");
 
   return (
     <section data-continue-watching className="flex flex-col gap-4">
-      <Heading as="h2">Continue Watching</Heading>
+      <Heading as="h2">{t("heading")}</Heading>
       <ul className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 scrollbar-none">
         {cards.map(({ show, next, isNew }) => {
           const src = posterUrl(show.posterPath, "w342");
@@ -89,15 +91,15 @@ async function ContinueWatching() {
                   )}
                 </div>
                 <div className="flex flex-col">
-                  <span className="truncate text-sm font-medium text-white/90">{show.title}</span>
+                  <bdi className="truncate text-sm font-medium text-white/90">{show.title}</bdi>
                   <span className="truncate text-xs text-white/60">
-                    {`S${next.seasonNumber} · E${next.episodeNumber}`}
+                    {t("next", { season: next.seasonNumber, episode: next.episodeNumber })}
                   </span>
                 </div>
                 {/* Last in the link so "New episode" ends its accessible name; drawn on the poster's corner. */}
                 {isNew && (
-                  <span className="absolute left-2 top-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white shadow-md">
-                    New episode
+                  <span className="absolute start-2 top-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white shadow-md">
+                    {t("newEpisode")}
                   </span>
                 )}
               </Link>

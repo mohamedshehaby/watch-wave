@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { Button, Checkbox } from "@heroui/react";
 import { episodeKey } from "./episodeKey";
 import { useEpisodeWatches } from "./useEpisodeWatches";
@@ -11,6 +12,7 @@ type Props = {
 };
 
 export default function EpisodeWatchToggle({ showId, seasonNumber, episodeNumber, variant }: Props) {
+  const t = useTranslations("series.client.toggle");
   const { ready, watched, setEpisode } = useEpisodeWatches(showId);
   if (!ready || seasonNumber < 1 || episodeNumber < 1) return null;
   const isWatched = watched.has(episodeKey(seasonNumber, episodeNumber));
@@ -18,7 +20,7 @@ export default function EpisodeWatchToggle({ showId, seasonNumber, episodeNumber
   if (variant === "card") {
     return (
       <Checkbox
-        aria-label={`Mark episode ${episodeNumber} as watched`}
+        aria-label={t("card", { number: episodeNumber })}
         isSelected={isWatched}
         onChange={(next) => setEpisode(seasonNumber, episodeNumber, next)}
       >
@@ -36,7 +38,7 @@ export default function EpisodeWatchToggle({ showId, seasonNumber, episodeNumber
       variant={isWatched ? "primary" : "secondary"}
       onPress={() => setEpisode(seasonNumber, episodeNumber, !isWatched)}
     >
-      {isWatched ? "Mark as unwatched" : "Mark as watched"}
+      {isWatched ? t("markUnwatched") : t("markWatched")}
     </Button>
   );
 }

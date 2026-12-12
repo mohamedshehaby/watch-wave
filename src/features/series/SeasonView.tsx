@@ -1,4 +1,4 @@
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import React from "react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -26,14 +26,14 @@ async function SeasonView({
 
   const [show, season] = await Promise.all([
     getTvShowDetails(seriesId),
-    getSeasonDetails(seriesId, parsed),
+    getSeasonDetails(seriesId, parsed, true),
   ]).catch((e: unknown) => {
     if (e instanceof TmdbError && e.status === 404) notFound();
     throw e;
   });
 
   const src = posterUrl(season.posterPath, "w342");
-  const locale = await getLocale();
+  const [t, locale] = await Promise.all([getTranslations("series.season"), getLocale()]);
   const airDate = formatDate(season.airDate, locale);
 
   return (
@@ -65,17 +65,15 @@ async function SeasonView({
 
         <div className="flex min-w-0 flex-col gap-5">
           <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">
-            {season.name}
+            <bdi>{season.name}</bdi>
           </h1>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/60">
             <span>{show.title}</span>
             {airDate && <span>{airDate}</span>}
-            <span>
-              {season.episodeCount === 1 ? "1 episode" : `${season.episodeCount} episodes`}
-            </span>
+            <span>{t("episodeCount", { count: season.episodeCount })}</span>
           </div>
           {season.overview && (
-            <p className="whitespace-pre-line text-sm leading-relaxed text-white/80 lg:text-base">
+            <p dir="auto" className="whitespace-pre-line text-sm leading-relaxed text-white/80 lg:text-base">
               {season.overview}
             </p>
           )}

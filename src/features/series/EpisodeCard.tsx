@@ -1,4 +1,4 @@
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import React from "react";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
@@ -17,6 +17,7 @@ function EpisodeCard({
   episode: Episode;
 }) {
   const src = stillUrl(episode.stillPath, "w300");
+  const t = useTranslations("series.season");
   const locale = useLocale();
   const airDate = formatDate(episode.airDate, locale);
 
@@ -44,14 +45,14 @@ function EpisodeCard({
 
         <div className="flex min-w-0 flex-col gap-2">
           {/* Clears the corner watch checkbox (sm up) only when it renders, so signed-out layout is untouched. */}
-          <div className="flex items-baseline gap-3 sm:group-has-[input]/ep:pr-8">
+          <div className="flex items-baseline gap-3 sm:group-has-[input]/ep:pe-8">
             <span className="text-lg font-semibold text-white/40">{episode.episodeNumber}</span>
-            <h3 className="truncate text-lg font-medium text-white/90">{episode.name}</h3>
+            <h3 className="truncate text-lg font-medium text-white/90"><bdi>{episode.name}</bdi></h3>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/60">
             {airDate && <span>{airDate}</span>}
-            {episode.runtime ? <span>{episode.runtime} min</span> : null}
+            {episode.runtime ? <span>{t("runtime", { minutes: episode.runtime })}</span> : null}
             {episode.rating > 0 && (
               <span className="flex items-center gap-1">
                 <FaStar className="text-yellow-500" size="14" />
@@ -61,13 +62,13 @@ function EpisodeCard({
           </div>
 
           {episode.overview && (
-            <p className="line-clamp-3 text-sm leading-relaxed text-white/70">
+            <p dir="auto" className="line-clamp-3 text-sm leading-relaxed text-white/70">
               {episode.overview}
             </p>
           )}
         </div>
       </Link>
-      <div className="absolute right-3 top-3 z-10">
+      <div className="absolute end-3 top-3 z-10">
         <EpisodeWatchToggle
           showId={Number(seriesId)}
           seasonNumber={episode.seasonNumber}
