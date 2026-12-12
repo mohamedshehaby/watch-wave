@@ -14,7 +14,7 @@ export function stepIndex(current: number, delta: number, length: number): numbe
 }
 
 const ARROW_BUTTON_CLASSES =
-  "flex h-10 w-10 items-center justify-center rounded-full bg-[#27272a] text-lg text-white/80 transition-colors hover:bg-[#3f3f46] hover:text-white";
+  "flex h-10 w-10 items-center justify-center rounded-full bg-surface-secondary text-lg text-ink/80 transition-colors hover:bg-default hover:text-ink";
 
 function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -66,7 +66,7 @@ function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
                   setIndex(position);
                   setIsOpen(true);
                 }}
-                className="relative block h-24 w-44 cursor-pointer overflow-hidden rounded-[10px] bg-[#27272a] brightness-75 transition hover:brightness-100 md:h-28 md:w-52"
+                className="relative block h-24 w-44 cursor-pointer overflow-hidden rounded-[10px] bg-surface-secondary brightness-75 transition hover:brightness-100 md:h-28 md:w-52"
               >
                 <Image
                   fill
@@ -96,7 +96,7 @@ function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
             <Modal.Header className="flex flex-initial flex-row items-center gap-3 px-6 py-4">
               {/* v2's ModalContent shipped a close button by default: 32x32 at
                   top-1/right-1, 16px icon, foreground-500 — matched here and in VideoItem. */}
-              <Modal.CloseTrigger aria-label={tA11y("close")} className="absolute end-1 top-1 size-8 rounded-full bg-transparent p-2 text-[#a1a1aa] transition-colors hover:bg-[#27272a] active:bg-[#3f3f46]">
+              <Modal.CloseTrigger aria-label={tA11y("close")} className="absolute end-1 top-1 size-8 rounded-full bg-transparent p-2 text-muted transition-colors hover:bg-surface-secondary active:bg-default">
                 <svg
                   aria-hidden="true"
                   className="mx-0 my-0 size-4"
@@ -116,7 +116,7 @@ function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
                   />
                 </svg>
               </Modal.CloseTrigger>
-              <span dir="ltr" className="text-sm text-white/60">{`${index + 1} / ${images.length}`}</span>
+              <span dir="ltr" className="text-sm text-ink/60">{`${index + 1} / ${images.length}`}</span>
             </Modal.Header>
 
             <Modal.Body className="flex h-full w-full flex-1 flex-col gap-3 px-6 py-2">

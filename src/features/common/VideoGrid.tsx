@@ -10,7 +10,7 @@ const isPlayable = (v: Video) =>
 function VideoGrid({ videos }: { videos: Video[] }) {
   const t = useTranslations("details.videos");
   return (
-    <div className="text-white w-full flex flex-col gap-4">
+    <div className="text-ink w-full flex flex-col gap-4">
       <Heading as="h2">{t("heading")}</Heading>
 
       {videos.length === 0 ? (

@@ -14,7 +14,7 @@ function Breadcrumbs({ items }: { items: Crumb[] }) {
 
   return (
     <nav aria-label={t("label")}>
-      <HeroBreadcrumbs className="text-sm text-white/60">
+      <HeroBreadcrumbs className="text-sm text-ink/60">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
           return (
@@ -24,7 +24,7 @@ function Breadcrumbs({ items }: { items: Crumb[] }) {
             >
               {isLast ? (
                 () => (
-                  <span aria-current="page" className="text-white/90">
+                  <span aria-current="page" className="text-ink/90">
                     {item.label}
                   </span>
                 )

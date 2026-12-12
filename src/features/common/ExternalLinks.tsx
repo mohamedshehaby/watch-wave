@@ -4,7 +4,7 @@ import { FaFacebookF, FaGlobe, FaImdb, FaInstagram, FaXTwitter } from "react-ico
 import type { ExternalLinks as ExternalLinksData } from "@/lib/types";
 
 const ICON_CLASSES =
-  "flex h-9 w-9 items-center justify-center rounded-full bg-[#27272a] text-white/70 transition-colors hover:bg-[#3f3f46] hover:text-white";
+  "flex h-9 w-9 items-center justify-center rounded-full bg-surface-secondary text-ink/70 transition-colors hover:bg-default hover:text-ink";
 
 interface Service {
   key: keyof ExternalLinksData;

@@ -15,7 +15,7 @@ const DOTS = "dots";
 const ITEM_CLASSES =
   "size-9 min-w-9 rounded-[12px] px-0 text-sm font-normal shadow-xs md:size-9";
 const INACTIVE_ITEM_CLASSES =
-  "bg-[#27272a] hover:bg-[#3f3f46] active:bg-[#52525b]";
+  "bg-surface-secondary hover:bg-default active:bg-default-strong";
 /* v2 stacked a red "cursor" over the plain item, so both shadows show. */
 const ACTIVE_ITEM_CLASSES =
   "bg-accent text-accent-foreground subpixel-antialiased shadow-[0_4px_6px_-1px_rgba(229,9,20,0.4),0_2px_4px_-2px_rgba(229,9,20,0.4),0_1px_2px_0_rgba(0,0,0,0.05)] hover:bg-accent";

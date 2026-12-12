@@ -42,7 +42,7 @@ function VideoItem({ video }: { video: { key: string; name: string } }) {
             <Modal.Header className="flex flex-initial flex-col gap-1 px-6 py-4">
               {/* v2's ModalContent shipped a close button by default: 32x32 at
                   top-1/right-1, 16px icon, foreground-500. */}
-              <Modal.CloseTrigger aria-label={t("close")} className="absolute end-1 top-1 size-8 rounded-full bg-transparent p-2 text-[#a1a1aa] transition-colors hover:bg-[#27272a] active:bg-[#3f3f46]">
+              <Modal.CloseTrigger aria-label={t("close")} className="absolute end-1 top-1 size-8 rounded-full bg-transparent p-2 text-muted transition-colors hover:bg-surface-secondary active:bg-default">
                 <svg
                   aria-hidden="true"
                   className="mx-0 my-0 size-4"

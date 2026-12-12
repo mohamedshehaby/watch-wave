@@ -20,7 +20,7 @@ function Billboard({ media, className }: BillboardProps) {
     <div
       className={cn(
         className,
-        "relative h-[80dvh]  flex flex-col justify-between",
+        "relative h-[80dvh]  flex flex-col justify-between in-[.light]:bg-zinc-900",
       )}
       onClick={() => router.push(mediaHref(media))}
     >

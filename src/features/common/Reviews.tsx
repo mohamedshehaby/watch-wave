@@ -23,20 +23,20 @@ function ReviewCard({ review }: { review: Review }) {
   const date = formatDate(review.createdAt, locale);
 
   return (
-    <div className="flex flex-col gap-3 rounded-[14px] bg-[#27272a]/40 p-4">
+    <div className="flex flex-col gap-3 rounded-[14px] bg-surface-secondary/40 p-4">
       <div className="flex items-center gap-3">
-        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[#27272a]">
+        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-surface-secondary">
           {src ? (
             <Image fill sizes="40px" alt={review.author} className="object-cover" src={src} />
           ) : (
-            <span className="flex h-full w-full items-center justify-center text-sm font-semibold text-white/50">
+            <span className="flex h-full w-full items-center justify-center text-sm font-semibold text-ink-a50">
               {initials(review.author)}
             </span>
           )}
         </div>
         <div className="flex flex-col">
-          <span dir="auto" className="text-sm font-medium text-white/90">{review.author}</span>
-          {date && <span className="text-xs text-white/50">{date}</span>}
+          <span dir="auto" className="text-sm font-medium text-ink/90">{review.author}</span>
+          {date && <span className="text-xs text-ink-a50">{date}</span>}
         </div>
         <RatingBadge rating={review.rating} />
       </div>

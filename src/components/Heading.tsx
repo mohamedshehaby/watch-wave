@@ -9,7 +9,7 @@ function Heading({ as, children }: { as: string; children: string }) {
   if (as === "h1") return <h1></h1>;
   if (as === "h2")
     return (
-      <h2 className="text-white  text-md md:text-xl lg:text-2xl font-semibold">
+      <h2 className="text-ink  text-md md:text-xl lg:text-2xl font-semibold">
         {children}
       </h2>
     );

@@ -7,7 +7,7 @@ import type { Keyword, MediaType } from "@/lib/types";
 
 /** Same pill styling as GenreChips, so the two chip rows on a detail page match. */
 const CHIP_CLASSES =
-  "rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-white/70 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white/90";
+  "rounded-full border border-ink/15 bg-ink/5 px-3 py-1 text-xs text-ink/70 transition-colors hover:border-ink/30 hover:bg-ink/10 hover:text-ink/90";
 
 function KeywordChips({ keywords, mediaType }: { keywords: Keyword[]; mediaType: MediaType }) {
   const t = useTranslations("details.keywords");

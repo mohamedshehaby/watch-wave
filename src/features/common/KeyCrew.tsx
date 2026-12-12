@@ -29,14 +29,14 @@ function KeyCrew({ crew }: { crew: CrewMember[] }) {
           key={group.label}
           className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm"
         >
-          <span className="text-white/50">
+          <span className="text-ink-a50">
             {group.label in LABEL_KEYS ? t(LABEL_KEYS[group.label as keyof typeof LABEL_KEYS]) : group.label}
           </span>
           {group.members.map((member, index) => (
-            <span key={`${member.id}-${member.job}`} className="text-white/80">
+            <span key={`${member.id}-${member.job}`} className="text-ink/80">
               <Link
                 href={paths.person(member.id)}
-                className="underline-offset-4 transition-colors hover:text-white hover:underline"
+                className="underline-offset-4 transition-colors hover:text-ink hover:underline"
               >
                 {member.name}
               </Link>

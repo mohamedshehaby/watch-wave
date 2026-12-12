@@ -15,7 +15,7 @@ function ProviderLogos({ providers }: { providers: WatchProvider[] }) {
         return (
           <li
             key={provider.id}
-            className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[#27272a]"
+            className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-surface-secondary"
           >
             {src && (
               <Image
@@ -45,7 +45,7 @@ function ProviderRow({
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-      <span className="w-16 shrink-0 text-sm text-white/60">{label}</span>
+      <span className="w-16 shrink-0 text-sm text-ink/60">{label}</span>
       {link ? (
         <a href={link} target="_blank" rel="noopener noreferrer">
           <ProviderLogos providers={providers} />
@@ -82,15 +82,15 @@ function WatchProviders({ providers, personal }: { providers: WatchProvidersData
       {/* TMDB's watch data comes from JustWatch, which asks to be credited wherever it is shown. */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <Heading as="h2">{t("heading")}</Heading>
-        <span className="text-xs text-white/60">{t("credit")}</span>
+        <span className="text-xs text-ink/60">{t("credit")}</span>
       </div>
       {personal && (
-        <p className="-mt-2 text-sm text-white/60">
+        <p className="-mt-2 text-sm text-ink/60">
           {t.rich("country", {
             country: personal.country,
             saved: personal.saved ? "yes" : "no",
             link: (chunks) => (
-              <Link className="text-white underline underline-offset-4" href={paths.profiles("where-to-watch")}>
+              <Link className="text-ink underline underline-offset-4" href={paths.profiles("where-to-watch")}>
                 {chunks}
               </Link>
             ),
@@ -99,8 +99,8 @@ function WatchProviders({ providers, personal }: { providers: WatchProvidersData
       )}
       <div className="flex flex-col gap-3">
         {hasYours && <ProviderRow label={t("yours")} providers={yours} link={link} />}
-        {yours?.length === 0 && hasPublic && <p className="text-sm text-white/60">{t("notOnYours")}</p>}
-        {!hasPublic && !hasYours && <p className="text-sm text-white/60">{t("noInfo")}</p>}
+        {yours?.length === 0 && hasPublic && <p className="text-sm text-ink/60">{t("notOnYours")}</p>}
+        {!hasPublic && !hasYours && <p className="text-sm text-ink/60">{t("noInfo")}</p>}
         <ProviderRow label={t("stream")} providers={flatrate} link={link} />
         <ProviderRow label={t("rent")} providers={rent} link={link} />
         <ProviderRow label={t("buy")} providers={buy} link={link} />

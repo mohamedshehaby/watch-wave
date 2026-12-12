@@ -8,7 +8,7 @@ import { Skeleton } from "@heroui/react";
  * when the real slider streams in.
  */
 function BillboardSkeleton() {
-  return <Skeleton className="h-[80dvh] w-full rounded-none bg-[#27272a]" />;
+  return <Skeleton className="h-[80dvh] w-full rounded-none bg-surface-secondary" />;
 }
 
 export default BillboardSkeleton;
