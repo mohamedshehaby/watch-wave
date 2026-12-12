@@ -8,7 +8,6 @@ import { Link } from "@/i18n/navigation";
 import { paths } from "@/app/paths";
 import { useLocale, useTranslations } from "next-intl";
 import { localizeHref } from "@/i18n/href";
-import { FaGithub } from "react-icons/fa6";
 import { useMutation } from "@tanstack/react-query";
 import LabeledTextField from "@/features/auth/LabeledTextField";
 import { PRIMARY_SUBMIT_BUTTON_CLASSES } from "@/features/auth/FormSubmitButton";
@@ -109,46 +108,6 @@ function LoginForm() {
         </Button>
       </form>
 
-      <div className={"flex flex-col items-center gap-4 mt-8 justify-center"}>
-        <Button
-          onPress={() => {
-            void signIn("github", {
-              callbackUrl: localizeHref(paths.home(), locale),
-            });
-          }}
-          fullWidth
-          variant="tertiary"
-          className="h-10 w-full gap-2 rounded-[12px] bg-default/40 px-4 text-sm font-normal subpixel-antialiased text-ink-200 shadow-none md:h-10"
-        >
-          <FaGithub className="mx-0 my-0 size-6" size={24} />
-          {t("login.github")}
-        </Button>
-
-        {/*<Button*/}
-        {/*  onPress={() => {*/}
-        {/*    void signIn("google", {*/}
-        {/*      callbackUrl: paths.home(),*/}
-        {/*    });*/}
-        {/*  }}*/}
-        {/*  fullWidth*/}
-        {/*  variant={"tertiary"}*/}
-        {/*>*/}
-        {/*  <FcGoogle size={24} />*/}
-        {/*  Sign in with Google*/}
-        {/*</Button>*/}
-
-        {/*<Button*/}
-        {/*  onPress={() => {*/}
-        {/*    void signOut({*/}
-        {/*      callbackUrl: paths.home(),*/}
-        {/*    });*/}
-        {/*  }}*/}
-        {/*  fullWidth*/}
-        {/*  variant={"tertiary"}*/}
-        {/*>*/}
-        {/*  Sign out*/}
-        {/*</Button>*/}
-      </div>
     </>
   );
 }

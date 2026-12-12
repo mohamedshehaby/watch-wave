@@ -140,7 +140,7 @@ describe("requestPasswordReset", () => {
     expect(m.issueToken).not.toHaveBeenCalled();
     expect(m.sendEmail).toHaveBeenCalledTimes(1);
     expect(m.sendEmail.mock.calls[0][0].text).not.toContain("token=");
-    expect(m.sendEmail.mock.calls[0][0].text).toMatch(/GitHub|Google/);
+    expect(m.sendEmail.mock.calls[0][0].text).toMatch(/Google/);
   });
 
   it("gives a throttled request the same answer and neither looks up nor sends", async () => {

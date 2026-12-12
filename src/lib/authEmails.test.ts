@@ -117,12 +117,12 @@ describe("processPasswordResetRequest", () => {
       subject: "Your Watch Wave sign-in",
       text:
         "Someone asked to reset the password for this Watch Wave account. " +
-        "This account signs in with GitHub or Google and has no password, so there is nothing to reset. " +
+        "This account signs in with Google and has no password, so there is nothing to reset. " +
         "Sign in with that provider instead: https://watch.example/auth\n\nIf this wasn't you, you can ignore this email.",
     });
     const arabic = m.sendEmail.mock.calls[1][0];
     expect(arabic.subject).toBe("تسجيل الدخول إلى Watch Wave");
-    expect(arabic.text).toContain("GitHub أو Google");
+    expect(arabic.text).toContain("عبر Google");
     expect(arabic.text).toContain("\n\nhttps://watch.example/ar/auth\n\n");
     vi.unstubAllEnvs();
   });

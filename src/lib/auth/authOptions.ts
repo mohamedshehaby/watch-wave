@@ -1,5 +1,4 @@
 import CredentialsProvider from "next-auth/providers/credentials";
-import GithubProvider from "next-auth/providers/github";
 import GoogleProvider from "next-auth/providers/google";
 import db from "@/lib/db";
 import {findUserByEmail} from "@/lib/auth/findUserByEmail";
@@ -78,9 +77,7 @@ export async function authorizeCredentials(credentials: Record<"email" | "passwo
 }
 
 export const authOptions: NextAuthOptions = {
-    providers: [GithubProvider({
-        clientId: process.env.GITHUB_ID!, clientSecret: process.env.GITHUB_SECRET!,
-    }), GoogleProvider({
+    providers: [GoogleProvider({
         clientId: process.env.GOOGLE_CLIENT_ID!, clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     }),
 
@@ -102,7 +99,7 @@ export const authOptions: NextAuthOptions = {
             if (user) token.signedInAt = Math.floor(Date.now() / 1000);
             return token;
         },
-        // next-auth v4 sets token.sub = user.id at sign-in for all three providers: credentials returns
+        // next-auth v4 sets token.sub = user.id at sign-in for both providers: credentials returns
         // our row, and with an adapter OAuth's user is the adapter's User row, not the provider profile.
         session({session, token}) {
             if (session.user) session.user.id = token.sub;

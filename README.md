@@ -44,7 +44,7 @@ The idea behind Watch Wave stemmed from the desire to create a user-friendly pla
 
 ### Your account and data
 
-- **Sign in** with email, GitHub or Google, with email verification and password reset.
+- **Sign in** with email or Google, with email verification and password reset.
 - **Import** ratings, watched titles and watchlists from IMDb or Letterboxd CSV exports.
 - **Export** your library as a JSON file, or delete your account at any time.
 
@@ -71,9 +71,7 @@ You need Node.js 20.9 or later, a Postgres database (the project uses [Neon](htt
    # NextAuth: any long random string, e.g. from `openssl rand -base64 32`
    NEXTAUTH_SECRET=
 
-   # OAuth apps, needed for GitHub and Google sign-in
-   GITHUB_ID=
-   GITHUB_SECRET=
+   # OAuth apps, needed for Google sign-in
    GOOGLE_CLIENT_ID=
    GOOGLE_CLIENT_SECRET=
 
@@ -121,7 +119,7 @@ Browser and screenshot checks are described in [scripts/visual/README.md](script
 - Next.js 16 (App Router), React 19 and TypeScript
 - HeroUI 3 and Tailwind CSS 4
 - Prisma 6 with Postgres on Neon
-- NextAuth.js (email and password, GitHub, Google)
+- NextAuth.js (email and password, Google)
 - TanStack Query, Zod and React Hook Form
 - next-intl (English and Arabic)
 - Resend for email
