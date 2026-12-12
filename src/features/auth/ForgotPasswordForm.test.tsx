@@ -18,10 +18,12 @@ describe("ForgotPasswordForm", () => {
     await user.click(screen.getByRole("button", { name: "Send reset link" }));
     expect(await screen.findByText(/If an account exists for that address, we sent an email/)).toBeTruthy();
     expect((mockRequest.mock.calls[0][1] as FormData).get("email")).toBe("ada@example.com");
+    // The page's language goes with it, for the email.
+    expect(mockRequest.mock.calls[0][2]).toBe("en");
   });
 
   it("shows a validation error from the action", async () => {
-    mockRequest.mockResolvedValue({ error: "Email must be a valid email address" });
+    mockRequest.mockResolvedValue({ error: "emailInvalid" });
     const user = userEvent.setup();
     render(<ForgotPasswordForm />);
     await user.type(screen.getByLabelText("Email"), "x@y");

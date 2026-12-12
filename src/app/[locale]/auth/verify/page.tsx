@@ -1,5 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { paths } from "@/app/paths";
 import AuthShell from "@/features/auth/AuthShell";
@@ -7,7 +8,10 @@ import InvalidLink from "@/features/auth/InvalidLink";
 import { confirmEmailVerification } from "@/lib/authEmails";
 import { buildMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = { ...buildMetadata({ title: "Verify email" }), referrer: "no-referrer" };
+export async function generateMetadata(): Promise<Metadata> {
+  const [t, locale] = await Promise.all([getTranslations("auth.titles"), getLocale()]);
+  return { ...buildMetadata({ title: t("verify"), locale }), referrer: "no-referrer" };
+}
 
 /** Consumes the token on GET: even a mail scanner opening the link proves the mail reached the inbox. */
 export default async function VerifyEmailPage({
@@ -16,6 +20,7 @@ export default async function VerifyEmailPage({
   searchParams: Promise<{ token?: string | string[] }>;
 }) {
   const { token } = await searchParams;
+  const t = await getTranslations("auth");
   let verified = false;
   try {
     verified = await confirmEmailVerification(token);
@@ -24,16 +29,16 @@ export default async function VerifyEmailPage({
     console.error("email verification failed", { name, code });
   }
   return (
-    <AuthShell title="Verify email">
+    <AuthShell title={t("titles.verify")}>
       {verified ? (
         <p className="text-neutral-300">
-          Your email is verified.{" "}
+          {t("page.verified")}{" "}
           <Link className="text-white underline" href={paths.profiles()}>
-            Go to your account
+            {t("page.goToAccount")}
           </Link>
         </p>
       ) : (
-        <InvalidLink href={paths.profiles()} action="Go to your account" />
+        <InvalidLink href={paths.profiles()} action={t("page.goToAccount")} />
       )}
     </AuthShell>
   );

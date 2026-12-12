@@ -1,6 +1,10 @@
+import { setRequestLocale } from "next-intl/server";
 import AuthForm from "@/features/auth/AuthForm";
+import { toLocale } from "@/i18n/href";
 
-function AuthPage() {
+async function AuthPage({ params }: PageProps<"/[locale]/auth">) {
+  // A static page: next-intl needs the locale set here to prerender it.
+  setRequestLocale(toLocale((await params).locale));
   return (
     <div className="relative w-full min-h-screen ">
       <div className=" absolute w-full h-full bg-black lg:bg-black/50 inset-0" />

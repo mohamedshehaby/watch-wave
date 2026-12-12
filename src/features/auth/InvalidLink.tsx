@@ -1,11 +1,13 @@
 import React from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
-/** The bad, used or expired link state shared by the reset and verify pages. */
+/** The bad, used or expired link state shared by the reset and verify pages. Server only (`auth.page`). */
 function InvalidLink({ href, action }: { href: string; action: string }) {
+  const t = useTranslations("auth.page");
   return (
     <p className="text-neutral-300">
-      This link is invalid or has expired.{" "}
+      {t("invalidLink")}{" "}
       <Link className="text-white underline" href={href}>
         {action}
       </Link>

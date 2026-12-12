@@ -30,7 +30,6 @@ vi.mock("@/lib/authEmails", () => ({
 }));
 
 import { createAccount } from "./createAccount";
-import { TOO_MANY_ATTEMPTS } from "@/lib/authSchemas";
 
 function form(fields: { name: string; email: string; password: string }) {
   const data = new FormData();
@@ -63,7 +62,7 @@ describe("createAccount rate limit", () => {
     async (_label, existing) => {
       mockAllowSignUp.mockResolvedValue(false);
       mockFindFirst.mockResolvedValue(existing);
-      expect(await createAccount({ errors: {} }, form(valid))).toEqual({ errors: { _form: [TOO_MANY_ATTEMPTS] } });
+      expect(await createAccount({ errors: {} }, form(valid))).toEqual({ errors: { _form: ["tooManyAttempts"] } });
       expect(mockFindFirst).not.toHaveBeenCalled();
       expect(mockCreate).not.toHaveBeenCalled();
     },
@@ -73,7 +72,7 @@ describe("createAccount rate limit", () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     mockAllowSignUp.mockRejectedValue(Object.assign(new Error("db down: ada@example.com"), { code: "P1001" }));
     expect(await createAccount({ errors: {} }, form(valid))).toEqual({
-      errors: { _form: ["Could not create account. Please try again."] },
+      errors: { _form: ["failed"] },
     });
     expect(mockFindFirst).not.toHaveBeenCalled();
     expect(mockCreate).not.toHaveBeenCalled();
@@ -114,7 +113,19 @@ describe("createAccount", () => {
     for (const fn of afterCallbacks.splice(0)) await fn();
     expect(mockSendVerification).toHaveBeenCalledTimes(1);
     // The client IP is captured before the response and passed on, so the send is throttled per IP too.
-    expect(mockSendVerification).toHaveBeenCalledWith("u9", "ada@example.com", "203.0.113.9");
+    expect(mockSendVerification).toHaveBeenCalledWith("u9", "ada@example.com", "203.0.113.9", "en");
+  });
+
+  it.each([
+    ["ar", "ar"],
+    ["fr", "en"],
+    [{ evil: true }, "en"],
+  ])("sends the verification email in the form's language (%j -> %s)", async (sent, used) => {
+    mockFindFirst.mockResolvedValue(null);
+    mockCreate.mockResolvedValue({ id: "u9", email: "ada@example.com" });
+    await createAccount({ errors: {} }, form(valid), sent);
+    for (const fn of afterCallbacks.splice(0)) await fn();
+    expect(mockSendVerification).toHaveBeenCalledWith("u9", "ada@example.com", "203.0.113.9", used);
   });
 
   it("stores a new email trimmed and lowercased, and checks for an existing one case-insensitively", async () => {
@@ -128,7 +139,7 @@ describe("createAccount", () => {
   it("refuses a case variant of an existing (legacy mixed-case) email", async () => {
     mockFindFirst.mockResolvedValue({ id: "legacy" });
     const result = await createAccount({ errors: {} }, form({ ...valid, email: "ADA@example.com" }));
-    expect(result).toEqual({ errors: { _form: ["Email already exists"] } });
+    expect(result).toEqual({ errors: { _form: ["emailExists"] } });
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
@@ -139,10 +150,10 @@ describe("createAccount", () => {
     expect(afterCallbacks).toHaveLength(0);
   });
 
-  it("returns 'Email already exists' with no success flag and creates nothing", async () => {
+  it("returns the emailExists code with no success flag and creates nothing", async () => {
     mockFindFirst.mockResolvedValue({ id: "u1" });
     const result = await createAccount({ errors: {} }, form(valid));
-    expect(result).toEqual({ errors: { _form: ["Email already exists"] } });
+    expect(result).toEqual({ errors: { _form: ["emailExists"] } });
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
@@ -152,7 +163,7 @@ describe("createAccount", () => {
       form({ ...valid, password: "short" }),
     );
     expect(result.errors.password).toEqual([
-      "Password must be at least 8 characters long",
+      "passwordTooShort",
     ]);
     expect(result.success).toBeUndefined();
     expect(mockFindFirst).not.toHaveBeenCalled();
@@ -171,9 +182,9 @@ describe("createAccount", () => {
     mockCreate.mockResolvedValue({ id: "u9" });
     await createAccount({ errors: {} }, form({ ...valid, name: "  Ada  " }));
     expect(mockCreate.mock.calls[0][0].data.name).toBe("Ada");
-    expect((await createAccount({ errors: {} }, form({ ...valid, name: "   " }))).errors.name).toEqual(["Enter your name"]);
+    expect((await createAccount({ errors: {} }, form({ ...valid, name: "   " }))).errors.name).toEqual(["nameTooShort"]);
     expect((await createAccount({ errors: {} }, form({ ...valid, name: "x".repeat(51) }))).errors.name).toEqual([
-      "Name must be at most 50 characters long",
+      "nameTooLong",
     ]);
     expect(mockCreate).toHaveBeenCalledTimes(1);
   });
@@ -183,7 +194,7 @@ describe("createAccount", () => {
     mockCreate.mockResolvedValue({ id: "u9" });
     expect(await createAccount({ errors: {} }, form({ ...valid, name: "A\0da" }))).toEqual({ errors: {}, success: true });
     expect(mockCreate.mock.calls[0][0].data.name).toBe("Ada");
-    expect((await createAccount({ errors: {} }, form({ ...valid, name: "\0" }))).errors.name).toEqual(["Enter your name"]);
+    expect((await createAccount({ errors: {} }, form({ ...valid, name: "\0" }))).errors.name).toEqual(["nameTooShort"]);
   });
 
   it.each([
@@ -200,7 +211,7 @@ describe("createAccount", () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     mockFindFirst.mockRejectedValue(Object.assign(new Error("db down: ada@example.com"), { code: "P1001" }));
     expect(await createAccount({ errors: {} }, form(valid))).toEqual({
-      errors: { _form: ["Could not create account. Please try again."] },
+      errors: { _form: ["failed"] },
     });
     expect(mockCreate).not.toHaveBeenCalled();
     expect(err).toHaveBeenCalledWith("sign-up failed", { name: "Error", code: "P1001" });
@@ -215,7 +226,7 @@ describe("createAccount", () => {
       Object.assign(new Error("Unique constraint failed on the fields: (`email`) ada@example.com"), { code: "P2002" }),
     );
     expect(await createAccount({ errors: {} }, form(valid))).toEqual({
-      errors: { _form: ["Could not create account. Please try again."] },
+      errors: { _form: ["failed"] },
     });
     // Logged by name and code only, so the owner can see why in the server log without it naming anyone.
     expect(err).toHaveBeenCalledWith("sign-up failed", { name: "Error", code: "P2002" });

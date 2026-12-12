@@ -28,7 +28,8 @@ declare module "next-auth/jwt" {
     }
 }
 
-// One message for every credentials failure, so sign-in cannot tell which emails have accounts.
+// One error for every credentials failure, so sign-in cannot tell which emails have accounts. An identifier
+// (NextAuth carries it as the error string): `LoginForm` shows `auth.client.errors.invalidCredentials`.
 export const INVALID_CREDENTIALS = "Invalid email or password";
 
 // bcrypt hash (cost 10, same as sign-up) of a random value nobody knows. Compared against when the

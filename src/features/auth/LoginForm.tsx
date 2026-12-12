@@ -6,27 +6,30 @@ import { SubmitHandler, useForm } from "react-hook-form";
 import { signIn } from "next-auth/react";
 import { Link } from "@/i18n/navigation";
 import { paths } from "@/app/paths";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { localizeHref } from "@/i18n/href";
 import { FaGithub } from "react-icons/fa6";
 import { useMutation } from "@tanstack/react-query";
 import LabeledTextField from "@/features/auth/LabeledTextField";
 import { PRIMARY_SUBMIT_BUTTON_CLASSES } from "@/features/auth/FormSubmitButton";
 import { TOO_MANY_ATTEMPTS } from "@/lib/authSchemas";
+import { useAuthError } from "@/features/auth/useAuthError";
 
-const INVALID_CREDENTIALS = "Invalid email or password";
+// Messages are codes: the form shows `auth.client.errors.<code>`.
 
 const LoginSchema = z.object({
-  email: z.email({ message: "Email must be a valid email address" }),
+  email: z.email({ message: "emailInvalid" }),
   password: z
     .string()
-    .min(8, { message: "Password must be at least 8 characters long" }),
+    .min(8, { message: "passwordTooShort" }),
 });
 
 type LoginSchemaType = z.infer<typeof LoginSchema>;
 
 function LoginForm() {
   const locale = useLocale();
+  const t = useTranslations("auth.client");
+  const errorText = useAuthError();
   const {
     isPending,
     data: result,
@@ -40,14 +43,14 @@ function LoginForm() {
       }).catch(() => null);
 
       // The request never completed (offline, a 5xx with no JSON): not a wrong password, so do not say so.
-      if (!result) return { error: "Could not reach the server. Check your connection and try again." };
+      if (!result) return { error: "unreachable" };
       if (result.error) {
         // Rate limited (says nothing about existence), else one message whatever the server said.
-        return { error: result.error === TOO_MANY_ATTEMPTS ? TOO_MANY_ATTEMPTS : INVALID_CREDENTIALS };
+        return { error: result.error === TOO_MANY_ATTEMPTS ? "tooManyAttempts" : "invalidCredentials" };
       }
       // Full load, not router.push: useCurrentUser caches the signed-out user with staleTime Infinity.
       window.location.assign(localizeHref(paths.home(), locale));
-      return { error: null };
+      return { error: undefined };
     },
   });
 
@@ -69,25 +72,25 @@ function LoginForm() {
       >
         <LabeledTextField
           {...register("email")}
-          label="Email"
+          label={t("fields.email")}
           type="email"
           required
           isInvalid={!!errors.email}
-          errorMessage={errors.email?.message}
+          errorMessage={errorText(errors.email?.message)}
         />
         <LabeledTextField
           {...register("password")}
-          label="Password"
+          label={t("fields.password")}
           type="password"
           required
           isInvalid={!!errors.password}
-          errorMessage={errors.password?.message}
+          errorMessage={errorText(errors.password?.message)}
         />
         <Link className="-mt-2 self-end text-sm text-neutral-400 hover:underline" href={paths.forgotPassword()}>
-          Forgot password?
+          {t("login.forgot")}
         </Link>
 
-        <p role="alert" className="text-danger">{result?.error}</p>
+        <p role="alert" className="text-danger">{errorText(result?.error)}</p>
 
         <Button
           isPending={isPending}
@@ -99,7 +102,7 @@ function LoginForm() {
           {({ isPending: isSubmitting }) => (
             <>
               {isSubmitting && <Spinner color="current" size="sm" />}
-              Login
+              {t("login.submit")}
             </>
           )}
         </Button>
@@ -117,7 +120,7 @@ function LoginForm() {
           className="h-10 w-full gap-2 rounded-[12px] bg-default/40 px-4 text-sm font-normal subpixel-antialiased text-[#e4e4e7] shadow-none md:h-10"
         >
           <FaGithub className="mx-0 my-0 size-6" size={24} />
-          Sign in with Github
+          {t("login.github")}
         </Button>
 
         {/*<Button*/}

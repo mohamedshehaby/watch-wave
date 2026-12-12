@@ -12,7 +12,7 @@ vi.mock("next-auth/react", () => ({ signIn: mockSignIn }));
 
 import CreateAccountForm from "./CreateAccountForm";
 import { paths } from "@/app/paths";
-import { TOO_MANY_ATTEMPTS } from "@/lib/authSchemas";
+import { messages } from "@/i18n/messages";
 
 const assign = vi.fn();
 
@@ -28,13 +28,14 @@ async function fillAndSubmit() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  document.documentElement.lang = "en";
   vi.stubGlobal("location", { assign });
 });
 
 describe("CreateAccountForm submit", () => {
   it("does not sign in when the action fails (duplicate email)", async () => {
     mockCreateAccount.mockResolvedValue({
-      errors: { _form: ["Email already exists"] },
+      errors: { _form: ["emailExists"] },
     });
     await fillAndSubmit();
     expect(await screen.findByText("Email already exists")).toBeTruthy();
@@ -43,9 +44,9 @@ describe("CreateAccountForm submit", () => {
   });
 
   it("shows the rate-limit message and does not sign in", async () => {
-    mockCreateAccount.mockResolvedValue({ errors: { _form: [TOO_MANY_ATTEMPTS] } });
+    mockCreateAccount.mockResolvedValue({ errors: { _form: ["tooManyAttempts"] } });
     await fillAndSubmit();
-    expect(await screen.findByText(TOO_MANY_ATTEMPTS)).toBeTruthy();
+    expect(await screen.findByText("Too many attempts. Try again in a few minutes.")).toBeTruthy();
     expect(mockSignIn).not.toHaveBeenCalled();
   });
 
@@ -58,6 +59,29 @@ describe("CreateAccountForm submit", () => {
       "credentials",
       expect.objectContaining({ email: "ada@example.com", redirect: false }),
     );
+    expect(mockCreateAccount.mock.calls[0][2]).toBe("en");
+  });
+
+  it("on an Arabic page, asks for the email in Arabic and lands on the Arabic home", async () => {
+    document.documentElement.lang = "ar";
+    mockCreateAccount.mockResolvedValue({ errors: {}, success: true });
+    mockSignIn.mockResolvedValue({ ok: true });
+    await fillAndSubmit();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/ar"));
+    expect(mockCreateAccount.mock.calls[0][2]).toBe("ar");
+  });
+
+  it("shows the generic failure for the failed code", async () => {
+    mockCreateAccount.mockResolvedValue({ errors: { _form: ["failed"] } });
+    await fillAndSubmit();
+    expect(await screen.findByText("Could not create account. Please try again.")).toBeTruthy();
+  });
+
+  // The lost-response message quotes the refusal the retry will show, so the two must be the same words.
+  it("quotes the Arabic 'email exists' message inside the Arabic lost-response message", () => {
+    const { signUp, errors } = messages.ar.auth.client;
+    expect(signUp.unconfirmed).toContain(`«${errors.emailExists}»`);
+    expect(signUp.unconfirmed).toContain("<link>");
   });
 
   // A rejected action (offline, a 500, a stale deployment, Next refusing the request's origin) used to
@@ -83,14 +107,14 @@ describe("CreateAccountForm submit", () => {
   });
 
   it("never shows the reset link for an ordinary refusal", async () => {
-    mockCreateAccount.mockResolvedValue({ errors: { _form: ["Email already exists"] } });
+    mockCreateAccount.mockResolvedValue({ errors: { _form: ["emailExists"] } });
     await fillAndSubmit();
     expect(await screen.findByText("Email already exists")).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("never puts the password back after a refused attempt", async () => {
-    mockCreateAccount.mockResolvedValue({ errors: { name: ["Enter your name"] } });
+    mockCreateAccount.mockResolvedValue({ errors: { name: ["nameTooShort"] } });
     const { container } = await fillAndSubmit();
     expect(await screen.findByText("Enter your name")).toBeTruthy();
     expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe("");
@@ -100,8 +124,8 @@ describe("CreateAccountForm submit", () => {
   // The reported bug: a field error from the server became a native "Invalid value." on the input, which
   // the browser enforces before submitting, so after one refused attempt the button never sent anything again.
   it("can be submitted again after the server refused a field", async () => {
-    mockCreateAccount.mockResolvedValueOnce({ errors: { name: ["Enter your name"] } });
-    mockCreateAccount.mockResolvedValueOnce({ errors: { _form: ["Email already exists"] } });
+    mockCreateAccount.mockResolvedValueOnce({ errors: { name: ["nameTooShort"] } });
+    mockCreateAccount.mockResolvedValueOnce({ errors: { _form: ["emailExists"] } });
     await fillAndSubmit();
     expect(await screen.findByText("Enter your name")).toBeTruthy();
     const name = screen.getByLabelText("Name") as HTMLInputElement;
@@ -117,7 +141,7 @@ describe("CreateAccountForm submit", () => {
   });
 
   it("keeps the typed name and email after a refused attempt", async () => {
-    mockCreateAccount.mockResolvedValue({ errors: { password: ["Password must be at least 8 characters long"] } });
+    mockCreateAccount.mockResolvedValue({ errors: { password: ["passwordTooShort"] } });
     await fillAndSubmit();
     expect(await screen.findByText("Password must be at least 8 characters long")).toBeTruthy();
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Ada Lovelace");

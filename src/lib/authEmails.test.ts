@@ -29,7 +29,12 @@ describe("sendVerificationEmail", () => {
     expect(m.allowAuthEmail).toHaveBeenCalledWith({ email: "ada@example.com", ip: "203.0.113.9" });
     expect(m.issueToken).toHaveBeenCalledWith("u1", "VERIFY_EMAIL");
     expect(m.sendEmail.mock.calls[0][0]).toMatchObject({ to: "ada@example.com" });
-    expect(m.sendEmail.mock.calls[0][0].text).toContain("https://watch.example/auth/verify?token=tok");
+    // English is byte-identical to the email sent before translation.
+    expect(m.sendEmail.mock.calls[0][0]).toEqual({
+      to: "ada@example.com",
+      subject: "Verify your Watch Wave email",
+      text: "Open this link within 24 hours to verify your email address:\n\nhttps://watch.example/auth/verify?token=tok",
+    });
     vi.unstubAllEnvs();
   });
 
@@ -37,7 +42,11 @@ describe("sendVerificationEmail", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch.example/");
     m.issueToken.mockResolvedValue("tok");
     await sendVerificationEmail("u1", "ada@example.com", null, "ar");
-    expect(m.sendEmail.mock.calls[0][0].text).toContain("https://watch.example/ar/auth/verify?token=tok");
+    expect(m.sendEmail.mock.calls[0][0]).toEqual({
+      to: "ada@example.com",
+      subject: "تأكيد بريدك الإلكتروني على Watch Wave",
+      text: "افتح هذا الرابط خلال 24 ساعة لتأكيد عنوان بريدك الإلكتروني:\n\nhttps://watch.example/ar/auth/verify?token=tok",
+    });
     vi.unstubAllEnvs();
   });
 
@@ -80,5 +89,41 @@ describe("processPasswordResetRequest", () => {
     expect(m.findUserByEmail).toHaveBeenCalledWith("bob@x.com");
     expect(m.issueToken).toHaveBeenCalledWith("upper", "RESET_PASSWORD");
     expect(m.sendEmail.mock.calls[0][0].to).toBe("Bob@x.com");
+  });
+
+  it("sends the same English reset email as before translation", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch.example");
+    m.issueToken.mockResolvedValue("tok");
+    m.findUserByEmail.mockResolvedValue({ id: "u1", email: "ada@example.com", hashedPassword: "h" });
+    await processPasswordResetRequest("ada@example.com", null);
+    expect(m.sendEmail.mock.calls[0][0]).toEqual({
+      to: "ada@example.com",
+      subject: "Reset your Watch Wave password",
+      text:
+        "Open this link within 1 hour to choose a new password:\n\nhttps://watch.example/auth/reset?token=tok\n\n" +
+        "If you didn't ask for this, you can ignore this email; your password stays the same.",
+    });
+    vi.unstubAllEnvs();
+  });
+
+  it("tells an OAuth-only account how it signs in, in English and in Arabic, with no token", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch.example");
+    m.findUserByEmail.mockResolvedValue({ id: "u1", email: "ada@example.com", hashedPassword: null });
+    await processPasswordResetRequest("ada@example.com", null);
+    await processPasswordResetRequest("ada@example.com", null, "ar");
+    expect(m.issueToken).not.toHaveBeenCalled();
+    expect(m.sendEmail.mock.calls[0][0]).toEqual({
+      to: "ada@example.com",
+      subject: "Your Watch Wave sign-in",
+      text:
+        "Someone asked to reset the password for this Watch Wave account. " +
+        "This account signs in with GitHub or Google and has no password, so there is nothing to reset. " +
+        "Sign in with that provider instead: https://watch.example/auth\n\nIf this wasn't you, you can ignore this email.",
+    });
+    const arabic = m.sendEmail.mock.calls[1][0];
+    expect(arabic.subject).toBe("تسجيل الدخول إلى Watch Wave");
+    expect(arabic.text).toContain("GitHub أو Google");
+    expect(arabic.text).toContain("\n\nhttps://watch.example/ar/auth\n\n");
+    vi.unstubAllEnvs();
   });
 });

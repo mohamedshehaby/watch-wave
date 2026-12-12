@@ -1,22 +1,22 @@
 "use client";
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
 import LoginForm from "@/features/auth/LoginForm";
 import CreateAccountForm from "@/features/auth/CreateAccountForm";
 
 function AuthForm() {
   const [isLogin, setIsLogin] = useState(true);
+  const t = useTranslations("auth.client");
 
   return (
     <div className="bg-black/70 px-16 py-16 mt-2 w-full rounded-md">
       <h2 className="text-white text-4xl mb-8 font-semibold">
-        {isLogin ? "Sign in" : "Create account"}
+        {isLogin ? t("signIn") : t("createAccount")}
       </h2>
       {isLogin ? <LoginForm /> : <CreateAccountForm />}
       <div className="flex flex-col gap-1 items-center mt-12 ">
         <p className="text-sm text-neutral-500">
-          {isLogin
-            ? "First time using Watch Wave?"
-            : "Already have an account?"}
+          {isLogin ? t("firstTime") : t("haveAccount")}
         </p>
         <button
           className="hover:underline cursor-pointer"
@@ -24,7 +24,7 @@ function AuthForm() {
             setIsLogin(!isLogin);
           }}
         >
-          {isLogin ? "Create account" : "Sign in"}
+          {isLogin ? t("createAccount") : t("signIn")}
         </button>
       </div>
     </div>

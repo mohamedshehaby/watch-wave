@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 const { mockConfirm } = vi.hoisted(() => ({ mockConfirm: vi.fn() }));
 vi.mock("@/lib/authEmails", () => ({ confirmEmailVerification: mockConfirm }));
 
-import VerifyPage, { metadata } from "./page";
+import VerifyPage, { generateMetadata } from "./page";
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -31,7 +31,9 @@ describe("/auth/verify", () => {
     err.mockRestore();
   });
 
-  it("sends no referrer", () => {
+  it("sends no referrer, so the token cannot leak to other sites, under a translated title", async () => {
+    const metadata = await generateMetadata();
     expect(metadata.referrer).toBe("no-referrer");
+    expect(metadata.title).toBe("Verify email | Watch Wave");
   });
 });

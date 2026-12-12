@@ -30,14 +30,20 @@ describe("ResetPasswordForm", () => {
   });
 
   it("shows an expired-link error with a way to request a new one", async () => {
-    mockReset.mockResolvedValue({ errors: { _form: ["This reset link is invalid or has expired. Request a new one."] } });
+    mockReset.mockResolvedValue({ errors: { _form: ["invalidLink"] } });
     await submit();
-    expect(await screen.findByText(/invalid or has expired/)).toBeTruthy();
+    expect(await screen.findByText(/This reset link is invalid or has expired\. Request a new one\./)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Request a new link" }).getAttribute("href")).toBe("/auth/forgot");
   });
 
+  it("shows the generic failure for the failed code", async () => {
+    mockReset.mockResolvedValue({ errors: { _form: ["failed"] } });
+    await submit();
+    expect(await screen.findByText(/Could not reset your password\. Please try again\./)).toBeTruthy();
+  });
+
   it("shows the password rule error", async () => {
-    mockReset.mockResolvedValue({ errors: { password: ["Password must be at least 8 characters long"] } });
+    mockReset.mockResolvedValue({ errors: { password: ["passwordTooShort"] } });
     await submit("short");
     expect(await screen.findByText("Password must be at least 8 characters long")).toBeTruthy();
   });

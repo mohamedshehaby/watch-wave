@@ -1,5 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 import { paths } from "@/app/paths";
 import AuthShell from "@/features/auth/AuthShell";
 import InvalidLink from "@/features/auth/InvalidLink";
@@ -8,7 +9,10 @@ import { isWellFormedToken } from "@/lib/authTokens";
 import { buildMetadata } from "@/lib/metadata";
 
 // The URL carries the token: never send it onward in a Referer.
-export const metadata: Metadata = { ...buildMetadata({ title: "Reset password" }), referrer: "no-referrer" };
+export async function generateMetadata(): Promise<Metadata> {
+  const [t, locale] = await Promise.all([getTranslations("auth.titles"), getLocale()]);
+  return { ...buildMetadata({ title: t("reset"), locale }), referrer: "no-referrer" };
+}
 
 /** Never consumes the token on GET (mail scanners prefetch links); the form POSTs it to resetPassword. */
 export default async function ResetPasswordPage({
@@ -17,12 +21,13 @@ export default async function ResetPasswordPage({
   searchParams: Promise<{ token?: string | string[] }>;
 }) {
   const { token } = await searchParams;
+  const t = await getTranslations("auth");
   return (
-    <AuthShell title="Reset password">
+    <AuthShell title={t("titles.reset")}>
       {isWellFormedToken(token) ? (
         <ResetPasswordForm token={token} />
       ) : (
-        <InvalidLink href={paths.forgotPassword()} action="Request a new link" />
+        <InvalidLink href={paths.forgotPassword()} action={t("client.reset.requestNewLink")} />
       )}
     </AuthShell>
   );
