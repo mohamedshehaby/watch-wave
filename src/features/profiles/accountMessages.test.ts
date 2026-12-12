@@ -9,7 +9,7 @@ describe("account messages", () => {
   it("counts services in Arabic with every plural form and Latin digits", () => {
     const count = (n: number) => ar("client.whereToWatch.services.count", { count: n });
     expect([0, 1, 2, 3, 11, 100].map(count)).toEqual(["بلا خدمات", "خدمة واحدة", "خدمتان", "3 خدمات", "11 خدمة", "100 خدمة"]);
-    expect(ar("whereToWatch.saved", { region: "EG", count: 2 })).toBe("المحفوظ: EG، خدمتان");
+    expect(ar("whereToWatch.saved", { region: "EG", count: 2 })).toBe("إعداداتك المحفوظة: EG، خدمتان");
     expect(ar("client.whereToWatch.unlisted", { count: 3 })).toBe("3 خدمات اخترتها غير متوفّرة في هذا البلد وستُزال عند الحفظ.");
   });
 

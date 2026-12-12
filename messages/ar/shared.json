@@ -21,6 +21,6 @@
     "of": "{filtered, select, yes {{count} من أصل {total} من أعمالك المطابقة} other {{count} من أصل {total} من أعمالك}}",
     "recent": "{filtered, select, yes {{count} ضمن أحدث {limit} عمل مطابق أضفتَه} other {{count} ضمن أحدث {limit} عمل أضفتَه}}",
     "oldest": "{filtered, select, yes {{count} ضمن أقدم {limit} عمل مطابق أضفتَه} other {{count} ضمن أقدم {limit} عمل أضفتَه}}",
-    "az": "{filtered, select, yes {{count} ضمن أول {limit} عمل مطابق بالترتيب الأبجدي} other {{count} ضمن أول {limit} عمل من أعمالك بالترتيب الأبجدي}}"
+    "az": "{filtered, select, yes {{count} ضمن أول {limit} من أعمالك المطابقة بالترتيب الأبجدي} other {{count} ضمن أول {limit} من أعمالك بالترتيب الأبجدي}}"
   }
 }

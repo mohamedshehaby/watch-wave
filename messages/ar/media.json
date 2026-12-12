@@ -5,14 +5,14 @@
   "genre": {
     "empty": "لا توجد أعمال مطابقة لعوامل التصفية هذه.",
     "movies": {
-      "heading": "أفلام {genre}",
+      "heading": "أفلام من نوع {genre}",
       "metaFallback": "أفلام حسب النوع",
-      "metaDescription": "تصفّح أفلام {genre} على {site}."
+      "metaDescription": "تصفّح أفلام من نوع {genre} على {site}."
     },
     "series": {
-      "heading": "مسلسلات {genre}",
+      "heading": "مسلسلات من نوع {genre}",
       "metaFallback": "مسلسلات حسب النوع",
-      "metaDescription": "تصفّح مسلسلات {genre} على {site}."
+      "metaDescription": "تصفّح مسلسلات من نوع {genre} على {site}."
     }
   },
   "keyword": {
@@ -95,7 +95,7 @@
       }
     },
     "errors": {
-      "trending": "تعذّر تحميل الرائج حاليًا.",
+      "trending": "تعذّر تحميل المحتوى الرائج حاليًا.",
       "genre": "تعذّر تحميل هذا النوع حاليًا.",
       "keyword": "تعذّر تحميل هذه الكلمة المفتاحية حاليًا."
     }

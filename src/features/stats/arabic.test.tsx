@@ -46,10 +46,10 @@ describe("stats in Arabic", () => {
       "رقم تقديري: استُخدم متوسط مدة العرض في 140 من أصل 2,000 حلقة و1 من أصل فيلمين.",
     );
     expect((await hoursNoteTexts({ ...base, failedMovies: 2, failedEpisodes: 3 })).approx).toBe(
-      "لم تُحتسب لتعذّر تحميلها: فيلمان و3 حلقات.",
+      "لم يُحتسب ما يلي لتعذّر تحميله: فيلمان و3 حلقات.",
     );
     expect((await hoursNoteTexts({ ...base, missingMovies: 1, missingEpisodes: 11 })).line).toBe(
-      "لم تُحتسب لعدم توفّر مدة عرضها: فيلم واحد و11 حلقة.",
+      "لم يُحتسب ما يلي لعدم توفّر مدة العرض: فيلم واحد و11 حلقة.",
     );
   });
 

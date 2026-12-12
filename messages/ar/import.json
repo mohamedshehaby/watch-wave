@@ -4,7 +4,7 @@
   },
   "page": {
     "heading": "استيراد مكتبتك",
-    "intro": "يضيف تقييماتك وقائمة المشاهدة والأعمال التي شاهدتها، مع التواريخ الواردة في ملفك. الاستيراد لا يزيل أي شيء، والعمل الذي قيّمته هنا من قبل يحتفظ بتقييمك.",
+    "intro": "يضيف الاستيراد تقييماتك وقائمة المشاهدة والأعمال التي شاهدتها، مع التواريخ الواردة في ملفك. ولا يزيل أي شيء، ويبقى تقييمك كما هو لأي عمل قيّمته هنا من قبل.",
     "exportFirst": "نزّل بياناتك أولًا إن أردت نسخة من مكتبتك كما هي الآن.",
     "sourcesHeading": "من أين تحصل على ملفاتك",
     "imdb": "<b>IMDb:</b> صدّر تقييماتك (Ratings) وقائمة المشاهدة (Watchlist). كل منهما ملف CSV.",
@@ -14,7 +14,7 @@
     "files": {
       "label": "اختر ملفات CSV",
       "help": "حتى 10,000 صف لكل ملف. لا يُرسل شيء قبل أن تضغط «استيراد».",
-      "kind": "{target, select, ratings {تقييمات {source}} watched {مشاهدات {source}} watchlist {قائمة مشاهدة {source}} other {قائمة {source}}}",
+      "kind": "{target, select, ratings {تقييمات {source}} watched {«تمّت المشاهدة» من {source}} watchlist {قائمة مشاهدة {source}} other {قائمة {source}}}",
       "titles": "{count, plural, zero {لا أعمال} one {عمل واحد} two {عملان} few {{formatted} أعمال} many {{formatted} عملًا} other {{formatted} عمل}}",
       "episodesSkipped": "{count, plural, zero {لم تُتخطَّ أي حلقة} one {تم تخطي حلقة واحدة} two {تم تخطي حلقتين} few {تم تخطي {formatted} حلقات} many {تم تخطي {formatted} حلقة} other {تم تخطي {formatted} حلقة}}",
       "notTitlesSkipped": "{count, plural, zero {لم يُتخطَّ أي صف} one {تم تخطي صف واحد لا يخص فيلمًا أو مسلسلًا} two {تم تخطي صفين لا يخصان فيلمًا أو مسلسلًا} few {تم تخطي {formatted} صفوف لا تخص فيلمًا أو مسلسلًا} many {تم تخطي {formatted} صفًا لا يخص فيلمًا أو مسلسلًا} other {تم تخطي {formatted} صف لا يخص فيلمًا أو مسلسلًا}}",
@@ -56,7 +56,7 @@
       "rateLimitedTitle": "استوردت الكثير خلال الساعة الماضية",
       "rateLimitedDescription": "أعد المحاولة بعد بضع دقائق.",
       "tmdbTitle": "TMDB لا يستجيب حاليًا",
-      "tmdbDescription": "استأنف بعد بضع دقائق. الأعمال التي تعذّر التحقق منها تُعاد محاولتها في النهاية.",
+      "tmdbDescription": "استأنف بعد بضع دقائق. سنعيد المحاولة في النهاية مع الأعمال التي تعذّر التحقق منها.",
       "resume": "استئناف",
       "startOver": "البدء من جديد"
     },
@@ -68,7 +68,7 @@
     "done": {
       "title": "اكتمل الاستيراد",
       "failed": "{count, plural, zero {لا أعمال تعذّر التحقق منها.} one {تعذّر التحقق من عمل واحد لأن TMDB لم يستجب.} two {تعذّر التحقق من عملين لأن TMDB لم يستجب.} few {تعذّر التحقق من {formatted} أعمال لأن TMDB لم يستجب.} many {تعذّر التحقق من {formatted} عملًا لأن TMDB لم يستجب.} other {تعذّر التحقق من {formatted} عمل لأن TMDB لم يستجب.}}",
-      "retry": "أعد محاولة هذه الأعمال"
+      "retry": "أعد المحاولة لهذه الأعمال"
     },
     "report": {
       "heading": "الملخص",
@@ -81,7 +81,7 @@
         "failed": "تعذّر التحقق منها"
       },
       "seeThem": "تجدها في تبويبات <watchlist>قائمة المشاهدة</watchlist> و<watched>تمّت المشاهدة</watched> و<rated>تقييماتك</rated>.",
-      "notImported": "لم تُستورد",
+      "notImported": "أعمال لم تُستورد",
       "tableLabel": "الأعمال التي لم تُستورد",
       "columns": {
         "file": "الملف",
@@ -97,7 +97,7 @@
         "keptYours": "بقي تقييمك كما هو ({yours})",
         "notOnTmdb": "غير موجود على TMDB",
         "noMatch": "لا يوجد تطابق على TMDB",
-        "ambiguous": "عدة تطابقات على TMDB",
+        "ambiguous": "عدة أعمال مطابقة على TMDB",
         "episode": "حلقة من مسلسل",
         "notTitle": "ليس فيلمًا أو مسلسلًا",
         "unreadable": "تعذّرت قراءة الصف",

@@ -311,7 +311,7 @@ Modern Standard Arabic as Arabic streaming services write it: short, direct, no 
 | Following / Follow / Unfollow | من أتابعهم / متابعة / إلغاء المتابعة | never "المتابَعون" (one vowel mark from "followers") |
 | Pick for me | اختر لي | "Pick another": "اختر غيره" |
 | Continue watching | متابعة المشاهدة | |
-| Recently viewed | تصفّحتَه مؤخرًا | pages opened, not titles watched |
+| Recently viewed | ما تصفّحتَه مؤخرًا | pages opened, not titles watched |
 | Because you liked {title} | لأنك أحببت {title} | |
 | Where to watch | أين تشاهد | "On my services": "على خدماتي"; "Stream / Rent / Buy": "بثّ / استئجار / شراء" |
 | Search | بحث | placeholder "بحث..." |

@@ -20,7 +20,7 @@
   "whereToWatch": {
     "title": "أين تشاهد",
     "loadFailed": "تعذّر تحميل خدمات البثّ. أعد المحاولة لاحقًا.",
-    "saved": "المحفوظ: {region}، {count, plural, zero {بلا خدمات} one {خدمة واحدة} two {خدمتان} few {{count} خدمات} many {{count} خدمة} other {{count} خدمة}}"
+    "saved": "إعداداتك المحفوظة: {region}، {count, plural, zero {بلا خدمات} one {خدمة واحدة} two {خدمتان} few {{count} خدمات} many {{count} خدمة} other {{count} خدمة}}"
   },
   "client": {
     "name": {
