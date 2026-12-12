@@ -139,7 +139,7 @@ function PreferencesForm({
           {t(welcome ? "saveAndContinue" : "save")}
         </Button>
         {welcome && (
-          <Button isDisabled={busy} onPress={() => goHome(prefs.language)} variant="tertiary">
+          <Button isDisabled={busy} onPress={() => goHome(initial.language)} variant="tertiary">
             {t("skip")}
           </Button>
         )}

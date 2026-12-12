@@ -54,11 +54,13 @@ async function guarded<T>(what: string, run: () => Promise<T>): Promise<T> {
  * The signed-in password write, the same as resetPassword's: cost-10 hash, and passwordChangedAt, which ends
  * every session signed in before now (see currentUserId), this browser's included: the form signs in again.
  */
-async function writePassword(userId: string, next: string): Promise<void> {
+// `onlyIfUnset`: the write itself requires no stored hash, so two racing setPassword calls cannot both win
+// (the loser's update matches no row: Prisma P2025).
+async function writePassword(userId: string, next: string, onlyIfUnset = false): Promise<void> {
   const hashedPassword = await bcrypt.hash(next, 10);
   const [user] = await db.$transaction([
     db.user.update({
-      where: { id: userId },
+      where: onlyIfUnset ? { id: userId, hashedPassword: null } : { id: userId },
       data: { hashedPassword, passwordChangedAt: new Date() },
       select: { email: true },
     }),
@@ -94,16 +96,23 @@ export async function changePassword(input: {
 /** For an account with no password (Google only), so it is not locked to its provider. */
 export async function setPassword(input: {
   next: string;
-}): Promise<{ ok: true } | { error: "passwordTooShort" | "hasPassword" } | Unauthenticated> {
+}): Promise<{ ok: true } | { error: "passwordTooShort" | "hasPassword" | "tooManyAttempts" } | Unauthenticated> {
   const next = passwordSchema.safeParse(input?.next);
   if (!next.success) return { error: "passwordTooShort" };
   const userId = await currentUserId();
   if (!userId) return { error: "unauthenticated" };
   return guarded("password set", async () => {
+    // Same budget as changePassword: a stolen session must not add passwords and end sessions without limit.
+    if (!(await allowPasswordChange(userId))) return { error: "tooManyAttempts" } as const;
     const user = await db.user.findUnique({ where: { id: userId }, select: { hashedPassword: true } });
     if (!user) return { error: "unauthenticated" } as const;
     if (user.hashedPassword) return { error: "hasPassword" } as const;
-    await writePassword(userId, next.data);
+    try {
+      await writePassword(userId, next.data, true);
+    } catch (err) {
+      if ((err as { code?: string })?.code === "P2025") return { error: "hasPassword" } as const;
+      throw err;
+    }
     return { ok: true } as const;
   });
 }

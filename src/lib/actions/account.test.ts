@@ -169,18 +169,36 @@ describe("changePassword", () => {
 });
 
 describe("setPassword", () => {
-  it("writes the same way for an account with no password, without the change throttle", async () => {
+  it("writes only while the account still has no password, under the change throttle", async () => {
     mockCurrentUserId.mockResolvedValue("u1");
+    mockAllow.mockResolvedValue(true);
     mockFindUnique.mockResolvedValue({ hashedPassword: null });
     mockUpdate.mockResolvedValue({ email: "ada@example.com" });
+    mockTransaction.mockImplementation(async (ops: unknown[]) => Promise.all(ops));
     expect(await setPassword({ next: "new-password" })).toEqual({ ok: true });
-    expectPasswordWritten("u1");
+    expect(mockAllow).toHaveBeenCalledWith("u1");
+    expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "u1", hashedPassword: null } }));
     expect(mockClear).toHaveBeenCalledWith("ada@example.com");
-    expect(mockAllow).not.toHaveBeenCalled();
+  });
+
+  it("answers tooManyAttempts without reading when throttled", async () => {
+    mockCurrentUserId.mockResolvedValue("u1");
+    mockAllow.mockResolvedValue(false);
+    expect(await setPassword({ next: "new-password" })).toEqual({ error: "tooManyAttempts" });
+    expect(mockFindUnique).not.toHaveBeenCalled();
+  });
+
+  it("answers hasPassword when a racing call set one first", async () => {
+    mockCurrentUserId.mockResolvedValue("u1");
+    mockAllow.mockResolvedValue(true);
+    mockFindUnique.mockResolvedValue({ hashedPassword: null });
+    mockTransaction.mockRejectedValue(Object.assign(new Error("not found"), { code: "P2025" }));
+    expect(await setPassword({ next: "new-password" })).toEqual({ error: "hasPassword" });
   });
 
   it("answers hasPassword without writing when the account already has one", async () => {
     mockCurrentUserId.mockResolvedValue("u1");
+    mockAllow.mockResolvedValue(true);
     mockFindUnique.mockResolvedValue({ hashedPassword: "old-hash" });
     expect(await setPassword({ next: "new-password" })).toEqual({ error: "hasPassword" });
     expect(mockHash).not.toHaveBeenCalled();
@@ -200,6 +218,7 @@ describe("setPassword", () => {
 
   it("logs and rethrows bare when the write fails", async () => {
     mockCurrentUserId.mockResolvedValue("u1");
+    mockAllow.mockResolvedValue(true);
     mockFindUnique.mockResolvedValue({ hashedPassword: null });
     mockTransaction.mockRejectedValue(new Error("boom"));
     await expect(setPassword({ next: "new-password" })).rejects.toThrow("password set failed");
