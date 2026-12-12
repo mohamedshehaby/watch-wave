@@ -23,11 +23,12 @@ export function mediaHref(media: Pick<MediaSummary, "mediaType" | "id">) {
 /** Which of the user's services carry the title: up to three logos, then "+N"; one name for the whole badge. */
 export function ServicesBadge({ providers }: { providers: WatchProvider[] }) {
   const t = useTranslations("common.card");
+  const tCommon = useTranslations("common");
   const shown = providers.slice(0, 3);
   return (
     <span
       role="img"
-      aria-label={t("onYourServices", { names: providers.map((p) => p.name).join(", ") })}
+      aria-label={t("onYourServices", { names: providers.map((p) => p.name).join(tCommon("listSeparator")) })}
       className="inline-flex items-center gap-1 rounded-full bg-black/70 p-1"
     >
       {shown.map((provider) => {

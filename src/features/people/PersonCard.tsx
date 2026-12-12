@@ -1,5 +1,6 @@
 import React from "react";
 import { Card } from "@heroui/react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { paths } from "@/app/paths";
@@ -8,8 +9,9 @@ import { initials } from "@/lib/utils";
 import type { PersonSummary } from "@/lib/types";
 
 function PersonCard({ person }: { person: PersonSummary }) {
+  const t = useTranslations("common");
   const src = profileUrl(person.profilePath, "h632");
-  const knownFor = person.knownFor.join(", ");
+  const knownFor = person.knownFor.join(t("listSeparator"));
 
   return (
     <Link href={paths.person(person.id)} className="block text-foreground">
