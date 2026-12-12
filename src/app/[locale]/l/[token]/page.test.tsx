@@ -14,7 +14,7 @@ import SharedListPage, { dynamic, generateMetadata } from "./page";
 const TOKEN = "AbC-_0123456789abcdefghijklmnopqrstuvwxyzAB";
 const meta = (token: string) => generateMetadata({ params: Promise.resolve({ token }) });
 const hidden = { robots: { index: false, follow: false }, referrer: "no-referrer" };
-const generic = { ...buildMetadata({ title: "Shared list" }), ...hidden };
+const generic = { ...buildMetadata({ title: "Shared list", locale: "en" }), ...hidden };
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -43,7 +43,7 @@ describe("/l/[token] metadata", () => {
     findUnique.mockResolvedValue({ name: "Weekend picks", _count: { items: 2 }, items: [{ posterPath: "/p.jpg" }] });
     const result = await meta(TOKEN);
     expect(result).toEqual({
-      ...buildMetadata({ title: "Weekend picks", description: "A list on Watch Wave · 2 titles", image: "/p.jpg" }),
+      ...buildMetadata({ title: "Weekend picks", description: "A list on Watch Wave · 2 titles", image: "/p.jpg", locale: "en" }),
       ...hidden,
     });
     expect(result.title).toBe("Weekend picks | Watch Wave");

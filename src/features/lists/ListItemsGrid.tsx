@@ -1,4 +1,5 @@
 import React from "react";
+import { getTranslations } from "next-intl/server";
 import type { CustomListItem } from "@prisma/client";
 import MediaCard from "@/features/media/MediaCard";
 import RemoveFromListButton from "@/features/lists/RemoveFromListButton";
@@ -9,7 +10,8 @@ async function ListItemsGrid({ listId, items: rows }: { listId: string; items: C
   const items = await getDetailsSettled(rows, "list item");
 
   if (items.length === 0) {
-    return <p className="text-white/60">Could not load these titles right now.</p>;
+    const t = await getTranslations("lists.list");
+    return <p className="text-white/60">{t("loadFailed")}</p>;
   }
 
   return (

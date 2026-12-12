@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 import SharedListView from "@/features/lists/SharedListView";
 import { buildMetadata } from "@/lib/metadata";
 import { parsePage } from "@/lib/params";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 const UNLISTED: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
-  const { token } = await params;
+  const [{ token }, t, locale] = await Promise.all([params, getTranslations("lists.meta"), getLocale()]);
   const list = await getSharedList(token).catch((e: unknown) => {
     console.warn("shared list metadata unavailable", e);
     return null;
@@ -21,10 +22,11 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   const meta = list
     ? buildMetadata({
         title: list.name,
-        description: `A list on Watch Wave · ${list.total} ${list.total === 1 ? "title" : "titles"}`,
+        description: t("sharedDescription", { count: list.total }),
         image: list.posterPath,
+        locale,
       })
-    : buildMetadata({ title: "Shared list" });
+    : buildMetadata({ title: t("sharedFallback"), locale });
   return { ...meta, ...UNLISTED };
 }
 

@@ -1,1 +1,71 @@
-{}
+{
+  "meta": {
+    "lists": "Your lists",
+    "list": "List",
+    "sharedFallback": "Shared list",
+    "sharedDescription": "A list on Watch Wave · {count, plural, one {# title} other {# titles}}"
+  },
+  "index": {
+    "heading": "Your lists",
+    "empty": "No lists yet. Create one above, or from any movie or series page.",
+    "titles": "{count, plural, one {# title} other {# titles}}",
+    "shared": "Shared"
+  },
+  "list": {
+    "empty": "This list is empty. Add titles from any movie or series page.",
+    "loadFailed": "Could not load these titles right now."
+  },
+  "shared": {
+    "summary": "{count, plural, one {# title} other {# titles}} · A list on Watch Wave",
+    "ownerNote": "You are sharing this list. <link>Edit list</link>",
+    "empty": "This list is empty.",
+    "loadFailed": "Could not load these titles right now."
+  },
+  "client": {
+    "control": {
+      "add": "Add to list",
+      "inLists": "{count, plural, one {In # list. Change lists} other {In # lists. Change lists}}",
+      "dialogLabel": "Your lists",
+      "empty": "No lists yet.",
+      "manage": "Manage lists",
+      "full": "That list already has {max} titles."
+    },
+    "newList": {
+      "label": "New list",
+      "placeholder": "List name",
+      "create": "Create",
+      "errors": {
+        "duplicate": "You already have a list with that name.",
+        "limit": "You can have up to {max} lists."
+      }
+    },
+    "remove": {
+      "label": "Remove {title} from this list",
+      "action": "Remove"
+    },
+    "header": {
+      "nameLabel": "List name",
+      "rename": "Rename",
+      "duplicate": "You already have a list with that name.",
+      "deleteList": "Delete list",
+      "confirmHeading": "Delete \"<bdi>{name}</bdi>\"?",
+      "confirmBody": "The list goes away; the titles stay in your library. This cannot be undone.",
+      "cancel": "Cancel",
+      "delete": "Delete"
+    },
+    "share": {
+      "toggle": "Share with a link",
+      "description": "Anyone with the link can view this list. They can't edit it or see anything else in your library.",
+      "linkLabel": "Share link",
+      "copy": "Copy link",
+      "confirmHeading": "Stop sharing?",
+      "confirmBody": "The current link stops working and won't come back.",
+      "cancel": "Cancel",
+      "stop": "Stop sharing"
+    },
+    "errors": {
+      "lists": "Could not load your lists right now.",
+      "sharedList": "Could not load this list right now."
+    }
+  }
+}

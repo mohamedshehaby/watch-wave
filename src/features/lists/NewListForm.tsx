@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
@@ -8,11 +9,6 @@ import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { createList } from "@/lib/actions/customLists";
 import { LIST_NAME_MAX, MAX_LISTS } from "@/lib/customLists";
 import type { LibraryMedia } from "@/lib/types";
-
-const ERRORS = {
-  duplicate: "You already have a list with that name.",
-  limit: `You can have up to ${MAX_LISTS} lists.`,
-} as const;
 
 type Props = {
   /** The title to put in the new list (the hero popover's "New list"). */
@@ -24,7 +20,8 @@ type Props = {
 
 export default function NewListForm({ add, onCreated, className }: Props) {
   const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"duplicate" | "limit" | null>(null);
+  const t = useTranslations("lists.client.newList");
   const router = useRouter();
   const saveFailedToast = useSaveFailedToast();
   const queryClient = useQueryClient();
@@ -46,7 +43,7 @@ export default function NewListForm({ add, onCreated, className }: Props) {
         router.refresh();
         return;
       }
-      setError(ERRORS[result.error]);
+      setError(result.error);
     },
   });
 
@@ -70,12 +67,12 @@ export default function NewListForm({ add, onCreated, className }: Props) {
         }}
         value={name}
       >
-        <Label>New list</Label>
-        <Input placeholder="List name" />
-        <FieldError>{error}</FieldError>
+        <Label>{t("label")}</Label>
+        <Input dir="auto" placeholder={t("placeholder")} />
+        <FieldError>{error && t(`errors.${error}`, { max: String(MAX_LISTS) })}</FieldError>
       </TextField>
       <Button isPending={isPending} type="submit">
-        Create
+        {t("create")}
       </Button>
     </form>
   );

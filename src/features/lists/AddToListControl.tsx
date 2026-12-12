@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,6 +27,7 @@ export default function AddToListControl(media: LibraryMedia) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const saveFailedToast = useSaveFailedToast();
+  const t = useTranslations("lists.client.control");
   const [isOpen, setIsOpen] = useState(false);
   const key = ["listsForTitle", user?.id, mediaType, tmdbId];
 
@@ -61,7 +63,7 @@ export default function AddToListControl(media: LibraryMedia) {
       queryClient.setQueryData(key, ctx?.previous);
       if (result.error === "unauthenticated") void queryClient.invalidateQueries({ queryKey: ["user"] });
       else if (result.error === "notFound") void queryClient.invalidateQueries({ queryKey: key });
-      else toast.danger(`That list already has ${MAX_LIST_ITEMS} titles.`);
+      else toast.danger(t("full", { max: String(MAX_LIST_ITEMS) }));
     },
   });
 
@@ -71,15 +73,15 @@ export default function AddToListControl(media: LibraryMedia) {
   return (
     <Popover isOpen={isOpen} onOpenChange={setIsOpen}>
       <Button
-        aria-label={inCount ? `In ${inCount} ${inCount === 1 ? "list" : "lists"}. Change lists` : "Add to list"}
+        aria-label={inCount ? t("inLists", { count: inCount }) : t("add")}
         className={TRIGGER_CLASSES}
       >
         {inCount ? <MdPlaylistAddCheck className="text-accent" /> : <MdPlaylistAdd />}
       </Button>
       <Popover.Content placement="bottom">
-        <Popover.Dialog aria-label="Your lists" className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-3">
+        <Popover.Dialog aria-label={t("dialogLabel")} className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-3">
           {lists.length === 0 ? (
-            <p className="text-sm text-muted">No lists yet.</p>
+            <p className="text-sm text-muted">{t("empty")}</p>
           ) : (
             <div className="flex max-h-64 flex-col gap-2 overflow-y-auto">
               {lists.map((l) => (
@@ -96,7 +98,9 @@ export default function AddToListControl(media: LibraryMedia) {
                     <Checkbox.Control>
                       <Checkbox.Indicator />
                     </Checkbox.Control>
-                    <span className="min-w-0 flex-1 truncate">{l.name}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      <bdi>{l.name}</bdi>
+                    </span>
                     <span aria-hidden="true" className="text-sm text-muted">
                       {l.itemCount}
                     </span>
@@ -115,7 +119,7 @@ export default function AddToListControl(media: LibraryMedia) {
             }
           />
           <Link className="text-sm text-muted underline-offset-4 hover:underline" href={paths.lists()} onClick={() => setIsOpen(false)}>
-            Manage lists
+            {t("manage")}
           </Link>
         </Popover.Dialog>
       </Popover.Content>
