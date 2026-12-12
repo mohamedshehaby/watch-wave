@@ -2,6 +2,7 @@
 import React from "react";
 import { Modal } from "@heroui/react";
 import CommandPaletteSearch from "@/features/search/CommandPaletteSearch";
+import { useTranslations } from "next-intl";
 
 interface CommandPaletteDialogProps {
   isOpen: boolean;
@@ -15,10 +16,11 @@ interface CommandPaletteDialogProps {
  * lives in CommandPaletteSearch (unit-tested) and the Playwright checks.
  */
 function CommandPaletteDialog({ isOpen, onOpenChange }: CommandPaletteDialogProps) {
+  const t = useTranslations("common.search");
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange} variant="blur">
       <Modal.Container placement="top" size="lg">
-        <Modal.Dialog aria-label="Search movies, series and people" className="p-3">
+        <Modal.Dialog aria-label={t("inputLabel")} className="p-3">
           <CommandPaletteSearch onClose={() => onOpenChange(false)} />
         </Modal.Dialog>
       </Modal.Container>

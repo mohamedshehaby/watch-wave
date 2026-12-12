@@ -3,6 +3,7 @@ import SearchResults from "@/features/search/SearchResults";
 import SearchTabs from "@/features/search/SearchTabs";
 import { countByKind, firstNonEmptyKind, searchMulti } from "@/lib/tmdb/search";
 import type { SearchHit } from "@/lib/types";
+import { getTranslations } from "next-intl/server";
 
 function isKind(value: string | undefined): value is SearchHit["kind"] {
   return value === "movie" || value === "tv" || value === "person";
@@ -18,9 +19,8 @@ async function SearchView({
   tab?: string;
 }) {
   if (!query) {
-    return (
-      <p className="py-16 text-center text-white/60">Search for movies, series and people</p>
-    );
+    const t = await getTranslations("search.page");
+    return <p className="py-16 text-center text-white/60">{t("prompt")}</p>;
   }
 
   const { items, totalPages } = await searchMulti(query, page);

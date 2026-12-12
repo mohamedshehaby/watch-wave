@@ -26,7 +26,9 @@ const personHit: SearchHit = {
 describe("SearchResults", () => {
   it("shows a quoted empty state when there are no hits", () => {
     render(<SearchResults query="zzzzz" hits={[]} totalPages={1} />);
-    expect(screen.getByText("No results for “zzzzz”")).toBeInTheDocument();
+    // The query sits in a <bdi>, so the sentence is read off the paragraph.
+    expect(screen.getByText("zzzzz").closest("p")).toHaveTextContent(/^No results for “zzzzz”$/);
+    expect(screen.getByText("zzzzz").tagName).toBe("BDI");
   });
 
   it("renders a MediaCard for a movie/tv hit, a PersonCard for a person hit, and pagination", () => {

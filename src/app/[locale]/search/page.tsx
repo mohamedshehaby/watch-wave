@@ -3,6 +3,8 @@ import Container from "@/components/Container";
 import SearchView from "@/features/search/SearchView";
 import { buildMetadata } from "@/lib/metadata";
 import { parsePage } from "@/lib/params";
+import { getLocale, getTranslations } from "next-intl/server";
+import { paths } from "@/app/paths";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +20,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { q } = await searchParams;
   const query = (firstParam(q) ?? "").trim();
+  const [t, locale] = await Promise.all([getTranslations("search.meta"), getLocale()]);
   return buildMetadata({
-    title: query ? `Search results for “${query}”` : "Search",
+    title: query ? t("results", { query }) : t("title"),
+    // The sitemap lists the bare page; a results page is its own URL in each language.
+    path: query ? paths.search(query) : "/search",
+    locale,
   });
 }
 
@@ -32,11 +38,12 @@ export default async function SearchPage({
   const query = (firstParam(q) ?? "").trim();
   const page = parsePage(firstParam(pageParam));
   const tab = firstParam(tabParam);
+  const t = await getTranslations("search.page");
 
   return (
     <Container className="flex flex-col gap-12 pt-24 lg:pt-32">
       <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">
-        {query ? `Search results for “${query}”` : "Search"}
+        {query ? t.rich("results", { query, q: (chunks) => <bdi>{chunks}</bdi> }) : t("title")}
       </h1>
       <SearchView query={query} page={page} tab={tab} />
     </Container>
