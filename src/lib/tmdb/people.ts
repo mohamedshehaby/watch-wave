@@ -102,11 +102,6 @@ export async function getPersonFilmography(id: string | number): Promise<Filmogr
   return mapFilmography(raw, movieGenres, tvGenres);
 }
 
-/** The same request as getPersonFilmography, so the person page and the follow feed share one cache entry. */
-export async function getPersonCredits(id: string | number): Promise<PersonCredit[]> {
-  return mapPersonCredits(await tmdbFetch<RawCombinedCredits>(`/person/${id}/combined_credits`));
-}
-
 /** Titles and posters from `localized` (the same person's credits in the page's language); a blank title keeps the English one. */
 export function localizeCredits(credits: PersonCredit[], localized: PersonCredit[]): PersonCredit[] {
   const shown = new Map(localized.map((c) => [`${c.mediaType}:${c.id}`, c]));

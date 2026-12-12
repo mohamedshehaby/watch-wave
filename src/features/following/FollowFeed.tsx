@@ -95,8 +95,9 @@ function Section({ title, items }: { title: string; items: FeedItem[] }) {
  * instead of claiming nothing is new, and the people list below it still renders.
  */
 async function FollowFeed({ people, watched }: { people: FollowedPerson[]; watched: string[] }) {
-  // ponytail: reads each person's whole credit list (about 0.75 KB a credit) from the shared 24h cache; if
-  // the page gets slow, or before any home row uses it, cache each person's in-window credits only.
+  // ponytail: reads each person's whole credit list (about 0.75 KB a credit) from the 24h cache, in an entry
+  // of its own in English (not the person page's, see getFollowCredits); if the page gets slow, or before any
+  // home row uses it, cache each person's in-window credits only.
   const [t, tCommon, locale] = await Promise.all([getTranslations("people.feed"), getTranslations("common.actions"), getLocale()]);
   // The rules read TMDB's English (see getFollowCredits); only titles and posters follow the page's language.
   const loaded = await mapSettled(
