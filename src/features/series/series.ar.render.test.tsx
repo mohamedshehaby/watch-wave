@@ -18,6 +18,8 @@ vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: (props: Record<string, unknown>) => <img alt={String(props.alt)} src={String(props.src)} />,
 }));
+const prefs = vi.hoisted(() => ({ hideSpoilers: false }));
+vi.mock("@/hooks/usePreferences", () => ({ usePreferences: () => prefs }));
 vi.mock("@/features/series/useEpisodeWatches", () => ({
   useEpisodeWatches: () => ({
     ready: true,
@@ -30,6 +32,7 @@ vi.mock("@/features/series/useEpisodeWatches", () => ({
 
 import EpisodeCard from "@/features/series/EpisodeCard";
 import EpisodeList from "@/features/series/EpisodeList";
+import EpisodeSpoilerGate from "@/features/series/EpisodeSpoilerGate";
 import EpisodeWatchToggle from "@/features/series/EpisodeWatchToggle";
 import SeasonPicker from "@/features/series/SeasonPicker";
 import SeasonProgress from "@/features/series/SeasonProgress";
@@ -96,5 +99,18 @@ describe("series components in Arabic", () => {
     expect(screen.getByRole("button", { name: "وضع علامة «تمّت المشاهدة» على الموسم" })).toBeInTheDocument();
     render(<SeriesProgress showId={1399} seasons={[season(1, 10)]} />);
     expect(screen.getByText("الحلقات التي شاهدتَها: 1 من 10")).toBeInTheDocument();
+  });
+
+  it("hide spoilers: the Show button and the page note are Arabic", () => {
+    prefs.hideSpoilers = true;
+    try {
+      // Episode 2: the mocked watched set holds only 1:1.
+      render(<EpisodeCard seriesId={1399} episode={{ ...episode, episodeNumber: 2 }} />);
+      expect(screen.getByRole("button", { name: "إظهار الحلقة 2" })).toHaveTextContent("إظهار");
+      render(<EpisodeSpoilerGate showId={1399} seasonNumber={1} episodeNumber={3} variant="page" />);
+      expect(screen.getByText("الصورة والوصف مخفيّان لتجنّب حرق الأحداث.")).toBeInTheDocument();
+    } finally {
+      prefs.hideSpoilers = false;
+    }
   });
 });

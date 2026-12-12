@@ -6,6 +6,8 @@ import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import AccountNameForm from "@/features/profiles/AccountNameForm";
 import AccountDangerZone from "@/features/profiles/AccountDangerZone";
+import PreferencesSection from "@/features/profiles/PreferencesSection";
+import SecuritySection from "@/features/profiles/SecuritySection";
 import YourDataSection from "@/features/profiles/YourDataSection";
 import VerifyEmailBanner from "@/features/profiles/VerifyEmailBanner";
 import WhereToWatchSettings from "@/features/profiles/WhereToWatchSettings";
@@ -76,6 +78,8 @@ async function AccountView() {
 
       <AccountNameForm initialName={name} />
       <WhereToWatchSettings user={user} />
+      <PreferencesSection />
+      <SecuritySection email={user.email ?? ""} hasPassword={user.hasPassword} />
       <YourDataSection />
       <AccountDangerZone email={user.email ?? ""} />
     </Container>

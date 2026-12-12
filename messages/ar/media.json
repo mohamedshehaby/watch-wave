@@ -1,6 +1,8 @@
 {
   "home": {
-    "becauseYouLiked": "لأنك أحببت <bdi>{title}</bdi>"
+    "becauseYouLiked": "لأنك أحببت <bdi>{title}</bdi>",
+    "favoriteGenresMovies": "أفلام من أنواعك المفضّلة",
+    "favoriteGenresSeries": "مسلسلات من أنواعك المفضّلة"
   },
   "genre": {
     "empty": "لا توجد أعمال مطابقة لعوامل التصفية هذه.",

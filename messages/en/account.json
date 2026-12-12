@@ -22,6 +22,15 @@
     "loadFailed": "Couldn't load streaming services. Try again later.",
     "saved": "Saved: {region}, {count, plural, one {# service} other {# services}}"
   },
+  "preferences": {
+    "title": "Preferences",
+    "loadFailed": "Couldn't load your preferences. Try again later."
+  },
+  "welcome": {
+    "metaTitle": "Welcome",
+    "heading": "Welcome to Watch Wave",
+    "intro": "Set a few preferences to get started. You can change them any time on your account page."
+  },
   "client": {
     "name": {
       "label": "Name",
@@ -76,6 +85,73 @@
         "empty": "No services found",
         "chosen": "Your services"
       }
+    },
+    "security": {
+      "title": "Security",
+      "fields": {
+        "current": "Current password",
+        "next": "New password"
+      },
+      "change": {
+        "title": "Change password",
+        "note": "Changing your password signs you out on your other devices.",
+        "submit": "Change password"
+      },
+      "set": {
+        "title": "Set a password",
+        "note": "This account has no password yet. Set one to also sign in with your email and password.",
+        "submit": "Set password"
+      },
+      "errors": {
+        "wrongPassword": "That is not your current password.",
+        "passwordTooShort": "Password must be at least 8 characters long",
+        "tooManyAttempts": "Too many attempts. Try again later.",
+        "noPassword": "This account has no password yet. Set one here.",
+        "hasPassword": "This account already has a password. Enter it to change it.",
+        "failed": "Something went wrong. Your password may or may not have changed: if the new one does not work, sign in with the old one."
+      },
+      "everywhere": {
+        "note": "Sign out on every device where you are signed in, including this one.",
+        "button": "Sign out everywhere",
+        "dialogTitle": "Sign out everywhere?",
+        "warning": "You will be signed out on every device, including this one, and will need to sign in again.",
+        "failed": "Could not sign you out, try again.",
+        "cancel": "Cancel"
+      }
+    },
+    "preferences": {
+      "language": {
+        "label": "Language after sign-in",
+        "default": "Site default",
+        "en": "English",
+        "ar": "العربية"
+      },
+      "startPage": {
+        "label": "Start page",
+        "home": "Home",
+        "watchlist": "Watchlist",
+        "upcoming": "Upcoming"
+      },
+      "genres": {
+        "movieLabel": "Favorite movie genres",
+        "tvLabel": "Favorite series genres",
+        "placeholder": "Choose genres",
+        "count": "{count, plural, one {{count} genre} other {{count} genres}}",
+        "limit": "Up to 10 genres.",
+        "search": "Search genres",
+        "empty": "No genres found",
+        "movieChosen": "Your movie genres",
+        "tvChosen": "Your series genres"
+      },
+      "hideSpoilers": {
+        "label": "Hide spoilers",
+        "description": "Hides the description and blurs the image of episodes you have not watched, until you choose “Show”."
+      },
+      "invalid": "Choose at most 10 genres of each kind.",
+      "save": "Save preferences",
+      "saved": "Saved your preferences.",
+      "saveAndContinue": "Save and continue",
+      "skip": "Skip for now"
     }
   }
 }

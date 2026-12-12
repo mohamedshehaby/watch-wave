@@ -45,7 +45,8 @@ async function submit(prev: FormState, formData: FormData): Promise<FormState> {
   }).catch(() => null);
   if (!signedIn?.ok) return { errors: {}, created: true };
   // Full load, not router.push: useCurrentUser caches "signed out" with staleTime Infinity.
-  window.location.assign(localizeHref(paths.home(), locale));
+  // /welcome offers the preferences once; both of its buttons end at the home page.
+  window.location.assign(localizeHref(paths.welcome(), locale));
   return result;
 }
 

@@ -9,6 +9,7 @@ import MediaGrid from "@/features/media/MediaGrid";
 import TrendingRow from "@/features/media/TrendingRow";
 import ContinueWatching from "@/features/series/ContinueWatching";
 import BecauseYouLiked from "@/features/media/BecauseYouLiked";
+import FavoriteGenres from "@/features/media/FavoriteGenres";
 import Slider from "@/components/Slider";
 import RecentlyViewed from "@/features/media/RecentlyViewed";
 import { getHomeSliderItems } from "@/lib/tmdb/homeSlider";
@@ -51,6 +52,9 @@ export default async function HomePage() {
         </Suspense>
         <Suspense fallback={null}>
           <BecauseYouLiked />
+        </Suspense>
+        <Suspense fallback={null}>
+          <FavoriteGenres />
         </Suspense>
 
         <Suspense fallback={<ListSkeleton />}>

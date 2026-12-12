@@ -8,6 +8,7 @@ import Container from "@/components/Container";
 import Breadcrumbs from "@/features/common/Breadcrumbs";
 import CastRow from "@/features/people/CastRow";
 import ImageGallery from "@/features/common/ImageGallery";
+import EpisodeSpoilerGate from "@/features/series/EpisodeSpoilerGate";
 import EpisodeWatchToggle from "@/features/series/EpisodeWatchToggle";
 import { paths } from "@/app/paths";
 import { TmdbError } from "@/lib/tmdb/client";
@@ -148,6 +149,11 @@ async function EpisodeView({
           </div>
 
           <EpisodeWatchToggle showId={show.id} seasonNumber={season} episodeNumber={number} variant="page" />
+
+          {/* Renders nothing unless the viewer hides spoilers and has not watched this episode. */}
+          {(src || episode.overview) && (
+            <EpisodeSpoilerGate showId={show.id} seasonNumber={season} episodeNumber={number} variant="page" />
+          )}
 
           {episode.overview && (
             <p dir="auto" className="whitespace-pre-line text-sm leading-relaxed text-ink/80 lg:text-base">

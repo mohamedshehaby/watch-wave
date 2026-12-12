@@ -4,6 +4,7 @@ import EpisodeCard from "@/features/series/EpisodeCard";
 import type { Episode } from "@/lib/types";
 
 vi.mock("@/features/series/EpisodeWatchToggle", () => ({ default: () => <input type="checkbox" /> }));
+vi.mock("@/features/series/EpisodeSpoilerGate", () => ({ default: () => null }));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: (props: Record<string, unknown>) => <img alt={String(props.alt)} src={String(props.src)} />,

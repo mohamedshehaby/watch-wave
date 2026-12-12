@@ -1039,6 +1039,15 @@ await test('58. /ar/watchlist signed out ends at /ar/auth; signed-in-only Arabic
   return '8 pages 307 -> /ar/auth; /ar/watchlist ends at /ar/auth';
 });
 
+await test('60. /welcome redirects to /auth signed out, in both languages', D, async (page) => {
+  for (const [path, to] of [['/welcome', '/auth'], ['/ar/welcome', '/ar/auth']]) {
+    const res = await page.request.get(base + path, { maxRedirects: 0 });
+    const location = res.headers()['location'] || '';
+    if (res.status() !== 307 || !location.endsWith(to)) throw new Error(`${path}: ${res.status()} -> ${location}`);
+  }
+  return '/welcome 307 -> /auth; /ar/welcome 307 -> /ar/auth';
+});
+
 // The Arabic release switch (src/i18n/release.ts) decides which half of check 59 applies.
 const arabicReleased = /ARABIC_RELEASED\s*=\s*true/.test(
   readFileSync(new URL('../../src/i18n/release.ts', import.meta.url), 'utf8'),

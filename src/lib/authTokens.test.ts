@@ -13,6 +13,7 @@ import {
   allowAuthEmail,
   allowExport,
   allowImportBatch,
+  allowPasswordChange,
   allowSignIn,
   allowSignUp,
   AUTH_LIMITS,
@@ -363,6 +364,15 @@ describe("allowImportBatch / allowExport", () => {
     db.authEmailRequest.count.mockResolvedValue(AUTH_LIMITS.exportPerUser.limit + 1);
     expect(await allowExport("user_1")).toBe(false);
     expect(inserted()).toEqual([{ key: `export-user:${hashToken("user_1")}` }]);
+  });
+
+  it("counts password changes per user, 10 an hour, under its own hashed key", async () => {
+    expect(AUTH_LIMITS.passwordPerUser).toEqual({ limit: 10, windowMs: 60 * 60 * 1000 });
+    db.authEmailRequest.count.mockResolvedValue(AUTH_LIMITS.passwordPerUser.limit);
+    expect(await allowPasswordChange("user_1")).toBe(true);
+    expect(inserted()).toEqual([{ key: `password-user:${hashToken("user_1")}` }]);
+    db.authEmailRequest.count.mockResolvedValue(AUTH_LIMITS.passwordPerUser.limit + 1);
+    expect(await allowPasswordChange("user_1")).toBe(false);
   });
 
   it("fails closed: a throttle database error throws", async () => {

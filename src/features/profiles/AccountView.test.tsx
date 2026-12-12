@@ -28,6 +28,10 @@ vi.mock("@/features/profiles/WhereToWatchSettings", () => ({
     <div data-testid="where-to-watch">{JSON.stringify([user.watchRegion, user.watchProviderIds])}</div>
   ),
 }));
+vi.mock("@/features/profiles/PreferencesSection", () => ({ default: () => <div data-testid="preferences">preferences</div> }));
+vi.mock("@/features/profiles/SecuritySection", () => ({
+  default: (props: { email: string; hasPassword: boolean }) => <div data-testid="security">{JSON.stringify(props)}</div>,
+}));
 vi.mock("@/features/profiles/ExportButton", () => ({ default: () => <button type="button">Download your data</button> }));
 vi.mock("@/features/profiles/VerifyEmailBanner", () => ({ default: () => null }));
 
@@ -43,6 +47,22 @@ describe("AccountView", () => {
     expect(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByTestId("where-to-watch")).toHaveTextContent('["GB",[8]]');
+  });
+
+  it("puts the security section, told who the user is and whether they have a password, between where-to-watch and Your data", async () => {
+    render(await AccountView());
+    const security = screen.getByTestId("security");
+    expect(security).toHaveTextContent('{"email":"ada@example.com","hasPassword":false}');
+    const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(screen.getByTestId("where-to-watch"), security)).toBe(true);
+    expect(follows(security, screen.getByRole("region", { name: "Your data" }))).toBe(true);
+  });
+
+  it("puts the preferences section between where-to-watch and security", async () => {
+    render(await AccountView());
+    const order = ["where-to-watch", "preferences", "security"].map((id) => screen.getByTestId(id));
+    expect(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("has a Your data section, between the name form and the danger zone, to import and to download", async () => {

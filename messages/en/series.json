@@ -51,6 +51,11 @@
       "season": "Could not load this season right now.",
       "episode": "Could not load this episode right now.",
       "network": "Could not load this network right now."
+    },
+    "spoilers": {
+      "show": "Show",
+      "showEpisode": "Show episode {number}",
+      "hidden": "The image and description are hidden to avoid spoilers."
     }
   }
 }

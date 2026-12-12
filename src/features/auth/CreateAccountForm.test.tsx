@@ -50,11 +50,11 @@ describe("CreateAccountForm submit", () => {
     expect(mockSignIn).not.toHaveBeenCalled();
   });
 
-  it("signs in with the submitted credentials and goes home on success", async () => {
+  it("signs in with the submitted credentials and goes to /welcome on success", async () => {
     mockCreateAccount.mockResolvedValue({ errors: {}, success: true });
     mockSignIn.mockResolvedValue({ ok: true });
     await fillAndSubmit();
-    await waitFor(() => expect(assign).toHaveBeenCalledWith(paths.home()));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(paths.welcome()));
     expect(mockSignIn).toHaveBeenCalledWith(
       "credentials",
       expect.objectContaining({ email: "ada@example.com", redirect: false }),
@@ -62,12 +62,12 @@ describe("CreateAccountForm submit", () => {
     expect(mockCreateAccount.mock.calls[0][2]).toBe("en");
   });
 
-  it("on an Arabic page, asks for the email in Arabic and lands on the Arabic home", async () => {
+  it("on an Arabic page, asks for the email in Arabic and lands on the Arabic welcome page", async () => {
     document.documentElement.lang = "ar";
     mockCreateAccount.mockResolvedValue({ errors: {}, success: true });
     mockSignIn.mockResolvedValue({ ok: true });
     await fillAndSubmit();
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("/ar"));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/ar/welcome"));
     expect(mockCreateAccount.mock.calls[0][2]).toBe("ar");
   });
 

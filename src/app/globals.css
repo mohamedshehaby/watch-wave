@@ -233,6 +233,18 @@
     height: 80dvh !important; /* Swiper's own rule has the same specificity and loads later */
 }
 
+/* HeroUI's light off-switch track (`--default`) is 1.2:1 on the white page, with a white thumb: the control could
+   not be seen. Same ink as the field border (3.5:1). The checked (accent) state and dark are untouched. */
+.light .switch {
+    --switch-control-bg: rgb(17 24 28 / 0.5);
+    --switch-control-bg-hover: rgb(17 24 28 / 0.6);
+}
+
+/* The outline button's hairline (`--border`) is 1.2:1 in light: "Following" had no visible edge. */
+.light .button--outline {
+    border-color: rgb(17 24 28 / 0.5);
+}
+
 .swiper-pagination-bullet {
     background: var(--ink) !important;
     opacity: 0.5 !important;

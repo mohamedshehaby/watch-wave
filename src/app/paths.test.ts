@@ -77,6 +77,8 @@ describe("paths", () => {
     expect(paths.auth()).toBe("/auth");
     expect(paths.profiles()).toBe("/profiles");
     expect(paths.profiles("where-to-watch")).toBe("/profiles#where-to-watch");
+    expect(paths.profiles("preferences")).toBe("/profiles#preferences");
+    expect(paths.welcome()).toBe("/welcome");
     expect(paths.favorites()).toBe("/favorites");
   });
 

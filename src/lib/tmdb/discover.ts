@@ -14,14 +14,16 @@ import {
 } from "@/lib/types";
 
 export interface DiscoverMovieParams extends DiscoverQuery {
-  genreId?: number;
+  /** One genre, or several: any of them (TMDB's `|`). */
+  genreId?: number | number[];
   keywordId?: number;
   /** The viewer's resolved country and services (never read from the URL). */
   watch?: WatchPrefs;
 }
 
 export interface DiscoverTvParams extends DiscoverQuery {
-  genreId?: number;
+  /** One genre, or several: any of them (TMDB's `|`). */
+  genreId?: number | number[];
   keywordId?: number;
   networkId?: number;
   /** The viewer's resolved country and services (never read from the URL). */
@@ -38,6 +40,8 @@ const TV_STATUS_CODES = { returning: 0, ended: 3 } as const;
 
 /** "On my services" = included with a subscription, or free with or without ads; rent and buy never count. */
 const SERVICE_MONETIZATION = "flatrate|free|ads";
+
+const anyOf = (genreId?: number | number[]) => (Array.isArray(genreId) ? genreId.join("|") : genreId);
 
 function today() {
   return new Date().toISOString().slice(0, 10);
@@ -104,7 +108,7 @@ export async function discoverMovies(
     getMovieGenreMap(),
     tmdbFetch<RawPaginated<RawMovieSummary>>("/discover/movie", {
       ...discoverParams(query, "movie", watch),
-      with_genres: genreId,
+      with_genres: anyOf(genreId),
       with_keywords: keywordId,
     }),
   ]);
@@ -119,7 +123,7 @@ export async function discoverTvShows(
     getTvGenreMap(),
     tmdbFetch<RawPaginated<RawTvSummary>>("/discover/tv", {
       ...discoverParams(query, "tv", watch),
-      with_genres: genreId,
+      with_genres: anyOf(genreId),
       with_keywords: keywordId,
       with_networks: networkId,
     }),

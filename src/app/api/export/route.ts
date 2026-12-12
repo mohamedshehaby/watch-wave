@@ -47,6 +47,22 @@ const SECTIONS = {
       }
     );
   },
+  // null: nothing saved, the defaults apply.
+  preferences: async (userId: string) => {
+    const row = await db.userPreferences.findUnique({
+      where: { userId },
+      select: { language: true, startPage: true, movieGenreIds: true, tvGenreIds: true, hideSpoilers: true },
+    });
+    return (
+      row && {
+        language: row.language,
+        startPage: row.startPage,
+        movieGenreIds: row.movieGenreIds,
+        tvGenreIds: row.tvGenreIds,
+        hideSpoilers: row.hideSpoilers,
+      }
+    );
+  },
   ratings: async (userId: string) =>
     (
       await db.rating.findMany({

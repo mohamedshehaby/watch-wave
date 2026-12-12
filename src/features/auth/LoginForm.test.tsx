@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const { mockSignIn } = vi.hoisted(() => ({ mockSignIn: vi.fn() }));
 vi.mock("next-auth/react", () => ({ signIn: mockSignIn }));
+const mockLanding = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/actions/preferences", () => ({ getSignInLanding: mockLanding }));
 
 import LoginForm from "./LoginForm";
 import { paths } from "@/app/paths";
@@ -25,6 +27,7 @@ async function submit() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockLanding.mockResolvedValue({ language: null, startPage: "home" });
   vi.stubGlobal("location", { assign });
 });
 
@@ -75,5 +78,32 @@ describe("LoginForm", () => {
       "credentials",
       expect.objectContaining({ email: "ada@example.com", redirect: false }),
     );
+  });
+
+  it.each([
+    [{ language: null, startPage: "watchlist" }, "/watchlist"],
+    [{ language: "ar", startPage: "home" }, "/ar"],
+    [{ language: "ar", startPage: "upcoming" }, "/ar/upcoming"],
+    [{ language: "en", startPage: "upcoming" }, "/upcoming"],
+  ])("lands on the saved start page in the saved language: %j -> %s", async (landing, href) => {
+    mockSignIn.mockResolvedValue({ ok: true, error: null });
+    mockLanding.mockResolvedValue(landing);
+    await submit();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(href));
+    expect(mockLanding).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads home in the page's language when the preferences cannot be read", async () => {
+    mockSignIn.mockResolvedValue({ ok: true, error: null });
+    mockLanding.mockRejectedValue(new Error("db down"));
+    await submit();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(paths.home()));
+  });
+
+  it("never asks for the landing after a failed sign-in", async () => {
+    mockSignIn.mockResolvedValue({ ok: false, error: "Invalid email or password" });
+    await submit();
+    await screen.findByRole("alert");
+    expect(mockLanding).not.toHaveBeenCalled();
   });
 });

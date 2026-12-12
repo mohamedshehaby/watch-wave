@@ -15,6 +15,7 @@ const { mockCurrentUserId, mockAllowExport, db } = vi.hoisted(() => ({
     personFollow: { findMany: vi.fn() },
     titleNote: { findMany: vi.fn() },
     calendarFeed: { findUnique: vi.fn() },
+    userPreferences: { findUnique: vi.fn() },
   },
 }));
 vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: mockCurrentUserId }));
@@ -38,6 +39,7 @@ beforeEach(() => {
   db.user.findUnique.mockResolvedValue({ name: "Sam", email: "sam@example.com", createdAt: at("2026-03-01T10:00:00.000Z"), watchRegion: null, watchProviderIds: [] });
   for (const read of reads().slice(1)) read.mockResolvedValue([]);
   db.calendarFeed.findUnique.mockResolvedValue(null);
+  db.userPreferences.findUnique.mockResolvedValue(null);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -113,6 +115,7 @@ describe("GET /api/export: the file", () => {
       version: 1,
       exportedAt: "2026-12-05T23:30:00.000Z",
       account: { name: "Sam", email: "sam@example.com", createdAt: "2026-03-01T10:00:00.000Z", watchRegion: null, watchProviderIds: [], calendarFeed: false },
+      preferences: null,
       ratings: [],
       watchlist: [],
       watched: [],
@@ -167,6 +170,21 @@ describe("GET /api/export: the file", () => {
       { ...internal, mediaType: "tv", tmdbId: 1, summary: "corrupt", viewedAt: at("2026-12-03T00:00:00.000Z") },
     ]);
   };
+
+  it("exports the saved preferences by name, without the user id or the row's timestamp", async () => {
+    db.userPreferences.findUnique.mockResolvedValue({
+      userId: "user1", language: "ar", startPage: "upcoming", movieGenreIds: [18, 28], tvGenreIds: [35], hideSpoilers: true,
+      updatedAt: at("2026-12-01T00:00:00.000Z"),
+    });
+    const file = await (await GET(req())).json();
+    expect(file.preferences).toEqual({
+      language: "ar", startPage: "upcoming", movieGenreIds: [18, 28], tvGenreIds: [35], hideSpoilers: true,
+    });
+    expect(db.userPreferences.findUnique).toHaveBeenCalledWith({
+      where: { userId: "user1" },
+      select: { language: true, startPage: true, movieGenreIds: true, tvGenreIds: true, hideSpoilers: true },
+    });
+  });
 
   it("maps every section to the documented fields", async () => {
     libraryRows();
