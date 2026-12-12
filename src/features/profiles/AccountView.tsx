@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import AccountNameForm from "@/features/profiles/AccountNameForm";
@@ -17,18 +18,18 @@ async function AccountView() {
   const user = await getCurrentUser();
   if (!user) redirect(await localized(paths.auth()));
 
-  const counts = await getLibraryCounts();
+  const [counts, t] = await Promise.all([getLibraryCounts(), getTranslations("account.page")]);
   const name = user.name ?? "";
   const stats = [
-    { key: "favorites", label: "Favorites", href: paths.favorites() },
-    { key: "watchlist", label: "Watchlist", href: paths.watchlist() },
-    { key: "watched", label: "Watched", href: paths.watchlist("watched") },
-    { key: "ratings", label: "Ratings", href: paths.watchlist("rated") },
+    { key: "favorites", href: paths.favorites() },
+    { key: "watchlist", href: paths.watchlist() },
+    { key: "watched", href: paths.watchlist("watched") },
+    { key: "ratings", href: paths.watchlist("rated") },
   ] as const;
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-semibold">Account</h1>
+      <h1 className="text-3xl font-semibold">{t("title")}</h1>
 
       {/* OAuth users are vouched for by their provider and never see this. */}
       {user.hasPassword && !user.emailVerified && <VerifyEmailBanner />}
@@ -47,8 +48,12 @@ async function AccountView() {
           </div>
         )}
         <div>
-          <p className="text-xl font-semibold">{name}</p>
-          <p className="text-muted">{user.email}</p>
+          <p className="text-xl font-semibold">
+            <bdi>{name}</bdi>
+          </p>
+          <p className="text-muted">
+            <bdi dir="ltr">{user.email}</bdi>
+          </p>
         </div>
       </div>
 
@@ -61,12 +66,12 @@ async function AccountView() {
             href={s.href}
           >
             <span className="block text-2xl font-semibold">{counts[s.key]}</span>
-            <span className="text-sm text-muted">{s.label}</span>
+            <span className="text-sm text-muted">{t(`counts.${s.key}`)}</span>
           </Link>
         ))}
       </div>
       <Link className="-mt-5 self-start text-sm text-white underline-offset-4 hover:underline" href={paths.stats()}>
-        See your stats
+        {t("seeStats")}
       </Link>
 
       <AccountNameForm initialName={name} />

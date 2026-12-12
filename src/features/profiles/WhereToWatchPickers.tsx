@@ -13,15 +13,16 @@ import {
   useFilter,
   type Key,
 } from "@heroui/react";
+import { useTranslations } from "next-intl";
 import { logoUrl } from "@/lib/tmdb/images";
 import type { ServiceOption } from "@/lib/whereToWatch";
 
-function Search({ label, placeholder }: { label: string; placeholder: string }) {
+function Search({ label }: { label: string }) {
   return (
     <SearchField autoFocus aria-label={label} variant="secondary">
       <SearchField.Group>
         <SearchField.SearchIcon />
-        <SearchField.Input placeholder={placeholder} />
+        <SearchField.Input placeholder={label} />
         <SearchField.ClearButton />
       </SearchField.Group>
     </SearchField>
@@ -40,15 +41,16 @@ export function CountryPicker({
   description?: string;
 }) {
   const { contains } = useFilter({ sensitivity: "base" });
+  const t = useTranslations("account.client.whereToWatch.country");
   return (
     <Autocomplete
       className="w-full max-w-sm"
-      placeholder="Choose a country"
+      placeholder={t("placeholder")}
       selectionMode="single"
       value={value}
       onChange={(key) => onChange(key == null ? null : String(key))}
     >
-      <Label>Country</Label>
+      <Label>{t("label")}</Label>
       <Autocomplete.Trigger>
         <Autocomplete.Value />
         <Autocomplete.Indicator />
@@ -56,8 +58,8 @@ export function CountryPicker({
       {description && <Description>{description}</Description>}
       <Autocomplete.Popover>
         <Autocomplete.Filter filter={contains}>
-          <Search label="Search countries" placeholder="Search countries" />
-          <ListBox renderEmptyState={() => <EmptyState>No countries found</EmptyState>}>
+          <Search label={t("search")} />
+          <ListBox renderEmptyState={() => <EmptyState>{t("empty")}</EmptyState>}>
             {regions.map((region) => (
               <ListBox.Item key={region.code} id={region.code} textValue={region.name}>
                 {region.name}
@@ -86,34 +88,35 @@ export function ServicesPicker({
   atLimit: boolean;
 }) {
   const { contains } = useFilter({ sensitivity: "base" });
+  const t = useTranslations("account.client.whereToWatch.services");
   const chosen = catalogue.filter((service) => value.includes(service.id));
   return (
     <div className="flex flex-col gap-3">
       <Autocomplete
         className="w-full max-w-sm"
-        placeholder="Choose your services"
+        placeholder={t("placeholder")}
         selectionMode="multiple"
         isDisabled={isDisabled}
         value={value}
         onChange={(keys) => onChange(((keys as Key[] | null) ?? []).map(Number))}
         disabledKeys={atLimit ? catalogue.filter((s) => !value.includes(s.id)).map((s) => s.id) : undefined}
       >
-        <Label>Services</Label>
+        <Label>{t("label")}</Label>
         <Autocomplete.Trigger>
           <Autocomplete.Value>
             {({ defaultChildren, isPlaceholder }) =>
               isPlaceholder || value.length === 0
                 ? defaultChildren
-                : `${value.length} ${value.length === 1 ? "service" : "services"}`
+                : t("count", { count: value.length })
             }
           </Autocomplete.Value>
           <Autocomplete.Indicator />
         </Autocomplete.Trigger>
-        {atLimit && <Description>Up to 50 services.</Description>}
+        {atLimit && <Description>{t("limit")}</Description>}
         <Autocomplete.Popover>
           <Autocomplete.Filter filter={contains}>
-            <Search label="Search services" placeholder="Search services" />
-            <ListBox renderEmptyState={() => <EmptyState>No services found</EmptyState>}>
+            <Search label={t("search")} />
+            <ListBox renderEmptyState={() => <EmptyState>{t("empty")}</EmptyState>}>
               {catalogue.map((service) => {
                 // No <img> at all without a logo (signed-in/account.mjs fails on img[src=""]).
                 const src = logoUrl(service.logoPath, "w92");
@@ -131,7 +134,7 @@ export function ServicesPicker({
       </Autocomplete>
       {chosen.length > 0 && (
         <TagGroup
-          aria-label="Your services"
+          aria-label={t("chosen")}
           onRemove={(keys) => onChange(value.filter((id) => !keys.has(id)))}
           size="sm"
         >

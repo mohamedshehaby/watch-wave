@@ -1,1 +1,81 @@
-{}
+{
+  "meta": {
+    "title": "Account"
+  },
+  "page": {
+    "title": "Account",
+    "counts": {
+      "favorites": "Favorites",
+      "watchlist": "Watchlist",
+      "watched": "Watched",
+      "ratings": "Ratings"
+    },
+    "seeStats": "See your stats"
+  },
+  "data": {
+    "title": "Your data",
+    "description": "Bring your ratings and watchlist from IMDb or Letterboxd, or download everything you've saved here.",
+    "import": "Import from IMDb or Letterboxd"
+  },
+  "whereToWatch": {
+    "title": "Where you watch",
+    "loadFailed": "Couldn't load streaming services. Try again later.",
+    "saved": "Saved: {region}, {count, plural, one {# service} other {# services}}"
+  },
+  "client": {
+    "name": {
+      "label": "Name",
+      "save": "Save",
+      "invalid": "Name must be 1–50 characters.",
+      "failed": "Could not save name, try again."
+    },
+    "danger": {
+      "signOut": "Sign out",
+      "delete": "Delete account",
+      "dialogTitle": "Delete account?",
+      "warning": "This permanently deletes your account and your library. It cannot be undone.",
+      "confirmLabel": "Type your email to confirm",
+      "mismatch": "That email does not match this account.",
+      "failed": "Could not delete account, try again.",
+      "cancel": "Cancel"
+    },
+    "verify": {
+      "title": "Verify your email",
+      "prompt": "Open the link we emailed you to confirm this address.",
+      "sent": "We sent a new link. Check your inbox.",
+      "failed": "Could not send the email, try again.",
+      "resend": "Resend verification email"
+    },
+    "export": {
+      "download": "Download your data",
+      "rateLimited": "You've downloaded your data a lot in the last hour. Try again later.",
+      "failed": "Couldn't prepare your file. Try again."
+    },
+    "whereToWatch": {
+      "intro": "Titles count as on your services when they're included with your subscription or free. Rentals and purchases don't count. Streaming data by JustWatch.",
+      "suggested": "Suggested from your location. Nothing is saved until you press Save.",
+      "loadFailed": "Couldn't load streaming services. Try again later.",
+      "unlisted": "{count, plural, one {# service you picked isn't listed for this country and will be removed when you save.} other {# services you picked aren't listed for this country and will be removed when you save.}}",
+      "invalid": "Choose a country from the list and at most 50 services.",
+      "save": "Save country and services",
+      "clear": "Clear",
+      "saved": "Saved your country and services.",
+      "cleared": "Cleared your country and services.",
+      "country": {
+        "label": "Country",
+        "placeholder": "Choose a country",
+        "search": "Search countries",
+        "empty": "No countries found"
+      },
+      "services": {
+        "label": "Services",
+        "placeholder": "Choose your services",
+        "count": "{count, plural, one {# service} other {# services}}",
+        "limit": "Up to 50 services.",
+        "search": "Search services",
+        "empty": "No services found",
+        "chosen": "Your services"
+      }
+    }
+  }
+}

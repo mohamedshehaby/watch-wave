@@ -2,6 +2,7 @@
 import React from "react";
 import { useRouter } from "@/i18n/navigation";
 import { Button, Spinner, toast } from "@heroui/react";
+import { useTranslations } from "next-intl";
 import { paths } from "@/app/paths";
 import { downloadBlob } from "@/features/common/downloadBlob";
 import { todayIso } from "@/lib/utils";
@@ -12,6 +13,7 @@ import { todayIso } from "@/lib/utils";
  */
 export default function ExportButton() {
   const router = useRouter();
+  const t = useTranslations("account.client.export");
   const [pending, setPending] = React.useState(false);
 
   async function download() {
@@ -25,12 +27,12 @@ export default function ExportButton() {
       } else if (response.status === 401) {
         router.refresh(); // signed out meanwhile: the page redirects to /auth
       } else if (response.status === 429) {
-        toast.danger("You've downloaded your data a lot in the last hour. Try again later.");
+        toast.danger(t("rateLimited"));
       } else {
-        toast.danger("Couldn't prepare your file. Try again.");
+        toast.danger(t("failed"));
       }
     } catch {
-      toast.danger("Couldn't prepare your file. Try again.");
+      toast.danger(t("failed"));
     } finally {
       setPending(false);
     }
@@ -39,7 +41,7 @@ export default function ExportButton() {
   return (
     <Button isPending={pending} onPress={download} variant="secondary">
       {pending && <Spinner color="current" size="sm" />}
-      Download your data
+      {t("download")}
     </Button>
   );
 }

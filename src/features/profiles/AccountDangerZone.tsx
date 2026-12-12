@@ -18,6 +18,7 @@ function AccountDangerZone({ email }: { email: string }) {
   const router = useRouter();
   const locale = useLocale();
   const tMenu = useTranslations("common.userMenu");
+  const t = useTranslations("account.client.danger");
 
   const matches = typed.trim().toLowerCase() === email.toLowerCase();
 
@@ -71,23 +72,20 @@ function AccountDangerZone({ email }: { email: string }) {
         }}
         variant="secondary"
       >
-        Sign out
+        {t("signOut")}
       </Button>
       <Button onPress={() => onOpenChange(true)} variant="danger">
-        Delete account
+        {t("delete")}
       </Button>
 
       <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
         <AlertDialog.Container>
           <AlertDialog.Dialog className="sm:max-w-[400px]">
             <AlertDialog.Header>
-              <AlertDialog.Heading>Delete account?</AlertDialog.Heading>
+              <AlertDialog.Heading>{t("dialogTitle")}</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body>
-              <p className="mb-4">
-                This permanently deletes your account and your library. It
-                cannot be undone.
-              </p>
+              <p className="mb-4">{t("warning")}</p>
               <TextField
                 autoComplete="off"
                 isInvalid={mismatch}
@@ -98,19 +96,20 @@ function AccountDangerZone({ email }: { email: string }) {
                 type="email"
                 value={typed}
               >
-                <Label>Type your email to confirm</Label>
-                <Input />
-                <FieldError>That email does not match this account.</FieldError>
+                <Label>{t("confirmLabel")}</Label>
+                {/* An email reads left to right in both languages. */}
+                <Input dir="ltr" />
+                <FieldError>{t("mismatch")}</FieldError>
               </TextField>
               {failed && (
                 <p className="mt-2 text-sm text-danger" role="alert">
-                  Could not delete account, try again.
+                  {t("failed")}
                 </p>
               )}
             </AlertDialog.Body>
             <AlertDialog.Footer>
               <Button onPress={() => onOpenChange(false)} variant="tertiary">
-                Cancel
+                {t("cancel")}
               </Button>
               <Button
                 isDisabled={!matches}
@@ -118,7 +117,7 @@ function AccountDangerZone({ email }: { email: string }) {
                 onPress={() => void confirm()}
                 variant="danger"
               >
-                Delete account
+                {t("delete")}
               </Button>
             </AlertDialog.Footer>
           </AlertDialog.Dialog>

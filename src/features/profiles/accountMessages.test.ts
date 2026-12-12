@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { createTranslator } from "use-intl/core";
+import { messages } from "@/i18n/messages";
+
+const ar = createTranslator({ locale: "ar", messages: messages.ar, namespace: "account" });
+const en = createTranslator({ locale: "en", messages: messages.en, namespace: "account" });
+
+describe("account messages", () => {
+  it("counts services in Arabic with every plural form and Latin digits", () => {
+    const count = (n: number) => ar("client.whereToWatch.services.count", { count: n });
+    expect([0, 1, 2, 3, 11, 100].map(count)).toEqual(["بلا خدمات", "خدمة واحدة", "خدمتان", "3 خدمات", "11 خدمة", "100 خدمة"]);
+    expect(ar("whereToWatch.saved", { region: "EG", count: 2 })).toBe("المحفوظ: EG، خدمتان");
+    expect(ar("client.whereToWatch.unlisted", { count: 3 })).toBe("3 خدمات اخترتها غير متوفّرة في هذا البلد وستُزال عند الحفظ.");
+  });
+
+  it("keeps the English sentences the code used to build", () => {
+    expect(en("whereToWatch.saved", { region: "US", count: 1 })).toBe("Saved: US, 1 service");
+    expect(en("whereToWatch.saved", { region: "US", count: 0 })).toBe("Saved: US, 0 services");
+    expect(en("client.whereToWatch.unlisted", { count: 1 })).toBe(
+      "1 service you picked isn't listed for this country and will be removed when you save.",
+    );
+    expect(en("client.whereToWatch.unlisted", { count: 2 })).toBe(
+      "2 services you picked aren't listed for this country and will be removed when you save.",
+    );
+    expect(en("data.description")).toContain("everything you've saved here.");
+  });
+
+  // signed-in/account.mjs clicks the name form's "Save" by exact name.
+  it("never names the where-to-watch save button like the name form's", () => {
+    for (const t of [en, ar]) expect(t("client.whereToWatch.save")).not.toBe(t("client.name.save"));
+    expect(en("client.name.save")).toBe("Save");
+    expect(en("client.whereToWatch.save")).toBe("Save country and services");
+  });
+});
