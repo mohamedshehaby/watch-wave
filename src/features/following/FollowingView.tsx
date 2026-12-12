@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { localized } from "@/i18n/server";
 import { Avatar } from "@heroui/react";
 import Container from "@/components/Container";
@@ -14,29 +15,35 @@ import { getWatchedKeys } from "@/lib/actions/watchStatus";
 import { MAX_FEED_PEOPLE } from "@/lib/follows";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { profileUrl } from "@/lib/tmdb/images";
+import { departmentKey } from "@/lib/types";
 import { initials } from "@/lib/utils";
 
 async function FollowingView() {
   const user = await getCurrentUser();
   if (!user) redirect(await localized(paths.auth()));
 
-  const [people, watched] = await Promise.all([getFollowedPeople(), getWatchedKeys()]);
+  const [people, watched, t, tDepartments] = await Promise.all([
+    getFollowedPeople(),
+    getWatchedKeys(),
+    getTranslations("people.following"),
+    getTranslations("people.departments"),
+  ]);
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">Following</h1>
+      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{t("heading")}</h1>
       {people.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center text-white/60">
-          <p>You&apos;re not following anyone yet.</p>
+          <p>{t("empty")}</p>
           <p className="text-sm">
-            Follow actors, directors and writers from their page to see their new and upcoming titles here.
+            {t("emptyHint")}
           </p>
           <p className="flex gap-6 text-sm">
             <Link href={paths.people()} className="text-white underline-offset-4 hover:underline">
-              Browse people
+              {t("browse")}
             </Link>
             <Link href={paths.trending({ type: "person" })} className="text-white underline-offset-4 hover:underline">
-              Trending people
+              {t("trending")}
             </Link>
           </p>
         </div>
@@ -47,18 +54,20 @@ async function FollowingView() {
           </Suspense>
           {people.length > MAX_FEED_PEOPLE && (
             <p className="text-sm text-white/50">
-              {`Showing titles from the ${MAX_FEED_PEOPLE} people you followed most recently.`}
+              {t("capped", { count: MAX_FEED_PEOPLE })}
             </p>
           )}
           <section className="flex flex-col gap-4">
-            <Heading as="h2">{`People you follow (${people.length})`}</Heading>
+            <Heading as="h2">{t("people", { count: people.length })}</Heading>
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {people.map((person) => {
                 const src = profileUrl(person.profilePath, "w185");
+                // TMDB's department is English in every language; one it adds later is shown as sent.
+                const department = departmentKey(person.knownForDepartment);
                 return (
                   <li
                     key={person.personId}
-                    className="flex items-center gap-3 rounded-[14px] bg-[#27272a]/40 p-2 pr-3"
+                    className="flex items-center gap-3 rounded-[14px] bg-[#27272a]/40 p-2 pe-3"
                   >
                     <Avatar aria-hidden className="shrink-0">
                       {src && <Avatar.Image alt="" src={src} />}
@@ -67,12 +76,15 @@ async function FollowingView() {
                     <div className="flex min-w-0 flex-1 flex-col">
                       <Link
                         href={paths.person(person.personId)}
+                        dir="auto"
                         className="truncate text-sm font-medium text-white/90 underline-offset-4 hover:underline"
                       >
                         {person.name}
                       </Link>
                       {person.knownForDepartment && (
-                        <span className="truncate text-xs text-white/60">{person.knownForDepartment}</span>
+                        <span className="truncate text-xs text-white/60">
+                          {department ? tDepartments(department) : person.knownForDepartment}
+                        </span>
                       )}
                     </div>
                     {/* Unfollowing keeps the row (one more press undoes a mis-tap); it is gone next visit. */}
