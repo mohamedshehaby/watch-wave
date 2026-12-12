@@ -36,11 +36,15 @@ export default function ShareListControl({
   // This tab's latest answer, until the server's prop catches up with it. A refresh rendered before that
   // answer (on, off, on again before the first refresh lands) carries an older, dead token: not adopted.
   const [awaiting, setAwaiting] = useState<{ token: string | null } | null>(null);
+  // Cleared only when the prop changes to the answer: an unchanged prop can equal it by coincidence (on, then
+  // off before the first refresh lands: the old null), and that late refresh would then bring a dead token back.
+  // ponytail: if refreshes coalesce so the prop never moves, a change made elsewhere is adopted only after this
+  // tab's next write; a server version (updatedAt) would close that.
   if (initialToken !== serverToken) {
     setServerToken(initialToken);
     if (!awaiting) setToken(initialToken);
+    else if (initialToken === awaiting.token) setAwaiting(null);
   }
-  if (awaiting && initialToken === awaiting.token) setAwaiting(null);
   const [confirming, setConfirming] = useState(false);
 
   const { mutate, isPending, variables } = useMutation({
