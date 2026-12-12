@@ -101,6 +101,11 @@ export default async function accountChecks({ page, base, test }) {
         throw new Error('could not fill the sign-up form');
       }
       await p.getByRole('button', { name: 'Create Account', exact: true }).click();
+      // Sign-up lands on the onboarding page; "Skip for now" writes nothing and loads the home page.
+      await p.waitForURL((u) => u.pathname === '/welcome', { timeout: 20000 });
+      await p.getByRole('heading', { level: 1, name: 'Welcome to Watch Wave', exact: true }).waitFor({ timeout: 10000 });
+      await p.getByRole('button', { name: 'Save and continue', exact: true }).waitFor({ timeout: 20000 });
+      await p.getByRole('button', { name: 'Skip for now', exact: true }).click();
       await p.waitForURL((u) => u.pathname === '/', { timeout: 20000 });
       await p.locator('nav button').filter({ has: p.locator('img[alt="E2E Signup"], :text-is("ES")') }).first().waitFor({ timeout: 10000 });
       if (await p.getByRole('link', { name: 'Sign In', exact: true }).count()) throw new Error('Sign In still shown after sign-up');
