@@ -30,7 +30,7 @@ describe("series messages", () => {
     expect(ar("continueWatching.next", { season: 2, episode: 5 })).toBe("الموسم 2 · الحلقة 5");
     expect(ar("continueWatching.newEpisode")).toBe("حلقة جديدة");
     expect(ar("client.toggle.card", { number: 3 })).toBe("وضع علامة «تمّت المشاهدة» على الحلقة 3");
-    expect(ar("client.progress.episodesWatched", { watched: 23, total: 62 })).toBe("الحلقات التي شاهدتها: 23 من 62");
+    expect(ar("client.progress.episodesWatched", { watched: 23, total: 62 })).toBe("الحلقات التي شاهدتَها: 23 من 62");
     // The arrows point the way the links sit in a right-to-left row: previous at the right.
     expect(ar("episode.previous", { number: 2 })).toBe("→ الحلقة 2");
     expect(ar("episode.next", { number: 4 })).toBe("الحلقة 4 ←");
