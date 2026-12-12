@@ -148,7 +148,7 @@ function MediaCard({
         <Card.Footer className="absolute bg-black/40 bottom-0 z-10 h-auto w-full overflow-hidden rounded-b-[14px] border-[#27272a] p-3 subpixel-antialiased backdrop-blur-sm backdrop-saturate-150">
           <div className="flex flex-col w-full">
             <div className="flex shrink  flex-row items-center gap-1">
-              <h4 className="text-white/90 basis-10/12 truncate inline-block font-medium text-lg">
+              <h4 dir="auto" className="text-white/90 basis-10/12 truncate inline-block font-medium text-lg">
                 {media.title}
               </h4>
               <span className="text-xs text-white/60 basis-2/12 cursor-pointer hover:text-white/90 transition-colors">

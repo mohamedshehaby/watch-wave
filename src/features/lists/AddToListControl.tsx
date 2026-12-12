@@ -98,8 +98,8 @@ export default function AddToListControl(media: LibraryMedia) {
                     <Checkbox.Control>
                       <Checkbox.Indicator />
                     </Checkbox.Control>
-                    <span className="min-w-0 flex-1 truncate">
-                      <bdi>{l.name}</bdi>
+                    <span dir="auto" className="min-w-0 flex-1 truncate">
+                      {l.name}
                     </span>
                     <span aria-hidden="true" className="text-sm text-muted">
                       {l.itemCount}
