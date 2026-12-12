@@ -64,7 +64,7 @@ async function SeasonView({
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
-          <h1 className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">
+          <h1 className="text-3xl font-bold text-ink in-[.dark]:drop-shadow-xl md:text-5xl">
             <bdi>{season.name}</bdi>
           </h1>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-ink/60">

@@ -136,6 +136,10 @@ describe("setThemeChoice and subscribeToTheme", () => {
     });
     setThemeChoice("light");
     expect(painted()).toEqual(expected("light"));
+    // The menu's checkmark and the next storage or system event must agree with what is on screen.
+    expect(readThemeChoice()).toBe("light");
     vi.restoreAllMocks();
+    setThemeChoice("dark");
+    expect(readThemeChoice()).toBe("dark");
   });
 });

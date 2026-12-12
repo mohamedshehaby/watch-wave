@@ -146,7 +146,7 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
         aria-expanded={rows.length > 0}
         aria-autocomplete="list"
         aria-activedescendant={activeOptionId}
-        className="h-11 w-full rounded-[8px] bg-surface-secondary px-3 text-base text-ink outline-none placeholder:text-ink-a40 focus:ring-1 focus:ring-ink/40 rtl:placeholder-shown:[direction:rtl]"
+        className="h-11 w-full rounded-[8px] bg-surface-secondary px-3 text-base text-ink outline-none placeholder:text-ink-a40 focus:ring-1 focus:ring-ink/40 in-[.light]:focus:ring-2 in-[.light]:focus:ring-focus rtl:placeholder-shown:[direction:rtl]"
       />
 
       <div role="status" aria-live="polite" className={isError ? "py-8 text-center text-sm text-ink/60" : "sr-only"}>

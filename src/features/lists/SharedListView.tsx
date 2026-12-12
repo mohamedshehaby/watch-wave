@@ -29,7 +29,7 @@ async function SharedListView({ token, page }: { token: string; page: number }) 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
       <div className="flex flex-col gap-2">
-        <h1 dir="auto" className="break-words text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">{list.name}</h1>
+        <h1 dir="auto" className="break-words text-3xl font-bold text-ink in-[.dark]:drop-shadow-xl md:text-5xl">{list.name}</h1>
         <p className="text-muted">{t("summary", { count: list.total })}</p>
         {ownListId && (
           <p className="text-sm text-muted">

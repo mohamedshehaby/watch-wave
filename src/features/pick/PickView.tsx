@@ -99,7 +99,7 @@ async function PickView({ query }: { query: PickQuery }) {
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">{t("heading")}</h1>
+      <h1 className="text-3xl font-bold text-ink in-[.dark]:drop-shadow-xl md:text-5xl">{t("heading")}</h1>
       {/* Up to 200 titles to look up, slow only while TMDB's answers are not cached yet. */}
       <Suspense fallback={<p className="py-16 text-center text-ink/60">{t("loading")}</p>}>
         <PickResults query={query} prefs={withServices(prefsOf(user))} />

@@ -50,7 +50,7 @@ function EpisodeCard({
             <h3 dir="auto" className="truncate text-lg font-medium text-ink/90">{episode.name}</h3>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink/60">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink/60 in-[.light]:text-ink/70">
             {airDate && <span>{airDate}</span>}
             {episode.runtime ? <span>{t("runtime", { minutes: episode.runtime })}</span> : null}
             {episode.rating > 0 && (

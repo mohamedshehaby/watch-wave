@@ -74,6 +74,8 @@ describe("ThemeSwitcher", () => {
   it("shows the stored choice as checked", async () => {
     window.localStorage.setItem(THEME_KEY, "light");
     render(<ThemeSwitcher />);
+    // Heard on the closed button too, as its description; its name stays "Theme".
+    expect(screen.getByRole("button", { name: "Theme" })).toHaveAccessibleDescription("Light");
     await userEvent.setup().click(screen.getByRole("button", { name: "Theme" }));
     const menu = await screen.findByRole("menu", { name: "Theme" });
     expect(within(menu).getByRole("menuitemradio", { name: "Light" })).toHaveAttribute("aria-checked", "true");

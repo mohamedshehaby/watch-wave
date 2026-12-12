@@ -25,8 +25,12 @@ export function resolveTheme(choice: ThemeChoice, systemDark: boolean): Theme {
  */
 export const THEME_SCRIPT = `(function(){try{var c=localStorage.getItem("${THEME_KEY}"),t=c==="light"?"light":c==="system"?(matchMedia("${SYSTEM_DARK}").matches?"dark":"light"):"dark",e=document.documentElement;e.classList.remove("dark","light");e.classList.add(t);e.setAttribute("data-theme",t);e.style.colorScheme=t}catch(_){}})()`;
 
+// A choice that could not be stored (private mode, storage full): it holds until the page is left.
+let unsaved: ThemeChoice | null = null;
+
 /** The stored choice; dark when storage is unavailable (private mode, blocked cookies). */
 export function readThemeChoice(): ThemeChoice {
+  if (unsaved) return unsaved;
   try {
     return parseTheme(window.localStorage.getItem(THEME_KEY));
   } catch {
@@ -54,8 +58,9 @@ const listeners = new Set<() => void>();
 export function setThemeChoice(choice: ThemeChoice): void {
   try {
     window.localStorage.setItem(THEME_KEY, choice);
+    unsaved = null;
   } catch {
-    // Not stored: the choice still holds until the next page load.
+    unsaved = choice;
   }
   paintTheme(choice);
   listeners.forEach((listener) => listener());

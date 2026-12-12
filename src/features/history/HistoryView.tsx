@@ -13,7 +13,7 @@ import { buildHistoryDays, HISTORY_DAYS, HISTORY_MAX_SHOWS, parseHistoryYear } f
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { yearOptions } from "@/lib/stats";
 
-const TITLE = "text-3xl font-bold text-ink drop-shadow-xl md:text-5xl";
+const TITLE = "text-3xl font-bold text-ink in-[.dark]:drop-shadow-xl md:text-5xl";
 const PANEL = "flex flex-col items-center gap-4 rounded-[14px] bg-surface px-6 py-16 text-center";
 const BUTTON = "rounded-full bg-accent px-5 py-2 text-sm font-medium text-white transition hover:opacity-90";
 /**

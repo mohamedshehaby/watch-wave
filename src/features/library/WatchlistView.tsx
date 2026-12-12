@@ -24,7 +24,7 @@ import WatchlistTabBar from "./WatchlistTabBar";
 function Shell({ heading, children }: { heading: string; children: React.ReactNode }) {
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">{heading}</h1>
+      <h1 className="text-3xl font-bold text-ink in-[.dark]:drop-shadow-xl md:text-5xl">{heading}</h1>
       {children}
     </Container>
   );

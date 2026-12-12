@@ -55,10 +55,12 @@ function ThemeSwitcher({ className, showLabel = false }: { className?: string; s
   // The server and the hydrating render say "dark"; the stored choice arrives right after, and only the menu's
   // checkmark (closed until a click) depends on it.
   const choice = React.useSyncExternalStore(subscribeToTheme, readThemeChoice, serverChoice);
+  const choiceId = React.useId();
 
   return (
     <Dropdown isOpen={isOpen} onOpenChange={setIsOpen}>
       <Button
+        aria-describedby={choiceId}
         aria-label={t("label")}
         className={cn(
           "h-8 min-w-8 shrink-0 gap-2 rounded-[8px] bg-transparent px-0 text-sm font-normal text-ink/80 hover:bg-transparent hover:opacity-80 md:h-8",
@@ -71,6 +73,10 @@ function ThemeSwitcher({ className, showLabel = false }: { className?: string; s
       >
         <ThemeGlyph />
         {showLabel && <span aria-hidden="true">{t("label")}</span>}
+        {/* The name stays "Theme"; the current choice is the button's description, heard without opening the menu. */}
+        <span className="sr-only" id={choiceId}>
+          {t(choice)}
+        </span>
       </Button>
 
       <DropdownBackdrop isOpen={isOpen} />

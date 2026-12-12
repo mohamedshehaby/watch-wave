@@ -132,7 +132,7 @@ async function EpisodeView({
               bdi: (chunks) => <bdi>{chunks}</bdi>,
             })}
           </span>
-          <h1 className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">
+          <h1 className="text-3xl font-bold text-ink in-[.dark]:drop-shadow-xl md:text-5xl">
             <bdi>{episode.name}</bdi>
           </h1>
 

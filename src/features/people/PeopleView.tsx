@@ -14,7 +14,7 @@ async function PeopleView({ page }: { page: number }) {
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">{t("heading")}</h1>
+      <h1 className="text-3xl font-bold text-ink in-[.dark]:drop-shadow-xl md:text-5xl">{t("heading")}</h1>
       <PeopleGrid people={people} />
     </Container>
   );

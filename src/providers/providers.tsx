@@ -5,7 +5,7 @@ import { Spinner, Toast } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import ReactQueryProvider from "@/providers/ReactQueryProvider";
 import { AriaRouterProvider } from "@/providers/AriaRouterProvider";
-import { paintTheme, readThemeChoice } from "@/lib/theme";
+import { paintTheme, readThemeChoice, THEME_SCRIPT } from "@/lib/theme";
 
 /**
  * HeroUI's default toast, with its English close button ("Close") and loading spinner ("Loading") named
@@ -34,6 +34,21 @@ export function ToastProvider() {
         );
       }}
     </Toast.Provider>
+  );
+}
+
+/**
+ * The no-flash script for `<head>`. In the server's HTML it is a real script and runs before first paint. When React
+ * builds the document in the browser instead (a 404), a script it creates never runs and React says so in the dev
+ * console; there it is typed as inert data, and the layout effect below does the painting.
+ */
+export function ThemeScript() {
+  return (
+    <script
+      dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
+      suppressHydrationWarning
+      type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
+    />
   );
 }
 

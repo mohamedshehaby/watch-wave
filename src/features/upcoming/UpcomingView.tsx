@@ -51,7 +51,7 @@ function Section({ title, episodes }: { title: string; episodes: UpcomingEpisode
                       <span dir="auto" className="truncate text-sm font-medium text-ink/90">
                         {e.showTitle}
                       </span>
-                      <span className="truncate text-xs text-ink/60">
+                      <span className="truncate text-xs text-ink/60 in-[.light]:text-ink/70">
                         {e.name
                           ? t.rich("episodeNamed", {
                               season: e.seasonNumber,
@@ -97,7 +97,7 @@ async function UpcomingView() {
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">{t("heading")}</h1>
+      <h1 className="text-3xl font-bold text-ink in-[.dark]:drop-shadow-xl md:text-5xl">{t("heading")}</h1>
       {feed && <CalendarFeedControl token={feed.token} />}
       {recent.length + thisWeek.length + later.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center text-ink/60">

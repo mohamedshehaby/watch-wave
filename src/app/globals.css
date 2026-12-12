@@ -114,8 +114,8 @@
  * Light theme. HeroUI v3's own light tokens (node_modules/@heroui/styles/dist/themes/default/variables.css, in the
  * `theme` layer) apply as they are: white surfaces, `--background` oklch(0.9702 0 0), eclipse text. Only what the
  * app adds or pins is declared here. The accent stays Netflix red through `:root` above.
- * Contrast on the white page: ink 17.9:1, ink-200 14.9, ink-300 10.4, ink-soft 10.4, ink-muted 7.8, ink-dim 4.8,
- * ink-faint 4.7, ink-a50 6.2, ink-a40 5.0, ink-a30 3.4 (disabled and decorative text only); `text-ink/60` is 4.7,
+ * Contrast on the white page: ink 17.9:1, ink-200 14.9, ink-300 10.4, ink-soft 10.4, ink-muted 7.8, ink-dim 5.9,
+ * ink-faint 5.3, ink-a50 6.2, ink-a40 5.0, ink-a30 3.4 (disabled and decorative text only); `text-ink/60` is 4.7,
  * `/70` 6.7, `/80` 9.6, `/90` 13.6. An `ink/NN` below 60 is for borders, tints and icons, never text.
  */
 .light,
@@ -129,12 +129,16 @@
   --ink-300: #3f3f46;
   --ink-soft: #404040;
   --ink-muted: #525252;
-  --ink-dim: #71717a;
-  --ink-faint: #737373;
+  --ink-dim: #63636b;
+  --ink-faint: #6b6b6b;
   --default-strong: #d4d4d8;
   --field-invalid: #fee7ef;
-  --chart-movies: #8a3324; /* 8.1:1 on the page, 1.7:1 against the accent beside it (dark pair: 1.7:1) */
+  --chart-movies: #1e40af; /* 8.7:1 on the page; blue, so it does not depend on telling two reds apart beside the accent */
   --star: #a16207; /* 4.9:1 on the page; yellow-500 is 1.9:1 there */
+
+  /* HeroUI's light `--muted` (#71717a) is 4.8:1 only on pure white: 4.2 on a field, 4.1 on the tab track. This is
+     5.9 on white, 5.1 on surface-secondary, 4.9 on the tab track. Labels, placeholders, unselected tabs. */
+  --muted: #63636b;
 
   /* HeroUI's light status colours are too pale as TEXT on white (`text-danger` 3.6:1, `text-warning` 2.0:1). */
   --danger: #c20e4d; /* 6.1:1 on the page, and under the white label of a danger button */

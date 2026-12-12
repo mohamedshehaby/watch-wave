@@ -72,10 +72,10 @@ function Section({ title, items }: { title: string; items: FeedItem[] }) {
                     </div>
                     <div className="flex min-w-0 flex-col">
                       <span dir="auto" className="truncate text-sm font-medium text-ink/90">{item.title}</span>
-                      <span className="truncate text-xs text-ink/60">
+                      <span className="truncate text-xs text-ink/60 in-[.light]:text-ink/70">
                         {t("row", { type: item.mediaType, date: airDateLabel(item.date, locale) })}
                       </span>
-                      <span className="truncate text-xs text-ink/60">
+                      <span className="truncate text-xs text-ink/60 in-[.light]:text-ink/70">
                         <Reasons reasons={item.reasons} />
                       </span>
                     </div>

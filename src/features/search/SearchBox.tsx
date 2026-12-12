@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
 export const SEARCH_SHELL_CLASSES =
-  "flex h-10 items-center gap-2 rounded-[8px] bg-surface-secondary px-3 focus-within:ring-1 focus-within:ring-ink/40";
+  "flex h-10 items-center gap-2 rounded-[8px] bg-surface-secondary px-3 focus-within:ring-1 focus-within:ring-ink/40 in-[.light]:focus-within:ring-2 in-[.light]:focus-within:ring-focus";
 
 /**
  * Same outer shell/sizing as the real box, but non-interactive: this is what

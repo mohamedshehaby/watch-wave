@@ -104,14 +104,18 @@ function PickCard({ titles, empty }: { titles: PickTitle[]; empty: React.ReactNo
           <Link className="button button--tertiary" href={mediaHref(current)}>
             {t("details")}
           </Link>
-          <StatusControls
-            key={pickKey(current)}
-            mediaType={current.mediaType}
-            tmdbId={current.id}
-            title={current.title}
-            posterPath={current.posterPath}
-            initialStatus="watchlist"
-          />
+          {/* StatusControls is styled for a hero picture (translucent black, white icon). On the light card that is a
+              mid grey on which the red "on your watchlist" icon disappears, so the buttons go solid dark there. */}
+          <div className="contents in-[.light]:[&>button]:bg-[#18181b] in-[.light]:[&>button]:hover:bg-black">
+            <StatusControls
+              key={pickKey(current)}
+              mediaType={current.mediaType}
+              tmdbId={current.id}
+              title={current.title}
+              posterPath={current.posterPath}
+              initialStatus="watchlist"
+            />
+          </div>
           {isOnly && <p className="text-sm text-ink/60">{t("onlyOne")}</p>}
         </div>
       </div>

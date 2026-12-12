@@ -32,7 +32,7 @@ function WatchlistTabBar({
               {counts[item.id] !== undefined && (
                 <>
                   {" "}
-                  <span className="text-ink/60">{counts[item.id]}</span>
+                  <span className="text-ink/60 in-[.light]:text-ink/70">{counts[item.id]}</span>
                 </>
               )}
               <Tabs.Indicator />

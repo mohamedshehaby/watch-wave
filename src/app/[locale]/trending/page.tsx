@@ -46,7 +46,7 @@ export default async function TrendingPage({
   // Spec §3.3: an unknown type/window falls back to the default, never 404s.
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">{t("title")}</h1>
+      <h1 className="text-3xl font-bold text-ink in-[.dark]:drop-shadow-xl md:text-5xl">{t("title")}</h1>
       <TrendingView
         type={isTrendingType(type) ? type : DEFAULT_TRENDING_TYPE}
         window={isTrendingWindow(window) ? window : DEFAULT_TRENDING_WINDOW}
