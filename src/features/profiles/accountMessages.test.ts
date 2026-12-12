@@ -31,4 +31,14 @@ describe("account messages", () => {
     expect(en("client.name.save")).toBe("Save");
     expect(en("client.whereToWatch.save")).toBe("Save country and services");
   });
+
+  it("names the security buttons unlike any other button on the page", () => {
+    const security = ["client.security.change.submit", "client.security.set.submit", "client.security.everywhere.button"] as const;
+    expect(security.map((key) => en(key))).toEqual(["Change password", "Set password", "Sign out everywhere"]);
+    const others = ["client.name.save", "client.whereToWatch.save", "client.danger.signOut", "client.danger.delete"] as const;
+    for (const t of [en, ar]) {
+      const labels = [...security, ...others].map((key) => t(key));
+      expect(new Set(labels).size).toBe(labels.length);
+    }
+  });
 });

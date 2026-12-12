@@ -70,6 +70,8 @@ const MINUTE = 60 * 1000;
  * - 150 import batches / hour: one 10,000-row file (100 batches), its retry pass and a smaller file; a batch
  *   is at most 100 rows and 200 TMDB lookups, so one account causes at most 30,000 TMDB calls an hour.
  * - 20 exports / hour: a whole-library read is the heaviest query a user can ask for.
+ * - 10 password changes / hour: every attempt, right or wrong, so a stolen session cannot guess the current
+ *   password faster than sign-in allows.
  * Every window must stay within THROTTLE_RETENTION_MS, which is what the pruning keeps.
  */
 export const AUTH_LIMITS = {
@@ -78,6 +80,7 @@ export const AUTH_LIMITS = {
   signUpPerIp: { limit: 10, windowMs: HOUR },
   importPerUser: { limit: 150, windowMs: HOUR },
   exportPerUser: { limit: 20, windowMs: HOUR },
+  passwordPerUser: { limit: 10, windowMs: HOUR },
 } as const;
 const THROTTLE_RETENTION_MS = HOUR;
 
@@ -179,4 +182,9 @@ export function allowImportBatch(userId: string): Promise<boolean> {
 /** Records one library export for the user, or refuses it at the hourly limit. A database error throws. */
 export function allowExport(userId: string): Promise<boolean> {
   return consume([{ key: userKey("export-user", userId), ...AUTH_LIMITS.exportPerUser }]);
+}
+
+/** Records one change-password attempt for the user, or refuses it at the hourly limit. A database error throws. */
+export function allowPasswordChange(userId: string): Promise<boolean> {
+  return consume([{ key: userKey("password-user", userId), ...AUTH_LIMITS.passwordPerUser }]);
 }
