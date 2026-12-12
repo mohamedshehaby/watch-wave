@@ -6,7 +6,7 @@ import { Tooltip } from "@heroui/react";
 export default function EstimateMark({ note }: { note: string }) {
   return (
     <Tooltip delay={0}>
-      <Tooltip.Trigger aria-label={note} className="mr-0.5 cursor-help rounded-sm">
+      <Tooltip.Trigger aria-label={note} className="me-0.5 cursor-help rounded-sm">
         <span aria-hidden="true">~</span>
       </Tooltip.Trigger>
       {/* HeroUI's tooltip breaks anywhere (break-all); a sentence should wrap between words. */}

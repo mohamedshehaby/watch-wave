@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import Container from "@/components/Container";
+import { useTranslations } from "next-intl";
 
 export default function HistoryError({
   error,
@@ -9,19 +10,22 @@ export default function HistoryError({
   error: Error & { digest?: string };
   retry: () => void;
 }) {
+  const t = useTranslations("stats.client.errors");
+  const common = useTranslations("common.actions");
+
   useEffect(() => {
     console.error(error);
   }, [error]);
 
   return (
     <Container className="flex flex-col items-center gap-4 pt-32 text-center">
-      <p className="text-xl text-white">Could not load your history right now.</p>
+      <p className="text-xl text-white">{t("history")}</p>
       <button
         type="button"
         onClick={retry}
         className="rounded-full bg-accent px-5 py-2 text-sm font-medium text-white transition hover:opacity-90"
       >
-        Try again
+        {common("tryAgain")}
       </button>
     </Container>
   );

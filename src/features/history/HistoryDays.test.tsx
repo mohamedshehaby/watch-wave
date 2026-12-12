@@ -1,6 +1,6 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 
 const m = vi.hoisted(() => ({ show: vi.fn() }));
 vi.mock("@/lib/tmdb/series", () => ({ getTvShowDetails: m.show }));
@@ -84,5 +84,22 @@ describe("HistoryDays while the names load", () => {
     expect(newest.getByRole("link", { name: "The Matrix" })).toBeTruthy();
     expect(screen.queryByText("Unknown series")).toBeNull();
     expect(m.show).not.toHaveBeenCalled();
+  });
+});
+
+describe("the line under a capped day", () => {
+  const capped = (more: number) =>
+    buildHistoryDays(
+      [{ day: "2026-12-10", titles: more + 1, shows: 0 }],
+      [{ day: "2026-12-10", mediaType: "movie", tmdbId: 603, title: "The Matrix", posterPath: null, at: at("2026-12-10T10:00:00Z") }],
+      [],
+    );
+
+  it("counts what the day left out, ungrouped as before", () => {
+    render(<HistoryDays days={capped(1)} shows={new Map()} />);
+    expect(screen.getByText("1 more that day")).toBeTruthy();
+    cleanup();
+    render(<HistoryDays days={capped(2980)} shows={new Map()} />);
+    expect(screen.getByText("2980 more that day")).toBeTruthy();
   });
 });

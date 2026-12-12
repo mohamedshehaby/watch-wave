@@ -1,5 +1,7 @@
 import React from "react";
+import { getTranslations } from "next-intl/server";
 import Heading from "@/components/Heading";
+import CapNoteLine from "@/features/stats/CapNoteLine";
 import GenreBars from "@/features/stats/GenreBars";
 import { capNote, genreTitles, rankGenres, type FetchPlan } from "@/lib/stats";
 import type { StatsDetails } from "@/lib/tmdb/statsDetails";
@@ -14,12 +16,12 @@ export default async function GenresSection({ plan, details }: { plan: FetchPlan
     return null;
   }
   if (titles.length === 0) return null;
-  const note = capNote(plan);
+  const t = await getTranslations("stats.page");
   return (
     <section className="flex flex-col gap-4">
-      <Heading as="h2">Favorite genres</Heading>
+      <Heading as="h2">{t("favoriteGenres")}</Heading>
       <GenreBars genres={rankGenres(titles)} titles={titles.length} />
-      {note && <p className="text-sm text-muted">{note}</p>}
+      <CapNoteLine note={capNote(plan)} />
     </section>
   );
 }

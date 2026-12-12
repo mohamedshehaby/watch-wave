@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { Label, ListBox, Select } from "@heroui/react";
 import { nextHistoryHref, nextStatsHref } from "@/lib/stats";
@@ -17,14 +18,15 @@ export default function YearSelect({
   route?: "stats" | "history";
 }) {
   const router = useRouter();
-  const options = [{ id: "all", label: "All time" }, ...years.map((y) => ({ id: String(y), label: String(y) }))];
+  const t = useTranslations("stats.client.year");
+  const options = [{ id: "all", label: t("allTime") }, ...years.map((y) => ({ id: String(y), label: String(y) }))];
 
   return (
     <div data-filter="year" className="w-[150px]">
       <Select
         className="w-full"
         value={value}
-        placeholder="Year"
+        placeholder={t("label")}
         onChange={(next) => {
           // HeroUI's Select onChange hands back `Key | Key[] | null`.
           const key = Array.isArray(next) ? next[0] : next;
@@ -32,7 +34,7 @@ export default function YearSelect({
           router.push(route === "history" ? nextHistoryHref(String(key)) : nextStatsHref(String(key), currentYear));
         }}
       >
-        <Label>Year</Label>
+        <Label>{t("label")}</Label>
         <Select.Trigger>
           <Select.Value />
           <Select.Indicator />

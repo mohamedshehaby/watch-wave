@@ -41,10 +41,18 @@ export function historyDayLabel(day: string, locale: Locale): string {
 /** One unbroken run in one season; the unique key on EpisodeWatch means a run of n numbers has n rows. */
 const isRun = (row: HistoryShowRow) => row.seasons === 1 && row.last - row.first + 1 === row.episodes;
 
-/** "S2 E3", "S2 E3-E5" for one unbroken run in one season, otherwise "6 episodes". */
-export function episodesLabel(row: HistoryShowRow): string {
-  if (!isRun(row)) return `${row.episodes} episodes`;
-  return row.episodes === 1 ? `S${row.season} E${row.first}` : `S${row.season} E${row.first}-E${row.last}`;
+/** What an episode row says: one episode, one unbroken run in one season, or just how many. */
+export type EpisodesLabel =
+  | { kind: "episode"; season: number; episode: number }
+  | { kind: "run"; season: number; first: number; last: number }
+  | { kind: "count"; episodes: number };
+
+/** "S2 E3", "S2 E3-E5" for one unbroken run in one season, otherwise "6 episodes": as a value, not a sentence. */
+export function episodesLabel(row: HistoryShowRow): EpisodesLabel {
+  if (!isRun(row)) return { kind: "count", episodes: row.episodes };
+  return row.episodes === 1
+    ? { kind: "episode", season: row.season, episode: row.first }
+    : { kind: "run", season: row.season, first: row.first, last: row.last };
 }
 
 /** A single episode links to its page; anything else to the title. */
@@ -56,9 +64,6 @@ export function entryHref(entry: HistoryEntry): string {
     ? paths.episode(entry.showId, entry.season, entry.first)
     : paths.seriesDetails(entry.showId);
 }
-
-/** The line under a day whose rows were capped. */
-export const moreLabel = (more: number) => (more === 1 ? "1 more that day" : `${more} more that day`);
 
 /** Puts the page's rows under their days (newest day first, newest row first) and counts what a day left out. */
 export function buildHistoryDays(

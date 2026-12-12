@@ -30,12 +30,15 @@ export default function PosterRow({ items }: { items: PosterItem[] }) {
                   <img alt="" src={src} className="size-full object-cover" />
                 )}
                 {item.rating !== undefined && (
-                  <div className="absolute left-1.5 top-1.5">
+                  <div className="absolute start-1.5 top-1.5">
                     <UserRatingBadge value={item.rating} />
                   </div>
                 )}
               </div>
-              <span className="truncate text-sm text-white">{item.title}</span>
+              {/* A stored or TMDB title can be in the other language: it sets its own direction. */}
+              <span dir="auto" className="truncate text-sm text-white">
+                {item.title}
+              </span>
               {item.caption && <span className="text-xs text-muted">{item.caption}</span>}
             </Link>
           </li>

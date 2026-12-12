@@ -1,1 +1,100 @@
-{}
+{
+  "meta": {
+    "stats": "Your stats",
+    "history": "Your history"
+  },
+  "client": {
+    "year": {
+      "label": "Year",
+      "allTime": "All time"
+    },
+    "errors": {
+      "stats": "Could not load your stats right now.",
+      "history": "Could not load your history right now."
+    }
+  },
+  "basis": "Based on when you marked titles as watched.",
+  "browseTrending": "Browse trending titles",
+  "nothingInYear": "Nothing marked in {year}.",
+  "seeAllTime": "See all time",
+  "listSeparator": ", ",
+  "page": {
+    "title": "Your stats",
+    "empty": "Mark a few titles as watched and rate them to see your stats.",
+    "seeHistory": "See your history",
+    "nothingYet": "Nothing marked yet.",
+    "yourRatings": "Your ratings",
+    "monthByMonth": "{year} month by month",
+    "favoriteGenres": "Favorite genres",
+    "topRated": "Your top-rated",
+    "mostWatchedSeries": "Most watched series"
+  },
+  "counts": {
+    "episodes": "{count, plural, one {{formatted} episode} other {{formatted} episodes}}",
+    "movies": "{count, plural, one {{formatted} movie} other {{formatted} movies}}"
+  },
+  "tiles": {
+    "hours": "Hours watched",
+    "hoursValue": "{formatted} h",
+    "days": "{count, plural, one {{formatted} day} other {{formatted} days}}",
+    "movies": "{count, plural, one {Movie} other {Movies}}",
+    "episodes": "{count, plural, one {Episode} other {Episodes}}",
+    "seriesStarted": "Series started",
+    "seriesFinished": "{formatted} finished",
+    "ratings": "{count, plural, one {Rating} other {Ratings}}",
+    "favorites": "{count, plural, one {Favorite} other {Favorites}}"
+  },
+  "hours": {
+    "estimatedEpisodes": "{formatted} of {total, plural, one {{totalFormatted} episode} other {{totalFormatted} episodes}}",
+    "estimatedMovies": "{formatted} of {total, plural, one {{totalFormatted} movie} other {{totalFormatted} movies}}",
+    "estimate": "{count, plural, one {Estimated: {parts} uses an average runtime.} other {Estimated: {parts} use an average runtime.}}",
+    "missing": "{count, plural, one {{parts} had no runtime and is not counted.} other {{parts} had no runtime and are not counted.}}",
+    "failed": "{count, plural, one {{parts} could not be loaded and is not counted.} other {{parts} could not be loaded and are not counted.}}"
+  },
+  "capNote": {
+    "both": "Based on your {movies, plural, other {{moviesFormatted} most recent movies}} and {shows, plural, other {{showsFormatted} most recent series}}.",
+    "movies": "Based on your {movies, plural, other {{moviesFormatted} most recent movies}}.",
+    "series": "Based on your {shows, plural, other {{showsFormatted} most recent series}}."
+  },
+  "genres": {
+    "other": "Other",
+    "textItem": "{name} ({formatted})",
+    "summaryItem": "{name} {formatted}",
+    "summary": "Favorite genres by titles: {list}{more, plural, =0 {} other {, and {moreFormatted} more}}.",
+    "barTitle": "{name}: {count, plural, one {{formatted} title} other {{formatted} titles}}",
+    "caption": "Titles per genre",
+    "genre": "Genre",
+    "titles": "Titles"
+  },
+  "ratings": {
+    "bin": "{score}: {count, plural, one {{formatted} rating} other {{formatted} ratings}}",
+    "average": "Average {mean} · {count, plural, one {{formatted} rating} other {{formatted} ratings}}",
+    "summary": "Your ratings from 1 to 10: most often {modes} ({max, plural, one {{maxFormatted} rating} other {{maxFormatted} ratings}}{tied, select, yes { each} other {}}), average {mean} across {total, plural, one {{totalFormatted} rating} other {{totalFormatted} ratings}}.",
+    "caption": "Ratings per score",
+    "score": "Score",
+    "ratings": "Ratings"
+  },
+  "months": {
+    "allIn": "All in {month}: {counts}.",
+    "summary": "Episodes and movies marked in {year} by month: {active, plural, one {{activeFormatted} active month} other {{activeFormatted} active months}}, busiest {month} with {counts}.",
+    "legend": "Legend",
+    "episodes": "Episodes",
+    "movies": "Movies",
+    "barTitle": "{month}: {counts}",
+    "barTitleEmpty": "{month}: nothing",
+    "caption": "Episodes and movies per month",
+    "month": "Month"
+  },
+  "history": {
+    "title": "Your history",
+    "empty": "Mark a movie, a series or an episode as watched to start your history.",
+    "movie": "Movie",
+    "series": "Series",
+    "unknownSeries": "Unknown series",
+    "unnamedSeries": "Series",
+    "episode": "S{season} E{episode}",
+    "episodeRun": "S{season} E{first}-E{last}",
+    "episodeCount": "{count, plural, one {{formatted} episode} other {{formatted} episodes}}",
+    "more": "{count, plural, one {{formatted} more that day} other {{formatted} more that day}}"
+  }
+}

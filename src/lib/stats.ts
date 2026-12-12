@@ -1,3 +1,5 @@
+import { intlLocale } from "@/i18n/format";
+import type { Locale } from "@/i18n/routing";
 import { paths } from "@/app/paths";
 
 // Pure rules behind /stats. Every count is per user; a year is a UTC calendar year, applied to the
@@ -62,15 +64,18 @@ export type Hours = {
   failedEpisodes: number;
 };
 
-export const formatCount = (n: number) => new Intl.NumberFormat("en-US").format(n);
-export const plural = (n: number, word: string) => `${formatCount(n)} ${word}${n === 1 ? "" : "s"}`;
-/** "a", "a and b", "a, b and c". */
-export const joinAnd = (items: string[]) =>
-  items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
-export const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-] as const;
+// No sentence is built here: the rules return numbers and kinds, and the stats components turn them into
+// messages (src/lib must not import next-intl).
+export const formatCount = (n: number, locale: Locale) => new Intl.NumberFormat(intlLocale(locale)).format(n);
+/** "a", "a and b", "a, b and c" (English keeps its wording without a serial comma); Arabic through `Intl`. */
+export const joinAnd = (items: string[], locale: Locale) => {
+  if (items.length < 2) return items[0] ?? "";
+  if (locale !== "en") return new Intl.ListFormat(intlLocale(locale), { type: "conjunction" }).format(items);
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+};
+/** The name of month 0-11, in UTC so the server's time zone never shifts it. */
+export const monthName = (month: number, locale: Locale, width: "long" | "short" | "narrow" = "long") =>
+  new Date(Date.UTC(2024, month, 1)).toLocaleDateString(intlLocale(locale), { month: width, timeZone: "UTC" });
 const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
 const positive = (minutes: number | null | undefined) => (minutes && minutes > 0 ? minutes : null);
 const isMovie = (row: WatchedRow) => row.mediaType === "movie";
@@ -136,8 +141,11 @@ export function monthBuckets(rows: StatsRows): { episodes: number; movies: numbe
   return months;
 }
 
-/** Each title counts once per genre; ranked by title count, ties by name; past TOP_GENRES folded into "Other". */
-export function rankGenres(titles: string[][]): { name: string; count: number }[] {
+/**
+ * Each title counts once per genre; ranked by title count, ties by name; past TOP_GENRES folded into one
+ * last row marked `other` (its `name` is only a key: the component shows its own translated word).
+ */
+export function rankGenres(titles: string[][]): { name: string; count: number; other?: true }[] {
   const counts = new Map<string, number>();
   for (const genres of titles) for (const g of Array.from(new Set(genres))) counts.set(g, (counts.get(g) ?? 0) + 1);
   const ranked = Array.from(counts)
@@ -147,7 +155,7 @@ export function rankGenres(titles: string[][]): { name: string; count: number }[
   // Like every row, "Other" counts titles: one with two genres past the top counts once.
   const top = new Set(ranked.slice(0, TOP_GENRES).map((g) => g.name));
   const other = titles.filter((genres) => genres.some((g) => !top.has(g))).length;
-  return [...ranked.slice(0, TOP_GENRES), { name: "Other", count: other }];
+  return [...ranked.slice(0, TOP_GENRES), { name: "Other", count: other, other: true }];
 }
 
 /** One genre list per fetched title of the plan (a show both started and finished is one title). */
@@ -198,13 +206,14 @@ export function planFetches(rows: StatsRows): FetchPlan {
   };
 }
 
-/** "Based on your 200 most recent movies and 60 most recent series." when a cap left titles out, else null. */
-export function capNote(plan: FetchPlan, seriesOnly = false): string | null {
-  const parts = [
-    !seriesOnly && plan.totals.movies > plan.movies.length && `${formatCount(plan.movies.length)} most recent movies`,
-    plan.totals.shows > plan.shows.length && `${formatCount(plan.shows.length)} most recent series`,
-  ].filter((part): part is string => typeof part === "string");
-  return parts.length ? `Based on your ${joinAnd(parts)}.` : null;
+/** How many movies and series the TMDB-backed sections are based on, when a cap left titles out. */
+export type CapNote = { movies: number | null; shows: number | null };
+
+/** The caps that left titles out ("Based on your 200 most recent movies and 60 most recent series."), else null. */
+export function capNote(plan: FetchPlan, seriesOnly = false): CapNote | null {
+  const movies = !seriesOnly && plan.totals.movies > plan.movies.length ? plan.movies.length : null;
+  const shows = plan.totals.shows > plan.shows.length ? plan.shows.length : null;
+  return movies === null && shows === null ? null : { movies, shows };
 }
 
 /**
@@ -276,29 +285,30 @@ export function computeHours(rows: StatsRows, plan: FetchPlan, fetched: Fetched)
   return out;
 }
 
-/** The estimate part of the "~" explanation, or null when no counted minute is estimated. */
-export function estimateNote(h: Hours): string | null {
-  const parts = [
-    h.estimatedEpisodes && `${formatCount(h.estimatedEpisodes)} of ${plural(h.episodes, "episode")}`,
-    h.estimatedMovies && `${formatCount(h.estimatedMovies)} of ${plural(h.movies, "movie")}`,
-  ].filter(Boolean);
-  if (!parts.length) return null;
-  const one = h.estimatedEpisodes + h.estimatedMovies === 1;
-  return `Estimated: ${parts.join(" and ")} ${one ? "uses" : "use"} an average runtime.`;
-}
-
-const notCounted = (movies: number, episodes: number, why: string): string | null => {
-  const parts = [movies && plural(movies, "movie"), episodes && plural(episodes, "episode")].filter(Boolean);
-  if (!parts.length) return null;
-  return `${parts.join(" and ")} ${why} and ${movies + episodes === 1 ? "is" : "are"} not counted.`;
+export type NotCounted = { movies: number; episodes: number };
+/**
+ * Why the hours are not exact, as numbers for the component's messages. `estimate` and `failed` explain the
+ * "~"; `missing` (TMDB returned the title without any runtime) only joins them in the muted line.
+ */
+export type HoursNotes = {
+  /** Rows counted with an average runtime, out of all the period's rows of that kind. */
+  estimate: { episodes: number; ofEpisodes: number; movies: number; ofMovies: number } | null;
+  failed: NotCounted | null;
+  missing: NotCounted | null;
 };
-export const missingNote = (h: Hours) => notCounted(h.missingMovies, h.missingEpisodes, "had no runtime");
-export const failedNote = (h: Hours) => notCounted(h.failedMovies, h.failedEpisodes, "could not be loaded");
 
-/** `approx` explains the "~" (estimates, failed lookups); `line` holds every note, for the muted line. */
-export function hoursNotes(h: Hours): { approx: string | null; line: string | null } {
-  const approx = [estimateNote(h), failedNote(h)].filter(Boolean).join(" ") || null;
-  return { approx, line: [approx, missingNote(h)].filter(Boolean).join(" ") || null };
+const notCounted = (movies: number, episodes: number): NotCounted | null =>
+  movies + episodes > 0 ? { movies, episodes } : null;
+
+export function hoursNotes(h: Hours): HoursNotes {
+  return {
+    estimate:
+      h.estimatedEpisodes + h.estimatedMovies > 0
+        ? { episodes: h.estimatedEpisodes, ofEpisodes: h.episodes, movies: h.estimatedMovies, ofMovies: h.movies }
+        : null,
+    failed: notCounted(h.failedMovies, h.failedEpisodes),
+    missing: notCounted(h.missingMovies, h.missingEpisodes),
+  };
 }
 
 /** Whole hours, rounded down; days only above 48 hours. */
