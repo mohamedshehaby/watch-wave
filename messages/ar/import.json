@@ -17,7 +17,7 @@
       "kind": "{target, select, ratings {تقييمات {source}} watched {مشاهدات {source}} watchlist {قائمة مشاهدة {source}} other {قائمة {source}}}",
       "titles": "{count, plural, zero {لا أعمال} one {عمل واحد} two {عملان} few {{formatted} أعمال} many {{formatted} عملًا} other {{formatted} عمل}}",
       "episodesSkipped": "{count, plural, zero {لم تُتخطَّ أي حلقة} one {تم تخطي حلقة واحدة} two {تم تخطي حلقتين} few {تم تخطي {formatted} حلقات} many {تم تخطي {formatted} حلقة} other {تم تخطي {formatted} حلقة}}",
-      "notTitlesSkipped": "{count, plural, zero {لم يُتخطَّ أي صف} one {تم تخطي صف واحد لا يخص فيلمًا أو مسلسلًا} two {تم تخطي صفين لا يخصان فيلمًا أو مسلسلًا} few {تم تخطي {formatted} صفوف لا تخص فيلمًا أو مسلسلًا} many {تم تخطي {formatted} صفًا لا تخص فيلمًا أو مسلسلًا} other {تم تخطي {formatted} صف لا تخص فيلمًا أو مسلسلًا}}",
+      "notTitlesSkipped": "{count, plural, zero {لم يُتخطَّ أي صف} one {تم تخطي صف واحد لا يخص فيلمًا أو مسلسلًا} two {تم تخطي صفين لا يخصان فيلمًا أو مسلسلًا} few {تم تخطي {formatted} صفوف لا تخص فيلمًا أو مسلسلًا} many {تم تخطي {formatted} صفًا لا يخص فيلمًا أو مسلسلًا} other {تم تخطي {formatted} صف لا يخص فيلمًا أو مسلسلًا}}",
       "unreadableRows": "{count, plural, zero {لا صفوف تعذّرت قراءتها} one {تعذّرت قراءة صف واحد} two {تعذّرت قراءة صفين} few {تعذّرت قراءة {formatted} صفوف} many {تعذّرت قراءة {formatted} صفًا} other {تعذّرت قراءة {formatted} صف}}",
       "importAs": "استيراد إلى",
       "choose": "اختر",
@@ -28,7 +28,7 @@
     "refusals": {
       "unknown": "هذا ليس ملف تصدير من IMDb أو Letterboxd. استخدم الملف الأصلي، لا نسخة أُعيد حفظها في برنامج جداول بيانات.",
       "zip": "هذا ملف ZIP من Letterboxd. فُكّ ضغطه (بالنقر المزدوج) واختر ملفات CSV التي بداخله.",
-      "letterboxdOther": "استخدم الملفات ratings.csv و watched.csv و watchlist.csv بدلًا منه.",
+      "letterboxdOther": "استخدم الملفات ratings.csv وwatched.csv وwatchlist.csv بدلًا منه.",
       "empty": "لا توجد أعمال في هذا الملف.",
       "tooManyRows": "عدد صفوف الملف {rows}، والحد الأقصى 10,000 صف لكل ملف. قسّمه واستورد كل جزء على حدة.",
       "tooBig": "حجم هذا الملف يتجاوز 10 ميغابايت. قسّمه واستورد كل جزء على حدة.",
@@ -45,7 +45,7 @@
       "minutesLeft": "{count, plural, zero {بقي أقل من دقيقة} one {بقيت دقيقة واحدة تقريبًا} two {بقيت دقيقتان تقريبًا} few {بقيت {formatted} دقائق تقريبًا} many {بقيت {formatted} دقيقة تقريبًا} other {بقيت {formatted} دقيقة تقريبًا}}",
       "retrying": "{count, plural, zero {لا أعمال لإعادة التحقق منها} one {إعادة التحقق من عمل واحد بعد 10 ثوانٍ} two {إعادة التحقق من عملين بعد 10 ثوانٍ} few {إعادة التحقق من {formatted} أعمال بعد 10 ثوانٍ} many {إعادة التحقق من {formatted} عملًا بعد 10 ثوانٍ} other {إعادة التحقق من {formatted} عمل بعد 10 ثوانٍ}}",
       "stop": "إيقاف",
-      "stopping": "سيتوقف بعد هذه الدفعة..."
+      "stopping": "سيتوقف الاستيراد بعد هذه الدفعة..."
     },
     "pause": {
       "stoppedTitle": "توقف الاستيراد",
@@ -103,9 +103,9 @@
         "unreadable": "تعذّرت قراءة الصف",
         "failed": "تعذّر التحقق: TMDB لم يستجب"
       },
-      "showing": "عرض أول {shown} من {total}.",
+      "showing": "تُعرض أول {shown} من أصل {total}.",
       "download": "تنزيل القائمة كاملة (CSV)",
-      "csvNote": "الملف الذي يُنزَّل باللغة الإنجليزية لأنه ملف بيانات."
+      "csvNote": "الملف الذي يُنزَّل باللغة الإنجليزية."
     }
   }
 }
