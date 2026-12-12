@@ -428,6 +428,15 @@ check files exist.
   link, writes only through the UI and turns the feed off in a `finally`. It needs migration
   `20261211120000_calendar_feed`. `behavior.mjs` checks 52 (malformed tokens, no query) and 52b (an unknown
   token; needs the same migration, or the route answers 503) are the signed-out half.
+- **Preferences.** `signed-in/preferences.mjs` saves a language, a start page, one movie genre (Action) and
+  "Hide spoilers" on `/profiles#preferences` through the real HeroUI controls, reloads and reads them back
+  (and the stored row); then expects the home page's "Movies from your favorite genres" row with 4 cards
+  and no series row; then, on `/series/1399/season/1` (left unwatched by `episodes.mjs`; it marks nothing),
+  that an episode's still is blurred and its overview `display: none` until "Show", which reveals that card
+  only; then turns the switch off and expects no gate. It makes no sign-in. It deletes the user's
+  `UserPreferences` row through Prisma before it starts and in a `finally` (guarded by `seedAllowed`, dev
+  branch only). It needs migration `20261212120000_user_preferences`. `behavior.mjs` check 60 is the
+  signed-out half (`/welcome` is a 307 to `/auth`).
 - **Notes.** `signed-in/notes.mjs` adds a note to `/movies/13` (used by no other module; a note left by an
   aborted run is deleted first) after a save it answers with a 500 itself, checking the text is kept, also
   after following a link and going Back; then
