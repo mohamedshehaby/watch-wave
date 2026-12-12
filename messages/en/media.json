@@ -1,6 +1,8 @@
 {
   "home": {
-    "becauseYouLiked": "Because you liked <bdi>{title}</bdi>"
+    "becauseYouLiked": "Because you liked <bdi>{title}</bdi>",
+    "favoriteGenresMovies": "Movies from your favorite genres",
+    "favoriteGenresSeries": "Series from your favorite genres"
   },
   "genre": {
     "empty": "No titles match these filters.",

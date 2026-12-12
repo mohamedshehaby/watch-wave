@@ -11,7 +11,9 @@ import { localizeHref } from "@/i18n/href";
 import { useMutation } from "@tanstack/react-query";
 import LabeledTextField from "@/features/auth/LabeledTextField";
 import { PRIMARY_SUBMIT_BUTTON_CLASSES } from "@/features/auth/FormSubmitButton";
+import { getSignInLanding } from "@/lib/actions/preferences";
 import { TOO_MANY_ATTEMPTS } from "@/lib/authSchemas";
+import { startPath } from "@/lib/preferences";
 import { useAuthError } from "@/features/auth/useAuthError";
 
 // Messages are codes: the form shows `auth.client.errors.<code>`.
@@ -48,8 +50,12 @@ function LoginForm() {
         // Rate limited (says nothing about existence), else one message whatever the server said.
         return { error: result.error === TOO_MANY_ATTEMPTS ? "tooManyAttempts" : "invalidCredentials" };
       }
+      // The user's start page and language (/profiles#preferences); any failure is the home page in this language.
+      const landing = await getSignInLanding().catch(() => null);
       // Full load, not router.push: useCurrentUser caches the signed-out user with staleTime Infinity.
-      window.location.assign(localizeHref(paths.home(), locale));
+      window.location.assign(
+        localizeHref(landing ? startPath(landing.startPage) : paths.home(), landing?.language ?? locale),
+      );
       return { error: undefined };
     },
   });

@@ -6,6 +6,7 @@ import { FaStar } from "react-icons/fa6";
 import { paths } from "@/app/paths";
 import { stillUrl } from "@/lib/tmdb/images";
 import { formatDate } from "@/lib/utils";
+import EpisodeSpoilerGate from "./EpisodeSpoilerGate";
 import EpisodeWatchToggle from "./EpisodeWatchToggle";
 import type { Episode } from "@/lib/types";
 
@@ -23,6 +24,15 @@ function EpisodeCard({
 
   return (
     <div className="group/ep relative">
+      {/* Renders nothing unless the viewer hides spoilers and has not watched this episode. */}
+      {(src || episode.overview) && (
+        <EpisodeSpoilerGate
+          showId={Number(seriesId)}
+          seasonNumber={episode.seasonNumber}
+          episodeNumber={episode.episodeNumber}
+          variant="card"
+        />
+      )}
       <Link
         href={paths.episode(seriesId, episode.seasonNumber, episode.episodeNumber)}
         className="group flex flex-col gap-4 rounded-[14px] bg-surface-secondary/40 p-3 text-foreground transition hover:bg-surface-secondary sm:flex-row"

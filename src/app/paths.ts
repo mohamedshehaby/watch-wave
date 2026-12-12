@@ -47,7 +47,9 @@ export const paths = {
   forgotPassword: () => "/auth/forgot",
   resetPassword: (token: string) => `/auth/reset?token=${encodeURIComponent(token)}`,
   verifyEmail: (token: string) => `/auth/verify?token=${encodeURIComponent(token)}`,
-  profiles: (section?: "where-to-watch" | "security") => (section ? `/profiles#${section}` : "/profiles"),
+  profiles: (section?: "where-to-watch" | "preferences" | "security") => (section ? `/profiles#${section}` : "/profiles"),
+  // Onboarding after sign-up: signed-in only, skippable.
+  welcome: () => "/welcome",
   favorites: (find: LibraryFind = {}) =>
     withQuery("/favorites", setFind(new URLSearchParams(), find).toString()),
   upcoming: () => "/upcoming",
