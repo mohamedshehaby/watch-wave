@@ -1,4 +1,4 @@
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import React from "react";
 import NetworkRow from "@/features/series/NetworkRow";
 import { formatDate } from "@/lib/utils";
@@ -17,17 +17,16 @@ function SeriesFacts({
 }) {
   const locale = useLocale();
   const firstAired = formatDate(show.releaseDate, locale);
-  const seasonsLabel = show.numberOfSeasons === 1 ? "1 season" : `${show.numberOfSeasons} seasons`;
-  const episodesLabel = show.numberOfEpisodes === 1 ? "1 episode" : `${show.numberOfEpisodes} episodes`;
+  const t = useTranslations("series.facts");
 
   return (
     <section className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/60">
-        <span>{seasonsLabel} &middot; {episodesLabel}</span>
-        {firstAired && <span>First aired {firstAired}</span>}
+        <span>{t("counts", { seasons: show.numberOfSeasons, episodes: show.numberOfEpisodes })}</span>
+        {firstAired && <span>{t("firstAired", { date: firstAired })}</span>}
         {certification}
       </div>
-      {show.tagline && <p className="italic text-white/50">{show.tagline}</p>}
+      {show.tagline && <p dir="auto" className="italic text-white/50">{show.tagline}</p>}
       <NetworkRow networks={show.networks} />
       {links}
     </section>

@@ -1,4 +1,5 @@
 import React, { Suspense } from "react";
+import { getTranslations } from "next-intl/server";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import Container from "@/components/Container";
@@ -15,7 +16,8 @@ async function NetworkView({ networkId, page }: { networkId: number; page: numbe
     throw e;
   });
 
-  const heading = `${network.name} Series`;
+  const t = await getTranslations("series");
+  const heading = t("meta.networkTitle", { name: network.name });
   const src = logoUrl(network.logoPath, "w185");
 
   return (
@@ -30,7 +32,9 @@ async function NetworkView({ networkId, page }: { networkId: number; page: numbe
             src={src}
           />
         )}
-        <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{heading}</h1>
+        <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">
+          {t.rich("network.heading", { name: network.name, bdi: (chunks) => <bdi>{chunks}</bdi> })}
+        </h1>
       </div>
       <Suspense fallback={<ListSkeleton itemsNumber={20} />}>
         <MediaGrid

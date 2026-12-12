@@ -110,7 +110,7 @@ async function SeriesDetailsView({ id }: { id: string }) {
           title={show.title}
           posterPath={show.posterPath}
         />
-        <div className="absolute right-[4.25rem] top-4 z-20 md:right-[5.25rem] md:top-8">
+        <div className="absolute end-[4.25rem] top-4 z-20 md:end-[5.25rem] md:top-8">
           <ShareButton title={show.title} />
         </div>
         <DetailFavoriteButton

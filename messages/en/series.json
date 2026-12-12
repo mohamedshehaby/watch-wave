@@ -1,1 +1,56 @@
-{}
+{
+  "meta": {
+    "seriesFallback": "Series",
+    "seasonFallback": "Season",
+    "episodeFallback": "Episode",
+    "networkFallback": "Network",
+    "seasonTitle": "{show} — {season}",
+    "episodeTitle": "{show} — S{season}E{episode} {name}",
+    "networkTitle": "{name} Series",
+    "networkDescription": "Series on {name}, browsable on {site}."
+  },
+  "facts": {
+    "counts": "{seasons, plural, one {1 season} other {{seasons} seasons}} · {episodes, plural, one {1 episode} other {{episodes} episodes}}",
+    "firstAired": "First aired {date}"
+  },
+  "season": {
+    "heading": "Seasons",
+    "episodesHeading": "Episodes",
+    "episodeCount": "{count, plural, one {1 episode} other {{count} episodes}}",
+    "runtime": "{minutes} min"
+  },
+  "episode": {
+    "context": "<bdi>{season}</bdi> · Episode {number}",
+    "guestStars": "Guest Stars",
+    "stills": "Stills",
+    "navigation": "Episode navigation",
+    "previous": "← Episode {number}",
+    "next": "Episode {number} →"
+  },
+  "continueWatching": {
+    "heading": "Continue Watching",
+    "next": "S{season} · E{episode}",
+    "newEpisode": "New episode"
+  },
+  "network": {
+    "heading": "<bdi>{name}</bdi> Series"
+  },
+  "client": {
+    "toggle": {
+      "card": "Mark episode {number} as watched",
+      "markWatched": "Mark as watched",
+      "markUnwatched": "Mark as unwatched"
+    },
+    "progress": {
+      "episodesWatched": "{watched} of {total} episodes watched",
+      "watched": "{watched} of {total} watched",
+      "markSeasonWatched": "Mark season watched",
+      "markSeasonUnwatched": "Mark season unwatched"
+    },
+    "errors": {
+      "season": "Could not load this season right now.",
+      "episode": "Could not load this episode right now.",
+      "network": "Could not load this network right now."
+    }
+  }
+}

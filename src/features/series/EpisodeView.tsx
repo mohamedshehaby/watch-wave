@@ -1,4 +1,4 @@
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import React, { Suspense } from "react";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
@@ -13,7 +13,7 @@ import { paths } from "@/app/paths";
 import { TmdbError } from "@/lib/tmdb/client";
 import { getEpisodeImages } from "@/lib/tmdb/gallery";
 import { stillUrl } from "@/lib/tmdb/images";
-import { getEpisodeDetails, getSeasonDetails } from "@/lib/tmdb/seasons";
+import { getEpisodeDetails, getSeasonDetails, withSeasonText } from "@/lib/tmdb/seasons";
 import { getTvShowDetails } from "@/lib/tmdb/series";
 import { parseId } from "@/lib/params";
 import { formatDate } from "@/lib/utils";
@@ -60,11 +60,12 @@ async function EpisodeStills({
   episodeNumber: number;
   title: string;
 }) {
+  const t = await getTranslations("series.episode");
   const stills = await getEpisodeImages(seriesId, seasonNumber, episodeNumber).catch((e: unknown) => {
     console.warn(`stills unavailable for ${seriesId} s${seasonNumber}e${episodeNumber}`, e);
     return [];
   });
-  return <ImageGallery images={stills} title={title} heading="Stills" />;
+  return <ImageGallery images={stills} title={title} heading={t("stills")} />;
 }
 
 async function EpisodeView({
@@ -82,17 +83,23 @@ async function EpisodeView({
   const number = parseId(episodeNumber);
   if (season === null || number === null || number < 1) notFound();
 
-  const [show, seasonDetails, episode] = await Promise.all([
+  const [show, seasonDetails, details] = await Promise.all([
     getTvShowDetails(seriesId),
-    getSeasonDetails(seriesId, season),
+    getSeasonDetails(seriesId, season, true),
     getEpisodeDetails(seriesId, season, number),
   ]).catch((e: unknown) => {
     if (e instanceof TmdbError && e.status === 404) notFound();
     throw e;
   });
 
+  // The season is fetched anyway and carries the English fallback, so the episode's blank text costs no request.
+  const episode = withSeasonText(details, seasonDetails);
   const src = stillUrl(episode.stillPath, "original");
-  const locale = await getLocale();
+  const [t, tSeason, locale] = await Promise.all([
+    getTranslations("series.episode"),
+    getTranslations("series.season"),
+    getLocale(),
+  ]);
   const airDate = formatDate(episode.airDate, locale);
   const { previous, next } = findEpisodeNeighbours(seasonDetails.episodes, number);
 
@@ -119,15 +126,19 @@ async function EpisodeView({
 
         <div className="flex flex-col gap-4">
           <span className="text-sm text-white/50">
-            {seasonDetails.name} &middot; Episode {episode.episodeNumber}
+            {t.rich("context", {
+              season: seasonDetails.name,
+              number: episode.episodeNumber,
+              bdi: (chunks) => <bdi>{chunks}</bdi>,
+            })}
           </span>
           <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">
-            {episode.name}
+            <bdi>{episode.name}</bdi>
           </h1>
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/60">
             {airDate && <span>{airDate}</span>}
-            {episode.runtime ? <span>{episode.runtime} min</span> : null}
+            {episode.runtime ? <span>{tSeason("runtime", { minutes: episode.runtime })}</span> : null}
             {episode.rating > 0 && (
               <span className="flex items-center gap-1">
                 <FaStar className="text-yellow-500" size="14" />
@@ -139,14 +150,14 @@ async function EpisodeView({
           <EpisodeWatchToggle showId={show.id} seasonNumber={season} episodeNumber={number} variant="page" />
 
           {episode.overview && (
-            <p className="whitespace-pre-line text-sm leading-relaxed text-white/80 lg:text-base">
+            <p dir="auto" className="whitespace-pre-line text-sm leading-relaxed text-white/80 lg:text-base">
               {episode.overview}
             </p>
           )}
         </div>
       </section>
 
-      <CastRow cast={episode.guestStars} title="Guest Stars" />
+      <CastRow cast={episode.guestStars} title={t("guestStars")} />
 
       <Suspense fallback={null}>
         <EpisodeStills
@@ -158,7 +169,7 @@ async function EpisodeView({
       </Suspense>
 
       <nav
-        aria-label="Episode navigation"
+        aria-label={t("navigation")}
         className="flex items-center justify-between gap-4 border-t border-white/10 pt-6"
       >
         {previous !== null ? (
@@ -166,7 +177,7 @@ async function EpisodeView({
             href={paths.episode(seriesId, season, previous)}
             className="text-sm text-white/70 underline-offset-4 transition-colors hover:text-white hover:underline"
           >
-            &larr; Episode {previous}
+            {t("previous", { number: previous })}
           </Link>
         ) : (
           <span />
@@ -176,7 +187,7 @@ async function EpisodeView({
             href={paths.episode(seriesId, season, next)}
             className="text-sm text-white/70 underline-offset-4 transition-colors hover:text-white hover:underline"
           >
-            Episode {next} &rarr;
+            {t("next", { number: next })}
           </Link>
         ) : (
           <span />

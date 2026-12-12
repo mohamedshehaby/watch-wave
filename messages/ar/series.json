@@ -1,1 +1,56 @@
-{}
+{
+  "meta": {
+    "seriesFallback": "مسلسل",
+    "seasonFallback": "موسم",
+    "episodeFallback": "حلقة",
+    "networkFallback": "شبكة",
+    "seasonTitle": "{show} — {season}",
+    "episodeTitle": "{show} — الموسم {season}، الحلقة {episode}: {name}",
+    "networkTitle": "مسلسلات {name}",
+    "networkDescription": "تصفّح مسلسلات {name} على {site}."
+  },
+  "facts": {
+    "counts": "{seasons, plural, zero {لا مواسم} one {موسم واحد} two {موسمان} few {{seasons} مواسم} many {{seasons} موسمًا} other {{seasons} موسم}} · {episodes, plural, zero {لا حلقات} one {حلقة واحدة} two {حلقتان} few {{episodes} حلقات} many {{episodes} حلقة} other {{episodes} حلقة}}",
+    "firstAired": "العرض الأول: {date}"
+  },
+  "season": {
+    "heading": "المواسم",
+    "episodesHeading": "الحلقات",
+    "episodeCount": "{count, plural, zero {لا حلقات} one {حلقة واحدة} two {حلقتان} few {{count} حلقات} many {{count} حلقة} other {{count} حلقة}}",
+    "runtime": "{minutes} د"
+  },
+  "episode": {
+    "context": "<bdi>{season}</bdi> · الحلقة {number}",
+    "guestStars": "ضيوف الحلقة",
+    "stills": "لقطات من الحلقة",
+    "navigation": "التنقّل بين الحلقات",
+    "previous": "→ الحلقة {number}",
+    "next": "الحلقة {number} ←"
+  },
+  "continueWatching": {
+    "heading": "متابعة المشاهدة",
+    "next": "م{season} · ح{episode}",
+    "newEpisode": "حلقة جديدة"
+  },
+  "network": {
+    "heading": "مسلسلات <bdi>{name}</bdi>"
+  },
+  "client": {
+    "toggle": {
+      "card": "وضع علامة «تمّت المشاهدة» على الحلقة {number}",
+      "markWatched": "وضع علامة «تمّت المشاهدة»",
+      "markUnwatched": "إزالة علامة «تمّت المشاهدة»"
+    },
+    "progress": {
+      "episodesWatched": "الحلقات التي شاهدتها: {watched} من {total}",
+      "watched": "شاهدت {watched} من {total}",
+      "markSeasonWatched": "وضع علامة «تمّت المشاهدة» على الموسم",
+      "markSeasonUnwatched": "إزالة علامة «تمّت المشاهدة» عن الموسم"
+    },
+    "errors": {
+      "season": "تعذّر تحميل هذا الموسم حاليًا.",
+      "episode": "تعذّر تحميل هذه الحلقة حاليًا.",
+      "network": "تعذّر تحميل هذه الشبكة حاليًا."
+    }
+  }
+}
