@@ -41,6 +41,7 @@ model User {
   personFollows     PersonFollow[]
   titleNotes        TitleNote[]
   calendarFeed      CalendarFeed?
+  preferences       UserPreferences?
 }
 
 model Account {
@@ -257,4 +258,20 @@ model CalendarFeed {
   token     String   @unique
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// One row per user, written only by setPreferences; no row means the defaults. A table, not User columns,
+// because getCurrentUser() selects the whole user row.
+model UserPreferences {
+  userId        String   @id
+  // Where sign-in lands: "en", "ar", or null for the language of the sign-in page.
+  language      String?  @db.VarChar(2)
+  // "home" | "watchlist" | "upcoming": the page opened after sign-in.
+  startPage     String   @default("home")
+  // TMDB genre ids for the home page's favourite-genre rows, deduped and sorted.
+  movieGenreIds Int[]    @default([])
+  tvGenreIds    Int[]    @default([])
+  hideSpoilers  Boolean  @default(false)
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
