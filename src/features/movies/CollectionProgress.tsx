@@ -5,9 +5,6 @@ import { useTranslations } from "next-intl";
 import { useSeenKeys } from "@/features/library/useSeenKeys";
 import { seenKey, watchedCount } from "@/lib/seenKeys";
 
-/** @deprecated English only and unused: the component reads `details.client.collection.progress`. */
-export const collectionProgressText = (watched: number, total: number) => `You have watched ${watched} of ${total}.`;
-
 /** Signed-in only, from the same keys the cards' marks read (no request of its own); hidden at 0 watched. */
 export default function CollectionProgress({ ids }: { ids: number[] }) {
   const t = useTranslations("details.client.collection");
