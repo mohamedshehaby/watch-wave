@@ -54,7 +54,7 @@ function NavbarAuthAvatar() {
     <Dropdown isOpen={isOpen} onOpenChange={setIsOpen}>
       <Dropdown.Trigger className="shrink-0 rounded-full">
         <Avatar
-          className="size-8 shrink-0 ring-2 ring-accent ring-offset-2 ring-offset-black transition-transform"
+          className="size-8 shrink-0 ring-2 ring-accent ring-offset-2 ring-offset-background transition-transform"
           size="sm"
         >
           <Avatar.Image

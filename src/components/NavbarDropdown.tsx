@@ -59,7 +59,7 @@ function NavbarDropdown({
     <li className="box-border list-none text-base whitespace-nowrap">
       <Dropdown isOpen={isOpen} onOpenChange={setIsOpen}>
         <Button
-          className="h-10 w-fit min-w-20 gap-2 rounded-[8px] bg-transparent p-0 text-sm font-normal subpixel-antialiased text-white hover:bg-transparent md:h-10 [&[aria-expanded=true]:not(:active)]:transform-none"
+          className="h-10 w-fit min-w-20 gap-2 rounded-[8px] bg-transparent p-0 text-sm font-normal subpixel-antialiased text-ink hover:bg-transparent md:h-10 [&[aria-expanded=true]:not(:active)]:transform-none"
           variant="ghost"
         >
           {title}

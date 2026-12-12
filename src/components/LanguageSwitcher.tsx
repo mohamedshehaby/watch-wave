@@ -28,7 +28,7 @@ function LanguageSwitcher({ className }: { className?: string }) {
   return (
     <a
       className={cn(
-        "inline-flex shrink-0 items-center rounded-[8px] text-sm text-white/80 no-underline transition-opacity hover:opacity-80",
+        "inline-flex shrink-0 items-center rounded-[8px] text-sm text-ink/80 no-underline transition-opacity hover:opacity-80",
         className,
       )}
       data-language-switcher

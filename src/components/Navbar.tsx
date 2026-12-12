@@ -8,6 +8,7 @@ import NavbarDropdown, { type NavListKind } from "@/components/NavbarDropdown";
 import SearchBox from "@/features/search/SearchBox";
 import CommandPalette from "@/features/search/CommandPalette";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import ThemeSwitcher from "@/components/ThemeSwitcher";
 import { ARABIC_RELEASED } from "@/i18n/release";
 import { useTranslations } from "next-intl";
 
@@ -80,7 +81,7 @@ function NavbarLinks({ inMenu = false }: { inMenu?: boolean }) {
           </a>
           {/* rtl:right-auto: HeroUI's top-right placement pins `right: 0`; in RTL `end-[5%]` sets `left`, and the two together stretched the badge over the label. */}
           <Badge
-            className="absolute top-[5%] end-[5%] min-h-0 min-w-0 transform-none translate-x-1/2 -translate-y-1/2 rtl:-translate-x-1/2 rtl:right-auto flex-wrap place-content-center rounded-full border-2 border-black bg-danger px-1 text-xs leading-4 font-normal subpixel-antialiased text-danger-foreground"
+            className="absolute top-[5%] end-[5%] min-h-0 min-w-0 transform-none translate-x-1/2 -translate-y-1/2 rtl:-translate-x-1/2 rtl:right-auto flex-wrap place-content-center rounded-full border-2 border-background bg-danger px-1 text-xs leading-4 font-normal subpixel-antialiased text-danger-foreground"
             color="danger"
             size="sm"
           >
@@ -120,7 +121,7 @@ function Navbar() {
 
   return (
     <nav
-      className="sticky top-0 inset-x-0 z-40 flex h-auto w-full items-center justify-center border-b border-white/15 bg-black/70 backdrop-blur-lg backdrop-saturate-150 data-[menu-open=true]:border-none data-[menu-open=true]:backdrop-blur-xl"
+      className="sticky top-0 inset-x-0 z-40 flex h-auto w-full items-center justify-center border-b border-ink/15 bg-background/70 backdrop-blur-lg backdrop-saturate-150 data-[menu-open=true]:border-none data-[menu-open=true]:backdrop-blur-xl"
       data-menu-open={isMenuOpen}
       style={{ "--navbar-height": "4rem" } as React.CSSProperties}
     >
@@ -156,6 +157,8 @@ function Navbar() {
 
           <LanguageSwitcher className="hidden sm:inline-flex" />
 
+          <ThemeSwitcher className="hidden sm:inline-flex" />
+
           <NavbarAuthAvatar />
         </div>
       </header>
@@ -163,7 +166,7 @@ function Navbar() {
       {/* v2 rendered the mobile menu as a sibling of <header>, inside <nav>. */}
       {isMenuOpen && (
         <ul
-          className="fixed inset-x-0 bottom-0 top-[var(--navbar-height)] z-30 flex h-[calc(100vh-var(--navbar-height))] w-screen max-w-full flex-col gap-2 overflow-y-auto bg-black/70 px-6 pt-2 backdrop-blur-xl backdrop-saturate-150"
+          className="fixed inset-x-0 bottom-0 top-[var(--navbar-height)] z-30 flex h-[calc(100vh-var(--navbar-height))] w-screen max-w-full flex-col gap-2 overflow-y-auto bg-background/70 px-6 pt-2 backdrop-blur-xl backdrop-saturate-150"
           data-open={isMenuOpen}
           id={MOBILE_MENU_ID}
         >
@@ -176,6 +179,9 @@ function Navbar() {
               <LanguageSwitcher />
             </li>
           )}
+          <li className="box-border list-none py-2">
+            <ThemeSwitcher showLabel />
+          </li>
         </ul>
       )}
     </nav>

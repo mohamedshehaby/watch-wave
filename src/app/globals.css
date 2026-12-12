@@ -15,6 +15,29 @@
 }
 
 /*
+ * Semantic neutrals: the only colours a component may use for text, borders and tints that sit ON THE PAGE.
+ * Each is a CSS variable with a dark value (exactly what the old hard-coded class painted, so dark pixels do not
+ * move) and a light value. `inline`, so the utilities read the variable where they are used and follow the theme.
+ * Mapping table: .superpowers/sdd/2026-12-12-theme/tokens.md. Text and scrims over an image stay `white`/`black`.
+ */
+@theme inline {
+  --color-ink: var(--ink);
+  --color-page: var(--page);
+  --color-ink-a50: var(--ink-a50);
+  --color-ink-a40: var(--ink-a40);
+  --color-ink-a30: var(--ink-a30);
+  --color-ink-200: var(--ink-200);
+  --color-ink-300: var(--ink-300);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-dim: var(--ink-dim);
+  --color-ink-faint: var(--ink-faint);
+  --color-default-strong: var(--default-strong);
+  --color-field-invalid: var(--field-invalid);
+  --color-chart-movies: var(--chart-movies);
+}
+
+/*
  * Netflix red as HeroUI's accent (v2 called this `primary`). Declared outside
  * any @layer so it outranks the layered defaults from `@heroui/styles`.
  */
@@ -24,9 +47,10 @@
 }
 
 /*
- * The app is dark-only (`<html class="dark">`), so the dark palette is pinned
- * to the values the NextUI v2 dark theme resolved to. Keeping the same hexes
- * means HeroUI components render the colours the design already had.
+ * Dark is the default (`<html class="dark">` from the server; the inline script in the root layout swaps it for
+ * `light` before first paint when the visitor chose that, see src/lib/theme.ts). The dark palette is pinned to the
+ * values the NextUI v2 dark theme resolved to. Keeping the same hexes means HeroUI components render the colours
+ * the design already had. Never change a dark value: the signed-out pixel baselines are dark.
  */
 .dark,
 [data-theme="dark"] {
@@ -65,6 +89,59 @@
 
   --surface-shadow: var(--shadow-nextui-md);
   --overlay-shadow: var(--shadow-nextui-md);
+
+  /* Semantic neutrals: the exact colours of the classes they replaced (Tailwind 4's own values). */
+  --ink: #fff; /* text-white */
+  --page: oklch(21% 0.006 285.885); /* bg-zinc-900, #18181b */
+  /* Faint TEXT (text-white/50, /40, /30): the same alpha in dark, a stronger one in light, where it would not be readable. */
+  --ink-a50: rgb(255 255 255 / 0.5);
+  --ink-a40: rgb(255 255 255 / 0.4);
+  --ink-a30: rgb(255 255 255 / 0.3);
+  --ink-200: #e4e4e7;
+  --ink-300: #d4d4d8;
+  --ink-soft: oklch(87% 0 0); /* text-neutral-300 */
+  --ink-muted: oklch(70.8% 0 0); /* text-neutral-400 */
+  --ink-dim: oklch(70.5% 0.015 286.067); /* text-zinc-400 */
+  --ink-faint: oklch(55.6% 0 0); /* text-neutral-500 */
+  --default-strong: #52525b;
+  --field-invalid: #310413;
+  --chart-movies: #da8378;
+}
+
+/*
+ * Light theme. HeroUI v3's own light tokens (node_modules/@heroui/styles/dist/themes/default/variables.css, in the
+ * `theme` layer) apply as they are: white surfaces, `--background` oklch(0.9702 0 0), eclipse text. Only what the
+ * app adds or pins is declared here. The accent stays Netflix red through `:root` above.
+ * Contrast on the white page: ink 17.9:1, ink-200 14.9, ink-300 10.4, ink-soft 10.4, ink-muted 7.8, ink-dim 4.8,
+ * ink-faint 4.7, ink-a50 6.2, ink-a40 5.0, ink-a30 3.4 (disabled and decorative text only); `text-ink/60` is 4.7,
+ * `/70` 6.7, `/80` 9.6, `/90` 13.6. An `ink/NN` below 60 is for borders, tints and icons, never text.
+ */
+.light,
+[data-theme="light"] {
+  --ink: #11181c;
+  --page: #ffffff;
+  --ink-a50: rgb(17 24 28 / 0.68);
+  --ink-a40: rgb(17 24 28 / 0.62);
+  --ink-a30: rgb(17 24 28 / 0.5);
+  --ink-200: #27272a;
+  --ink-300: #3f3f46;
+  --ink-soft: #404040;
+  --ink-muted: #525252;
+  --ink-dim: #71717a;
+  --ink-faint: #737373;
+  --default-strong: #d4d4d8;
+  --field-invalid: #fee7ef;
+  --chart-movies: #8a3324; /* 8.1:1 on the page, 1.7:1 against the accent beside it (dark pair: 1.7:1) */
+
+  /* Same blue ring as dark: HeroUI's default is the accent, and a red ring on a red button is invisible. */
+  --focus: #006fee;
+
+  /* The elevation ramp without the dark theme's heavy drop and white inner hairline. */
+  --shadow-nextui-sm:
+    0 2px 4px 0 rgb(0 0 0 / 0.04), 0 1px 2px 0 rgb(0 0 0 / 0.06), 0 0 1px 0 rgb(0 0 0 / 0.06);
+  --shadow-nextui-md:
+    0 2px 8px 0 rgb(0 0 0 / 0.06), 0 -6px 12px 0 rgb(0 0 0 / 0.03), 0 14px 28px 0 rgb(0 0 0 / 0.08),
+    0 0 0 1px rgb(0 0 0 / 0.06);
 }
 
 @layer components {
@@ -82,7 +159,7 @@
   body {
     /* v2's NextUI plugin painted the inherited text colour on `.dark`; in v3
        the app shell carries it, otherwise dark `CanvasText` (#fff) leaks in. */
-    @apply bg-zinc-900 overflow-x-hidden text-foreground;
+    @apply bg-page overflow-x-hidden text-foreground;
   }
 
   #__next {
@@ -134,7 +211,7 @@
 
 
 .swiper-pagination-bullet {
-    background: #fff !important;
+    background: var(--ink) !important;
     opacity: 0.5 !important;
     width: 16px !important;
     height: 4px !important;

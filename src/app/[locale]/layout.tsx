@@ -11,6 +11,7 @@ import { isLocale } from "@/i18n/href";
 import { isRtl, routing } from "@/i18n/routing";
 import { clientMessages, messages } from "@/i18n/messages";
 import { DEFAULT_DESCRIPTION, localeRobots, SITE_NAME } from "@/lib/metadata";
+import { THEME_SCRIPT } from "@/lib/theme";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -43,7 +44,13 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
   const rtl = isRtl(locale);
 
   return (
-    <html lang={locale} dir={rtl ? "rtl" : undefined} className="dark">
+    // Dark is what the server renders for everyone; THEME_SCRIPT swaps the class, `data-theme` and `color-scheme`
+    // before first paint for a visitor who chose light or system (hence suppressHydrationWarning: React must
+    // not put the server's values back).
+    <html lang={locale} dir={rtl ? "rtl" : undefined} className="dark" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className={rtl ? arabic.className : inter.className}>
         <NextIntlClientProvider messages={clientMessages(messages[locale])}>
           <Providers>

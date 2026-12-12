@@ -100,6 +100,12 @@
     "watched": "Watched",
     "watchlist": "On your watchlist"
   },
+  "theme": {
+    "label": "Theme",
+    "dark": "Dark",
+    "light": "Light",
+    "system": "System"
+  },
   "departments": {
     "acting": "Acting",
     "art": "Art",
