@@ -40,13 +40,17 @@ const nextConfig = {
   // whole of the locale routing (there is no proxy.ts): an unprefixed path is served by the `en`
   // segment, and nothing else changes about an English response. Left alone: `/ar/...`, `/en/...`
   // (redirected below), `/api/...`, `/cal/...`, `/_next/...` and anything with a file extension
-  // (sitemap.xml, robots.txt, favicon.ico, public files).
+  // (sitemap.xml, robots.txt, favicon.ico, public files). Also left alone: the literal `/[locale]/...`.
+  // A server action posted to a page whose bundle lacks it (a read still in flight while the visitor
+  // navigates) is forwarded by Next to the first page that has it, by that page's route pattern,
+  // e.g. `/[locale]/favorites`. Rewritten to `/en/[locale]/favorites` it landed on the catch-all
+  // page and failed with "Failed to find Server Action" (404).
   async rewrites() {
     return {
       beforeFiles: [
         { source: "/", destination: "/en" },
         {
-          source: "/:path((?!en(?:/|$)|ar(?:/|$)|api(?:/|$)|cal(?:/|$)|_next/|_vercel/|.*\\..*).*)",
+          source: "/:path((?!en(?:/|$)|ar(?:/|$)|\\[locale\\](?:/|$)|api(?:/|$)|cal(?:/|$)|_next/|_vercel/|.*\\..*).*)",
           destination: "/en/:path",
         },
       ],
