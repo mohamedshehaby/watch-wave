@@ -1,4 +1,5 @@
 import React, { Suspense } from "react";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
 import { localized } from "@/i18n/server";
@@ -39,6 +40,7 @@ async function StatsView({ year: rawYear }: { year?: string | string[] }) {
   const user = await getCurrentUser();
   if (!user) redirect(await localized(paths.auth()));
 
+  const [t, locale] = await Promise.all([getTranslations("stats"), getLocale()]);
   const currentYear = new Date().getUTCFullYear();
   const year = parseStatsYear(rawYear, currentYear);
   const [rows, { oldest }] = await Promise.all([getStatsRows(year), getStatsYearRange()]);
@@ -46,11 +48,11 @@ async function StatsView({ year: rawYear }: { year?: string | string[] }) {
   if (oldest === null) {
     return (
       <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-        <h1 className={TITLE}>Your stats</h1>
+        <h1 className={TITLE}>{t("page.title")}</h1>
         <div className={PANEL}>
-          <p className="text-white/80">Mark a few titles as watched and rate them to see your stats.</p>
+          <p className="text-white/80">{t("page.empty")}</p>
           <Link className={BUTTON} href={paths.trending()}>
-            Browse trending titles
+            {t("browseTrending")}
           </Link>
         </div>
       </Container>
@@ -64,13 +66,13 @@ async function StatsView({ year: rawYear }: { year?: string | string[] }) {
   const header = (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex flex-col gap-2">
-        <h1 className={TITLE}>Your stats</h1>
-        <p className="text-sm text-muted">Based on when you marked titles as watched.</p>
+        <h1 className={TITLE}>{t("page.title")}</h1>
+        <p className="text-sm text-muted">{t("basis")}</p>
         <Link
           className="self-start text-sm text-white underline-offset-4 hover:underline"
           href={paths.history({ year: year === "all" ? undefined : year })}
         >
-          See your history
+          {t("page.seeHistory")}
         </Link>
       </div>
       <YearSelect value={String(year)} years={years} currentYear={currentYear} />
@@ -83,10 +85,12 @@ async function StatsView({ year: rawYear }: { year?: string | string[] }) {
       <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
         {header}
         <div className={PANEL}>
-          <p className="text-white/80">{year === "all" ? "Nothing marked yet." : `Nothing marked in ${year}.`}</p>
+          <p className="text-white/80">
+            {year === "all" ? t("page.nothingYet") : t("nothingInYear", { year: String(year) })}
+          </p>
           {year !== "all" && (
             <Link className={BUTTON} href={paths.stats("all")}>
-              See all time
+              {t("seeAllTime")}
             </Link>
           )}
         </div>
@@ -115,18 +119,20 @@ async function StatsView({ year: rawYear }: { year?: string | string[] }) {
               <HoursTile rows={rows} plan={plan} details={details} />
             </Suspense>
           )}
-          <StatTile stat="movies" value={counts.movies} label={counts.movies === 1 ? "Movie" : "Movies"} />
-          <StatTile stat="episodes" value={counts.episodes} label={counts.episodes === 1 ? "Episode" : "Episodes"} />
-          <StatTile stat="series" value={counts.seriesStarted} label="Series started">
+          <StatTile stat="movies" value={counts.movies} label={t("tiles.movies", { count: counts.movies })} />
+          <StatTile stat="episodes" value={counts.episodes} label={t("tiles.episodes", { count: counts.episodes })} />
+          <StatTile stat="series" value={counts.seriesStarted} label={t("tiles.seriesStarted")}>
             {counts.seriesFinished > 0 && (
-              <span className="text-xs text-muted">{formatCount(counts.seriesFinished)} finished</span>
+              <span className="text-xs text-muted">
+                {t("tiles.seriesFinished", { formatted: formatCount(counts.seriesFinished, locale) })}
+              </span>
             )}
           </StatTile>
-          <StatTile stat="ratings" value={counts.ratings} label={counts.ratings === 1 ? "Rating" : "Ratings"} />
+          <StatTile stat="ratings" value={counts.ratings} label={t("tiles.ratings", { count: counts.ratings })} />
           <StatTile
             stat="favorites"
             value={counts.favorites}
-            label={counts.favorites === 1 ? "Favorite" : "Favorites"}
+            label={t("tiles.favorites", { count: counts.favorites })}
           />
         </div>
         {details && hasHours && (
@@ -145,7 +151,7 @@ async function StatsView({ year: rawYear }: { year?: string | string[] }) {
           )}
           {counts.ratings > 0 && (
             <section className="flex flex-col gap-4">
-              <Heading as="h2">Your ratings</Heading>
+              <Heading as="h2">{t("page.yourRatings")}</Heading>
               <RatingHistogram histogram={ratingHistogram(rows.ratings)} />
             </section>
           )}
@@ -154,7 +160,7 @@ async function StatsView({ year: rawYear }: { year?: string | string[] }) {
 
       {months && year !== "all" && (
         <section className="flex flex-col gap-4">
-          <Heading as="h2">{`${year} month by month`}</Heading>
+          <Heading as="h2">{t("page.monthByMonth", { year: String(year) })}</Heading>
           <MonthBars year={year} months={months} />
         </section>
       )}

@@ -7,12 +7,12 @@ import {
   capNote,
   computeHours,
   countStats,
-  estimateNote,
-  failedNote,
+  formatCount,
   genreTitles,
   hoursNotes,
-  missingNote,
+  joinAnd,
   monthBuckets,
+  monthName,
   nextHistoryHref,
   nextStatsHref,
   parseStatsYear,
@@ -146,7 +146,7 @@ describe("rankGenres", () => {
       { name: "Family", count: 1 },
       { name: "History", count: 1 },
       { name: "Music", count: 1 },
-      { name: "Other", count: 2 },
+      { name: "Other", count: 2, other: true },
     ]);
   });
   it("counts each title once in Other, however many of its genres fall there", () => {
@@ -155,7 +155,7 @@ describe("rankGenres", () => {
     expect(rankGenres(titles)).toEqual([
       { name: "Action", count: 3 },
       ...top.slice(1).map((name) => ({ name, count: 2 })),
-      { name: "Other", count: 2 },
+      { name: "Other", count: 2, other: true },
     ]);
   });
   it("needs no Other for eight genres or fewer", () => {
@@ -219,13 +219,13 @@ describe("capNote", () => {
 
   it("names the caps that left titles out", () => {
     const watched = [...many(MAX_MOVIES + 1, movie), ...many(MAX_SHOWS + 1, (id) => show(1000 + id))];
-    expect(capNote(planFetches(rows({ watched })))).toBe("Based on your 200 most recent movies and 60 most recent series.");
-    expect(capNote(planFetches(rows({ watched: many(MAX_MOVIES + 1, movie) })))).toBe("Based on your 200 most recent movies.");
+    expect(capNote(planFetches(rows({ watched })))).toEqual({ movies: MAX_MOVIES, shows: MAX_SHOWS });
+    expect(capNote(planFetches(rows({ watched: many(MAX_MOVIES + 1, movie) })))).toEqual({ movies: MAX_MOVIES, shows: null });
   });
 
   it("only names series for the series row", () => {
     const watched = [...many(MAX_MOVIES + 1, movie), ...many(MAX_SHOWS + 1, (id) => show(1000 + id))];
-    expect(capNote(planFetches(rows({ watched })), true)).toBe("Based on your 60 most recent series.");
+    expect(capNote(planFetches(rows({ watched })), true)).toEqual({ movies: null, shows: MAX_SHOWS });
     expect(capNote(planFetches(rows({ watched: many(MAX_MOVIES + 1, movie) })), true)).toBeNull();
   });
 });
@@ -350,48 +350,48 @@ describe("hours notes", () => {
     missingMovies: 0, missingEpisodes: 0, failedMovies: 0, failedEpisodes: 0,
   };
 
-  it("says how many rows use an average runtime, or nothing when all are exact", () => {
-    expect(estimateNote({ ...base, episodes: 2000, estimatedEpisodes: 140 })).toBe(
-      "Estimated: 140 of 2,000 episodes use an average runtime.",
-    );
-    expect(estimateNote({ ...base, episodes: 2000, estimatedEpisodes: 140, movies: 1, estimatedMovies: 1 })).toBe(
-      "Estimated: 140 of 2,000 episodes and 1 of 1 movie use an average runtime.",
-    );
-    expect(estimateNote({ ...base, episodes: 3, estimatedEpisodes: 1 })).toBe(
-      "Estimated: 1 of 3 episodes uses an average runtime.",
-    );
-    expect(estimateNote(base)).toBeNull();
+  // The sentences are the component's (HoursSection.test.tsx); the rules only say which numbers they take.
+  it("says how many rows use an average runtime, out of how many", () => {
+    expect(hoursNotes({ ...base, episodes: 2000, estimatedEpisodes: 140, movies: 1, estimatedMovies: 1 }).estimate).toEqual({
+      episodes: 140, ofEpisodes: 2000, movies: 1, ofMovies: 1,
+    });
+    expect(hoursNotes(base).estimate).toBeNull();
   });
 
-  it("says how many rows had no runtime", () => {
-    expect(missingNote({ ...base, missingMovies: 3, missingEpisodes: 12 })).toBe(
-      "3 movies and 12 episodes had no runtime and are not counted.",
-    );
-    expect(missingNote({ ...base, missingMovies: 1 })).toBe("1 movie had no runtime and is not counted.");
-    expect(missingNote(base)).toBeNull();
-  });
-
-  it("says how many rows could not be loaded", () => {
-    expect(failedNote({ ...base, failedMovies: 2, failedEpisodes: 1 })).toBe(
-      "2 movies and 1 episode could not be loaded and are not counted.",
-    );
-    expect(failedNote({ ...base, failedEpisodes: 1 })).toBe("1 episode could not be loaded and is not counted.");
-    expect(failedNote(base)).toBeNull();
-  });
-
-  it("explains the tilde with estimates and failed lookups, and lists every note in the muted line", () => {
+  it("keeps rows without a runtime apart from rows whose lookup failed", () => {
     const h = { ...base, episodes: 10, estimatedEpisodes: 4, failedMovies: 1, missingEpisodes: 2 };
     expect(hoursNotes(h)).toEqual({
-      approx: "Estimated: 4 of 10 episodes use an average runtime. 1 movie could not be loaded and is not counted.",
-      line:
-        "Estimated: 4 of 10 episodes use an average runtime. 1 movie could not be loaded and is not counted. " +
-        "2 episodes had no runtime and are not counted.",
+      estimate: { episodes: 4, ofEpisodes: 10, movies: 0, ofMovies: 0 },
+      failed: { movies: 1, episodes: 0 },
+      missing: { movies: 0, episodes: 2 },
     });
     expect(hoursNotes({ ...base, missingMovies: 1 })).toEqual({
-      approx: null,
-      line: "1 movie had no runtime and is not counted.",
+      estimate: null, failed: null, missing: { movies: 1, episodes: 0 },
     });
-    expect(hoursNotes(base)).toEqual({ approx: null, line: null });
+    expect(hoursNotes(base)).toEqual({ estimate: null, failed: null, missing: null });
+  });
+});
+
+describe("locale helpers", () => {
+  it("groups digits, in Latin digits for Arabic too", () => {
+    expect(formatCount(12345, "en")).toBe("12,345");
+    expect(formatCount(12345, "ar")).toBe("12,345");
+  });
+  it("joins a list in English without a serial comma, and through Intl in Arabic", () => {
+    expect(joinAnd([], "en")).toBe("");
+    expect(joinAnd(["a"], "en")).toBe("a");
+    expect(joinAnd(["a", "b"], "en")).toBe("a and b");
+    expect(joinAnd(["7", "8", "9"], "en")).toBe("7, 8 and 9");
+    expect(joinAnd(["فيلمان", "3 حلقات"], "ar")).toBe("فيلمان و3 حلقات");
+  });
+  it("names a month in the page's language", () => {
+    expect(monthName(0, "en")).toBe("January");
+    expect(monthName(8, "en", "short")).toBe("Sep");
+    expect(Array.from({ length: 12 }, (_, i) => monthName(i, "en", "short")).join(" ")).toBe(
+      "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec",
+    );
+    expect(monthName(2, "ar")).toBe("مارس");
+    expect(monthName(11, "ar")).toBe("ديسمبر");
   });
 });
 

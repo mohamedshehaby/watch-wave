@@ -1,6 +1,7 @@
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import CapNoteLine from "@/features/stats/CapNoteLine";
 import GenreBars from "@/features/stats/GenreBars";
 import MonthBars from "@/features/stats/MonthBars";
 import RatingHistogram from "@/features/stats/RatingHistogram";
@@ -94,5 +95,18 @@ describe("MonthBars", () => {
     render(<MonthBars year={2026} months={months} />);
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.getByText("All in March: 2 episodes and 1 movie.")).toBeTruthy();
+  });
+});
+
+describe("CapNoteLine", () => {
+  it("names the caps that left titles out, and renders nothing without one", () => {
+    const { container, rerender } = render(<CapNoteLine note={{ movies: 200, shows: 60 }} />);
+    expect(container.textContent).toBe("Based on your 200 most recent movies and 60 most recent series.");
+    rerender(<CapNoteLine note={{ movies: 200, shows: null }} />);
+    expect(container.textContent).toBe("Based on your 200 most recent movies.");
+    rerender(<CapNoteLine note={{ movies: null, shows: 60 }} />);
+    expect(container.textContent).toBe("Based on your 60 most recent series.");
+    rerender(<CapNoteLine note={null} />);
+    expect(container.textContent).toBe("");
   });
 });

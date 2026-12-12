@@ -1,14 +1,16 @@
 import React from "react";
+import { getLocale, getTranslations } from "next-intl/server";
 import EstimateMark from "@/features/stats/EstimateMark";
 import StatTile from "@/features/stats/StatTile";
 import {
   computeHours,
   formatCount,
   hoursNotes,
-  plural,
+  joinAnd,
   splitHours,
   type FetchPlan,
   type Hours,
+  type NotCounted,
   type StatsRows,
 } from "@/lib/stats";
 import type { StatsDetails } from "@/lib/tmdb/statsDetails";
@@ -28,25 +30,69 @@ async function hoursFor({ rows, plan, details }: Props, warn: boolean): Promise<
   }
 }
 
+/**
+ * The notes as sentences. `approx` explains the "~" (estimates, failed lookups); `line` holds every note, for
+ * the muted line.
+ */
+export async function hoursNoteTexts(h: Hours): Promise<{ approx: string | null; line: string | null }> {
+  const [t, locale] = await Promise.all([getTranslations("stats"), getLocale()]);
+  const n = (value: number) => formatCount(value, locale);
+  const list = (parts: (string | false)[]) => joinAnd(parts.filter((part): part is string => part !== false), locale);
+  // "2 movies and 1 episode", and how many rows that is (English agrees the verb with it).
+  const notCounted = ({ movies, episodes }: NotCounted) => ({
+    count: movies + episodes,
+    parts: list([
+      movies > 0 && t("counts.movies", { count: movies, formatted: n(movies) }),
+      episodes > 0 && t("counts.episodes", { count: episodes, formatted: n(episodes) }),
+    ]),
+  });
+
+  const { estimate, failed, missing } = hoursNotes(h);
+  const estimated =
+    estimate &&
+    t("hours.estimate", {
+      count: estimate.episodes + estimate.movies,
+      parts: list([
+        estimate.episodes > 0 &&
+          t("hours.estimatedEpisodes", {
+            formatted: n(estimate.episodes),
+            total: estimate.ofEpisodes,
+            totalFormatted: n(estimate.ofEpisodes),
+          }),
+        estimate.movies > 0 &&
+          t("hours.estimatedMovies", {
+            formatted: n(estimate.movies),
+            total: estimate.ofMovies,
+            totalFormatted: n(estimate.ofMovies),
+          }),
+      ]),
+    });
+  const approx = [estimated, failed && t("hours.failed", notCounted(failed))].filter(Boolean).join(" ") || null;
+  const line = [approx, missing && t("hours.missing", notCounted(missing))].filter(Boolean).join(" ") || null;
+  return { approx, line };
+}
+
 export async function HoursTile(props: Props) {
   const hours = await hoursFor(props, true);
   if (!hours) return null;
   const { hours: whole, days } = splitHours(hours.minutes);
-  const { approx } = hoursNotes(hours);
+  const [{ approx }, t, locale] = await Promise.all([hoursNoteTexts(hours), getTranslations("stats.tiles"), getLocale()]);
   return (
     <StatTile
       stat="hours"
       value={whole}
       estimated={approx !== null}
-      label="Hours watched"
+      label={t("hours")}
       display={
         <>
           {approx && <EstimateMark note={approx} />}
-          {formatCount(whole)} h
+          {t("hoursValue", { formatted: formatCount(whole, locale) })}
         </>
       }
     >
-      {days !== null && <span className="text-xs text-muted">{plural(days, "day")}</span>}
+      {days !== null && (
+        <span className="text-xs text-muted">{t("days", { count: days, formatted: formatCount(days, locale) })}</span>
+      )}
     </StatTile>
   );
 }
@@ -57,6 +103,6 @@ export async function HoursTile(props: Props) {
  */
 export async function HoursNote(props: Props) {
   const hours = await hoursFor(props, false);
-  const line = hours && hoursNotes(hours).line;
+  const line = hours && (await hoursNoteTexts(hours)).line;
   return line ? <p className="text-sm text-muted">{line}</p> : null;
 }

@@ -1,5 +1,6 @@
 import React from "react";
-import { RATING_CHART_MIN, joinAnd, plural } from "@/lib/stats";
+import { useLocale, useTranslations } from "next-intl";
+import { RATING_CHART_MIN, formatCount, joinAnd } from "@/lib/stats";
 
 type Histogram = { bins: number[]; total: number; mean: number | null };
 
@@ -20,7 +21,11 @@ function columnPath(x: number, base: number, width: number, height: number): str
 /** Ten fixed bins (1-10); below RATING_CHART_MIN ratings the non-empty bins as text. */
 export default function RatingHistogram({ histogram }: { histogram: Histogram }) {
   const { bins, total, mean } = histogram;
-  const average = `Average ${mean?.toFixed(1) ?? "-"} · ${plural(total, "rating")}`;
+  const t = useTranslations("stats.ratings");
+  const locale = useLocale();
+  const fmt = (value: number) => formatCount(value, locale);
+  const bin = (score: number, count: number) => t("bin", { score: String(score), count, formatted: fmt(count) });
+  const average = t("average", { mean: mean?.toFixed(1) ?? "-", count: total, formatted: fmt(total) });
 
   // Both modes carry data-rating-bin / data-count so the signed-in harness reads a bin either way.
   if (total < RATING_CHART_MIN) {
@@ -30,7 +35,7 @@ export default function RatingHistogram({ histogram }: { histogram: Histogram })
           {bins.map((n, i) =>
             n > 0 ? (
               <li key={i} data-rating-bin={i + 1} data-count={n}>
-                {`${i + 1}: ${plural(n, "rating")}`}
+                {bin(i + 1, n)}
               </li>
             ) : null,
           )}
@@ -42,20 +47,31 @@ export default function RatingHistogram({ histogram }: { histogram: Histogram })
 
   const max = Math.max(...bins);
   const modes = bins.flatMap((n, i) => (n === max ? [i + 1] : []));
-  const summary = `Your ratings from 1 to 10: most often ${joinAnd(modes.map(String))} (${plural(max, "rating")}${
-    modes.length > 1 ? " each" : ""
-  }), average ${mean?.toFixed(1)} across ${plural(total, "rating")}.`;
+  const summary = t("summary", {
+    modes: joinAnd(modes.map(String), locale),
+    max,
+    maxFormatted: fmt(max),
+    tied: modes.length > 1 ? "yes" : "no",
+    mean: mean?.toFixed(1) ?? "-",
+    total,
+    totalFormatted: fmt(total),
+  });
 
   return (
     <div className="flex flex-col gap-2">
       <div role="img" aria-label={summary}>
-        <svg aria-hidden="true" viewBox={`0 0 ${SLOT * 10} ${BASE + AXIS}`} className="h-auto w-full max-w-sm">
+        {/* The 1 to 10 axis reads from the left in every language. */}
+        <svg
+          aria-hidden="true"
+          viewBox={`0 0 ${SLOT * 10} ${BASE + AXIS}`}
+          className="h-auto w-full max-w-sm [direction:ltr]"
+        >
           {bins.map((n, i) => {
             const height = (n / max) * PLOT;
             const x = i * SLOT + (SLOT - BAR) / 2;
             return (
               <g key={i}>
-                <title>{`${i + 1}: ${plural(n, "rating")}`}</title>
+                <title>{bin(i + 1, n)}</title>
                 {/* Hover target: the whole slot, not just the bar. */}
                 <rect x={i * SLOT} y={0} width={SLOT} height={BASE + AXIS} fill="transparent" />
                 {n > 0 && <path d={columnPath(x, BASE, BAR, height)} className="fill-accent" />}
@@ -75,11 +91,11 @@ export default function RatingHistogram({ histogram }: { histogram: Histogram })
       </div>
       <p className="text-sm text-muted">{average}</p>
       <table className="sr-only">
-        <caption>Ratings per score</caption>
+        <caption>{t("caption")}</caption>
         <thead>
           <tr>
-            <th scope="col">Score</th>
-            <th scope="col">Ratings</th>
+            <th scope="col">{t("score")}</th>
+            <th scope="col">{t("ratings")}</th>
           </tr>
         </thead>
         <tbody>

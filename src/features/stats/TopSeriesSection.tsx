@@ -1,8 +1,10 @@
 import React from "react";
+import { getLocale, getTranslations } from "next-intl/server";
 import Heading from "@/components/Heading";
 import { paths } from "@/app/paths";
+import CapNoteLine from "@/features/stats/CapNoteLine";
 import PosterRow from "@/features/stats/PosterRow";
-import { capNote, plural, topSeries, type EpisodeRow, type FetchPlan } from "@/lib/stats";
+import { capNote, formatCount, topSeries, type EpisodeRow, type FetchPlan } from "@/lib/stats";
 import type { StatsDetails } from "@/lib/tmdb/statsDetails";
 import type { TvShowDetails } from "@/lib/types";
 
@@ -24,20 +26,20 @@ export default async function TopSeriesSection({
     return null;
   }
   if (top.length === 0) return null;
-  const note = capNote(plan, true);
+  const [t, locale] = await Promise.all([getTranslations("stats"), getLocale()]);
   return (
     <section className="flex flex-col gap-4">
-      <Heading as="h2">Most watched series</Heading>
+      <Heading as="h2">{t("page.mostWatchedSeries")}</Heading>
       <PosterRow
         items={top.map(({ show, episodes: count }) => ({
           key: String(show.id),
           href: paths.seriesDetails(show.id),
           title: show.title,
           posterPath: show.posterPath,
-          caption: plural(count, "episode"),
+          caption: t("counts.episodes", { count, formatted: formatCount(count, locale) }),
         }))}
       />
-      {note && <p className="text-sm text-muted">{note}</p>}
+      <CapNoteLine note={capNote(plan, true)} />
     </section>
   );
 }

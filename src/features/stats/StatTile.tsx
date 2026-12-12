@@ -1,4 +1,5 @@
 import React from "react";
+import { useLocale } from "next-intl";
 import { formatCount } from "@/lib/stats";
 
 /**
@@ -21,6 +22,7 @@ export default function StatTile({
   estimated?: boolean;
   children?: React.ReactNode;
 }) {
+  const locale = useLocale();
   return (
     <div
       className="flex flex-col gap-0.5 rounded-[14px] bg-surface p-4"
@@ -29,7 +31,7 @@ export default function StatTile({
       data-estimated={estimated || undefined}
     >
       <div className="flex items-baseline text-2xl font-semibold tabular-nums text-white">
-        {display ?? formatCount(value)}
+        {display ?? formatCount(value, locale)}
       </div>
       <span className="text-sm text-muted">{label}</span>
       {children}

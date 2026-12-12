@@ -1,7 +1,7 @@
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { HoursNote, HoursTile } from "@/features/stats/HoursSection";
+import { HoursNote, HoursTile, hoursNoteTexts } from "@/features/stats/HoursSection";
 import { planFetches, type StatsRows } from "@/lib/stats";
 import type { StatsDetails } from "@/lib/tmdb/statsDetails";
 
@@ -95,5 +95,52 @@ describe("HoursNote", () => {
   it("renders nothing when every title had a runtime", async () => {
     const r = rows({ watched: movies(1) });
     expect(await HoursNote(props(r, details({ movies: new Map([[1, { runtime: 90 }]]) })))).toBeNull();
+  });
+});
+
+describe("hoursNoteTexts", () => {
+  const base = {
+    minutes: 0, movies: 0, episodes: 0, estimatedMovies: 0, estimatedEpisodes: 0,
+    missingMovies: 0, missingEpisodes: 0, failedMovies: 0, failedEpisodes: 0,
+  };
+  const approx = async (over: Partial<typeof base>) => (await hoursNoteTexts({ ...base, ...over })).approx;
+  const line = async (over: Partial<typeof base>) => (await hoursNoteTexts({ ...base, ...over })).line;
+
+  it("says how many rows use an average runtime, or nothing when all are exact", async () => {
+    expect(await approx({ episodes: 2000, estimatedEpisodes: 140 })).toBe(
+      "Estimated: 140 of 2,000 episodes use an average runtime.",
+    );
+    expect(await approx({ episodes: 2000, estimatedEpisodes: 140, movies: 1, estimatedMovies: 1 })).toBe(
+      "Estimated: 140 of 2,000 episodes and 1 of 1 movie use an average runtime.",
+    );
+    expect(await approx({ episodes: 3, estimatedEpisodes: 1 })).toBe("Estimated: 1 of 3 episodes uses an average runtime.");
+    expect(await approx({})).toBeNull();
+  });
+
+  it("says how many rows had no runtime, in the muted line only", async () => {
+    expect(await line({ missingMovies: 3, missingEpisodes: 12 })).toBe(
+      "3 movies and 12 episodes had no runtime and are not counted.",
+    );
+    expect(await hoursNoteTexts({ ...base, missingMovies: 1 })).toEqual({
+      approx: null,
+      line: "1 movie had no runtime and is not counted.",
+    });
+    expect(await hoursNoteTexts(base)).toEqual({ approx: null, line: null });
+  });
+
+  it("says how many rows could not be loaded", async () => {
+    expect(await approx({ failedMovies: 2, failedEpisodes: 1 })).toBe(
+      "2 movies and 1 episode could not be loaded and are not counted.",
+    );
+    expect(await approx({ failedEpisodes: 1 })).toBe("1 episode could not be loaded and is not counted.");
+  });
+
+  it("explains the tilde with estimates and failed lookups, and lists every note in the muted line", async () => {
+    expect(await hoursNoteTexts({ ...base, episodes: 10, estimatedEpisodes: 4, failedMovies: 1, missingEpisodes: 2 })).toEqual({
+      approx: "Estimated: 4 of 10 episodes use an average runtime. 1 movie could not be loaded and is not counted.",
+      line:
+        "Estimated: 4 of 10 episodes use an average runtime. 1 movie could not be loaded and is not counted. " +
+        "2 episodes had no runtime and are not counted.",
+    });
   });
 });

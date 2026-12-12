@@ -4,7 +4,6 @@ import {
   entryHref,
   episodesLabel,
   historyDayLabel,
-  moreLabel,
   parseHistoryYear,
   type HistoryShowRow,
   type HistoryTitleRow,
@@ -46,16 +45,16 @@ describe("historyDayLabel", () => {
 
 describe("episodesLabel", () => {
   it("names a single episode", () => {
-    expect(episodesLabel(show())).toBe("S2 E3");
+    expect(episodesLabel(show())).toEqual({ kind: "episode", season: 2, episode: 3 });
   });
   it("names one unbroken run in one season", () => {
-    expect(episodesLabel(show({ episodes: 3, last: 5 }))).toBe("S2 E3-E5");
+    expect(episodesLabel(show({ episodes: 3, last: 5 }))).toEqual({ kind: "run", season: 2, first: 3, last: 5 });
   });
   it("counts a run with a gap", () => {
-    expect(episodesLabel(show({ episodes: 3, last: 6 }))).toBe("3 episodes");
+    expect(episodesLabel(show({ episodes: 3, last: 6 }))).toEqual({ kind: "count", episodes: 3 });
   });
   it("counts episodes across seasons", () => {
-    expect(episodesLabel(show({ episodes: 6, seasons: 2, season: 1, first: 1, last: 6 }))).toBe("6 episodes");
+    expect(episodesLabel(show({ episodes: 6, seasons: 2, season: 1, first: 1, last: 6 }))).toEqual({ kind: "count", episodes: 6 });
   });
 });
 
@@ -67,13 +66,6 @@ describe("entryHref", () => {
   it("links a single episode to the episode and several to the show", () => {
     expect(entryHref({ kind: "episodes", ...show() })).toBe("/series/1399/season/2/episode/3");
     expect(entryHref({ kind: "episodes", ...show({ episodes: 3, last: 5 }) })).toBe("/series/1399");
-  });
-});
-
-describe("moreLabel", () => {
-  it("has one helper for the plural", () => {
-    expect(moreLabel(1)).toBe("1 more that day");
-    expect(moreLabel(2980)).toBe("2980 more that day");
   });
 });
 

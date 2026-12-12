@@ -1,1 +1,100 @@
-{}
+{
+  "meta": {
+    "stats": "إحصائياتك",
+    "history": "سجل مشاهدتك"
+  },
+  "client": {
+    "year": {
+      "label": "السنة",
+      "allTime": "كل الفترات"
+    },
+    "errors": {
+      "stats": "تعذّر تحميل إحصائياتك الآن.",
+      "history": "تعذّر تحميل سجل مشاهدتك الآن."
+    }
+  },
+  "basis": "بحسب تاريخ وضعك علامة «تمّت المشاهدة» على الأعمال.",
+  "browseTrending": "تصفّح الأعمال الرائجة",
+  "nothingInYear": "لا شيء مسجّل في {year}.",
+  "seeAllTime": "عرض كل الفترات",
+  "listSeparator": "، ",
+  "page": {
+    "title": "إحصائياتك",
+    "empty": "ضع علامة «تمّت المشاهدة» على بعض الأعمال وقيّمها لترى إحصائياتك.",
+    "seeHistory": "عرض سجل مشاهدتك",
+    "nothingYet": "لا شيء مسجّل بعد.",
+    "yourRatings": "تقييماتك",
+    "monthByMonth": "{year} شهرًا بشهر",
+    "favoriteGenres": "الأنواع المفضّلة",
+    "topRated": "الأعلى تقييمًا لديك",
+    "mostWatchedSeries": "المسلسلات الأكثر مشاهدة"
+  },
+  "counts": {
+    "episodes": "{count, plural, zero {لا حلقات} one {حلقة واحدة} two {حلقتان} few {{formatted} حلقات} many {{formatted} حلقة} other {{formatted} حلقة}}",
+    "movies": "{count, plural, zero {لا أفلام} one {فيلم واحد} two {فيلمان} few {{formatted} أفلام} many {{formatted} فيلمًا} other {{formatted} فيلم}}"
+  },
+  "tiles": {
+    "hours": "ساعات المشاهدة",
+    "hoursValue": "{formatted} س",
+    "days": "{count, plural, zero {أقل من يوم} one {يوم واحد} two {يومان} few {{formatted} أيام} many {{formatted} يومًا} other {{formatted} يوم}}",
+    "movies": "{count, plural, zero {أفلام} one {فيلم} two {أفلام} few {أفلام} many {أفلام} other {أفلام}}",
+    "episodes": "{count, plural, zero {حلقات} one {حلقة} two {حلقات} few {حلقات} many {حلقات} other {حلقات}}",
+    "seriesStarted": "مسلسلات بدأتَها",
+    "seriesFinished": "أنهيتَ {formatted}",
+    "ratings": "{count, plural, zero {تقييمات} one {تقييم} two {تقييمات} few {تقييمات} many {تقييمات} other {تقييمات}}",
+    "favorites": "{count, plural, zero {في المفضّلة} one {في المفضّلة} two {في المفضّلة} few {في المفضّلة} many {في المفضّلة} other {في المفضّلة}}"
+  },
+  "hours": {
+    "estimatedEpisodes": "{formatted} من أصل {total, plural, zero {لا حلقات} one {حلقة واحدة} two {حلقتين} few {{totalFormatted} حلقات} many {{totalFormatted} حلقة} other {{totalFormatted} حلقة}}",
+    "estimatedMovies": "{formatted} من أصل {total, plural, zero {لا أفلام} one {فيلم واحد} two {فيلمين} few {{totalFormatted} أفلام} many {{totalFormatted} فيلمًا} other {{totalFormatted} فيلم}}",
+    "estimate": "{count, select, other {رقم تقديري: استُخدم متوسط مدة العرض في {parts}.}}",
+    "missing": "{count, select, other {لم تُحتسب لعدم توفّر مدة عرضها: {parts}.}}",
+    "failed": "{count, select, other {لم تُحتسب لتعذّر تحميلها: {parts}.}}"
+  },
+  "capNote": {
+    "both": "استنادًا إلى {movies, plural, zero {لا أفلام} one {أحدث فيلم} two {أحدث فيلمين} few {أحدث {moviesFormatted} أفلام} many {أحدث {moviesFormatted} فيلمًا} other {أحدث {moviesFormatted} فيلم}} و{shows, plural, zero {لا مسلسلات} one {أحدث مسلسل} two {أحدث مسلسلين} few {أحدث {showsFormatted} مسلسلات} many {أحدث {showsFormatted} مسلسلًا} other {أحدث {showsFormatted} مسلسل}} لديك.",
+    "movies": "استنادًا إلى {movies, plural, zero {لا أفلام} one {أحدث فيلم} two {أحدث فيلمين} few {أحدث {moviesFormatted} أفلام} many {أحدث {moviesFormatted} فيلمًا} other {أحدث {moviesFormatted} فيلم}} لديك.",
+    "series": "استنادًا إلى {shows, plural, zero {لا مسلسلات} one {أحدث مسلسل} two {أحدث مسلسلين} few {أحدث {showsFormatted} مسلسلات} many {أحدث {showsFormatted} مسلسلًا} other {أحدث {showsFormatted} مسلسل}} لديك."
+  },
+  "genres": {
+    "other": "أخرى",
+    "textItem": "{name} ({formatted})",
+    "summaryItem": "{name} {formatted}",
+    "summary": "الأنواع المفضّلة حسب عدد الأعمال: {list}{more, plural, =0 {} zero {} one {، ونوع واحد آخر} two {، ونوعان آخران} few {، و{moreFormatted} أنواع أخرى} many {، و{moreFormatted} نوعًا آخر} other {، و{moreFormatted} نوع آخر}}.",
+    "barTitle": "{name}: {count, plural, zero {لا أعمال} one {عمل واحد} two {عملان} few {{formatted} أعمال} many {{formatted} عملًا} other {{formatted} عمل}}",
+    "caption": "عدد الأعمال لكل نوع",
+    "genre": "النوع",
+    "titles": "الأعمال"
+  },
+  "ratings": {
+    "bin": "{score}: {count, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمان} few {{formatted} تقييمات} many {{formatted} تقييمًا} other {{formatted} تقييم}}",
+    "average": "المتوسط {mean} · {count, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمان} few {{formatted} تقييمات} many {{formatted} تقييمًا} other {{formatted} تقييم}}",
+    "summary": "تقييماتك من 1 إلى 10: الأكثر تكرارًا {modes} ({max, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمان} few {{maxFormatted} تقييمات} many {{maxFormatted} تقييمًا} other {{maxFormatted} تقييم}}{tied, select, yes { لكلٍّ منها} other {}})، والمتوسط {mean} من {total, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمين} few {{totalFormatted} تقييمات} many {{totalFormatted} تقييمًا} other {{totalFormatted} تقييم}}.",
+    "caption": "عدد التقييمات لكل درجة",
+    "score": "الدرجة",
+    "ratings": "التقييمات"
+  },
+  "months": {
+    "allIn": "الكل في {month}: {counts}.",
+    "summary": "الحلقات والأفلام المسجّلة في {year} حسب الشهر: {active, plural, zero {لا أشهر نشطة} one {شهر نشط واحد} two {شهران نشطان} few {{activeFormatted} أشهر نشطة} many {{activeFormatted} شهرًا نشطًا} other {{activeFormatted} شهر نشط}}، وأنشطها {month}: {counts}.",
+    "legend": "مفتاح الألوان",
+    "episodes": "الحلقات",
+    "movies": "الأفلام",
+    "barTitle": "{month}: {counts}",
+    "barTitleEmpty": "{month}: لا شيء",
+    "caption": "الحلقات والأفلام لكل شهر",
+    "month": "الشهر"
+  },
+  "history": {
+    "title": "سجل مشاهدتك",
+    "empty": "ضع علامة «تمّت المشاهدة» على فيلم أو مسلسل أو حلقة ليبدأ سجل مشاهدتك.",
+    "movie": "فيلم",
+    "series": "مسلسل",
+    "unknownSeries": "مسلسل غير معروف",
+    "unnamedSeries": "مسلسل",
+    "episode": "الموسم {season}، الحلقة {episode}",
+    "episodeRun": "الموسم {season}، الحلقات {first}-{last}",
+    "episodeCount": "{count, plural, zero {لا حلقات} one {حلقة واحدة} two {حلقتان} few {{formatted} حلقات} many {{formatted} حلقة} other {{formatted} حلقة}}",
+    "more": "{count, plural, zero {لا مشاهدات أخرى في ذلك اليوم} one {مشاهدة واحدة أخرى في ذلك اليوم} two {مشاهدتان أخريان في ذلك اليوم} few {{formatted} مشاهدات أخرى في ذلك اليوم} many {{formatted} مشاهدة أخرى في ذلك اليوم} other {{formatted} مشاهدة أخرى في ذلك اليوم}}"
+  }
+}

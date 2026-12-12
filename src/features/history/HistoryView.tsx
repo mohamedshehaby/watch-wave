@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
 import { localized } from "@/i18n/server";
@@ -24,6 +25,7 @@ async function HistoryView({ year: rawYear, page }: { year?: string | string[]; 
   const user = await getCurrentUser();
   if (!user) redirect(await localized(paths.auth()));
 
+  const t = await getTranslations("stats");
   const currentYear = new Date().getUTCFullYear();
   const year = parseHistoryYear(rawYear, currentYear);
   const pathYear = year === "all" ? undefined : year;
@@ -32,11 +34,11 @@ async function HistoryView({ year: rawYear, page }: { year?: string | string[]; 
   if (oldest === null) {
     return (
       <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-        <h1 className={TITLE}>Your history</h1>
+        <h1 className={TITLE}>{t("history.title")}</h1>
         <div className={PANEL}>
-          <p className="text-white/80">Mark a movie, a series or an episode as watched to start your history.</p>
+          <p className="text-white/80">{t("history.empty")}</p>
           <Link className={BUTTON} href={paths.trending()}>
-            Browse trending titles
+            {t("browseTrending")}
           </Link>
         </div>
       </Container>
@@ -59,17 +61,17 @@ async function HistoryView({ year: rawYear, page }: { year?: string | string[]; 
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className={TITLE}>Your history</h1>
-          <p className="text-sm text-muted">Based on when you marked titles as watched.</p>
+          <h1 className={TITLE}>{t("history.title")}</h1>
+          <p className="text-sm text-muted">{t("basis")}</p>
         </div>
         <YearSelect value={String(year)} years={years} currentYear={currentYear} route="history" />
       </header>
 
       {totalDays === 0 ? (
         <div className={PANEL}>
-          <p className="text-white/80">{`Nothing marked in ${year}.`}</p>
+          <p className="text-white/80">{t("nothingInYear", { year: String(year) })}</p>
           <Link className={BUTTON} href={paths.history()}>
-            See all time
+            {t("seeAllTime")}
           </Link>
         </div>
       ) : (
