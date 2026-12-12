@@ -17,7 +17,7 @@ function SearchResults({
   const t = useTranslations("search.page");
   if (hits.length === 0) {
     return (
-      <p className="py-16 text-center text-white/60">
+      <p className="py-16 text-center text-ink/60">
         {t.rich("empty", { query, q: (chunks) => <bdi>{chunks}</bdi> })}
       </p>
     );

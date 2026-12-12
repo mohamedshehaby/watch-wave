@@ -59,19 +59,19 @@ function PickCard({ titles, empty }: { titles: PickTitle[]; empty: React.ReactNo
     <section
       aria-label={t("label")}
       data-pick={pickKey(current)}
-      className="flex flex-col overflow-hidden rounded-[14px] bg-[#27272a]/40 md:min-h-[450px] md:flex-row"
+      className="flex flex-col overflow-hidden rounded-[14px] bg-surface-secondary/40 md:min-h-[450px] md:flex-row"
     >
       {/* One of the two is display: none, and its lazy pictures are never fetched. */}
-      <div className="relative aspect-video w-full shrink-0 bg-[#27272a] md:hidden">
+      <div className="relative aspect-video w-full shrink-0 bg-surface-secondary md:hidden">
         <Pictures current={wideOf(current)} next={wideOf(next)} sizes="100vw" />
       </div>
-      <div className="relative hidden w-[300px] shrink-0 bg-[#27272a] md:block">
+      <div className="relative hidden w-[300px] shrink-0 bg-surface-secondary md:block">
         <Pictures current={posterOf(current)} next={posterOf(next)} sizes="300px" />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-8">
-        <h2 className="text-2xl font-semibold text-white [overflow-wrap:anywhere] md:text-4xl" dir="auto">{current.title}</h2>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-white/70">
+        <h2 className="text-2xl font-semibold text-ink [overflow-wrap:anywhere] md:text-4xl" dir="auto">{current.title}</h2>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink/70">
           <span>{facts.join(" · ")}</span>
           {current.rating > 0 && (
             <span className="inline-flex items-center gap-1">
@@ -82,8 +82,8 @@ function PickCard({ titles, empty }: { titles: PickTitle[]; empty: React.ReactNo
           )}
           {!!current.yours?.length && <ServicesBadge providers={current.yours} />}
         </div>
-        {current.genres.length > 0 && <p className="text-sm text-white/60">{current.genres.join(t("listSeparator"))}</p>}
-        {current.overview && <p className="max-w-prose text-white/80" dir="auto">{current.overview}</p>}
+        {current.genres.length > 0 && <p className="text-sm text-ink/60">{current.genres.join(t("listSeparator"))}</p>}
+        {current.overview && <p className="max-w-prose text-ink/80" dir="auto">{current.overview}</p>}
 
         {/* Under the picture on a phone and at the card's foot from md, so it stays put as the text changes. */}
         <div className="order-first flex flex-wrap items-center gap-3 md:order-last md:mt-auto">
@@ -112,7 +112,7 @@ function PickCard({ titles, empty }: { titles: PickTitle[]; empty: React.ReactNo
             posterPath={current.posterPath}
             initialStatus="watchlist"
           />
-          {isOnly && <p className="text-sm text-white/60">{t("onlyOne")}</p>}
+          {isOnly && <p className="text-sm text-ink/60">{t("onlyOne")}</p>}
         </div>
       </div>
       <p aria-live="polite" className="sr-only">

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
 export const SEARCH_SHELL_CLASSES =
-  "flex h-10 items-center gap-2 rounded-[8px] bg-[#27272a] px-3 focus-within:ring-1 focus-within:ring-white/40";
+  "flex h-10 items-center gap-2 rounded-[8px] bg-surface-secondary px-3 focus-within:ring-1 focus-within:ring-ink/40";
 
 /**
  * Same outer shell/sizing as the real box, but non-interactive: this is what
@@ -27,13 +27,13 @@ function SearchBoxFallback({ id, className }: { id: string; className?: string }
         disabled
         placeholder={t("placeholder")}
         aria-label={t("inputLabel")}
-        className="w-full min-w-0 bg-transparent text-sm text-white placeholder:text-white/40 outline-none"
+        className="w-full min-w-0 bg-transparent text-sm text-ink placeholder:text-ink-a40 outline-none"
       />
       <button
         type="button"
         disabled
         aria-label={t("submit")}
-        className="shrink-0 text-white/60 transition-colors hover:text-white/90"
+        className="shrink-0 text-ink/60 transition-colors hover:text-ink/90"
       >
         <FaMagnifyingGlass size="14" />
       </button>
@@ -75,12 +75,12 @@ function SearchBoxInner({ id, className }: { id: string; className?: string }) {
         dir="auto"
         placeholder={t("placeholder")}
         aria-label={t("inputLabel")}
-        className="w-full min-w-0 bg-transparent text-sm text-white placeholder:text-white/40 outline-none rtl:placeholder-shown:[direction:rtl]"
+        className="w-full min-w-0 bg-transparent text-sm text-ink placeholder:text-ink-a40 outline-none rtl:placeholder-shown:[direction:rtl]"
       />
       <button
         type="submit"
         aria-label={t("submit")}
-        className="shrink-0 text-white/60 transition-colors hover:text-white/90"
+        className="shrink-0 text-ink/60 transition-colors hover:text-ink/90"
       >
         <FaMagnifyingGlass size="14" />
       </button>

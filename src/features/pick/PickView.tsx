@@ -17,9 +17,9 @@ import PickFilters from "./PickFilters";
 
 function Empty({ text, href, link }: { text: string; href: string; link: string }) {
   return (
-    <div className="flex flex-col items-center gap-3 py-16 text-center text-white/60">
+    <div className="flex flex-col items-center gap-3 py-16 text-center text-ink/60">
       <p>{text}</p>
-      <Link href={href} className="text-sm text-white underline underline-offset-4">
+      <Link href={href} className="text-sm text-ink underline underline-offset-4">
         {link}
       </Link>
     </div>
@@ -86,7 +86,7 @@ export async function PickResults({ query: asked, prefs }: { query: PickQuery; p
           keeps the title on screen, so it can be undone, even when it was the last match. */}
       <PickCard key={paths.pick(asked)} titles={matches} empty={empty} />
       {counts.watchlist > SERVICES_SCAN_MAX && (
-        <p className="text-sm text-white/60">{t("capped", { count: SERVICES_SCAN_MAX })}</p>
+        <p className="text-sm text-ink/60">{t("capped", { count: SERVICES_SCAN_MAX })}</p>
       )}
     </div>
   );
@@ -99,9 +99,9 @@ async function PickView({ query }: { query: PickQuery }) {
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{t("heading")}</h1>
+      <h1 className="text-3xl font-bold text-ink drop-shadow-xl md:text-5xl">{t("heading")}</h1>
       {/* Up to 200 titles to look up, slow only while TMDB's answers are not cached yet. */}
-      <Suspense fallback={<p className="py-16 text-center text-white/60">{t("loading")}</p>}>
+      <Suspense fallback={<p className="py-16 text-center text-ink/60">{t("loading")}</p>}>
         <PickResults query={query} prefs={withServices(prefsOf(user))} />
       </Suspense>
     </Container>

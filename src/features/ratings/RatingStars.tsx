@@ -41,7 +41,7 @@ export default function RatingStars({
           type="button"
           disabled={isDisabled}
           onClick={() => onSelect(null)}
-          className="rounded-sm text-sm text-zinc-400 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
+          className="rounded-sm text-sm text-ink-dim outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
         >
           {t("clear")}
         </button>

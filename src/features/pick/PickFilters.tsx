@@ -66,7 +66,7 @@ function PickFilters({ query, genres, hasServices }: { query: PickQuery; genres:
 
       {paths.pick(query) !== paths.pick() && (
         <Link
-          className="pb-2 text-sm text-white/60 underline-offset-4 transition hover:text-white hover:underline"
+          className="pb-2 text-sm text-ink/60 underline-offset-4 transition hover:text-ink hover:underline"
           href={paths.pick()}
         >
           {t("reset")}

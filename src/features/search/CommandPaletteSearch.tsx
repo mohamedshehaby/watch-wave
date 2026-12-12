@@ -146,10 +146,10 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
         aria-expanded={rows.length > 0}
         aria-autocomplete="list"
         aria-activedescendant={activeOptionId}
-        className="h-11 w-full rounded-[8px] bg-[#27272a] px-3 text-base text-white outline-none placeholder:text-white/40 focus:ring-1 focus:ring-white/40 rtl:placeholder-shown:[direction:rtl]"
+        className="h-11 w-full rounded-[8px] bg-surface-secondary px-3 text-base text-ink outline-none placeholder:text-ink-a40 focus:ring-1 focus:ring-ink/40 rtl:placeholder-shown:[direction:rtl]"
       />
 
-      <div role="status" aria-live="polite" className={isError ? "py-8 text-center text-sm text-white/60" : "sr-only"}>
+      <div role="status" aria-live="polite" className={isError ? "py-8 text-center text-sm text-ink/60" : "sr-only"}>
         {status}
       </div>
 
@@ -169,10 +169,10 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
               onMouseEnter={() => setActiveIndex(index)}
               onClick={() => go(row.href)}
               className={`flex cursor-pointer items-center gap-3 rounded-[8px] px-2 py-2 ${
-                index === activeIndex ? "bg-white/10" : ""
+                index === activeIndex ? "bg-ink/10" : ""
               }`}
             >
-              <span className="relative h-12 w-8 shrink-0 overflow-hidden rounded-[4px] bg-[#27272a]">
+              <span className="relative h-12 w-8 shrink-0 overflow-hidden rounded-[4px] bg-surface-secondary">
                 {row.imageUrl && (
                   <Image fill alt="" src={row.imageUrl} className="object-cover" />
                 )}
@@ -180,19 +180,19 @@ function CommandPaletteSearch({ onClose }: { onClose: () => void }) {
               {/* A hit's own direction on the truncating box, so a long English title loses its end, not its start. */}
               <span
                 dir={row.key === SEARCH_ALL_ROW_KEY ? undefined : "auto"}
-                className="min-w-0 flex-1 truncate text-sm text-white/90"
+                className="min-w-0 flex-1 truncate text-sm text-ink/90"
               >
                 {row.key === SEARCH_ALL_ROW_KEY
                   ? t.rich("searchAll", { query: row.title, q: (chunks) => <bdi>{chunks}</bdi> })
                   : row.title}
               </span>
               {row.subtitle && (
-                <span className="shrink-0 text-xs text-white/50">
+                <span className="shrink-0 text-xs text-ink-a50">
                   {row.kindLabel === "person" ? department(row.subtitle) : row.subtitle}
                 </span>
               )}
               {row.kindLabel && (
-                <span className="shrink-0 rounded-full border border-white/15 px-2 py-0.5 text-[10px] uppercase tracking-wide text-white/50">
+                <span className="shrink-0 rounded-full border border-ink/15 px-2 py-0.5 text-[10px] uppercase tracking-wide text-ink-a50">
                   {t(`kind.${row.kindLabel}`)}
                 </span>
               )}

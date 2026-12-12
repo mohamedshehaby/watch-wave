@@ -51,8 +51,8 @@ function CommandPalette({ className }: { className?: string }) {
       >
         {/* Mirrors the real input's placeholder line so the shell reads as a
             field, not a button, at a glance. */}
-        <span className="w-full min-w-0 truncate text-sm text-white/40">{t("placeholder")}</span>
-        <FaMagnifyingGlass aria-hidden className="shrink-0 text-white/60" size="14" />
+        <span className="w-full min-w-0 truncate text-sm text-ink-a40">{t("placeholder")}</span>
+        <FaMagnifyingGlass aria-hidden className="shrink-0 text-ink/60" size="14" />
       </button>
 
       <CommandPaletteDialog isOpen={isOpen} onOpenChange={setIsOpen} />

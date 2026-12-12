@@ -20,7 +20,7 @@ async function SearchView({
 }) {
   if (!query) {
     const t = await getTranslations("search.page");
-    return <p className="py-16 text-center text-white/60">{t("prompt")}</p>;
+    return <p className="py-16 text-center text-ink/60">{t("prompt")}</p>;
   }
 
   const { items, totalPages } = await searchMulti(query, page);

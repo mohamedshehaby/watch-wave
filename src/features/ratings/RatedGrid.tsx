@@ -7,7 +7,7 @@ import RatingBadge from "./RatingBadge";
 
 export default async function RatedGrid({ rows }: { rows: Rating[] }) {
   const t = await getTranslations("details.rated");
-  const EMPTY = <p className="text-white/60">{t("empty")}</p>;
+  const EMPTY = <p className="text-ink/60">{t("empty")}</p>;
   if (rows.length === 0) return EMPTY;
 
   const items = (await getDetailsSettled(rows, "rating")).map(({ row, media }) => ({
