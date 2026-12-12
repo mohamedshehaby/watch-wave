@@ -10,7 +10,7 @@ import type { CrewMember } from "@/lib/types";
  * An optional section: it renders nothing rather than an empty heading when
  * the crew list is empty or holds no job CREW_GROUPS knows about.
  */
-// CREW_GROUPS keeps its English labels (src/lib/follows.ts ranks by them); this maps each to its message.
+// CREW_GROUPS' labels are English display keys (the follow feed ranks by TMDB job, not by them); this maps each to its message.
 const LABEL_KEYS = { "Directed by": "directedBy", "Written by": "writtenBy", "Created by": "createdBy" } as const;
 
 function KeyCrew({ crew }: { crew: CrewMember[] }) {
