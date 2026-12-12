@@ -38,8 +38,11 @@ export default function CalendarFeedControl({ token: initialToken }: { token: st
   const [awaiting, setAwaiting] = useState<{ token: string | null } | null>(null);
   // Cleared only when the prop changes to the answer: an unchanged prop can equal it by coincidence (on, then
   // off before the first refresh lands: the old null), and that late refresh would then bring a dead token back.
-  // ponytail: if refreshes coalesce so the prop never moves, a change made elsewhere is adopted only after this
-  // tab's next write; a server version (updatedAt) would close that.
+  // ponytail: two known gaps. A null answer can still be matched by an older off-state refresh (off, on, off
+  // before any refresh lands: the first refresh's null clears the wait, the second brings the dead token back
+  // until the third lands). And if refreshes coalesce so the prop never moves, a change made elsewhere is
+  // adopted only after this tab's next write. Both are transient; passing a server version (updatedAt)
+  // through the view and the action, and adopting only a newer prop, would close both.
   if (initialToken !== serverToken) {
     setServerToken(initialToken);
     if (!awaiting) setToken(initialToken);
