@@ -91,10 +91,10 @@ describe("series components in Arabic", () => {
         episodes={[{ episodeNumber: 1, airDate: "2011-04-17" }, { episodeNumber: 2, airDate: "2011-04-24" }]}
       />,
     );
-    expect(screen.getByRole("progressbar", { name: "الحلقات التي شاهدتها: 1 من 2" })).toBeInTheDocument();
-    expect(screen.getByText("شاهدت 1 من 2")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "الحلقات التي شاهدتَها: 1 من 2" })).toBeInTheDocument();
+    expect(screen.getByText("شاهدتَ 1 من 2")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "وضع علامة «تمّت المشاهدة» على الموسم" })).toBeInTheDocument();
     render(<SeriesProgress showId={1399} seasons={[season(1, 10)]} />);
-    expect(screen.getByText("الحلقات التي شاهدتها: 1 من 10")).toBeInTheDocument();
+    expect(screen.getByText("الحلقات التي شاهدتَها: 1 من 10")).toBeInTheDocument();
   });
 });

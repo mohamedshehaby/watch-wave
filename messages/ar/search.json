@@ -14,7 +14,7 @@
       "message": "تعذّر تحميل نتائج البحث حاليًا."
     },
     "tabs": {
-      "label": "نوع نتائج البحث",
+      "label": "فئة نتائج البحث",
       "tab": "{kind, select, movie {الأفلام} tv {المسلسلات} other {المشاهير}} ({count} في هذه الصفحة)"
     },
     "palette": {
@@ -28,7 +28,7 @@
         "tv": "مسلسل",
         "person": "شخص"
       },
-      "department": "{department, select, Acting {التمثيل} Directing {الإخراج} Writing {الكتابة} Production {الإنتاج} Editing {المونتاج} Sound {الصوت} Camera {التصوير} Art {الإدارة الفنية} Lighting {الإضاءة} Crew {فريق العمل} Creator {مبتكر العمل} other {{department}}}"
+      "department": "{department, select, Acting {التمثيل} Directing {الإخراج} Writing {الكتابة} Production {الإنتاج} Editing {المونتاج} Sound {الصوت} Camera {التصوير} Art {الإدارة الفنية} Lighting {الإضاءة} Crew {فريق العمل} Creator {ابتكار الأعمال} other {{department}}}"
     }
   }
 }

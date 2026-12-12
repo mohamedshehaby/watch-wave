@@ -16,8 +16,8 @@
     "usReleased": "التصنيف العمري في الولايات المتحدة، تاريخ الإصدار {date}"
   },
   "links": {
-    "officialSite": "الموقع الرسمي: {name}",
-    "on": "{name} على {service}"
+    "officialSite": "الموقع الرسمي: \u2068{name}\u2069",
+    "on": "\u2068{name}\u2069 على {service}"
   },
   "gallery": {
     "images": "الصور"
@@ -56,9 +56,9 @@
     },
     "lightbox": {
       "open": "فتح الصورة {position} من {total}",
-      "thumbnailAlt": "{title}: الصورة المصغّرة {position}",
-      "dialog": "صور {title}",
-      "imageAlt": "{title}: الصورة {position}",
+      "thumbnailAlt": "\u2068{title}\u2069: الصورة المصغّرة {position}",
+      "dialog": "صور \u2068{title}\u2069",
+      "imageAlt": "\u2068{title}\u2069: الصورة {position}",
       "previous": "الصورة السابقة",
       "next": "الصورة التالية"
     },

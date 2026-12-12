@@ -128,7 +128,7 @@ describe("search in Arabic: components", () => {
 
   it("labels the tabs with a per-page count", () => {
     render(<SearchTabs query="matrix" counts={{ movie: 4, tv: 0, person: 2 }} activeTab="movie" />);
-    expect(screen.getByRole("tablist", { name: "نوع نتائج البحث" })).toBeInTheDocument();
+    expect(screen.getByRole("tablist", { name: "فئة نتائج البحث" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "الأفلام (4 في هذه الصفحة)" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "المسلسلات (0 في هذه الصفحة)" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "المشاهير (2 في هذه الصفحة)" })).toBeInTheDocument();

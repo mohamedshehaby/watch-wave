@@ -79,7 +79,7 @@ describe("media in Arabic", () => {
 
   it("renders the trending toggle in Arabic", () => {
     render(<TrendingToggle type="person" window="week" />);
-    expect(screen.getByRole("tablist", { name: "نوع المحتوى الرائج" })).toBeInTheDocument();
+    expect(screen.getByRole("tablist", { name: "فئة المحتوى الرائج" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "المشاهير" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: "هذا الأسبوع" })).toHaveAttribute("aria-selected", "true");
   });

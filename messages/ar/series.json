@@ -42,8 +42,8 @@
       "markUnwatched": "إزالة علامة «تمّت المشاهدة»"
     },
     "progress": {
-      "episodesWatched": "الحلقات التي شاهدتها: {watched} من {total}",
-      "watched": "شاهدت {watched} من {total}",
+      "episodesWatched": "الحلقات التي شاهدتَها: {watched} من {total}",
+      "watched": "شاهدتَ {watched} من {total}",
       "markSeasonWatched": "وضع علامة «تمّت المشاهدة» على الموسم",
       "markSeasonUnwatched": "إزالة علامة «تمّت المشاهدة» عن الموسم"
     },
