@@ -27,8 +27,7 @@
         "movie": "Movie",
         "tv": "Series",
         "person": "Person"
-      },
-      "department": "{department, select, other {{department}}}"
+      }
     }
   }
 }

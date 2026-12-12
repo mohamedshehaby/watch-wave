@@ -5,6 +5,9 @@ import { departmentKey } from "@/lib/types";
 
 const ar = createTranslator({ locale: "ar", messages: messages.ar, namespace: "people" });
 const en = createTranslator({ locale: "en", messages: messages.en, namespace: "people" });
+// One department table in `common`, read by the person pages and the search palette alike.
+const arDepartment = createTranslator({ locale: "ar", messages: messages.ar, namespace: "common.departments" });
+const enDepartment = createTranslator({ locale: "en", messages: messages.en, namespace: "common.departments" });
 
 // TMDB sends departments in English in every language (checked 2026-12-12: `known_for_department` is
 // "Acting" under language=ar-SA), so the English message of each key must be TMDB's own string.
@@ -18,14 +21,14 @@ describe("departments", () => {
     for (const department of TMDB_DEPARTMENTS) {
       const key = departmentKey(department);
       expect(key, department).not.toBeNull();
-      expect(en(`departments.${key!}`)).toBe(department);
-      expect(ar(`departments.${key!}`)).toMatch(/[؀-ۿ]/);
+      expect(enDepartment(key!)).toBe(department);
+      expect(arDepartment(key!)).toMatch(/[؀-ۿ]/);
     }
-    expect(Object.keys(messages.en.people.departments)).toHaveLength(TMDB_DEPARTMENTS.length);
+    expect(Object.keys(messages.en.common.departments)).toHaveLength(TMDB_DEPARTMENTS.length);
   });
 
   it("uses the glossary's Arabic for the four common ones", () => {
-    expect(["Acting", "Directing", "Writing", "Production"].map((d) => ar(`departments.${departmentKey(d)!}`))).toEqual([
+    expect(["Acting", "Directing", "Writing", "Production"].map((d) => arDepartment(departmentKey(d)!))).toEqual([
       "التمثيل", "الإخراج", "الكتابة", "الإنتاج",
     ]);
   });

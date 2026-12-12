@@ -33,8 +33,8 @@ const movieHit: SearchHit = {
   kind: "movie", mediaType: "movie", id: 603, title: "The Matrix", overview: "",
   posterPath: "/m.jpg", backdropPath: null, releaseDate: "1999-03-30", rating: 8.2, genres: [],
 };
-const personHit = (department: string): SearchHit => ({
-  kind: "person", id: 6384, name: "Keanu Reeves", profilePath: null, knownForDepartment: department, knownFor: [],
+const personHit = (department: string, id = 6384): SearchHit => ({
+  kind: "person", id, name: "Keanu Reeves", profilePath: null, knownForDepartment: department, knownFor: [],
 });
 
 const t = createTranslator({ locale: "ar", messages: messages.ar, namespace: "search" });
@@ -67,11 +67,6 @@ describe("search in Arabic: messages", () => {
     expect(t("meta.title")).toBe("بحث");
   });
 
-  it("translates the departments TMDB sends in English and passes an unknown one through", () => {
-    expect(t("client.palette.department", { department: "Acting" })).toBe("التمثيل");
-    expect(t("client.palette.department", { department: "Directing" })).toBe("الإخراج");
-    expect(t("client.palette.department", { department: "Visual Effects" })).toBe("Visual Effects");
-  });
 });
 
 describe("search in Arabic: components", () => {
@@ -118,6 +113,14 @@ describe("search in Arabic: components", () => {
     expect(screen.getByText("The Matrix").tagName).toBe("BDI");
     expect(screen.getByText("matrix").tagName).toBe("BDI");
     expect(screen.getByRole("status")).toHaveTextContent(/^نتيجتان$/);
+  });
+
+  it("names a person's department from the same table as the person page, and passes an unknown one through", async () => {
+    await searchPalette([personHit("Visual Effects", 1), personHit("Costume & Make-Up", 2), personHit("Creator", 3), personHit("Stunts", 4)]);
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(5));
+    expect(screen.getAllByRole("option").slice(0, 4).map((o) => o.textContent)).toEqual([
+      "Keanu Reevesالمؤثرات البصريةشخص", "Keanu Reevesالأزياء والمكياجشخص", "Keanu Reevesابتكار الأعمالشخص", "Keanu ReevesStuntsشخص",
+    ]);
   });
 
   it("says in Arabic that search is unavailable", async () => {

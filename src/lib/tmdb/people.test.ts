@@ -3,11 +3,11 @@ import personFixture from "./__fixtures__/person-287.json";
 import creditsFixture from "./__fixtures__/person-287-combined-credits.json";
 import gilliganFixture from "./__fixtures__/person-66633-combined-credits.json";
 import popularFixture from "./__fixtures__/person-popular-1.json";
-import bothLanguages from "@/features/following/__fixtures__/person-287-feed-en-ar.json";
+import bothLanguages from "./__fixtures__/person-287-feed-en-ar.json";
 import movieGenres from "./__fixtures__/genres-movie.json";
 import tvGenres from "./__fixtures__/genres-tv.json";
 import {
-  getFollowCredits, getPerson, getPersonCredits, getPersonFilmography, getPopularPeople, localizeCredits, mapFilmography,
+  getFollowCredits, getPerson, getPersonFilmography, getPopularPeople, localizeCredits, mapFilmography,
   mapPerson, mapPersonCredits, mapPersonSummary,
 } from "@/lib/tmdb/people";
 import type {
@@ -149,26 +149,6 @@ describe("getters", () => {
     expect(fm.movies.length + fm.series.length).toBe(
       new Set(rawCredits.cast.map((c) => `${c.media_type}-${c.id}`)).size,
     );
-  });
-});
-
-describe("getPersonCredits", () => {
-  it("makes exactly the request getPersonFilmography makes, so the person page and the feed share a cache entry", async () => {
-    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
-      const body = url.includes("/genre/movie/list") ? movieGenres
-        : url.includes("/genre/tv/list") ? tvGenres
-        : rawCredits;
-      return { ok: true, status: 200, json: async () => body };
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    const credits = await getPersonCredits(287);
-    expect(credits).toHaveLength(256);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const url = String(fetchMock.mock.calls[0][0]);
-    expect(url).toContain("/person/287/combined_credits");
-    fetchMock.mockClear();
-    await getPersonFilmography(287);
-    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toContain(url);
   });
 });
 

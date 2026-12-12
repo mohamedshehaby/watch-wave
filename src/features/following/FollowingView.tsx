@@ -26,7 +26,7 @@ async function FollowingView() {
     getFollowedPeople(),
     getWatchedKeys(),
     getTranslations("people.following"),
-    getTranslations("people.departments"),
+    getTranslations("common.departments"),
   ]);
 
   return (

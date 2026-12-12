@@ -15,7 +15,7 @@ export async function generateMetadata({
   const person = await getPerson(id).catch(() => null);
   // No path for a person TMDB does not have: the page 404s, so it gets no canonical or alternates.
   if (!person) return buildMetadata({ title: t("personFallback"), locale });
-  return buildMetadata({ title: person.name, description: person.biography, path: paths.person(id), locale });
+  return buildMetadata({ title: person.name, description: person.biography, path: paths.person(person.id), locale });
 }
 
 export default async function PersonPage({

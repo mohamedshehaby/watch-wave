@@ -40,7 +40,7 @@ export type PersonCredit =
 
 /**
  * TMDB's departments (`known_for_department`, a crew credit's `department`), which it sends in English
- * in every language, as message keys under `people.departments`.
+ * in every language, as message keys under `common.departments` (the person pages and the search palette).
  */
 const DEPARTMENT_KEYS = {
   Acting: "acting",

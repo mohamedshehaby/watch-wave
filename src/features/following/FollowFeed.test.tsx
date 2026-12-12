@@ -35,7 +35,7 @@ const directed = (id: number, date: string): PersonCredit => ({
   kind: "crew", mediaType: "movie", id, title: `Title ${id}`, posterPath: null, date, genreIds: [], adult: false, job: "Director", department: "Directing",
 });
 // TMDB's English name for each person: what a character played as oneself is credited as.
-const CREDITED: Record<number, string> = { 287: "Brad Pitt", 525: "Christopher Nolan", 6193: "Leonardo DiCaprio" };
+const CREDITED: Record<number, string> = { 1: "Dede Gardner", 287: "Brad Pitt", 525: "Christopher Nolan", 6193: "Leonardo DiCaprio" };
 const creditsBy = (map: Record<number, PersonCredit[] | Error>) =>
   getFollowCredits.mockImplementation(async (id: number) => {
     const v = map[id];
@@ -127,6 +127,24 @@ describe("FollowFeed", () => {
     creditsBy({ 287: [cast(1, "2026-12-20", "Brad Pitt"), cast(2, "2026-12-21", "Cliff Booth")] });
     render(await FollowFeed({ people: [{ ...BRAD, name: "براد بيت" }], watched: [] }));
     expect(hrefs()).toEqual(["/movies/2"]);
+  });
+
+  it("names a person followed from an Arabic page by TMDB's English name on an English page, and by the snapshot on an Arabic one", async () => {
+    creditsBy({ 287: [cast(1, "2026-12-20", "Cliff Booth")] });
+    const { unmount } = render(await FollowFeed({ people: [{ ...BRAD, name: "براد بيت" }], watched: [] }));
+    expect(rows()[0]).toHaveTextContent("Brad Pitt as Cliff Booth");
+    expect(rows()[0].textContent).not.toContain("براد بيت");
+    unmount();
+    i18n.locale = "ar";
+    render(await FollowFeed({ people: [{ ...BRAD, name: "براد بيت" }], watched: [] }));
+    expect(rows()[0]).toHaveTextContent("براد بيت بدور Cliff Booth");
+  });
+
+  it("still matches the stored name on an English page: a renamed person playing their old name is a self appearance", async () => {
+    creditsBy({ 287: [cast(1, "2026-12-20", "William Bradley Pitt"), cast(2, "2026-12-21", "Cliff Booth")] });
+    render(await FollowFeed({ people: [{ ...BRAD, name: "William Bradley Pitt" }], watched: [] }));
+    expect(hrefs()).toEqual(["/movies/2"]);
+    expect(rows()[0]).toHaveTextContent("Brad Pitt as Cliff Booth");
   });
 
   it("says nothing is new and offers Try again in Arabic", async () => {

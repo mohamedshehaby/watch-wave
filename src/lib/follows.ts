@@ -21,9 +21,11 @@ export type FollowedPerson = {
 };
 export type FollowPerson = Pick<FollowedPerson, "personId" | "name" | "knownForDepartment"> & {
   /**
-   * The name TMDB credits them under in English. `name` is the snapshot taken when following, which is
-   * Arabic when they were followed from an Arabic page ("براد بيت"), while TMDB writes a character
-   * played as oneself in English ("Brad Pitt") in every language; the self-appearance rule checks both.
+   * `name` is the name the reasons show; `creditedName` is the person's other name. On an English page
+   * `name` is TMDB's English name and `creditedName` the snapshot taken when following; elsewhere `name`
+   * is the snapshot, Arabic when they were followed from an Arabic page ("براد بيت"), and `creditedName`
+   * TMDB's English name, which TMDB uses for a character played as oneself ("Brad Pitt") in every
+   * language. The self-appearance rule checks both.
    */
   creditedName?: string;
 };

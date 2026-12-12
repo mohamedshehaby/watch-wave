@@ -99,5 +99,20 @@
     "yourRating": "تقييمك: {value} من 10",
     "watched": "تمّت المشاهدة",
     "watchlist": "في قائمة المشاهدة"
+  },
+  "departments": {
+    "acting": "التمثيل",
+    "art": "الإدارة الفنية",
+    "camera": "التصوير",
+    "costume": "الأزياء والمكياج",
+    "creator": "ابتكار الأعمال",
+    "crew": "فريق العمل",
+    "directing": "الإخراج",
+    "editing": "المونتاج",
+    "lighting": "الإضاءة",
+    "production": "الإنتاج",
+    "sound": "الصوت",
+    "visualEffects": "المؤثرات البصرية",
+    "writing": "الكتابة"
   }
 }

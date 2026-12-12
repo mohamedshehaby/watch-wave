@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createTranslator } from "use-intl/core";
-import bradPittBothLanguages from "@/features/following/__fixtures__/person-287-feed-en-ar.json";
+import bradPittBothLanguages from "@/lib/tmdb/__fixtures__/person-287-feed-en-ar.json";
 import { messages } from "@/i18n/messages";
 import bradPitt from "@/lib/tmdb/__fixtures__/person-287-combined-credits.json";
 import vinceGilligan from "@/lib/tmdb/__fixtures__/person-66633-combined-credits.json";

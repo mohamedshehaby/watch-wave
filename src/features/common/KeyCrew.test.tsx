@@ -46,7 +46,7 @@ describe("KeyCrew", () => {
   });
 
   it("has a message for every crew group, in both languages", () => {
-    // CREW_GROUPS keeps English labels for src/lib/follows.ts; a new group without a message would show English on /ar.
+    // CREW_GROUPS' labels are English display keys; a new group without a message would show English on /ar.
     render(<KeyCrew crew={CREW_GROUPS.map((group, id) => member({ id, job: group.jobs[0] }))} />);
     for (const label of Object.values(messages.en.details.crew)) {
       if (label !== ",") expect(screen.getByText(label)).toBeInTheDocument();
