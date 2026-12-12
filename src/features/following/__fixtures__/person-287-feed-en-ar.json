@@ -1,0 +1,1231 @@
+{
+  "recorded": "2026-12-12",
+  "english": {
+    "name": "Brad Pitt",
+    "known_for_department": "Acting",
+    "combined_credits": {
+      "id": 287,
+      "cast": [
+        {
+          "id": 30565,
+          "adult": false,
+          "media_type": "movie",
+          "title": "The Hamster Factor and Other Tales of 'Twelve Monkeys'",
+          "poster_path": "/xoeX7DIHRU90KuSNNsDWoYqhrJL.jpg",
+          "release_date": "1996-11-05",
+          "genre_ids": [
+            99
+          ],
+          "character": "Self",
+          "credit_id": "52fe44259251416c91006683",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 911430,
+          "adult": false,
+          "media_type": "movie",
+          "title": "F1",
+          "poster_path": "/9PXZIUsSDh4alB80jheWX4fhZmy.jpg",
+          "release_date": "2025-06-25",
+          "genre_ids": [
+            28,
+            18
+          ],
+          "character": "Sonny Hayes",
+          "credit_id": "61aaace1325a5100415d2c9b",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 126314,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Final Cut: Ladies and Gentlemen",
+          "poster_path": "/tcHQiTS7pQUbwKrmGeW4reZuTxg.jpg",
+          "release_date": "2012-02-04",
+          "genre_ids": [
+            18,
+            10749
+          ],
+          "character": "(archive footage)",
+          "credit_id": "6481b8ee6476540105c02efb",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 961030,
+          "adult": false,
+          "media_type": "movie",
+          "title": "'Ocean's Eleven': The Look of the Con",
+          "poster_path": null,
+          "release_date": "2002-05-07",
+          "genre_ids": [
+            99
+          ],
+          "character": "Self",
+          "credit_id": "62532878d8e22500a70f301c",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 988627,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Broken: The Incredible Story of Brangelina",
+          "poster_path": "/hI0fQitHDpsOKBfLx8S05Wuc9l5.jpg",
+          "release_date": "2018-06-10",
+          "genre_ids": [
+            99
+          ],
+          "character": "Self (archive footage)",
+          "credit_id": "62ac639d651fcf032a853fd6",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1232965,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Reach for the Stars",
+          "poster_path": "/i4v4AaEDjUX0o6l0fmNZIxIcnRa.jpg",
+          "release_date": "2019-12-17",
+          "genre_ids": [
+            99
+          ],
+          "character": "Self",
+          "credit_id": "65a9768fc433ea00c8743b71",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 327962,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Thelma & Louise: The Last Journey",
+          "poster_path": "/4MvfBCUqAjcSejHOllry7FXGNbi.jpg",
+          "release_date": "2003-02-04",
+          "genre_ids": [
+            99
+          ],
+          "character": "Self",
+          "credit_id": "54f2c5d49251416b41003a02",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 15186,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Full Frontal",
+          "poster_path": "/7FeoefSYELryi04Kz74xYTayPZk.jpg",
+          "release_date": "2002-08-02",
+          "genre_ids": [
+            35,
+            10749
+          ],
+          "character": "Brad Pitt",
+          "credit_id": "557df105c3a36821a600046d",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 365717,
+          "adult": false,
+          "media_type": "movie",
+          "title": "The Audition",
+          "poster_path": "/t1PDIeDpJGgI9JPqIRMuG7WDdId.jpg",
+          "release_date": "2015-10-03",
+          "genre_ids": [
+            35
+          ],
+          "character": "Brad Pitt",
+          "credit_id": "5630ca08c3a3681b4d011675",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 492,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Being John Malkovich",
+          "poster_path": "/31FGQu3OnwdmS4COquENe0vMZc0.jpg",
+          "release_date": "1999-10-29",
+          "genre_ids": [
+            35,
+            18,
+            14
+          ],
+          "character": "Brad Pitt (uncredited)",
+          "credit_id": "593e5891c3a3680f1402babb",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1263337,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Heart of the Beast",
+          "poster_path": "/6sYemVUn79UPKz1ZsSG6kPU4RVy.jpg",
+          "release_date": "2026-09-23",
+          "genre_ids": [
+            12,
+            53
+          ],
+          "character": "James Belmont",
+          "credit_id": "6793c88a5a7d80731d186048",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1457866,
+          "adult": false,
+          "media_type": "movie",
+          "title": "THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH",
+          "poster_path": "/thX8Rs7nfgmPHfCgjoFuRovy49l.jpg",
+          "release_date": "2026-11-25",
+          "genre_ids": [
+            53,
+            80,
+            35
+          ],
+          "character": "Cliff Booth",
+          "credit_id": "67ec86740d7121a9cc011b1b",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1139422,
+          "adult": false,
+          "media_type": "movie",
+          "title": "The Riders",
+          "poster_path": "/uPvni8LDxBnN7CeGavZV1Sp3cxf.jpg",
+          "release_date": "2027-03-25",
+          "genre_ids": [
+            18,
+            9648,
+            53
+          ],
+          "character": "Fred Scully",
+          "credit_id": "6810803fa90acaf6eeeb0308",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 956057,
+          "adult": false,
+          "media_type": "movie",
+          "title": "The Trainer",
+          "poster_path": "/pi9sCv9qTKZtBpPweEk4cdlUov7.jpg",
+          "release_date": "2024-10-20",
+          "genre_ids": [
+            35
+          ],
+          "character": "Brad Pitt",
+          "credit_id": "685368217dbded029c5503e9",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1684246,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Untold UK: Vinnie Jones",
+          "poster_path": "/AilC78z0a3wg0mBpBpurqjWCTxZ.jpg",
+          "release_date": "2026-05-26",
+          "genre_ids": [
+            36,
+            99
+          ],
+          "character": "Self - (archive footage)",
+          "credit_id": "6a85ac421c82365c089a491f",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1709912,
+          "adult": false,
+          "media_type": "movie",
+          "title": "PUNCH",
+          "poster_path": "/j02mDqWwMccNyIGBuYqtuTFue20.jpg",
+          "release_date": "2026-03-01",
+          "genre_ids": [
+            35
+          ],
+          "character": "Tree in the background",
+          "credit_id": "6acd1179ee0fdf80d10348f2",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1612018,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Jackass: Best and Last",
+          "poster_path": "/tfgccePxnswMqhmtxafliLlcCVR.jpg",
+          "release_date": "2026-06-25",
+          "genre_ids": [
+            28,
+            35,
+            99
+          ],
+          "character": "Self (archival footage) (uncredited)",
+          "credit_id": "6acfb1672a628ae17cfc2839",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1831438,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Cuando el Mundo se detiene",
+          "poster_path": "/1AWmdlEOH8QpI1S0CKvToIWB2lY.jpg",
+          "release_date": "2026-11-27",
+          "genre_ids": [
+            99
+          ],
+          "character": "Self",
+          "credit_id": "6aff8cd198d9e2c9af6ad45a",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 97084,
+          "adult": false,
+          "media_type": "tv",
+          "name": "DAVE",
+          "poster_path": "/iorStu3DHuscNfQiIyQomvMyO0h.jpg",
+          "first_air_date": "2020-03-04",
+          "genre_ids": [
+            35
+          ],
+          "character": "Brad Pitt",
+          "credit_id": "6478e52dcf4b8b01031d2ca4",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 15025,
+          "adult": false,
+          "media_type": "tv",
+          "name": "Unscripted",
+          "poster_path": "/d3qGi8y7jPmDQAYWJFim75mwW9H.jpg",
+          "first_air_date": "2005-01-09",
+          "genre_ids": [
+            18,
+            35
+          ],
+          "character": "Brad Pitt",
+          "credit_id": "5f805232175051003691ab6e",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        }
+      ],
+      "crew": [
+        {
+          "id": 911430,
+          "adult": false,
+          "media_type": "movie",
+          "title": "F1",
+          "poster_path": "/9PXZIUsSDh4alB80jheWX4fhZmy.jpg",
+          "release_date": "2025-06-25",
+          "genre_ids": [
+            28,
+            18
+          ],
+          "job": "Producer",
+          "department": "Production",
+          "credit_id": "65e3542d278d8a0162bddb3f",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1320400,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Apocalypse in the Tropics",
+          "poster_path": "/8Bz69UixoR7jPpYuO6NSKOTGDDZ.jpg",
+          "release_date": "2025-07-03",
+          "genre_ids": [
+            99
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "66d08d61b8af282496032e1e",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1314129,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Preparation for the Next Life",
+          "poster_path": "/8JbuKgQBc8KlXopF1eege54HNQ5.jpg",
+          "release_date": "2025-09-05",
+          "genre_ids": [
+            18,
+            10749
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "6764cb8eae1b411f405de2bb",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1400381,
+          "adult": false,
+          "media_type": "movie",
+          "title": "It's Never Over, Jeff Buckley",
+          "poster_path": "/rrKe8bC6UKFKvfZHvbwA9Bq5hkR.jpg",
+          "release_date": "2025-08-08",
+          "genre_ids": [
+            99,
+            10402
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "67836bc11431e0591abb7b62",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1212934,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Olmo",
+          "poster_path": "/zPVWOGE2kSU7GjGNazkdwhkq6Yn.jpg",
+          "release_date": "2026-08-07",
+          "genre_ids": [
+            35,
+            18
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "67b344bcaaac3b1674e0e814",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1364608,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Anemone",
+          "poster_path": "/dubKbJTRTJmji0VUEo5pVoZ92ra.jpg",
+          "release_date": "2025-10-02",
+          "genre_ids": [
+            18
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "67de54fac70acdd9df69bd7d",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1139422,
+          "adult": false,
+          "media_type": "movie",
+          "title": "The Riders",
+          "poster_path": "/uPvni8LDxBnN7CeGavZV1Sp3cxf.jpg",
+          "release_date": "2027-03-25",
+          "genre_ids": [
+            18,
+            9648,
+            53
+          ],
+          "job": "Producer",
+          "department": "Production",
+          "credit_id": "681290d35452ac9bf39b376c",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 997113,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Hedda",
+          "poster_path": "/ecflk7AZf0ij205yDswjlvdxlCO.jpg",
+          "release_date": "2025-10-22",
+          "genre_ids": [
+            18,
+            53,
+            10749
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "687814adf9a07c15c73db35d",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1457866,
+          "adult": false,
+          "media_type": "movie",
+          "title": "THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH",
+          "poster_path": "/thX8Rs7nfgmPHfCgjoFuRovy49l.jpg",
+          "release_date": "2026-11-25",
+          "genre_ids": [
+            53,
+            80,
+            35
+          ],
+          "job": "Producer",
+          "department": "Production",
+          "credit_id": "688adf83c0980a34bd767c3d",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1516391,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Cover-Up",
+          "poster_path": "/3kVAkwPrNNw3kxe2yJVatj86QKo.jpg",
+          "release_date": "2025-12-19",
+          "genre_ids": [
+            99
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "689b43260e97083fac5e3c7d",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1480382,
+          "adult": false,
+          "media_type": "movie",
+          "title": "The Voice of Hind Rajab",
+          "poster_path": "/q7M8kQB46T11vmDMD6E239jsqTz.jpg",
+          "release_date": "2025-09-10",
+          "genre_ids": [
+            18,
+            36
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "68aed0e556d6df4510b37091",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1243006,
+          "adult": false,
+          "media_type": "movie",
+          "title": "H Is for Hawk",
+          "poster_path": "/eg301AEGyYX4gtc0A8DEXQ0VMhK.jpg",
+          "release_date": "2025-11-26",
+          "genre_ids": [
+            18
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "68b647e36210a69fb139831d",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1240889,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Teenage Sex and Death at Camp Miasma",
+          "poster_path": "/jcGvB76v8p1sqYXXkBetWASV0uM.jpg",
+          "release_date": "2026-08-06",
+          "genre_ids": [
+            35,
+            27,
+            10749
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "69c2f31c3e77a1b245d787d2",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1263337,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Heart of the Beast",
+          "poster_path": "/6sYemVUn79UPKz1ZsSG6kPU4RVy.jpg",
+          "release_date": "2026-09-23",
+          "genre_ids": [
+            12,
+            53
+          ],
+          "job": "Producer",
+          "department": "Production",
+          "credit_id": "6a2b3c7f234dacc3525001ba",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1355885,
+          "adult": false,
+          "media_type": "movie",
+          "title": "From Inside Out: The Architecture of Peter Zumthor",
+          "poster_path": "/ca0wQJILxFbgleAdcUrKhc2i5Qh.jpg",
+          "release_date": "2026-11-26",
+          "genre_ids": [
+            99
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "6a857d66a4e569b5de5eff03",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        }
+      ]
+    }
+  },
+  "arabic": {
+    "name": "براد بيت",
+    "known_for_department": "Acting",
+    "combined_credits": {
+      "id": 287,
+      "cast": [
+        {
+          "id": 30565,
+          "adult": false,
+          "media_type": "movie",
+          "title": "The Hamster Factor and Other Tales of 'Twelve Monkeys'",
+          "poster_path": "/xoeX7DIHRU90KuSNNsDWoYqhrJL.jpg",
+          "release_date": "1996-11-05",
+          "genre_ids": [
+            99
+          ],
+          "character": "Self",
+          "credit_id": "52fe44259251416c91006683",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 911430,
+          "adult": false,
+          "media_type": "movie",
+          "title": "فورمولا ١",
+          "poster_path": "/pwuKaYEhycpPZmiCIwzKWETy6Zk.jpg",
+          "release_date": "2025-06-25",
+          "genre_ids": [
+            28,
+            18
+          ],
+          "character": "Sonny Hayes",
+          "credit_id": "61aaace1325a5100415d2c9b",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 126314,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Final Cut: Hölgyeim és uraim",
+          "poster_path": "/gWosAW69lxRNQ8ksnCizUHsVeGU.jpg",
+          "release_date": "2012-02-04",
+          "genre_ids": [
+            18,
+            10749
+          ],
+          "character": "(archive footage)",
+          "credit_id": "6481b8ee6476540105c02efb",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 961030,
+          "adult": false,
+          "media_type": "movie",
+          "title": "'Ocean's Eleven': The Look of the Con",
+          "poster_path": null,
+          "release_date": "2002-05-07",
+          "genre_ids": [
+            99
+          ],
+          "character": "Self",
+          "credit_id": "62532878d8e22500a70f301c",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 988627,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Broken: The Incredible Story of Brangelina",
+          "poster_path": "/hI0fQitHDpsOKBfLx8S05Wuc9l5.jpg",
+          "release_date": "2018-06-10",
+          "genre_ids": [
+            99
+          ],
+          "character": "Self (archive footage)",
+          "credit_id": "62ac639d651fcf032a853fd6",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1232965,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Reach for the Stars",
+          "poster_path": "/i4v4AaEDjUX0o6l0fmNZIxIcnRa.jpg",
+          "release_date": "2019-12-17",
+          "genre_ids": [
+            99
+          ],
+          "character": "Self",
+          "credit_id": "65a9768fc433ea00c8743b71",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 327962,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Thelma & Louise: The Last Journey",
+          "poster_path": "/4MvfBCUqAjcSejHOllry7FXGNbi.jpg",
+          "release_date": "2003-02-04",
+          "genre_ids": [
+            99
+          ],
+          "character": "Self",
+          "credit_id": "54f2c5d49251416b41003a02",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 15186,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Full Frontal",
+          "poster_path": "/7FeoefSYELryi04Kz74xYTayPZk.jpg",
+          "release_date": "2002-08-02",
+          "genre_ids": [
+            35,
+            10749
+          ],
+          "character": "Brad Pitt",
+          "credit_id": "557df105c3a36821a600046d",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 365717,
+          "adult": false,
+          "media_type": "movie",
+          "title": "The Audition",
+          "poster_path": "/t1PDIeDpJGgI9JPqIRMuG7WDdId.jpg",
+          "release_date": "2015-10-03",
+          "genre_ids": [
+            35
+          ],
+          "character": "Brad Pitt",
+          "credit_id": "5630ca08c3a3681b4d011675",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 492,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Being John Malkovich",
+          "poster_path": "/31FGQu3OnwdmS4COquENe0vMZc0.jpg",
+          "release_date": "1999-10-29",
+          "genre_ids": [
+            35,
+            18,
+            14
+          ],
+          "character": "Brad Pitt (uncredited)",
+          "credit_id": "593e5891c3a3680f1402babb",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1263337,
+          "adult": false,
+          "media_type": "movie",
+          "title": "قلب الوحش",
+          "poster_path": "/5Jx6LOSb8eszxsvtynZkbfQaIWK.jpg",
+          "release_date": "2026-09-23",
+          "genre_ids": [
+            12,
+            53
+          ],
+          "character": "James Belmont",
+          "credit_id": "6793c88a5a7d80731d186048",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1457866,
+          "adult": false,
+          "media_type": "movie",
+          "title": "مغامرات كليف بوث",
+          "poster_path": "/yf1Py5587sUn36VDL3QI2bflbMl.jpg",
+          "release_date": "2026-11-25",
+          "genre_ids": [
+            53,
+            80,
+            35
+          ],
+          "character": "Cliff Booth",
+          "credit_id": "67ec86740d7121a9cc011b1b",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1139422,
+          "adult": false,
+          "media_type": "movie",
+          "title": "The Riders",
+          "poster_path": "/uPvni8LDxBnN7CeGavZV1Sp3cxf.jpg",
+          "release_date": "2027-03-25",
+          "genre_ids": [
+            18,
+            9648,
+            53
+          ],
+          "character": "Fred Scully",
+          "credit_id": "6810803fa90acaf6eeeb0308",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 956057,
+          "adult": false,
+          "media_type": "movie",
+          "title": "The Trainer",
+          "poster_path": "/pi9sCv9qTKZtBpPweEk4cdlUov7.jpg",
+          "release_date": "2024-10-20",
+          "genre_ids": [
+            35
+          ],
+          "character": "Brad Pitt",
+          "credit_id": "685368217dbded029c5503e9",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1684246,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Untold UK: Vinnie Jones",
+          "poster_path": "/AilC78z0a3wg0mBpBpurqjWCTxZ.jpg",
+          "release_date": "2026-05-26",
+          "genre_ids": [
+            36,
+            99
+          ],
+          "character": "Self - (archive footage)",
+          "credit_id": "6a85ac421c82365c089a491f",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1709912,
+          "adult": false,
+          "media_type": "movie",
+          "title": "PUNCH",
+          "poster_path": "/j02mDqWwMccNyIGBuYqtuTFue20.jpg",
+          "release_date": "2026-03-01",
+          "genre_ids": [
+            35
+          ],
+          "character": "Tree in the background",
+          "credit_id": "6acd1179ee0fdf80d10348f2",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1612018,
+          "adult": false,
+          "media_type": "movie",
+          "title": "جاكاس: الأفضل والأخير",
+          "poster_path": "/tfgccePxnswMqhmtxafliLlcCVR.jpg",
+          "release_date": "2026-06-25",
+          "genre_ids": [
+            28,
+            35,
+            99
+          ],
+          "character": "Self (archival footage) (uncredited)",
+          "credit_id": "6acfb1672a628ae17cfc2839",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1831438,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Cuando el Mundo se detiene",
+          "poster_path": "/1AWmdlEOH8QpI1S0CKvToIWB2lY.jpg",
+          "release_date": "2026-11-27",
+          "genre_ids": [
+            99
+          ],
+          "character": "Self",
+          "credit_id": "6aff8cd198d9e2c9af6ad45a",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 97084,
+          "adult": false,
+          "media_type": "tv",
+          "name": "DAVE",
+          "poster_path": "/iorStu3DHuscNfQiIyQomvMyO0h.jpg",
+          "first_air_date": "2020-03-04",
+          "genre_ids": [
+            35
+          ],
+          "character": "Brad Pitt",
+          "credit_id": "6478e52dcf4b8b01031d2ca4",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 15025,
+          "adult": false,
+          "media_type": "tv",
+          "name": "Unscripted",
+          "poster_path": "/d3qGi8y7jPmDQAYWJFim75mwW9H.jpg",
+          "first_air_date": "2005-01-09",
+          "genre_ids": [
+            18,
+            35
+          ],
+          "character": "Brad Pitt",
+          "credit_id": "5f805232175051003691ab6e",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        }
+      ],
+      "crew": [
+        {
+          "id": 911430,
+          "adult": false,
+          "media_type": "movie",
+          "title": "فورمولا ١",
+          "poster_path": "/pwuKaYEhycpPZmiCIwzKWETy6Zk.jpg",
+          "release_date": "2025-06-25",
+          "genre_ids": [
+            28,
+            18
+          ],
+          "job": "Producer",
+          "department": "Production",
+          "credit_id": "65e3542d278d8a0162bddb3f",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1320400,
+          "adult": false,
+          "media_type": "movie",
+          "title": "نهاية العالم في المناطق الاستوائية",
+          "poster_path": "/azeGbAUMGQesSCRMYkUZ6C9y70E.jpg",
+          "release_date": "2025-07-03",
+          "genre_ids": [
+            99
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "66d08d61b8af282496032e1e",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1314129,
+          "adult": false,
+          "media_type": "movie",
+          "title": "الاستعداد للحياة القادمة",
+          "poster_path": "/fSh5JETF1yTTOLofIeFSN1GAqTs.jpg",
+          "release_date": "2025-09-05",
+          "genre_ids": [
+            18,
+            10749
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "6764cb8eae1b411f405de2bb",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1400381,
+          "adult": false,
+          "media_type": "movie",
+          "title": "It's Never Over, Jeff Buckley",
+          "poster_path": "/rrKe8bC6UKFKvfZHvbwA9Bq5hkR.jpg",
+          "release_date": "2025-08-08",
+          "genre_ids": [
+            99,
+            10402
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "67836bc11431e0591abb7b62",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1212934,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Olmo",
+          "poster_path": "/zPVWOGE2kSU7GjGNazkdwhkq6Yn.jpg",
+          "release_date": "2026-08-07",
+          "genre_ids": [
+            35,
+            18
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "67b344bcaaac3b1674e0e814",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1364608,
+          "adult": false,
+          "media_type": "movie",
+          "title": "شقائق النعمان",
+          "poster_path": "/ht1PmcExKdmvIFkILAwfJ8Iokbd.jpg",
+          "release_date": "2025-10-02",
+          "genre_ids": [
+            18
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "67de54fac70acdd9df69bd7d",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1139422,
+          "adult": false,
+          "media_type": "movie",
+          "title": "The Riders",
+          "poster_path": "/uPvni8LDxBnN7CeGavZV1Sp3cxf.jpg",
+          "release_date": "2027-03-25",
+          "genre_ids": [
+            18,
+            9648,
+            53
+          ],
+          "job": "Producer",
+          "department": "Production",
+          "credit_id": "681290d35452ac9bf39b376c",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 997113,
+          "adult": false,
+          "media_type": "movie",
+          "title": "هيدا",
+          "poster_path": "/1gpZCdortLUu77eFZmoC7WhHQce.jpg",
+          "release_date": "2025-10-22",
+          "genre_ids": [
+            18,
+            53,
+            10749
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "687814adf9a07c15c73db35d",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1457866,
+          "adult": false,
+          "media_type": "movie",
+          "title": "مغامرات كليف بوث",
+          "poster_path": "/yf1Py5587sUn36VDL3QI2bflbMl.jpg",
+          "release_date": "2026-11-25",
+          "genre_ids": [
+            53,
+            80,
+            35
+          ],
+          "job": "Producer",
+          "department": "Production",
+          "credit_id": "688adf83c0980a34bd767c3d",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1516391,
+          "adult": false,
+          "media_type": "movie",
+          "title": "فضائح مخفية",
+          "poster_path": "/3kVAkwPrNNw3kxe2yJVatj86QKo.jpg",
+          "release_date": "2025-12-19",
+          "genre_ids": [
+            99
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "689b43260e97083fac5e3c7d",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1480382,
+          "adult": false,
+          "media_type": "movie",
+          "title": "صوت هند رجب",
+          "poster_path": "/ms7bBOQ4HD5txJuGItSNKyXGsxE.jpg",
+          "release_date": "2025-09-10",
+          "genre_ids": [
+            18,
+            36
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "68aed0e556d6df4510b37091",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1243006,
+          "adult": false,
+          "media_type": "movie",
+          "title": "H Is for Hawk",
+          "poster_path": "/eg301AEGyYX4gtc0A8DEXQ0VMhK.jpg",
+          "release_date": "2025-11-26",
+          "genre_ids": [
+            18
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "68b647e36210a69fb139831d",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1240889,
+          "adult": false,
+          "media_type": "movie",
+          "title": "Teenage Sex and Death at Camp Miasma",
+          "poster_path": "/jcGvB76v8p1sqYXXkBetWASV0uM.jpg",
+          "release_date": "2026-08-06",
+          "genre_ids": [
+            35,
+            27,
+            10749
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "69c2f31c3e77a1b245d787d2",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1263337,
+          "adult": false,
+          "media_type": "movie",
+          "title": "قلب الوحش",
+          "poster_path": "/5Jx6LOSb8eszxsvtynZkbfQaIWK.jpg",
+          "release_date": "2026-09-23",
+          "genre_ids": [
+            12,
+            53
+          ],
+          "job": "Producer",
+          "department": "Production",
+          "credit_id": "6a2b3c7f234dacc3525001ba",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        },
+        {
+          "id": 1355885,
+          "adult": false,
+          "media_type": "movie",
+          "title": "From Inside Out - Die Architektur von Peter Zumthor",
+          "poster_path": "/pG8wO6FI34IGBMJvRIttMlOlJYU.jpg",
+          "release_date": "2026-11-26",
+          "genre_ids": [
+            99
+          ],
+          "job": "Executive Producer",
+          "department": "Production",
+          "credit_id": "6a857d66a4e569b5de5eff03",
+          "overview": "",
+          "backdrop_path": null,
+          "vote_average": 0
+        }
+      ]
+    }
+  }
+}

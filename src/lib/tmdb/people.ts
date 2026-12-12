@@ -1,3 +1,5 @@
+import { tmdbLanguage } from "@/i18n/format";
+import type { Locale } from "@/i18n/routing";
 import { tmdbFetch, tmdbFetchFilled } from "./client";
 import { genreNames, getMovieGenreMap, getTvGenreMap, type GenreMap } from "./genres";
 import { mapKnownFor } from "./search";
@@ -103,6 +105,45 @@ export async function getPersonFilmography(id: string | number): Promise<Filmogr
 /** The same request as getPersonFilmography, so the person page and the follow feed share one cache entry. */
 export async function getPersonCredits(id: string | number): Promise<PersonCredit[]> {
   return mapPersonCredits(await tmdbFetch<RawCombinedCredits>(`/person/${id}/combined_credits`));
+}
+
+/** Titles and posters from `localized` (the same person's credits in the page's language); a blank title keeps the English one. */
+export function localizeCredits(credits: PersonCredit[], localized: PersonCredit[]): PersonCredit[] {
+  const shown = new Map(localized.map((c) => [`${c.mediaType}:${c.id}`, c]));
+  return credits.map((credit) => {
+    const local = shown.get(`${credit.mediaType}:${credit.id}`);
+    return local?.title.trim() ? { ...credit, title: local.title, posterPath: local.posterPath ?? credit.posterPath } : credit;
+  });
+}
+
+/**
+ * The follow feed's input. The rules in `src/lib/follows.ts` match TMDB's English (character names such
+ * as "Self", jobs, departments, and the person's own name as a character), so the credits and the name
+ * are always read in English, in one request; a non-English page adds the localized credits (the person
+ * page's own request, so its cache entry) for the titles and posters only. If that second request fails
+ * the feed keeps the English titles.
+ */
+export async function getFollowCredits(
+  id: string | number,
+  locale: Locale = "en",
+): Promise<{ name: string; credits: PersonCredit[] }> {
+  // ponytail: in English this no longer shares the person page's combined_credits cache entry (the
+  // English name is needed too); split into two shared requests if TMDB volume on /following matters.
+  const [english, localized] = await Promise.all([
+    tmdbFetch<RawPerson & { combined_credits: RawCombinedCredits }>(`/person/${id}`, {
+      language: "en-US", append_to_response: "combined_credits",
+    }),
+    locale === "en"
+      ? null
+      : tmdbFetch<RawCombinedCredits>(`/person/${id}/combined_credits`, { language: tmdbLanguage(locale) }).catch(
+          (e: unknown) => {
+            console.warn(`localized credits unavailable for person ${id}`, e);
+            return null;
+          },
+        ),
+  ]);
+  const credits = mapPersonCredits(english.combined_credits);
+  return { name: english.name, credits: localized ? localizeCredits(credits, mapPersonCredits(localized)) : credits };
 }
 
 /** One /person/popular row as the card-level `PersonSummary` the UI renders.

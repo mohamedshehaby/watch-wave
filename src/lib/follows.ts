@@ -1,4 +1,6 @@
-import { CREW_GROUPS, type MediaType, type PersonCredit } from "@/lib/types";
+import { intlLocale } from "@/i18n/format";
+import type { Locale } from "@/i18n/routing";
+import { CREATOR_JOB, type MediaType, type PersonCredit } from "@/lib/types";
 import { shift } from "@/lib/upcoming";
 
 // Shared by the server actions, the page and the button; a "use server" file can only export async functions.
@@ -17,7 +19,23 @@ export type FollowedPerson = {
   profilePath: string | null;
   knownForDepartment: string | null;
 };
-export type FollowPerson = Pick<FollowedPerson, "personId" | "name" | "knownForDepartment">;
+export type FollowPerson = Pick<FollowedPerson, "personId" | "name" | "knownForDepartment"> & {
+  /**
+   * The name TMDB credits them under in English. `name` is the snapshot taken when following, which is
+   * Arabic when they were followed from an Arabic page ("براد بيت"), while TMDB writes a character
+   * played as oneself in English ("Brad Pitt") in every language; the self-appearance rule checks both.
+   */
+  creditedName?: string;
+};
+
+/**
+ * Why a title is in the feed, as a kind for `FollowFeed` to turn into a message, never a sentence.
+ * `character` and `job` are TMDB's own strings, which it sends in English in every language.
+ */
+export type FeedReason =
+  | { kind: "created" | "directed" | "written" | "with"; name: string }
+  | { kind: "as"; name: string; character: string }
+  | { kind: "job"; name: string; job: string };
 
 export type FeedItem = {
   mediaType: MediaType;
@@ -26,7 +44,7 @@ export type FeedItem = {
   posterPath: string | null;
   date: string;
   /** One per followed person on the title, best role first, then by name. */
-  reasons: string[];
+  reasons: FeedReason[];
 };
 
 // TV genres whose credits are appearances, not work: Talk, News, Reality.
@@ -36,17 +54,28 @@ const SELF_ROLE = /^(self|himself|herself|themselves|themself)\b/i;
 const TRAILING_NOTES = /(\s*\([^)]*\))+$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-// Lower is better, by CREW_GROUPS label (KeyCrew's). A series' creator outranks its episode directors
-// (movies have no Creator), then the writing jobs, then cast, then a job in the person's own department.
-const GROUP_RANK: Record<string, number> = { "Created by": 0, "Directed by": 1, "Written by": 2 };
+// KeyCrew's jobs (CREW_GROUPS), by TMDB's job string rather than the group's label, which is display text.
+// Lower is better: a series' creator outranks its episode directors (movies have no Creator), then the
+// writing jobs, then cast, then a job in the person's own department.
+const KEY_JOBS = new Map<string, { rank: number; kind: "created" | "directed" | "written" }>([
+  [CREATOR_JOB, { rank: 0, kind: "created" }],
+  ["Director", { rank: 1, kind: "directed" }],
+  ["Writer", { rank: 2, kind: "written" }],
+  ["Screenplay", { rank: 2, kind: "written" }],
+  ["Story", { rank: 2, kind: "written" }],
+]);
 const CAST_RANK = 3;
 const DEPARTMENT_RANK = 4;
 
-function isSelfAppearance(character: string, name: string) {
+// Everything here matches TMDB's English: verified 2026-12-12 on six people's combined credits, `character`,
+// `job`, `department` and `genre_ids` are identical under `language=ar-SA` (only titles and the person's
+// own name are translated). The feed still reads the rules' input in English (`getFollowCredits`).
+function isSelfAppearance(character: string, person: FollowPerson) {
+  const played = character.replace(TRAILING_NOTES, "").toLowerCase();
   return (
     SELF_ROLE.test(character) ||
     /archive footage/i.test(character) ||
-    character.replace(TRAILING_NOTES, "").toLowerCase() === name.trim().toLowerCase()
+    [person.name, person.creditedName ?? ""].some((name) => name.trim() !== "" && played === name.trim().toLowerCase())
   );
 }
 
@@ -56,18 +85,19 @@ function isSelfAppearance(character: string, name: string) {
  * self appearance; crew counts for a key job (Director, Writer, Screenplay, Story, Creator) or a job in the
  * person's own department, so an actor's producer credits never do.
  */
-export function creditReason(credit: PersonCredit, person: FollowPerson): { rank: number; label: string } | null {
+export function creditReason(credit: PersonCredit, person: FollowPerson): { rank: number; reason: FeedReason } | null {
+  const { name } = person;
   if (credit.adult) return null;
   if (credit.mediaType === "tv" && credit.genreIds.some((g) => TV_NOISE_GENRES.has(g))) return null;
   if (credit.kind === "cast") {
     const character = credit.character.trim();
-    if (credit.genreIds.includes(DOCUMENTARY) || isSelfAppearance(character, person.name)) return null;
-    return { rank: CAST_RANK, label: character ? `${person.name} as ${character}` : `With ${person.name}` };
+    if (credit.genreIds.includes(DOCUMENTARY) || isSelfAppearance(character, person)) return null;
+    return { rank: CAST_RANK, reason: character ? { kind: "as", name, character } : { kind: "with", name } };
   }
-  const group = CREW_GROUPS.find((g) => g.jobs.includes(credit.job));
-  if (group) return { rank: GROUP_RANK[group.label], label: `${group.label} ${person.name}` };
+  const key = KEY_JOBS.get(credit.job);
+  if (key) return { rank: key.rank, reason: { kind: key.kind, name } };
   if (person.knownForDepartment && credit.department === person.knownForDepartment) {
-    return { rank: DEPARTMENT_RANK, label: `${person.name} (${credit.job})` };
+    return { rank: DEPARTMENT_RANK, reason: { kind: "job", name, job: credit.job } };
   }
   return null;
 }
@@ -85,7 +115,7 @@ export function buildFollowFeed(
 ): { recent: FeedItem[]; soon: FeedItem[] } {
   const from = shift(today, -RECENT_DAYS);
   const until = shift(today, AHEAD_DAYS);
-  const titles = new Map<string, { item: Omit<FeedItem, "reasons">; best: Map<number, { rank: number; label: string; name: string }> }>();
+  const titles = new Map<string, { item: Omit<FeedItem, "reasons">; best: Map<number, { rank: number; reason: FeedReason }> }>();
 
   for (const { person, credits } of entries) {
     if (!person.name.trim()) continue;
@@ -93,8 +123,8 @@ export function buildFollowFeed(
       if (!credit.title.trim() || !ISO_DATE.test(credit.date) || credit.date < from || credit.date > until) continue;
       const key = `${credit.mediaType}:${credit.id}`;
       if (watchedKeys.has(key)) continue;
-      const reason = creditReason(credit, person);
-      if (!reason) continue;
+      const found = creditReason(credit, person);
+      if (!found) continue;
       let title = titles.get(key);
       if (!title) {
         const { mediaType, id, title: name, posterPath, date } = credit;
@@ -102,15 +132,15 @@ export function buildFollowFeed(
         titles.set(key, title);
       }
       const current = title.best.get(person.personId);
-      if (!current || reason.rank < current.rank) title.best.set(person.personId, { ...reason, name: person.name });
+      if (!current || found.rank < current.rank) title.best.set(person.personId, found);
     }
   }
 
   const items: FeedItem[] = Array.from(titles.values(), ({ item, best }) => ({
     ...item,
     reasons: Array.from(best.values())
-      .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name))
-      .map((r) => r.label),
+      .sort((a, b) => a.rank - b.rank || a.reason.name.localeCompare(b.reason.name))
+      .map((r) => r.reason),
   }));
   const byDate = (dir: 1 | -1) => (a: FeedItem, b: FeedItem) =>
     dir * a.date.localeCompare(b.date) || a.title.localeCompare(b.title) || a.id - b.id;
@@ -120,13 +150,7 @@ export function buildFollowFeed(
   };
 }
 
-/** "Directed by A · B as C +2 more": the first two reasons, then a count of the rest. */
-export function reasonsLine(reasons: string[]): string {
-  const shown = reasons.slice(0, 2).join(" · ");
-  return reasons.length > 2 ? `${shown} +${reasons.length - 2} more` : shown;
-}
-
-/** "December 2026", from the UTC date, so the label never shows the month before. */
-export function monthLabel(date: string): string {
-  return new Date(date).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+/** "December 2026" ("ديسمبر 2026" in Arabic), from the UTC date, so the label never shows the month before. */
+export function monthLabel(date: string, locale: Locale = "en"): string {
+  return new Date(date).toLocaleDateString(intlLocale(locale), { month: "long", year: "numeric", timeZone: "UTC" });
 }

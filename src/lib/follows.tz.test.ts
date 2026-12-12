@@ -36,5 +36,6 @@ describe("follow feed dates in New York", () => {
 
   it("labels a month by the date's own calendar day, not the viewer's", () => {
     expect(monthLabel("2026-12-01")).toBe("December 2026");
+    expect(monthLabel("2026-12-01", "ar")).toBe("ديسمبر 2026");
   });
 });
