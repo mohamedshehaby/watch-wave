@@ -1,4 +1,5 @@
 import React from "react";
+import { getTranslations } from "next-intl/server";
 import Container from "@/components/Container";
 import PeopleGrid from "@/features/people/PeopleGrid";
 import { getPopularPeople } from "@/lib/tmdb/people";
@@ -9,11 +10,11 @@ import { getPopularPeople } from "@/lib/tmdb/people";
  * failure reaches app/people/error.tsx.
  */
 async function PeopleView({ page }: { page: number }) {
-  const people = await getPopularPeople(page);
+  const [people, t] = await Promise.all([getPopularPeople(page), getTranslations("people.list")]);
 
   return (
     <Container className="flex flex-col gap-8 pt-24 lg:pt-32">
-      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">Popular People</h1>
+      <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{t("heading")}</h1>
       <PeopleGrid people={people} />
     </Container>
   );

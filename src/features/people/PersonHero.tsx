@@ -1,17 +1,17 @@
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import React from "react";
 import Image from "next/image";
 import Biography from "@/features/people/Biography";
 import { profileUrl } from "@/lib/tmdb/images";
 import { formatDate, initials } from "@/lib/utils";
-import type { Person } from "@/lib/types";
+import { departmentKey, type Person } from "@/lib/types";
 
 function Fact({ label, value }: { label: string; value: string | null }) {
   if (!value) return null;
   return (
     <div className="flex flex-col">
       <dt className="text-xs uppercase tracking-wide text-white/40">{label}</dt>
-      <dd className="text-sm text-white/80">{value}</dd>
+      <dd dir="auto" className="text-sm text-white/80">{value}</dd>
     </div>
   );
 }
@@ -19,6 +19,10 @@ function Fact({ label, value }: { label: string; value: string | null }) {
 function PersonHero({ person, links, action }: { person: Person; links?: React.ReactNode; action?: React.ReactNode }) {
   const src = profileUrl(person.profilePath, "h632");
   const locale = useLocale();
+  const t = useTranslations("people.hero");
+  const tDepartments = useTranslations("people.departments");
+  // TMDB's department is English in every language; one it adds later is shown as sent.
+  const department = departmentKey(person.knownForDepartment);
 
   return (
     <section className="flex flex-col gap-8 md:flex-row">
@@ -36,14 +40,14 @@ function PersonHero({ person, links, action }: { person: Person; links?: React.R
         {/* The action (Follow, signed in only) sits right of the name and wraps under it when the name leaves
             no room. Rendering nothing leaves the <h1> alone in the row, laid out exactly as before. */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <h1 className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{person.name}</h1>
+          <h1 dir="auto" className="text-3xl font-bold text-white drop-shadow-xl md:text-5xl">{person.name}</h1>
           {action}
         </div>
         <dl className="flex flex-wrap gap-x-8 gap-y-3">
-          <Fact label="Known for" value={person.knownForDepartment} />
-          <Fact label="Born" value={formatDate(person.birthday, locale)} />
-          <Fact label="Birthplace" value={person.placeOfBirth} />
-          <Fact label="Died" value={formatDate(person.deathday, locale)} />
+          <Fact label={t("knownFor")} value={department ? tDepartments(department) : person.knownForDepartment} />
+          <Fact label={t("born")} value={formatDate(person.birthday, locale)} />
+          <Fact label={t("birthplace")} value={person.placeOfBirth} />
+          <Fact label={t("died")} value={formatDate(person.deathday, locale)} />
         </dl>
         {links}
         <Biography text={person.biography} />

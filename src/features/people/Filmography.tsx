@@ -1,10 +1,12 @@
 "use client";
 import React, { useId, useState } from "react";
+import { useTranslations } from "next-intl";
 import Heading from "@/components/Heading";
 import MediaCard from "@/features/media/MediaCard";
 import { FILMOGRAPHY_INITIAL, type Filmography as FilmographyData, type FilmographyCredit } from "@/lib/types";
 
-function Section({ title, items }: { title: string; items: FilmographyCredit[] }) {
+function Section({ kind, items }: { kind: "movies" | "series"; items: FilmographyCredit[] }) {
+  const t = useTranslations("people.client.filmography");
   const [showAll, setShowAll] = useState(false);
   const gridId = useId();
   if (items.length === 0) return null;
@@ -14,7 +16,7 @@ function Section({ title, items }: { title: string; items: FilmographyCredit[] }
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <Heading as="h2">{`${title} (${items.length})`}</Heading>
+        <Heading as="h2">{t(kind, { count: items.length })}</Heading>
         {canToggle && (
           <button
             type="button"
@@ -23,7 +25,7 @@ function Section({ title, items }: { title: string; items: FilmographyCredit[] }
             aria-controls={gridId}
             className="text-sm text-white/60 underline-offset-4 transition-colors hover:text-white/90 hover:underline"
           >
-            {showAll ? "Show less" : `Show all ${items.length}`}
+            {showAll ? t("showLess") : t("showAll", { count: items.length })}
           </button>
         )}
       </div>
@@ -40,8 +42,8 @@ function Filmography({ filmography }: { filmography: FilmographyData }) {
   if (filmography.movies.length === 0 && filmography.series.length === 0) return null;
   return (
     <>
-      <Section title="Movies" items={filmography.movies} />
-      <Section title="Series" items={filmography.series} />
+      <Section kind="movies" items={filmography.movies} />
+      <Section kind="series" items={filmography.series} />
     </>
   );
 }

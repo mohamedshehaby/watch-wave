@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "use-intl/core";
+import bradPittBothLanguages from "@/features/following/__fixtures__/person-287-feed-en-ar.json";
+import { messages } from "@/i18n/messages";
 import bradPitt from "@/lib/tmdb/__fixtures__/person-287-combined-credits.json";
 import vinceGilligan from "@/lib/tmdb/__fixtures__/person-66633-combined-credits.json";
 import {
   buildFollowFeed,
   creditReason,
   monthLabel,
-  reasonsLine,
   type FeedItem,
+  type FeedReason,
   type FollowPerson,
 } from "@/lib/follows";
-import { mapPersonCredits } from "@/lib/tmdb/people";
+import { localizeCredits, mapPersonCredits } from "@/lib/tmdb/people";
 import type { RawCombinedCredits } from "@/lib/tmdb/types.raw";
 import { CREW_GROUPS, type PersonCredit } from "@/lib/types";
 
@@ -23,11 +26,30 @@ const cast = (character: string, over: Partial<Base> = {}): PersonCredit => ({ k
 const crew = (job: string, department: string, over: Partial<Base> = {}): PersonCredit => ({
   kind: "crew", ...base, ...over, job, department,
 });
-const label = (credit: PersonCredit, person: FollowPerson = BRAD) => creditReason(credit, person)?.label ?? null;
 
-const feed = (entries: [FollowPerson, PersonCredit[]][], watched: string[] = [], today = TODAY) =>
-  buildFollowFeed(entries.map(([person, credits]) => ({ person, credits })), new Set(watched), today);
-const ids = (items: FeedItem[]) => items.map((i) => i.id);
+// A reason is a kind; these tests read it as the sentence the feed shows, through the real messages
+// (tags dropped), so they also pin the English wording and the Arabic one.
+const sayIn = (locale: "en" | "ar") => {
+  const t = createTranslator({ locale, messages: messages[locale], namespace: "people.feed.reason" });
+  const bdi = (chunks: string) => chunks;
+  return (r: FeedReason): string =>
+    r.kind === "as" ? t.markup("as", { name: r.name, character: r.character, bdi })
+    : r.kind === "job" ? t.markup("job", { name: r.name, job: r.job, bdi })
+    : t.markup(r.kind, { name: r.name, bdi });
+};
+const say = sayIn("en");
+const label = (credit: PersonCredit, person: FollowPerson = BRAD) => {
+  const found = creditReason(credit, person);
+  return found ? say(found.reason) : null;
+};
+
+type Spoken = Omit<FeedItem, "reasons"> & { reasons: string[] };
+const spoken = (item: FeedItem, in_ = say): Spoken => ({ ...item, reasons: item.reasons.map(in_) });
+const feed = (entries: [FollowPerson, PersonCredit[]][], watched: string[] = [], today = TODAY) => {
+  const { recent, soon } = buildFollowFeed(entries.map(([person, credits]) => ({ person, credits })), new Set(watched), today);
+  return { recent: recent.map((i) => spoken(i)), soon: soon.map((i) => spoken(i)) };
+};
+const ids = (items: { id: number }[]) => items.map((i) => i.id);
 
 describe("creditReason: what counts", () => {
   it("labels a role '<name> as <character>', and an empty character 'With <name>'", () => {
@@ -49,6 +71,21 @@ describe("creditReason: what counts", () => {
     expect(label(cast("Selfridge"))).toBe("Brad Pitt as Selfridge");
     expect(label(cast("Narrator (voice)"))).toBe("Brad Pitt as Narrator (voice)");
     expect(label(cast("Brad Pitt's Stunt Double"))).toBe("Brad Pitt as Brad Pitt's Stunt Double");
+  });
+
+  it("returns a kind and its parts, never a sentence", () => {
+    expect(creditReason(cast("Cliff Booth"), BRAD)).toEqual({ rank: 3, reason: { kind: "as", name: "Brad Pitt", character: "Cliff Booth" } });
+    expect(creditReason(cast(""), BRAD)).toEqual({ rank: 3, reason: { kind: "with", name: "Brad Pitt" } });
+    expect(creditReason(crew("Creator", "Creator"), BRAD)).toEqual({ rank: 0, reason: { kind: "created", name: "Brad Pitt" } });
+    expect(creditReason(crew("Director", "Directing"), BRAD)).toEqual({ rank: 1, reason: { kind: "directed", name: "Brad Pitt" } });
+    expect(creditReason(crew("Story", "Writing"), BRAD)).toEqual({ rank: 2, reason: { kind: "written", name: "Brad Pitt" } });
+    expect(creditReason(crew("Producer", "Production"), { ...BRAD, knownForDepartment: "Production" })).toEqual({
+      rank: 4, reason: { kind: "job", name: "Brad Pitt", job: "Producer" },
+    });
+  });
+
+  it("is not fooled by a job named like an Object.prototype member", () => {
+    for (const job of ["constructor", "toString", "__proto__"]) expect(creditReason(crew(job, "Crew"), BRAD)).toBeNull();
   });
 
   it("drops adult credits, cast and crew", () => {
@@ -223,18 +260,73 @@ describe("buildFollowFeed", () => {
   });
 });
 
-describe("reasonsLine", () => {
-  it("shows two reasons and counts the rest", () => {
-    expect(reasonsLine(["A"])).toBe("A");
-    expect(reasonsLine(["A", "B"])).toBe("A · B");
-    expect(reasonsLine(["A", "B", "C"])).toBe("A · B +1 more");
-    expect(reasonsLine(["A", "B", "C", "D"])).toBe("A · B +2 more");
-  });
-});
-
 describe("monthLabel", () => {
   it("names the month and year of a UTC date", () => {
     expect(monthLabel("2026-12-05")).toBe("December 2026");
     expect(monthLabel("2027-01-01")).toBe("January 2027");
+  });
+
+  it("names it in Arabic with Latin digits and the Gregorian calendar", () => {
+    expect(monthLabel("2026-12-05", "ar")).toBe("ديسمبر 2026");
+    expect(monthLabel("2027-01-01", "ar")).toBe("يناير 2027");
+  });
+});
+
+// TMDB translates a person's name ("براد بيت") and the titles under language=ar-SA, but not `character`,
+// `job`, `department` or `genre_ids`. Recorded 2026-12-12 from /person/287 (en-US, with combined_credits
+// appended) and /person/287/combined_credits (ar-SA), trimmed to recent credits and self appearances.
+describe("the rules on an Arabic page", () => {
+  const { english, arabic } = bradPittBothLanguages as unknown as Record<"english" | "arabic", { name: string; known_for_department: string; combined_credits: RawCombinedCredits }>;
+  const rules = mapPersonCredits(english.combined_credits);
+  const localized = mapPersonCredits(arabic.combined_credits);
+  // What a follow made on /ar/people/287 stores, plus the English name the feed reads from TMDB.
+  const BRAD_AR: FollowPerson = { personId: 287, name: arabic.name, knownForDepartment: arabic.known_for_department, creditedName: english.name };
+  const RECORDED = "2026-12-12";
+
+  it("pins what TMDB translates: the name and some titles, never the fields the rules match on", () => {
+    expect([english.name, arabic.name]).toEqual(["Brad Pitt", "براد بيت"]);
+    expect(arabic.known_for_department).toBe("Acting");
+    expect(localized).toHaveLength(rules.length);
+    const matched = (c: PersonCredit) => [c.kind, c.mediaType, c.id, c.date, c.genreIds, c.adult, c.kind === "cast" ? c.character : [c.job, c.department]];
+    expect(localized.map(matched)).toEqual(rules.map(matched));
+    expect(localized.filter((c, i) => c.title !== rules[i].title).length).toBeGreaterThan(5);
+  });
+
+  it("drops a role played as oneself when the stored name is Arabic and TMDB's character is 'Brad Pitt'", () => {
+    const asHimself = rules.filter((c) => c.kind === "cast" && /^brad pitt/i.test(c.character));
+    expect(asHimself.length).toBeGreaterThanOrEqual(5);
+    for (const credit of asHimself) {
+      expect(creditReason(credit, BRAD_AR)).toBeNull();
+      // Without the English name the Arabic snapshot alone lets it through: the bug this guards against.
+      expect(creditReason(credit, { ...BRAD_AR, creditedName: undefined })).not.toBeNull();
+    }
+    // The Arabic name itself still counts, should TMDB ever translate a character.
+    expect(creditReason(cast("براد بيت"), BRAD_AR)).toBeNull();
+    expect(creditReason(cast("Cliff Booth"), { ...BRAD_AR, creditedName: " " })).not.toBeNull();
+  });
+
+  it("builds the same feed in both languages: English rules, Arabic titles and wording", () => {
+    const en = buildFollowFeed([{ person: { ...BRAD, creditedName: english.name }, credits: rules }], new Set(), RECORDED);
+    const ar = buildFollowFeed([{ person: BRAD_AR, credits: localizeCredits(rules, localized) }], new Set(), RECORDED);
+    const keys = (items: FeedItem[]) => items.map((i) => [i.mediaType, i.id, i.date, i.reasons.map((r) => r.kind)]);
+    expect(keys(ar.recent)).toEqual(keys(en.recent));
+    expect(keys(ar.soon)).toEqual(keys(en.soon));
+    expect(en.recent.map((i) => [i.title, i.reasons.map(say)])).toEqual([
+      ["THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH", ["Brad Pitt as Cliff Booth"]],
+    ]);
+    expect(en.soon.map((i) => [i.title, i.reasons.map(say)])).toEqual([["The Riders", ["Brad Pitt as Fred Scully"]]]);
+    const sayAr = sayIn("ar");
+    expect(ar.recent.map((i) => [i.title, i.reasons.map(sayAr)])).toEqual([["مغامرات كليف بوث", ["براد بيت بدور Cliff Booth"]]]);
+    expect(ar.soon.map((i) => [i.title, i.reasons.map(sayAr)])).toEqual([["The Riders", ["براد بيت بدور Fred Scully"]]]);
+  });
+
+  it("words every kind in Arabic", () => {
+    const sayAr = sayIn("ar");
+    const name = "براد بيت";
+    expect(sayAr({ kind: "created", name })).toBe("ابتكار براد بيت");
+    expect(sayAr({ kind: "directed", name })).toBe("إخراج براد بيت");
+    expect(sayAr({ kind: "written", name })).toBe("تأليف براد بيت");
+    expect(sayAr({ kind: "with", name })).toBe("بمشاركة براد بيت");
+    expect(sayAr({ kind: "job", name, job: "Producer" })).toBe("براد بيت (Producer)");
   });
 });

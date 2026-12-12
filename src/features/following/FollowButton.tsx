@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, toast } from "@heroui/react";
@@ -18,7 +19,8 @@ type FollowButtonProps = FollowedPerson & {
 
 /**
  * Follow / Following. Renders nothing signed out or until its state has loaded. The accessible name
- * names the action and contains the visible text; no aria-pressed. While a write is pending, HeroUI's
+ * names the action and contains the visible text; no aria-pressed. An attribute cannot hold <bdi>, so
+ * the Arabic messages isolate {name} with U+2068/U+2069 instead. While a write is pending, HeroUI's
  * isPending makes it aria-disabled (still focusable) and ignores presses.
  */
 export default function FollowButton({ initialFollowing, refreshOnSave = true, ...person }: FollowButtonProps) {
@@ -27,6 +29,7 @@ export default function FollowButton({ initialFollowing, refreshOnSave = true, .
   const queryClient = useQueryClient();
   const router = useRouter();
   const saveFailedToast = useSaveFailedToast();
+  const t = useTranslations("people.client.follow");
   const key = ["personFollow", user?.id, personId];
 
   const { data: following } = useQuery({
@@ -54,7 +57,7 @@ export default function FollowButton({ initialFollowing, refreshOnSave = true, .
       if ("error" in result) {
         queryClient.setQueryData(key, ctx?.previous);
         if (result.error === "unauthenticated") void queryClient.invalidateQueries({ queryKey: ["user"] });
-        else toast.danger(`You follow ${MAX_FOLLOWS} people, the most allowed. Unfollow someone first.`);
+        else toast.danger(t("limit", { max: MAX_FOLLOWS }));
         return;
       }
       queryClient.setQueryData(key, result.following);
@@ -68,13 +71,13 @@ export default function FollowButton({ initialFollowing, refreshOnSave = true, .
     <Button
       size="sm"
       variant={following ? "outline" : "primary"}
-      aria-label={following ? `Following ${name}. Unfollow` : `Follow ${name}`}
+      aria-label={following ? t("unfollowName", { name }) : t("followName", { name })}
       isPending={isPending}
       onPress={() => mutate(!following)}
       className="min-w-28"
     >
       {following ? <FaUserCheck className="text-accent" /> : <FaUserPlus />}
-      {following ? "Following" : "Follow"}
+      {following ? t("following") : t("follow")}
     </Button>
   );
 }

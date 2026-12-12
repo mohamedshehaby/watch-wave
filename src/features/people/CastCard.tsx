@@ -30,9 +30,9 @@ function CastCard({ member }: { member: CastMember }) {
         )}
       </div>
       <div className="flex flex-col">
-        <span className="truncate text-sm font-medium text-white/90">{member.name}</span>
+        <span dir="auto" className="truncate text-sm font-medium text-white/90">{member.name}</span>
         {member.character && (
-          <span className="truncate text-xs text-white/60">{member.character}</span>
+          <span dir="auto" className="truncate text-xs text-white/60">{member.character}</span>
         )}
       </div>
     </Link>

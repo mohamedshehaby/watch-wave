@@ -1,1 +1,80 @@
-{}
+{
+  "meta": {
+    "peopleTitle": "المشاهير الأكثر شعبية",
+    "peopleDescription": "الممثلون والمخرجون وصنّاع الأعمال الأكثر بحثًا الآن.",
+    "personFallback": "شخص",
+    "followingTitle": "من أتابعهم"
+  },
+  "list": {
+    "heading": "المشاهير الأكثر شعبية",
+    "empty": "لا يوجد مشاهير لعرضهم حاليًا."
+  },
+  "cast": {
+    "title": "طاقم التمثيل"
+  },
+  "hero": {
+    "knownFor": "اشتهر بـ",
+    "born": "تاريخ الميلاد",
+    "birthplace": "مكان الميلاد",
+    "died": "تاريخ الوفاة"
+  },
+  "departments": {
+    "acting": "التمثيل",
+    "art": "الإدارة الفنية",
+    "camera": "التصوير",
+    "costume": "الأزياء والمكياج",
+    "creator": "الابتكار",
+    "crew": "فريق العمل",
+    "directing": "الإخراج",
+    "editing": "المونتاج",
+    "lighting": "الإضاءة",
+    "production": "الإنتاج",
+    "sound": "الصوت",
+    "visualEffects": "المؤثرات البصرية",
+    "writing": "الكتابة"
+  },
+  "following": {
+    "heading": "من أتابعهم",
+    "empty": "لا تتابع أحدًا بعد.",
+    "emptyHint": "تابع الممثلين والمخرجين والكتّاب من صفحاتهم لتظهر هنا أعمالهم الجديدة والقادمة.",
+    "browse": "تصفّح المشاهير",
+    "trending": "المشاهير الرائجون",
+    "capped": "تُعرض أعمال آخر {count} شخصًا تابعتهم.",
+    "people": "من تتابعهم ({count})"
+  },
+  "feed": {
+    "loadFailed": "تعذّر تحميل الإصدارات الجديدة حاليًا.",
+    "nothing": "لا جديد ولا أعمال قادمة ممن تتابعهم.",
+    "recent": "صدرت مؤخرًا",
+    "soon": "قريبًا",
+    "row": "{type, select, movie {فيلم} other {مسلسل}} · {date}",
+    "reasons": "{more, plural, zero {<shown></shown>} one {<shown></shown> · وشخص آخر} two {<shown></shown> · وشخصان آخران} few {<shown></shown> · و{more} أشخاص آخرين} many {<shown></shown> · و{more} شخصًا آخر} other {<shown></shown> · و{more} شخص آخر}}",
+    "reason": {
+      "created": "ابتكار <bdi>{name}</bdi>",
+      "directed": "إخراج <bdi>{name}</bdi>",
+      "written": "تأليف <bdi>{name}</bdi>",
+      "as": "<bdi>{name}</bdi> بدور <bdi>{character}</bdi>",
+      "with": "بمشاركة <bdi>{name}</bdi>",
+      "job": "<bdi>{name}</bdi> (<bdi>{job}</bdi>)"
+    }
+  },
+  "client": {
+    "follow": {
+      "follow": "متابعة",
+      "following": "تمّت المتابعة",
+      "followName": "متابعة \u2068{name}\u2069",
+      "unfollowName": "تتابع \u2068{name}\u2069. إلغاء المتابعة",
+      "limit": "تتابع {max} شخص، وهو الحد الأقصى. ألغِ متابعة أحدهم أولًا."
+    },
+    "filmography": {
+      "movies": "الأفلام ({count})",
+      "series": "المسلسلات ({count})",
+      "showLess": "عرض أقل",
+      "showAll": "عرض الكل ({count})"
+    },
+    "errors": {
+      "person": "تعذّر تحميل صفحة هذا الشخص حاليًا.",
+      "following": "تعذّر تحميل قائمة من تتابعهم حاليًا."
+    }
+  }
+}

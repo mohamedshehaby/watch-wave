@@ -4,8 +4,20 @@ import FollowFeed from "@/features/following/FollowFeed";
 import type { FollowedPerson } from "@/lib/follows";
 import type { PersonCredit } from "@/lib/types";
 
-const { getPersonCredits } = vi.hoisted(() => ({ getPersonCredits: vi.fn() }));
-vi.mock("@/lib/tmdb/people", () => ({ getPersonCredits }));
+const { getFollowCredits, i18n } = vi.hoisted(() => ({ getFollowCredits: vi.fn(), i18n: { locale: "en" as "en" | "ar" } }));
+vi.mock("@/lib/tmdb/people", () => ({ getFollowCredits }));
+// The setup file's translator is English only; this one follows `i18n.locale`, so the feed can be rendered in Arabic.
+vi.mock("next-intl", async () => {
+  const { createTranslator } = await import("use-intl/core");
+  const { messages } = await import("@/i18n/messages");
+  const translator = (namespace?: string) =>
+    createTranslator({ locale: i18n.locale, messages: messages[i18n.locale], namespace: namespace as never, timeZone: "UTC" });
+  return { useLocale: () => i18n.locale, useTranslations: translator };
+});
+vi.mock("next-intl/server", async () => {
+  const { useTranslations: translator } = await import("next-intl");
+  return { getLocale: async () => i18n.locale, getTranslations: async (namespace?: string) => translator(namespace as never) };
+});
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: (props: Record<string, unknown>) => <img alt={String(props.alt)} src={String(props.src)} />,
@@ -22,11 +34,13 @@ const cast = (id: number, date: string, character: string, over: Over = {}): Per
 const directed = (id: number, date: string): PersonCredit => ({
   kind: "crew", mediaType: "movie", id, title: `Title ${id}`, posterPath: null, date, genreIds: [], adult: false, job: "Director", department: "Directing",
 });
+// TMDB's English name for each person: what a character played as oneself is credited as.
+const CREDITED: Record<number, string> = { 287: "Brad Pitt", 525: "Christopher Nolan", 6193: "Leonardo DiCaprio" };
 const creditsBy = (map: Record<number, PersonCredit[] | Error>) =>
-  getPersonCredits.mockImplementation(async (id: number) => {
+  getFollowCredits.mockImplementation(async (id: number) => {
     const v = map[id];
     if (v instanceof Error) throw v;
-    return v ?? [];
+    return { name: CREDITED[id], credits: v ?? [] };
   });
 const rows = () => screen.queryAllByRole("listitem");
 const hrefs = () => rows().map((li) => within(li).getByRole("link").getAttribute("href"));
@@ -34,6 +48,7 @@ const hrefs = () => rows().map((li) => within(li).getByRole("link").getAttribute
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-05T12:00:00Z"));
+  i18n.locale = "en";
   creditsBy({});
 });
 
@@ -49,7 +64,7 @@ describe("FollowFeed", () => {
       525: [directed(3, "2026-12-18")],
     });
     render(await FollowFeed({ people: [BRAD, NOLAN], watched: [] }));
-    expect(getPersonCredits.mock.calls.map((c) => c[0])).toEqual([287, 525]);
+    expect(getFollowCredits.mock.calls.map((c) => [c[0], c[1]])).toEqual([[287, "en"], [525, "en"]]);
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Recently released", "Coming soon"]);
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
       "November 2026", "December 2026", "January 2027",
@@ -73,6 +88,58 @@ describe("FollowFeed", () => {
     render(await FollowFeed({ people: [BRAD, NOLAN, LEO], watched: [] }));
     expect(rows()).toHaveLength(1);
     expect(rows()[0]).toHaveTextContent("Directed by Christopher Nolan · Brad Pitt as Cliff Booth +1 more");
+  });
+
+  it("isolates each name, character and job in <bdi>", async () => {
+    const producer: FollowedPerson = { personId: 1, name: "Dede Gardner", profilePath: null, knownForDepartment: "Production" };
+    const produced: PersonCredit = {
+      kind: "crew", mediaType: "movie", id: 1, title: "Title 1", posterPath: null, date: "2026-12-20", genreIds: [], adult: false,
+      job: "Producer", department: "Production",
+    };
+    creditsBy({ 287: [cast(1, "2026-12-20", "Cliff Booth")], 1: [produced] });
+    render(await FollowFeed({ people: [BRAD, producer], watched: [] }));
+    expect(rows()[0]).toHaveTextContent("Brad Pitt as Cliff Booth · Dede Gardner (Producer)");
+    expect(Array.from(rows()[0].querySelectorAll("bdi"), (b) => b.textContent)).toEqual(["Brad Pitt", "Cliff Booth", "Dede Gardner", "Producer"]);
+  });
+
+  it("renders in Arabic: sections, UTC month and date labels, one reasons message with its plural", async () => {
+    i18n.locale = "ar";
+    const names = ["A", "B", "C", "D"].map((n, i): FollowedPerson => ({ personId: 100 + i, name: n, profilePath: null, knownForDepartment: "Acting" }));
+    creditsBy({
+      287: [cast(1, "2026-11-25", "Cliff Booth", { title: "مغامرات كليف بوث" })],
+      525: [directed(1, "2026-11-25"), directed(3, "2026-12-18")],
+      6193: [cast(1, "2026-11-25", "Rick Dalton")],
+      ...Object.fromEntries(names.map((p) => [p.personId, [cast(3, "2026-12-18", "")]])),
+    });
+    render(await FollowFeed({ people: [{ ...BRAD, name: "براد بيت" }, NOLAN, LEO, ...names], watched: [] }));
+    expect(getFollowCredits.mock.calls[0]).toEqual([287, "ar"]);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["صدرت مؤخرًا", "قريبًا"]);
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["نوفمبر 2026", "ديسمبر 2026"]);
+    const [first, second] = rows();
+    expect(first).toHaveTextContent("مغامرات كليف بوث");
+    expect(first).toHaveTextContent("فيلم · الأربعاء، 25 نوفمبر");
+    expect(first).toHaveTextContent("إخراج Christopher Nolan · Leonardo DiCaprio بدور Rick Dalton · وشخص آخر");
+    expect(second).toHaveTextContent("إخراج Christopher Nolan · بمشاركة A · و3 أشخاص آخرين");
+    expect(first.textContent).not.toMatch(/Directed|more|Movie|\bas\b/);
+  });
+
+  it("drops a role played as oneself for a person followed from an Arabic page (Arabic name, English character)", async () => {
+    creditsBy({ 287: [cast(1, "2026-12-20", "Brad Pitt"), cast(2, "2026-12-21", "Cliff Booth")] });
+    render(await FollowFeed({ people: [{ ...BRAD, name: "براد بيت" }], watched: [] }));
+    expect(hrefs()).toEqual(["/movies/2"]);
+  });
+
+  it("says nothing is new and offers Try again in Arabic", async () => {
+    i18n.locale = "ar";
+    creditsBy({ 287: [cast(1, "2019-07-26", "Cliff Booth")] });
+    const { unmount } = render(await FollowFeed({ people: [BRAD], watched: [] }));
+    expect(screen.getByText("لا جديد ولا أعمال قادمة ممن تتابعهم.")).toBeInTheDocument();
+    unmount();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    creditsBy({ 287: new Error("down") });
+    render(await FollowFeed({ people: [BRAD], watched: [] }));
+    expect(screen.getByText("تعذّر تحميل الإصدارات الجديدة حاليًا.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "أعد المحاولة" })).toBeInTheDocument();
   });
 
   it("hides an empty section and titles already watched", async () => {

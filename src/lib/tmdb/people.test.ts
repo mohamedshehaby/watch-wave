@@ -3,11 +3,12 @@ import personFixture from "./__fixtures__/person-287.json";
 import creditsFixture from "./__fixtures__/person-287-combined-credits.json";
 import gilliganFixture from "./__fixtures__/person-66633-combined-credits.json";
 import popularFixture from "./__fixtures__/person-popular-1.json";
+import bothLanguages from "@/features/following/__fixtures__/person-287-feed-en-ar.json";
 import movieGenres from "./__fixtures__/genres-movie.json";
 import tvGenres from "./__fixtures__/genres-tv.json";
 import {
-  getPerson, getPersonCredits, getPersonFilmography, getPopularPeople, mapFilmography, mapPerson, mapPersonCredits,
-  mapPersonSummary,
+  getFollowCredits, getPerson, getPersonCredits, getPersonFilmography, getPopularPeople, localizeCredits, mapFilmography,
+  mapPerson, mapPersonCredits, mapPersonSummary,
 } from "@/lib/tmdb/people";
 import type {
   RawCombinedCredit, RawCombinedCredits, RawPaginated, RawPerson, RawPersonSummary,
@@ -168,6 +169,89 @@ describe("getPersonCredits", () => {
     fetchMock.mockClear();
     await getPersonFilmography(287);
     expect(fetchMock.mock.calls.map((c) => String(c[0]))).toContain(url);
+  });
+});
+
+describe("getFollowCredits", () => {
+  const { english, arabic } = bothLanguages as unknown as {
+    english: RawPerson & { combined_credits: RawCombinedCredits };
+    arabic: { name: string; combined_credits: RawCombinedCredits };
+  };
+  const stub = (arabicCredits: RawCombinedCredits | "fail" = arabic.combined_credits) => {
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url.includes("language=en-US")) return { ok: true, status: 200, json: async () => english };
+      if (arabicCredits === "fail") return { ok: false, status: 500, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => arabicCredits };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  };
+  const titleOf = (credits: { mediaType: string; id: number; title: string }[], id: number) =>
+    credits.find((c) => c.mediaType === "movie" && c.id === id)?.title;
+
+  it("in English makes one request: the person with the credits appended, so the English name comes with them", async () => {
+    const fetchMock = stub();
+    const feed = await getFollowCredits(287);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const url = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(url.pathname.endsWith("/person/287")).toBe(true);
+    expect(url.searchParams.get("language")).toBe("en-US");
+    expect(url.searchParams.get("append_to_response")).toBe("combined_credits");
+    expect(feed.name).toBe("Brad Pitt");
+    expect(feed.credits).toEqual(mapPersonCredits(english.combined_credits));
+  });
+
+  it("in Arabic still reads the rules in English and takes only titles and posters from the Arabic credits", async () => {
+    const fetchMock = stub();
+    const feed = await getFollowCredits(287, "ar");
+    const urls = fetchMock.mock.calls.map((c) => new URL(String(c[0])));
+    expect(urls.map((u) => [u.pathname.replace(/^.*\/person/, "/person"), u.searchParams.get("language")]).sort()).toEqual([
+      ["/person/287", "en-US"],
+      ["/person/287/combined_credits", "ar-SA"],
+    ]);
+    expect(feed.name).toBe("Brad Pitt");
+    const rules = mapPersonCredits(english.combined_credits);
+    const strip = ({ title: _title, posterPath: _poster, ...rest }: (typeof rules)[number]) => rest;
+    expect(feed.credits.map(strip)).toEqual(rules.map(strip));
+    expect(titleOf(feed.credits, 1457866)).toBe("مغامرات كليف بوث");
+    expect(titleOf(rules, 1457866)).toBe("THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH");
+  });
+
+  it("keeps the English titles when the Arabic request fails, with one warning", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    stub("fail");
+    const feed = await getFollowCredits(287, "ar");
+    expect(feed.credits).toEqual(mapPersonCredits(english.combined_credits));
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it("fails when the English request fails: without it there are no rules to apply", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404, json: async () => ({}) }));
+    await expect(getFollowCredits(287, "ar")).rejects.toThrow();
+  });
+});
+
+describe("localizeCredits", () => {
+  const base = { kind: "cast" as const, posterPath: "/en.jpg", date: "2026-01-01", genreIds: [], adult: false, character: "Hero" };
+  it("matches by media type and id, keeps a blank or missing translation in English, and never touches the rule fields", () => {
+    const credits = [
+      { ...base, mediaType: "movie" as const, id: 1, title: "One" },
+      { ...base, mediaType: "tv" as const, id: 1, title: "One (series)" },
+      { ...base, mediaType: "movie" as const, id: 2, title: "Two" },
+      { ...base, mediaType: "movie" as const, id: 3, title: "Three" },
+    ];
+    const localized = [
+      { ...base, mediaType: "movie" as const, id: 1, title: "واحد", posterPath: "/ar.jpg", character: "بطل", date: "1999-01-01" },
+      { ...base, mediaType: "movie" as const, id: 2, title: " ", posterPath: "/ar2.jpg" },
+      { ...base, mediaType: "tv" as const, id: 1, title: "واحد (مسلسل)", posterPath: null },
+    ];
+    expect(localizeCredits(credits, localized)).toEqual([
+      { ...base, mediaType: "movie", id: 1, title: "واحد", posterPath: "/ar.jpg" },
+      { ...base, mediaType: "tv", id: 1, title: "واحد (مسلسل)" },
+      { ...base, mediaType: "movie", id: 2, title: "Two" },
+      { ...base, mediaType: "movie", id: 3, title: "Three" },
+    ]);
   });
 });
 

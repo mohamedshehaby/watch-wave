@@ -1,1 +1,80 @@
-{}
+{
+  "meta": {
+    "peopleTitle": "Popular People",
+    "peopleDescription": "The actors, directors and creators people are looking up right now.",
+    "personFallback": "Person",
+    "followingTitle": "Following"
+  },
+  "list": {
+    "heading": "Popular People",
+    "empty": "No people to show right now."
+  },
+  "cast": {
+    "title": "Cast"
+  },
+  "hero": {
+    "knownFor": "Known for",
+    "born": "Born",
+    "birthplace": "Birthplace",
+    "died": "Died"
+  },
+  "departments": {
+    "acting": "Acting",
+    "art": "Art",
+    "camera": "Camera",
+    "costume": "Costume & Make-Up",
+    "creator": "Creator",
+    "crew": "Crew",
+    "directing": "Directing",
+    "editing": "Editing",
+    "lighting": "Lighting",
+    "production": "Production",
+    "sound": "Sound",
+    "visualEffects": "Visual Effects",
+    "writing": "Writing"
+  },
+  "following": {
+    "heading": "Following",
+    "empty": "You're not following anyone yet.",
+    "emptyHint": "Follow actors, directors and writers from their page to see their new and upcoming titles here.",
+    "browse": "Browse people",
+    "trending": "Trending people",
+    "capped": "Showing titles from the {count} people you followed most recently.",
+    "people": "People you follow ({count})"
+  },
+  "feed": {
+    "loadFailed": "Could not load new releases right now.",
+    "nothing": "Nothing new or coming up from the people you follow.",
+    "recent": "Recently released",
+    "soon": "Coming soon",
+    "row": "{type, select, movie {Movie} other {Series}} · {date}",
+    "reasons": "{more, plural, =0 {<shown></shown>} other {<shown></shown> +# more}}",
+    "reason": {
+      "created": "Created by <bdi>{name}</bdi>",
+      "directed": "Directed by <bdi>{name}</bdi>",
+      "written": "Written by <bdi>{name}</bdi>",
+      "as": "<bdi>{name}</bdi> as <bdi>{character}</bdi>",
+      "with": "With <bdi>{name}</bdi>",
+      "job": "<bdi>{name}</bdi> (<bdi>{job}</bdi>)"
+    }
+  },
+  "client": {
+    "follow": {
+      "follow": "Follow",
+      "following": "Following",
+      "followName": "Follow {name}",
+      "unfollowName": "Following {name}. Unfollow",
+      "limit": "You follow {max} people, the most allowed. Unfollow someone first."
+    },
+    "filmography": {
+      "movies": "Movies ({count})",
+      "series": "Series ({count})",
+      "showLess": "Show less",
+      "showAll": "Show all {count}"
+    },
+    "errors": {
+      "person": "Could not load this person right now.",
+      "following": "Could not load the people you follow right now."
+    }
+  }
+}

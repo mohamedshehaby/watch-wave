@@ -31,10 +31,10 @@ function PersonCard({ person }: { person: PersonSummary }) {
 
         <Card.Footer className="absolute bottom-0 z-10 h-auto w-full overflow-hidden rounded-b-[14px] border-[#27272a] bg-black/40 p-3 subpixel-antialiased backdrop-blur-sm backdrop-saturate-150">
           <div className="flex w-full flex-col">
-            <h4 className="inline-block truncate text-lg font-medium text-white/90">
+            <h4 dir="auto" className="inline-block truncate text-lg font-medium text-white/90">
               {person.name}
             </h4>
-            {knownFor && <p className="truncate text-xs text-white/60">{knownFor}</p>}
+            {knownFor && <p dir="auto" className="truncate text-xs text-white/60">{knownFor}</p>}
           </div>
         </Card.Footer>
       </Card>
