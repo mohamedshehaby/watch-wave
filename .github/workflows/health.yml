@@ -1,0 +1,27 @@
+name: Production health
+
+# Fails (and GitHub emails the repository owner) when production cannot reach its database.
+# It would have caught the stale DATABASE_URL that broke sign-up for months.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: GET /api/health
+        run: |
+          for attempt in 1 2 3; do
+            # A cold Neon compute can take a few seconds to wake; retry before failing.
+            if curl --fail --silent --show-error --max-time 30 https://watch-wave-beta.vercel.app/api/health; then
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::Production health check failed three times"
+          exit 1
