@@ -263,7 +263,7 @@ Themes (Dark, Light, System; **dark is the default** and its values never change
 
 ## Vercel Firewall (configured in the dashboard/CLI, not in the repo)
 
-The Hobby plan allows one rate-limit rule, so there is one: "Rate limit sensitive routes", 60 requests per 60 s per IP across credentials sign-in (`POST /api/auth/callback/credentials`), sign-up (`POST /auth`, `/ar/auth`), `/cal/*`, `/l/*` and `/ar/l/*`. It was published in `log` mode first; switch it to `rate_limit` after reviewing its traffic. The app's own throttles (`AUTH_LIMITS`) still apply behind it. Bot Protection is on **Challenge**, which answers non-browser clients (curl, calendar apps) with 429, so a second rule, "Feeds and health skip bot challenge", bypasses it for `GET /cal/*` and `GET /api/health`; it sits after the rate limit, so those paths stay rate limited. Any new endpoint that non-browser clients must reach needs the same bypass.
+The Hobby plan allows one rate-limit rule, so there is one: "Rate limit sensitive routes", 60 requests per 60 s per IP across credentials sign-in (`POST /api/auth/callback/credentials`), sign-up (`POST /auth`, `/ar/auth`), `/cal/*`, `/l/*` and `/ar/l/*`. It ran in `log` mode for a day with no client over the limit, then was switched to `rate_limit` (429) on 2026-12-14. The app's own throttles (`AUTH_LIMITS`) still apply behind it. Bot Protection is on **Challenge**, which answers non-browser clients (curl, calendar apps) with 429, so a second rule, "Feeds and health skip bot challenge", bypasses it for `GET /cal/*` and `GET /api/health`; it sits after the rate limit, so those paths stay rate limited. Any new endpoint that non-browser clients must reach needs the same bypass.
 
 ## Known quirks (do not "fix" as a side effect of unrelated work)
 
