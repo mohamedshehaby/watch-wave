@@ -15,6 +15,7 @@ const { mockCurrentUserId, mockAllowExport, db } = vi.hoisted(() => ({
     personFollow: { findMany: vi.fn() },
     titleNote: { findMany: vi.fn() },
     calendarFeed: { findUnique: vi.fn() },
+    publicProfile: { findUnique: vi.fn() },
     userPreferences: { findUnique: vi.fn() },
   },
 }));
@@ -30,6 +31,7 @@ const at = (iso: string) => new Date(iso);
 const reads = () => [db.user.findUnique, ...Object.values(db).flatMap((model) => ("findMany" in model ? [model.findMany] : []))];
 const SECRET_TOKEN = "AbC-_0123456789abcdefghijklmnopqrstuvwxyzAB";
 const FEED_TOKEN = "zYx-_0123456789abcdefghijklmnopqrstuvwxyzAB";
+const PROFILE_TOKEN = "PrO-_0123456789abcdefghijklmnopqrstuvwxyzAB";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -39,6 +41,7 @@ beforeEach(() => {
   db.user.findUnique.mockResolvedValue({ name: "Sam", email: "sam@example.com", createdAt: at("2026-03-01T10:00:00.000Z"), watchRegion: null, watchProviderIds: [] });
   for (const read of reads().slice(1)) read.mockResolvedValue([]);
   db.calendarFeed.findUnique.mockResolvedValue(null);
+  db.publicProfile.findUnique.mockResolvedValue(null);
   db.userPreferences.findUnique.mockResolvedValue(null);
 });
 afterEach(() => vi.useRealTimers());
@@ -114,7 +117,7 @@ describe("GET /api/export: the file", () => {
       format: "watch-wave-library",
       version: 1,
       exportedAt: "2026-12-05T23:30:00.000Z",
-      account: { name: "Sam", email: "sam@example.com", createdAt: "2026-03-01T10:00:00.000Z", watchRegion: null, watchProviderIds: [], calendarFeed: false },
+      account: { name: "Sam", email: "sam@example.com", createdAt: "2026-03-01T10:00:00.000Z", watchRegion: null, watchProviderIds: [], calendarFeed: false, publicProfile: false },
       preferences: null,
       ratings: [],
       watchlist: [],
@@ -133,6 +136,7 @@ describe("GET /api/export: the file", () => {
   const libraryRows = () => {
     // The route selects only userId; a token here stands for anything a wider select would leak.
     db.calendarFeed.findUnique.mockResolvedValue({ userId: "user1", token: FEED_TOKEN });
+    db.publicProfile.findUnique.mockResolvedValue({ userId: "user1", token: PROFILE_TOKEN });
     db.user.findUnique.mockResolvedValue({
       ...internal, name: "Sam", email: "sam@example.com", hashedPassword: "$2b$10$hash", createdAt: at("2026-03-01T10:00:00.000Z"),
       watchRegion: "DE", watchProviderIds: [8, 337], calendarFeed: false,
@@ -192,6 +196,7 @@ describe("GET /api/export: the file", () => {
     expect(file.account).toEqual({
       name: "Sam", email: "sam@example.com", createdAt: "2026-03-01T10:00:00.000Z", watchRegion: "DE", watchProviderIds: [8, 337],
       calendarFeed: true,
+      publicProfile: true,
     });
     expect(file.following).toEqual([
       { personId: 138, name: "Quentin Tarantino", profilePath: "/qt.jpg", knownForDepartment: "Directing", followedAt: "2026-06-01T00:00:00.000Z" },
@@ -230,6 +235,8 @@ describe("GET /api/export: the file", () => {
     const text = await (await GET(req())).text();
     expect(text).not.toContain(SECRET_TOKEN);
     expect(text).not.toContain(FEED_TOKEN);
+    expect(text).not.toContain(PROFILE_TOKEN);
+    expect(db.publicProfile.findUnique).toHaveBeenCalledWith({ where: { userId: "user1" }, select: { userId: true } });
     expect(db.calendarFeed.findUnique).toHaveBeenCalledWith({ where: { userId: "user1" }, select: { userId: true } });
     expect(text).not.toContain("$2b$");
     const keys = new Set<string>();

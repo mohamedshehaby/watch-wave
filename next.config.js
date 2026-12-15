@@ -30,9 +30,11 @@ const nextConfig = {
       { source: "/auth/reset", headers: [noReferrer] },
       { source: "/auth/verify", headers: [noReferrer] },
       { source: "/l/:token", headers: sharedList },
+      { source: "/u/:token", headers: sharedList },
       { source: "/ar/auth/reset", headers: [noReferrer] },
       { source: "/ar/auth/verify", headers: [noReferrer] },
       { source: "/ar/l/:token", headers: sharedList },
+      { source: "/ar/u/:token", headers: sharedList },
     ];
   },
 

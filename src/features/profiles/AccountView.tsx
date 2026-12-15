@@ -10,6 +10,7 @@ import { SettingsCard } from "@/features/profiles/SettingsCard";
 import AccountNameForm from "@/features/profiles/AccountNameForm";
 import AccountDangerZone from "@/features/profiles/AccountDangerZone";
 import PreferencesSection from "@/features/profiles/PreferencesSection";
+import PublicProfileSection from "@/features/profiles/PublicProfileSection";
 import SecuritySection from "@/features/profiles/SecuritySection";
 import YourDataSection from "@/features/profiles/YourDataSection";
 import VerifyEmailBanner from "@/features/profiles/VerifyEmailBanner";
@@ -100,6 +101,7 @@ async function AccountView() {
 
           <WhereToWatchSettings user={user} />
           <PreferencesSection />
+          <PublicProfileSection />
           <SecuritySection email={user.email ?? ""} hasPassword={user.hasPassword} />
           <YourDataSection />
           <SettingsCard danger description={t("danger.description")} id="danger-zone" title={t("danger.title")}>

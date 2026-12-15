@@ -1048,6 +1048,31 @@ await test('60. /welcome redirects to /auth signed out, in both languages', D, a
   return '/welcome 307 -> /auth; /ar/welcome 307 -> /ar/auth';
 });
 
+// Public profiles (/u/<token>, /ar/u/<token>). A positive check needs a profile that is on, i.e. database
+// rows, so it lives in signed-in/public-profile.mjs. 61 runs no query (the token fails the format check first).
+const profileIs404 = async (page, path) => {
+  const res = await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+  const h = res.headers();
+  if (res.status() !== 404) throw new Error(`${path} returned ${res.status()}`);
+  if (!/noindex/.test(h['x-robots-tag'] || '')) throw new Error(`${path} X-Robots-Tag: ${h['x-robots-tag']}`);
+  if (h['referrer-policy'] !== 'no-referrer') throw new Error(`${path} Referrer-Policy: ${h['referrer-policy']}`);
+};
+
+await test('61. public profile links: malformed tokens are a real 404 sent noindex and no-referrer, in both languages', D, async (page) => {
+  // Too short, too long, and the right length with a character base64url never uses.
+  const paths = ['/u/x', `/u/${'a'.repeat(44)}`, `/u/${'a'.repeat(42)}!`, '/ar/u/x', `/ar/u/${'a'.repeat(44)}`];
+  for (const path of paths) await profileIs404(page, path);
+  return `${paths.join(', ')}: 404, noindex, no-referrer`;
+});
+
+// Looks the token up, so the server's database must have the 20261215120000_public_profile migration:
+// without the table the lookup throws and the page answers 500 (app/[locale]/u/error.tsx), not 404.
+await test('61b. public profile links: an unknown well-formed token is a real 404, in both languages', D, async (page) => {
+  const token = randomBytes(32).toString('base64url');
+  for (const path of [`/u/${token}`, `/ar/u/${token}`]) await profileIs404(page, path);
+  return 'unknown token: 404 on /u and /ar/u, noindex, no-referrer';
+});
+
 // The Arabic release switch (src/i18n/release.ts) decides which half of check 59 applies.
 const arabicReleased = /ARABIC_RELEASED\s*=\s*true/.test(
   readFileSync(new URL('../../src/i18n/release.ts', import.meta.url), 'utf8'),

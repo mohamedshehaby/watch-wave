@@ -8,6 +8,7 @@ const SECTIONS = [
   { id: "profile", key: "profile" },
   { id: "where-to-watch", key: "whereToWatch" },
   { id: "preferences", key: "preferences" },
+  { id: "public-profile", key: "publicProfile" },
   { id: "security", key: "security" },
   { id: "your-data", key: "data" },
   { id: "danger-zone", key: "danger" },

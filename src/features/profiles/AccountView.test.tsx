@@ -29,6 +29,7 @@ vi.mock("@/features/profiles/WhereToWatchSettings", () => ({
   ),
 }));
 vi.mock("@/features/profiles/PreferencesSection", () => ({ default: () => <div data-testid="preferences">preferences</div> }));
+vi.mock("@/features/profiles/PublicProfileSection", () => ({ default: () => <div data-testid="public-profile">public profile</div> }));
 vi.mock("@/features/profiles/SecuritySection", () => ({
   default: (props: { email: string; hasPassword: boolean }) => <div data-testid="security">{JSON.stringify(props)}</div>,
 }));
@@ -65,6 +66,13 @@ describe("AccountView", () => {
     expect(order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("puts the public profile section between preferences and security", async () => {
+    render(await AccountView());
+    const order = ["preferences", "public-profile", "security"].map((id) => screen.getByTestId(id));
+    expect(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("has a Your data section, between the name form and the danger zone, to import and to download", async () => {
     render(await AccountView());
     const section = screen.getByRole("region", { name: "Your data" });
@@ -82,7 +90,7 @@ describe("AccountView", () => {
     const hrefs = within(nav)
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["#profile", "#where-to-watch", "#preferences", "#security", "#your-data", "#danger-zone"]);
+    expect(hrefs).toEqual(["#profile", "#where-to-watch", "#preferences", "#public-profile", "#security", "#your-data", "#danger-zone"]);
     expect(screen.getByRole("heading", { level: 2, name: "Danger zone" })).toHaveAttribute("id", "danger-zone");
     expect(screen.getByRole("region", { name: "Danger zone" })).toContainElement(screen.getByTestId("danger-zone"));
   });

@@ -252,13 +252,15 @@
       "paths": [
         "src/features/profiles/",
         "src/app/[locale]/profiles/",
-        "src/app/[locale]/welcome/"
+        "src/app/[locale]/welcome/",
+        "src/app/[locale]/u/"
       ],
       "harness": [
         "signed-in/account.mjs",
         "signed-in/preferences.mjs",
         "signed-in/where-to-watch.mjs",
-        "signed-in/import-export.mjs (the export button)"
+        "signed-in/import-export.mjs (the export button)",
+        "signed-in/public-profile.mjs"
       ]
     },
     {

@@ -47,7 +47,7 @@ export const paths = {
   forgotPassword: () => "/auth/forgot",
   resetPassword: (token: string) => `/auth/reset?token=${encodeURIComponent(token)}`,
   verifyEmail: (token: string) => `/auth/verify?token=${encodeURIComponent(token)}`,
-  profiles: (section?: "where-to-watch" | "preferences" | "security") => (section ? `/profiles#${section}` : "/profiles"),
+  profiles: (section?: "where-to-watch" | "preferences" | "public-profile" | "security") => (section ? `/profiles#${section}` : "/profiles"),
   // Onboarding after sign-up: signed-in only, skippable.
   welcome: () => "/welcome",
   favorites: (find: LibraryFind = {}) =>
@@ -109,6 +109,8 @@ export const paths = {
     withPage(withQuery(`/lists/${id}`, setFind(new URLSearchParams(), find).toString()), page),
   // A list's public, read-only link; short because it goes in chat messages.
   sharedList: (token: string, page?: number) => withPage(`/l/${token}`, page),
+  // A user's opt-in public profile; short for the same reason.
+  publicProfile: (token: string) => `/u/${token}`,
   // No year = the route's default (all time).
   history: (opts: { year?: number; page?: number } = {}) =>
     withPage(opts.year ? `/history?year=${opts.year}` : "/history", opts.page),

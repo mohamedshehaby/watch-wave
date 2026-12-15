@@ -428,6 +428,16 @@ check files exist.
   link, writes only through the UI and turns the feed off in a `finally`. It needs migration
   `20261211120000_calendar_feed`. `behavior.mjs` checks 52 (malformed tokens, no query) and 52b (an unknown
   token; needs the same migration, or the route answers 503) are the signed-out half.
+- **Public profile.** `signed-in/public-profile.mjs` turns "Share a public profile" on at
+  `/profiles#public-profile` (turning it off first if an aborted run left it on), opens the link in a fresh
+  signed-out context and checks 200, `noindex`, `no-referrer`, an `<h1>` ending "’s picks" with the name in
+  a `<bdi>`, no owner note, no `@` in the page text, and either four `data-stat` tiles or "Nothing here
+  yet."; that the link survives a reload; that the owner, signed in, sees the note linking to
+  `/profiles#public-profile`; and that turning it off (after a Cancel that keeps it) makes the link a 404 and
+  stays off after a reload. It never prints the link, writes only through the UI and turns the profile off
+  in a `finally`. It needs migration `20261215120000_public_profile`. `behavior.mjs` checks 61 (malformed
+  tokens, no query) and 61b (an unknown token; needs the same migration, or the page answers 500) are the
+  signed-out half.
 - **Preferences.** `signed-in/preferences.mjs` saves a language, a start page, one movie genre (Action) and
   "Hide spoilers" on `/profiles#preferences` through the real HeroUI controls, reloads and reads them back
   (and the stored row); then expects the home page's "Movies from your favorite genres" row with 4 cards

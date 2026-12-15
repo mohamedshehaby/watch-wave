@@ -78,6 +78,7 @@ describe("paths", () => {
     expect(paths.profiles()).toBe("/profiles");
     expect(paths.profiles("where-to-watch")).toBe("/profiles#where-to-watch");
     expect(paths.profiles("preferences")).toBe("/profiles#preferences");
+    expect(paths.profiles("public-profile")).toBe("/profiles#public-profile");
     expect(paths.welcome()).toBe("/welcome");
     expect(paths.favorites()).toBe("/favorites");
   });
@@ -153,6 +154,10 @@ describe("paths", () => {
     expect(paths.sharedList(token)).toBe(`/l/${token}`);
     expect(paths.sharedList(token, 1)).toBe(`/l/${token}`);
     expect(paths.sharedList(token, 3)).toBe(`/l/${token}?page=3`);
+  });
+
+  it("builds a public profile's link", () => {
+    expect(paths.publicProfile("AbC-_0123456789abcdefghijklmnopqrstuvwxyzAB")).toBe("/u/AbC-_0123456789abcdefghijklmnopqrstuvwxyzAB");
   });
 
   it("builds a calendar feed's link", () => {

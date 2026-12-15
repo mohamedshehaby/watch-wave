@@ -37,6 +37,28 @@
     "loadFailed": "Couldn't load your preferences. Try again later.",
     "description": "Where you land after signing in, your favorite genres and how episodes are shown."
   },
+  "publicProfile": {
+    "title": "Public profile",
+    "description": "A page you can share that shows what you like to watch.",
+    "loadFailed": "Couldn't load your public profile setting. Try again later."
+  },
+  "publicPage": {
+    "metaFallback": "Profile",
+    "metaTitle": "{name}’s picks",
+    "heading": "<bdi>{name}</bdi>’s picks",
+    "footer": "A profile on Watch Wave",
+    "ownerNote": "This is your public profile. <link>Turn it off on your account page</link>",
+    "empty": "Nothing here yet.",
+    "topRated": "Top rated",
+    "recent": "Recently watched",
+    "rating": "Rated {value} out of 10",
+    "tiles": {
+      "movies": "{count, plural, one {Movie watched} other {Movies watched}}",
+      "series": "{count, plural, one {Series watched} other {Series watched}}",
+      "episodes": "{count, plural, one {Episode watched} other {Episodes watched}}",
+      "ratings": "{count, plural, one {Rating} other {Ratings}}"
+    }
+  },
   "welcome": {
     "metaTitle": "Welcome",
     "heading": "Welcome to Watch Wave",
@@ -167,11 +189,25 @@
       "saveAndContinue": "Save and continue",
       "skip": "Skip for now"
     },
+    "publicProfile": {
+      "toggle": "Share a public profile",
+      "description": "Anyone with the link sees your name, how many titles you have watched and rated, your top-rated titles and what you watched recently. Never your email, notes, lists or watchlist.",
+      "linkLabel": "Profile link",
+      "shareTitle": "My picks on Watch Wave",
+      "copy": "Copy link",
+      "open": "Open",
+      "cancel": "Cancel",
+      "confirmHeading": "Turn off your public profile?",
+      "confirmBody": "The link stops working at once. If you turn it on again, you get a new link.",
+      "turnOff": "Turn off",
+      "pageError": "Could not load this profile right now."
+    },
     "nav": {
       "label": "Account sections",
       "profile": "Profile",
       "whereToWatch": "Where you watch",
       "preferences": "Preferences",
+      "publicProfile": "Public profile",
       "security": "Security",
       "data": "Your data",
       "danger": "Danger zone"
