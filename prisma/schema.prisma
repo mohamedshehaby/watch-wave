@@ -41,6 +41,7 @@ model User {
   personFollows     PersonFollow[]
   titleNotes        TitleNote[]
   calendarFeed      CalendarFeed?
+  publicProfile     PublicProfile?
   preferences       UserPreferences?
 }
 
@@ -254,6 +255,16 @@ model TitleNote {
 // is on. A table, not a User column: getCurrentUser() selects the whole user row. The token is stored plain
 // so the owner can copy the link again; written only by src/lib/actions/calendarFeed.ts.
 model CalendarFeed {
+  userId    String   @id
+  token     String   @unique
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// A user's public profile link (/u/<token>), present only while it is on. A table, not a User column, for
+// CalendarFeed's reason; the token is stored plain so the owner can copy the link again; written only by
+// src/lib/actions/publicProfile.ts.
+model PublicProfile {
   userId    String   @id
   token     String   @unique
   createdAt DateTime @default(now())
