@@ -37,7 +37,7 @@ describe("PublicProfileView", () => {
   it("shows the name in the heading, four counts and both rows, with localizable detail links", async () => {
     await show();
     const h1 = screen.getByRole("heading", { level: 1 });
-    expect(h1).toHaveTextContent("Dana’s picks");
+    expect(h1).toHaveTextContent("Picks by Dana");
     expect(h1.querySelector("bdi")).toHaveTextContent("Dana");
     const tiles = Array.from(document.querySelectorAll("[data-stat]")).map((el) => [el.getAttribute("data-stat"), el.getAttribute("data-value")]);
     expect(tiles).toEqual([["movies", "3"], ["series", "1"], ["episodes", "40"], ["ratings", "2"]]);

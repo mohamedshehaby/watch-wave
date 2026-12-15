@@ -2,13 +2,13 @@ import React from "react";
 import { getTranslations } from "next-intl/server";
 import { SettingsCard } from "@/features/profiles/SettingsCard";
 import PublicProfileControl from "@/features/profiles/PublicProfileControl";
-import { getPublicProfile } from "@/lib/actions/publicProfile";
+import { getPublicProfileState } from "@/lib/actions/publicProfile";
 
 /** The account page's "Public profile": the switch and, while on, the link. */
 async function PublicProfileSection() {
   const [state, t] = await Promise.all([
     // An unmigrated database (or any read failure) leaves the section without its control, never /profiles broken.
-    getPublicProfile().catch((e: unknown) => {
+    getPublicProfileState().catch((e: unknown) => {
       console.warn("public profile state unavailable", e);
       return null;
     }),

@@ -11,6 +11,8 @@ import db from "@/lib/db";
 
 /** How many titles each row shows. */
 export const PROFILE_ROW = 12;
+/** The lowest rating the "Top rated" row shows. */
+export const PROFILE_TOP_MIN = 8;
 
 
 /** A public profile, or null for a malformed, unknown or revoked token. */
@@ -31,7 +33,7 @@ export const getPublicProfile = cache(async (token: string) => {
     db.episodeWatch.count({ where: { userId } }),
     db.rating.count({ where: { userId } }),
     db.rating.findMany({
-      where: { userId },
+      where: { userId, value: { gte: PROFILE_TOP_MIN } },
       orderBy: [{ value: "desc" }, { updatedAt: "desc" }],
       take: PROFILE_ROW,
       select: { ...title, value: true },

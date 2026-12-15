@@ -49,10 +49,10 @@ describe("/u/[token] metadata", () => {
     empty.findMany.mockResolvedValueOnce([{ mediaType: "movie", tmdbId: 603, title: "The Matrix", posterPath: "/m.jpg", value: 10 }]);
     const result = await meta(TOKEN);
     expect(result).toEqual({
-      ...buildMetadata({ title: "Dana’s picks", description: "A profile on Watch Wave", image: "/m.jpg", locale: "en" }),
+      ...buildMetadata({ title: "Picks by Dana", description: "A profile on Watch Wave", image: "/m.jpg", locale: "en" }),
       ...hidden,
     });
-    expect(result.title).toBe("Dana’s picks | Watch Wave");
+    expect(result.title).toBe("Picks by Dana | Watch Wave");
   });
 });
 

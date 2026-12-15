@@ -10,7 +10,7 @@ const { mockUserId, findUnique, createMany, deleteMany } = vi.hoisted(() => ({
 vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: mockUserId }));
 vi.mock("@/lib/db", () => ({ default: { publicProfile: { findUnique, createMany, deleteMany } } }));
 
-import { getPublicProfile, setPublicProfile } from "@/lib/actions/publicProfile";
+import { getPublicProfileState, setPublicProfile } from "@/lib/actions/publicProfile";
 import { isWellFormedToken } from "@/lib/authTokens";
 
 const TOKEN = "AbC-_0123456789abcdefghijklmnopqrstuvwxyzAB";
@@ -24,18 +24,18 @@ beforeEach(() => {
   deleteMany.mockResolvedValue({ count: 1 });
 });
 
-describe("getPublicProfile", () => {
+describe("getPublicProfileState", () => {
   it("answers the signed-in user's own token, read by the session's user id", async () => {
-    expect(await getPublicProfile()).toEqual({ token: TOKEN });
+    expect(await getPublicProfileState()).toEqual({ token: TOKEN });
     expect(findUnique).toHaveBeenCalledWith({ where: { userId: "u1" }, select: { token: true } });
   });
 
   it("answers null when off, and null without any query when signed out", async () => {
     findUnique.mockResolvedValue(null);
-    expect(await getPublicProfile()).toEqual({ token: null });
+    expect(await getPublicProfileState()).toEqual({ token: null });
     vi.clearAllMocks();
     mockUserId.mockResolvedValue(null);
-    expect(await getPublicProfile()).toEqual({ token: null });
+    expect(await getPublicProfileState()).toEqual({ token: null });
     expect(calls()).toHaveLength(0);
   });
 });

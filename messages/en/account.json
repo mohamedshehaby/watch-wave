@@ -44,8 +44,8 @@
   },
   "publicPage": {
     "metaFallback": "Profile",
-    "metaTitle": "{name}’s picks",
-    "heading": "<bdi>{name}</bdi>’s picks",
+    "metaTitle": "Picks by {name}",
+    "heading": "Picks by <bdi>{name}</bdi>",
     "footer": "A profile on Watch Wave",
     "ownerNote": "This is your public profile. <link>Turn it off on your account page</link>",
     "empty": "Nothing here yet.",
@@ -191,7 +191,7 @@
     },
     "publicProfile": {
       "toggle": "Share a public profile",
-      "description": "Anyone with the link sees your name, how many titles you have watched and rated, your top-rated titles and what you watched recently. Never your email, notes, lists or watchlist.",
+      "description": "Anyone with the link sees your name, how many movies, series and episodes you watched, how many titles you rated, your top ratings with their scores, and what you watched recently. Never your email, notes, lists or watchlist.",
       "linkLabel": "Profile link",
       "shareTitle": "My picks on Watch Wave",
       "copy": "Copy link",

@@ -19,19 +19,19 @@ on again mints a new link, so old copies stay dead.
   exists only while the profile is on.
 - **Token**: `randomBytes(32)` base64url (43 characters), stored plain so the owner can copy it again,
   checked with `isWellFormedToken` before any query.
-- **Actions** (`src/lib/actions/publicProfile.ts`): `getPublicProfile()` and `setPublicProfile({ enabled })`;
+- **Actions** (`src/lib/actions/publicProfile.ts`): `getPublicProfileState()` and `setPublicProfile({ enabled })`;
   zod first, then `currentUserId()`, `{ error: "unauthenticated" }` signed out. On is `createMany` with
   `skipDuplicates` then a re-read (a double submit keeps the first token); off is `deleteMany`. No reset
   action: off then on is the reset.
 - **Public read** (`src/lib/queries/publicProfile.ts`, not `"use server"`, React `cache`d for the page and
   its metadata): one token lookup with the owner's `name`, then six narrow, indexed reads scoped by the
-  owner's id (WATCHED movie and series counts, episode count, rating count, top 12 ratings by value then
+  owner's id (WATCHED movie and series counts, episode count, rating count, top 12 ratings of 8 or more (`PROFILE_TOP_MIN`) by value then
   date, 12 newest WATCHED titles). The owner's id never leaves the file; ownership is answered as a boolean
   by comparing it with the session's id. Never the email, image, notes, lists or watchlist.
 - **No TMDB**: the page is anonymous and uncached, so it uses the stored title and poster snapshots only.
   Episodes are not listed (spoilers, and they store no title).
 - **Page**: `force-dynamic`; malformed, unknown and revoked tokens are the same real HTTP 404, so there is
-  no `loading.tsx` under `app/[locale]/u/`; `error.tsx` for database failures. Raw `<h1>` "<name>’s picks"
+  no `loading.tsx` under `app/[locale]/u/`; `error.tsx` for database failures. Raw `<h1>` "Picks by <name>"
   with the name in `<bdi>`, four `StatTile`s, two `PosterRow`s (each hidden when empty), "Nothing here yet."
   for an empty library, "A profile on Watch Wave", and an owner-only line linking to the account page.
 - **Rating badge**: the top-rated cards reuse `features/ratings/RatingBadge.tsx` for the look, but its
@@ -39,7 +39,7 @@ on again mints a new link, so old copies stay dead.
   `ratingLabel`; when set, the badge is hidden from assistive technology and a wrapper named
   "Rated N out of 10" stands in. `/stats` passes no label and renders exactly as before.
 - **Metadata**: never throws; generic "Profile" for malformed (no query), unknown or failed; otherwise
-  "<name>’s picks" (`buildMetadata` adds "| Watch Wave") with the top-rated poster. Always
+  "Picks by <name>" (`buildMetadata` adds "| Watch Wave") with the top-rated poster. Always
   `robots: noindex, nofollow` and `referrer: no-referrer`, `locale` passed, no `path`.
 - **Headers**: `next.config.js` sends `X-Robots-Tag: noindex, nofollow` and `Referrer-Policy: no-referrer`
   on `/u/:token` and `/ar/u/:token`. Not in `robots.ts` (link previews must work) or the sitemap.

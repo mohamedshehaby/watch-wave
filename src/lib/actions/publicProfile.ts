@@ -18,7 +18,7 @@ const stored = async (userId: string): Promise<ProfileState> => ({
 });
 
 /** The current link's token, or null when the profile is off or the visitor is signed out. */
-export async function getPublicProfile(): Promise<ProfileState> {
+export async function getPublicProfileState(): Promise<ProfileState> {
   const userId = await currentUserId();
   return userId ? stored(userId) : { token: null };
 }

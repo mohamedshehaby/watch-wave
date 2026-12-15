@@ -14,7 +14,7 @@ vi.mock("@/lib/db", () => ({
   default: { publicProfile: m.profile, watchStatus: m.watchStatus, episodeWatch: m.episodeWatch, rating: m.rating },
 }));
 
-import { getPublicProfile } from "@/lib/queries/publicProfile";
+import { PROFILE_TOP_MIN, getPublicProfile } from "@/lib/queries/publicProfile";
 
 const TOKEN = "AbC-_0123456789abcdefghijklmnopqrstuvwxyzAB";
 const MALFORMED = ["", "x", TOKEN.slice(1), `${TOKEN}A`, `${TOKEN.slice(1)}/`, `${TOKEN.slice(1)}=`, undefined as unknown as string];
@@ -71,7 +71,7 @@ describe("getPublicProfile (public read)", () => {
     expect(m.episodeWatch.count).toHaveBeenCalledWith({ where: { userId: "owner" } });
     expect(m.rating.count).toHaveBeenCalledWith({ where: { userId: "owner" } });
     expect(m.rating.findMany).toHaveBeenCalledWith({
-      where: { userId: "owner" },
+      where: { userId: "owner", value: { gte: 8 } },
       orderBy: [{ value: "desc" }, { updatedAt: "desc" }],
       take: 12,
       select: { mediaType: true, tmdbId: true, title: true, posterPath: true, value: true },
@@ -82,6 +82,15 @@ describe("getPublicProfile (public read)", () => {
       take: 12,
       select: { mediaType: true, tmdbId: true, title: true, posterPath: true },
     });
+  });
+
+  it("Top rated asks the database for ratings of 8 or more only, so a 7 is excluded", async () => {
+    expect(PROFILE_TOP_MIN).toBe(8);
+    await getPublicProfile(TOKEN);
+    const { where } = m.rating.findMany.mock.calls[0][0];
+    expect(where.value).toEqual({ gte: 8 });
+    expect(7 >= where.value.gte).toBe(false);
+    expect(8 >= where.value.gte).toBe(true);
   });
 
   it("tells the owner apart from everyone else, by comparison only", async () => {

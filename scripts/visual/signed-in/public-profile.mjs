@@ -73,7 +73,7 @@ export default async function publicProfileChecks({ page, base, test }) {
         if (!/noindex/.test(h['x-robots-tag'] || '')) throw new Error('no noindex header');
         if (h['referrer-policy'] !== 'no-referrer') throw new Error('no no-referrer header');
         const h1 = (await other.locator('h1').first().textContent())?.trim() || '';
-        if (!h1.endsWith('’s picks') || h1 === '’s picks') throw new Error(`h1 is "${h1}"`);
+        if (!h1.startsWith('Picks by ') || h1 === 'Picks by') throw new Error(`h1 is "${h1}"`);
         if (!(await other.locator('h1 bdi').count())) throw new Error('the name is not in a <bdi>');
         if (await other.getByText('This is your public profile.', { exact: false }).count()) throw new Error('a signed-out visitor sees the owner note');
         // An email would carry an @; no visible text on the page does (scripts are not text, so innerText).
