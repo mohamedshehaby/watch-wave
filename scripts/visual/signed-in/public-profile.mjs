@@ -10,10 +10,11 @@ export default async function publicProfileChecks({ page, base, test }) {
   const T = 20000;
   // load, never networkidle; a waking Neon compute can answer the first request with 500, so retry once.
   const open = async () => {
-    let res = await page.goto(base + '/profiles#public-profile', { waitUntil: 'load' });
+    // No #hash: from /profiles#public-profile a hash goto is a same-document navigation with no response.
+    let res = await page.goto(base + '/profiles', { waitUntil: 'load' });
     if (res.status() === 500) {
       await page.waitForTimeout(3000);
-      res = await page.goto(base + '/profiles#public-profile', { waitUntil: 'load' });
+      res = await page.goto(base + '/profiles', { waitUntil: 'load' });
     }
     if (res.status() !== 200) throw new Error(`/profiles returned ${res.status()}`);
     await toggle().waitFor({ timeout: T });
@@ -75,8 +76,8 @@ export default async function publicProfileChecks({ page, base, test }) {
         if (!h1.endsWith('’s picks') || h1 === '’s picks') throw new Error(`h1 is "${h1}"`);
         if (!(await other.locator('h1 bdi').count())) throw new Error('the name is not in a <bdi>');
         if (await other.getByText('This is your public profile.', { exact: false }).count()) throw new Error('a signed-out visitor sees the owner note');
-        // An email would carry an @; nothing else on the page does.
-        if (await other.locator('body').evaluate((el) => el.textContent.includes('@'))) throw new Error('an @ (an email?) is in the page text');
+        // An email would carry an @; no visible text on the page does (scripts are not text, so innerText).
+        if (await other.locator('body').evaluate((el) => el.innerText.includes('@'))) throw new Error('an @ (an email?) is in the page text');
         const tiles = await other.locator('[data-stat]').count();
         const empty = await other.getByText('Nothing here yet.', { exact: true }).count();
         if (tiles !== 4 && !(tiles === 0 && empty === 1)) throw new Error(`${tiles} tiles, ${empty} empty line(s)`);
