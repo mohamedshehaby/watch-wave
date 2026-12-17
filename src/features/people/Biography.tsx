@@ -20,7 +20,7 @@ function Biography({ text, limit = DEFAULT_LIMIT }: { text: string; limit?: numb
 
   return (
     <div className="flex flex-col gap-2">
-      <p id={textId} dir="auto" className="whitespace-pre-line text-sm leading-relaxed text-ink/80 lg:text-base">{shown}</p>
+      <p id={textId} dir="auto" className="whitespace-pre-line wrap-anywhere text-sm leading-relaxed text-ink/80 lg:text-base">{shown}</p>
       {needsToggle && (
         <button
           type="button"
