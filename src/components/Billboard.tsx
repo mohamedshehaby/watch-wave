@@ -10,6 +10,8 @@ interface BillboardProps {
   className?: string;
   /** A carousel slide passes the title's page; a detail hero, which is that page, passes nothing. */
   href?: string;
+  /** False takes the link out of the Tab order (a slide that is not the one on show); it stays clickable. */
+  tabbable?: boolean;
   /** The page's own hero passes "h1"; a slide's title stays a paragraph. */
   titleAs?: "h1" | "p";
   /** The page's first picture (a detail hero, the carousel's first slide): preloaded, not lazy. */
@@ -18,7 +20,7 @@ interface BillboardProps {
 
 const OVERVIEW_MAX = 200;
 
-function Billboard({ media, className, href, titleAs: Title = "p", priority = false }: BillboardProps) {
+function Billboard({ media, className, href, titleAs: Title = "p", priority = false, tabbable = true }: BillboardProps) {
   // w1280, not TMDB's original (often 3840 wide): images are unoptimized, so this is the file every
   // screen downloads. ponytail: one size for all; a <picture> with w780 for phones if it matters.
   const src = backdropUrl(media.backdropPath, "w1280");
@@ -72,6 +74,7 @@ function Billboard({ media, className, href, titleAs: Title = "p", priority = fa
           href={href}
           prefetch={false}
           draggable={false}
+          tabIndex={tabbable ? 0 : -1}
           aria-label={media.title}
           className="absolute inset-0 z-[15] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-white"
         />

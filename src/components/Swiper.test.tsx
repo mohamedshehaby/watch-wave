@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import Swiper from "@/components/Swiper";
 import type { MediaSummary } from "@/lib/types";
 
@@ -12,14 +12,23 @@ vi.mock("next/image", () => ({
 vi.mock("swiper/modules", () => ({ A11y: {}, Autoplay: {}, EffectCoverflow: {} }));
 
 // Swiper's own autoplay, reduced to what the carousel drives: it starts on init, as the real one does.
+const slideNext = vi.fn();
+const slidePrev = vi.fn();
+let emitRealIndex: (realIndex: number) => void = () => {};
 const autoplay = {
   running: true,
   start: vi.fn(() => { autoplay.running = true; return true; }),
   stop: vi.fn(() => { autoplay.running = false; return true; }),
 };
+const instance = { autoplay, destroyed: false, slideNext, slidePrev };
 vi.mock("swiper/react", () => ({
-  Swiper: ({ children, onSwiper }: { children: ReactNode; onSwiper: (swiper: unknown) => void }) => {
-    useEffect(() => onSwiper({ autoplay, destroyed: false }), [onSwiper]);
+  Swiper: ({ children, onSwiper, onRealIndexChange }: {
+    children: ReactNode; onSwiper: (swiper: unknown) => void; onRealIndexChange: (swiper: unknown) => void;
+  }) => {
+    useEffect(() => {
+      emitRealIndex = (realIndex) => onRealIndexChange({ realIndex });
+    });
+    useEffect(() => onSwiper(instance), [onSwiper]);
     return <div>{children}</div>;
   },
   SwiperSlide: ({ children }: { children: ReactNode }) => <div className="swiper-slide">{children}</div>,
@@ -78,5 +87,34 @@ describe("Swiper", () => {
     expect(screen.getByRole("button", { name: "Pause the slideshow" })).toBeInTheDocument();
     fireEvent.blur(screen.getByRole("link", { name: "Movie 1" }));
     expect(autoplay.running).toBe(true);
+  });
+
+  it("keeps one slide in the Tab order and moves it, with the focus, on the arrow keys", () => {
+    reduceMotion(false);
+    render(<Swiper medias={[media(1), media(2)]} />);
+    const first = screen.getByRole("link", { name: "Movie 1" });
+    const second = screen.getByRole("link", { name: "Movie 2" });
+    expect(first).toHaveAttribute("tabindex", "0");
+    expect(second).toHaveAttribute("tabindex", "-1");
+
+    first.focus();
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    expect(slideNext).toHaveBeenCalledTimes(1);
+    act(() => emitRealIndex(1));
+    expect(second).toHaveAttribute("tabindex", "0");
+    expect(first).toHaveAttribute("tabindex", "-1");
+    expect(second).toHaveFocus();
+
+    fireEvent.keyDown(second, { key: "ArrowLeft" });
+    expect(slidePrev).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not pull the focus onto a slide when autoplay moves on", () => {
+    reduceMotion(false);
+    render(<Swiper medias={[media(1), media(2)]} />);
+    const button = screen.getByRole("button", { name: "Pause the slideshow" });
+    button.focus();
+    act(() => emitRealIndex(1));
+    expect(button).toHaveFocus();
   });
 });

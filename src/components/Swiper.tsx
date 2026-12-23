@@ -1,9 +1,9 @@
 "use client";
-import React, { useEffect, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { Swiper as ReactSwiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperInstance } from "swiper";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { FaPause, FaPlay } from "react-icons/fa";
 
 import "swiper/css";
@@ -13,6 +13,7 @@ import { A11y, Autoplay, EffectCoverflow } from "swiper/modules";
 import type { MediaSummary } from "@/lib/types";
 import Billboard from "@/components/Billboard";
 import { mediaHref } from "@/features/media/MediaCard";
+import { isRtl } from "@/i18n/routing";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
@@ -38,6 +39,21 @@ function Swiper({ medias }: { medias: MediaSummary[] }) {
   // Keyboard focus on a slide's link holds the carousel, or the slide would leave under the focus.
   const [held, setHeld] = useState(false);
 
+  // Only the slide on show is a Tab stop (one stop, always in view: the loop moves the other slides'
+  // elements around, which drops focus from them). The arrow keys step through the rest, and the
+  // focus follows the link. Like the lightbox, the keys follow the direction on screen.
+  const [active, setActive] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  const followFocus = useRef(false);
+  const forward = isRtl(useLocale()) ? "ArrowLeft" : "ArrowRight";
+  const back = forward === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
+
+  useEffect(() => {
+    if (!followFocus.current) return;
+    followFocus.current = false;
+    root.current?.querySelector<HTMLElement>('.swiper-slide a[tabindex="0"]')?.focus({ preventScroll: true });
+  }, [active]);
+
   useEffect(() => {
     if (!swiper || swiper.destroyed) return;
     const run = playing && !held;
@@ -48,7 +64,15 @@ function Swiper({ medias }: { medias: MediaSummary[] }) {
 
   return (
     <div
+      ref={root}
       className="relative"
+      onKeyDown={(event) => {
+        if (!swiper || (event.key !== forward && event.key !== back)) return;
+        event.preventDefault();
+        followFocus.current = event.target instanceof Element && event.target.closest(".swiper-slide") !== null;
+        if (event.key === forward) swiper.slideNext();
+        else swiper.slidePrev();
+      }}
       onFocus={(event) => setHeld(event.target instanceof Element && event.target.closest(".swiper-slide") !== null)}
       onBlur={() => setHeld(false)}
     >
@@ -64,6 +88,7 @@ function Swiper({ medias }: { medias: MediaSummary[] }) {
       </button>
       <ReactSwiper
         onSwiper={setSwiper}
+        onRealIndexChange={(instance) => setActive(instance.realIndex)}
         wrapperClass={" mt-2 lg:mt-8 "}
         effect={"coverflow"}
         grabCursor={true}
@@ -82,15 +107,14 @@ function Swiper({ medias }: { medias: MediaSummary[] }) {
           disableOnInteraction: false,
           pauseOnMouseEnter: true,
         }}
-        // Names the carousel and each slide ("3 / 20"), and brings a slide into view when the keyboard
-        // reaches its link: without it the browser scrolls the clipped container and the row breaks.
+        // Names the carousel and each slide ("3 / 20") for a screen reader.
         a11y={{ containerMessage: t("label") }}
         modules={[A11y, Autoplay, EffectCoverflow]}
         className="mySwiper"
       >
         {medias.map((media, index) => (
           <SwiperSlide key={`${media.mediaType}-${media.id}`}>
-            <Billboard media={media} href={mediaHref(media)} priority={index === 0} />
+            <Billboard media={media} href={mediaHref(media)} priority={index === 0} tabbable={index === active} />
           </SwiperSlide>
         ))}
       </ReactSwiper>
