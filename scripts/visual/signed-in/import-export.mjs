@@ -167,7 +167,7 @@ export default async function importExport({ page, base, test }) {
       return expectCounts({ imported: 0, already: 5, kept: 0, notFound: 2, skipped: 2, failed: 0 });
     });
 
-    // Unrun when written (the Trakt stream could not run the harness). It writes nothing: both titles are already
+    // It writes nothing: both titles are already
     // in the library from the steps above (Spirited Away on the watchlist, The Wire watched), so no key is added
     // to KEYS. One more import batch (7 a run).
     await test('import: a Trakt JSON file is read by TMDB id and IMDb id; both titles are already there', async () => {

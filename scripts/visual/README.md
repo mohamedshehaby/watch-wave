@@ -150,6 +150,13 @@ run `npx playwright install chromium` once.
    Against a non-default port, run `node scripts/visual/behavior.mjs <baseUrl>`
    directly instead (as done for this run, against `http://localhost:3104`).
 
+   Check 62 asserts that the five cached (ISR) detail routes, and one `/ar` path, answer
+   `Cache-Control` with `s-maxage=86400`: a session, cookie, header or `searchParams` read added to
+   one of those pages makes Next render it per request again, silently, and the header is the only
+   sign. It means something only against a production build (`npm run build && npx next start`):
+   `next dev` never sends the header, so the check first reads the prerendered `/auth` as a control
+   and reports `SKIPPED` (as a PASS line) when that has no `s-maxage` either.
+
 5. When done, kill the server: `kill $(lsof -ti:3100)`.
 
 ## Re-baselining
@@ -524,7 +531,9 @@ check files exist.
   TMDB doesn't know, and a quoted name with no match), Skipped 2 (a TV episode, an unreadable row), with
   focus on the summary; the not-imported CSV must start with the BOM and the header and quote the
   `"""Nonexistent"" Film, Part 2"` row. Then Heat carries the "Your rating: 8 out of 10" badge on the
-  Rated tab, Watched holds the rated titles, Watchlist the list; the same files again give Already 5; and
+  Rated tab, Watched holds the rated titles, Watchlist the list; the same files again give Already 5; a Trakt JSON
+  file (`trakt-watchlist.json`: one entry by TMDB id, one by IMDb id, one series without ids) shows as
+  "Trakt watchlist", 2 titles and 1 skipped, and imports nothing new (Already 2, Skipped 1); and
   "Download your data" on `/profiles` saves a file whose Heat rating has the fixture's
   `2019-05-01T12:00:00.000Z`. The summary tiles carry `data-import-count`/`data-value`. Its titles (Heat,
   The Wire, Crouching Tiger, Spirited Away, Parasite) are used by no other module; it deletes their
