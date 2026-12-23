@@ -49,7 +49,11 @@
       "dialog": "{title} images",
       "imageAlt": "{title} image {position}",
       "previous": "Previous image",
-      "next": "Next image"
+      "next": "Next image",
+      "position": "Image {position} of {total}"
+    },
+    "video": {
+      "play": "Play {name}"
     },
     "favorite": {
       "add": "Add to favorites",
