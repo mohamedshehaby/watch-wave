@@ -696,7 +696,7 @@ describe("Trakt JSON files", () => {
   it("accepts a BOM and leading whitespace, and refuses more than 10,000 entries with the count", () => {
     expect(ok(analyzeImportFile("w.json", `\uFEFF \n${JSON.stringify([{ listed_at: "2023-05-06T10:00:00.000Z", movie: heat }])}`, TODAY)).rows).toHaveLength(1);
     const many = Array.from({ length: MAX_IMPORT_ROWS + 1 }, () => ({ movie: heat }));
-    expect(trakt("big.json", many)).toMatchObject({ ok: false, error: { code: "tooManyRows", values: { rows: MAX_IMPORT_ROWS + 1 } } });
+    expect(trakt("big.json", many)).toMatchObject({ ok: false, error: { code: "tooManyEntries", values: { rows: MAX_IMPORT_ROWS + 1 } } });
     expect(ok(trakt("max.json", many.slice(1))).rows.at(-1)?.row).toBe(MAX_IMPORT_ROWS + 1);
   });
 

@@ -84,7 +84,9 @@ export default function ImportFlow() {
   /** A refusal code from lib/libraryImport (or lib/csv) as a sentence. */
   function refusalText(refusal: ImportRefusal): string {
     if (refusal.code === "damaged") return t("refusals.damaged", { row: String(refusal.values.row) });
-    if (refusal.code === "tooManyRows") return t("refusals.tooManyRows", { rows: num(refusal.values.rows) });
+    if (refusal.code === "tooManyRows" || refusal.code === "tooManyEntries") {
+      return t(`refusals.${refusal.code}`, { rows: num(refusal.values.rows) });
+    }
     return t(`refusals.${refusal.code}`);
   }
 

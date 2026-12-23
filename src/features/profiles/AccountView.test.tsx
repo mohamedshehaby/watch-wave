@@ -76,8 +76,8 @@ describe("AccountView", () => {
   it("has a Your data section, between the name form and the danger zone, to import and to download", async () => {
     render(await AccountView());
     const section = screen.getByRole("region", { name: "Your data" });
-    expect(screen.getByRole("link", { name: "Import from IMDb or Letterboxd" })).toHaveAttribute("href", "/import");
-    expect(section).toContainElement(screen.getByRole("link", { name: "Import from IMDb or Letterboxd" }));
+    expect(screen.getByRole("link", { name: "Import from IMDb, Letterboxd or Trakt" })).toHaveAttribute("href", "/import");
+    expect(section).toContainElement(screen.getByRole("link", { name: "Import from IMDb, Letterboxd or Trakt" }));
     expect(section).toContainElement(screen.getByRole("button", { name: "Download your data" }));
     const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(follows(screen.getByText("name form"), section)).toBe(true);

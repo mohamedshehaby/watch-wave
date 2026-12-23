@@ -72,7 +72,7 @@ export type FileRow = { row: number; title: string; year: string; imdbId: string
 export type ImportRefusal =
   | { code: "unknown" | "zip" | "letterboxdOther" | "empty" | "tooBig" | "unreadable" | "damagedJson" }
   | { code: "damaged"; values: { row: number } }
-  | { code: "tooManyRows"; values: { rows: number } };
+  | { code: "tooManyRows" | "tooManyEntries"; values: { rows: number } };
 /** A warning on an accepted file (`import.client.warnings.<code>`). */
 export type ImportWarning = { code: "encoding" };
 
@@ -174,7 +174,8 @@ function analyzeTraktFile(name: string, raw: string, today: string): ImportFile 
   if (parsed.length === 0) return refuse({ code: "empty" });
   const entries = parsed.filter(isObject);
   if (!entries.some((e) => isObject(e.movie) || isObject(e.show))) return refuse({ code: "unknown" });
-  if (parsed.length > MAX_IMPORT_ROWS) return refuse({ code: "tooManyRows", values: { rows: parsed.length } });
+  // Its own code: a JSON file cannot reasonably be split, so the message does not say to.
+  if (parsed.length > MAX_IMPORT_ROWS) return refuse({ code: "tooManyEntries", values: { rows: parsed.length } });
 
   const any = (...keys: string[]) => entries.some((e) => keys.some((key) => key in e));
   const ratings = any("rating");

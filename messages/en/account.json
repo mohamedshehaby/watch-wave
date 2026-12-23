@@ -20,10 +20,10 @@
   },
   "data": {
     "title": "Your data",
-    "description": "Bring your ratings and watchlist from IMDb or Letterboxd, or download everything you've saved here.",
-    "import": "Import from IMDb or Letterboxd",
+    "description": "Bring your ratings and watchlist from IMDb, Letterboxd or Trakt, or download everything you've saved here.",
+    "import": "Import from IMDb, Letterboxd or Trakt",
     "importTitle": "Import",
-    "importNote": "CSV files of ratings and watchlists from IMDb or Letterboxd.",
+    "importNote": "CSV or JSON files of ratings and watchlists from IMDb, Letterboxd or Trakt.",
     "exportTitle": "Download",
     "exportNote": "Everything you have saved here, in one JSON file."
   },

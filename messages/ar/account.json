@@ -20,10 +20,10 @@
   },
   "data": {
     "title": "بياناتك",
-    "description": "انقل تقييماتك وقائمة مشاهدتك من IMDb أو Letterboxd، أو نزّل كل ما حفظته هنا.",
-    "import": "استيراد من IMDb أو Letterboxd",
+    "description": "انقل تقييماتك وقائمة مشاهدتك من IMDb أو Letterboxd أو Trakt، أو نزّل كل ما حفظته هنا.",
+    "import": "استيراد من IMDb أو Letterboxd أو Trakt",
     "importTitle": "استيراد",
-    "importNote": "ملفات CSV للتقييمات وقوائم المشاهدة من IMDb أو Letterboxd.",
+    "importNote": "ملفات CSV أو JSON للتقييمات وقوائم المشاهدة من IMDb أو Letterboxd أو Trakt.",
     "exportTitle": "تنزيل",
     "exportNote": "كل ما حفظته هنا، في ملف JSON واحد."
   },

@@ -90,7 +90,7 @@ export default async function importExport({ page, base, test }) {
       const section = page.getByRole('region', { name: 'Your data' });
       await section.getByRole('button', { name: 'Download your data' }).waitFor({ timeout: 15000 });
       await page.evaluate(() => { window.__marker = 'alive'; });
-      await section.getByRole('link', { name: 'Import from IMDb or Letterboxd' }).click();
+      await section.getByRole('link', { name: 'Import from IMDb, Letterboxd or Trakt' }).click();
       await page.getByRole('heading', { level: 1, name: 'Import your library' }).waitFor({ timeout: 15000 });
       if (new URL(page.url()).pathname !== '/import') throw new Error(`at ${page.url()}`);
       if (await page.evaluate(() => window.__marker) !== 'alive') throw new Error('full page load');

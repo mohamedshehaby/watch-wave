@@ -34,6 +34,7 @@
       "letterboxdOther": "Use ratings.csv, watched.csv and watchlist.csv instead.",
       "empty": "This file has no titles.",
       "tooManyRows": "{rows} rows; the limit is 10,000 per file. Split it and import each part.",
+      "tooManyEntries": "{rows} entries; the limit is 10,000 per file.",
       "tooBig": "This file is over 10 MB. Split it and import each part.",
       "damaged": "This file looks damaged (row {row}).",
       "damagedJson": "This file looks damaged.",

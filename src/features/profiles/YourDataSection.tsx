@@ -7,7 +7,7 @@ import { paths } from "@/app/paths";
 import ExportButton from "@/features/profiles/ExportButton";
 import { SettingsCard, SettingsRow } from "@/features/profiles/SettingsCard";
 
-/** The account page's "Your data": import from IMDb or Letterboxd, or download the library. */
+/** The account page's "Your data": import from IMDb, Letterboxd or Trakt, or download the library. */
 export default function YourDataSection() {
   // A Server Component no client file imports, so it may read a server-only section.
   const t = useTranslations("account.data");
