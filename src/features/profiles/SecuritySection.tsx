@@ -35,8 +35,8 @@ function PasswordForm({ email, hasPassword }: Props) {
     let result: PasswordResult;
     try {
       result = hasPassword
-        ? await changePassword({ current: String(data.get("current") ?? ""), next })
-        : await setPassword({ next });
+        ? await changePassword({ current: String(data.get("current") ?? ""), next, locale })
+        : await setPassword({ next, locale });
     } catch {
       // The answer may be what was lost, so the message never says the password is unchanged.
       setError("failed");
@@ -58,7 +58,8 @@ function PasswordForm({ email, hasPassword }: Props) {
     if (result.error === "noPassword" || result.error === "hasPassword") router.refresh();
   }
 
-  const formError = error && error !== "wrongPassword" && error !== "passwordTooShort" ? error : null;
+  const nextError = error === "passwordTooShort" || error === "passwordTooLong" ? error : null;
+  const formError = error && error !== "wrongPassword" && !nextError ? error : null;
 
   return (
     <form aria-labelledby="security-password" className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
@@ -81,8 +82,8 @@ function PasswordForm({ email, hasPassword }: Props) {
       )}
       <LabeledTextField
         autoComplete="new-password"
-        errorMessage={fieldError("passwordTooShort")}
-        isInvalid={error === "passwordTooShort"}
+        errorMessage={nextError ? t(`errors.${nextError}`) : undefined}
+        isInvalid={!!nextError}
         label={t("fields.next")}
         name="next"
         required

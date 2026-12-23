@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { paths } from "@/app/paths";
-import { allowAuthEmail, consumeToken, issueToken } from "@/lib/authTokens";
+import { allowAuthEmail, allowPasswordNotice, consumeToken, issueToken } from "@/lib/authTokens";
 import { findUserByEmail } from "@/lib/auth/findUserByEmail";
 import db from "@/lib/db";
 import { sendEmail } from "@/lib/email";
@@ -84,6 +84,27 @@ export async function sendVerificationEmail(
     });
   } catch (err) {
     logFailure("verification email", err);
+  }
+}
+
+/**
+ * Tells the owner that the account's password was set, changed or reset, with the way back in if it was not
+ * them. Runs after the response (`after()`), never throws, and has its own hourly limit per address.
+ */
+export async function sendPasswordChangedNotice(
+  email: string | null,
+  locale: Locale = routing.defaultLocale,
+): Promise<void> {
+  try {
+    if (!email || !(await allowPasswordNotice(email))) return;
+    const t = await emailText(locale);
+    await sendEmail({
+      to: email,
+      subject: t("passwordChanged.subject"),
+      text: t("passwordChanged.body", { link: link(paths.forgotPassword(), locale) }),
+    });
+  } catch (err) {
+    logFailure("password notice", err);
   }
 }
 

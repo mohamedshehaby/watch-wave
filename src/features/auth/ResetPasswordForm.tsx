@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useActionState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { paths } from "@/app/paths";
 import { resetPassword } from "@/lib/actions/passwordReset";
@@ -13,6 +13,8 @@ function ResetPasswordForm({ token }: { token: string }) {
   const [state, action] = useActionState(resetPassword, { errors: {} });
   const t = useTranslations("auth.client");
   const errorText = useAuthError();
+  // The action has no page: the locale (the notice email's language) rides in the form, as in ForgotPasswordForm.
+  const locale = useLocale();
   const formError = state.errors._form?.[0];
 
   if (state.done) {
@@ -29,6 +31,7 @@ function ResetPasswordForm({ token }: { token: string }) {
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="token" value={token} />
+      <input type="hidden" name="locale" value={locale} />
       <LabeledTextField
         name="password"
         label={t("fields.newPassword")}

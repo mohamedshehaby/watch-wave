@@ -63,6 +63,8 @@ export default async function accountChecks({ page, base, test }) {
     if (!(await confirm.isDisabled())) throw new Error('confirm enabled before typing');
     await dialog.getByLabel('Type your email to confirm').fill('nope@example.invalid');
     if (!(await confirm.isDisabled())) throw new Error('confirm enabled for a wrong email');
+    // The seeded user has a password, so the dialog asks for it too (a Google-only account sees no such field).
+    await dialog.getByLabel('Current password', { exact: true }).waitFor({ timeout: 5000 });
     // HeroUI AlertDialog disables Escape on purpose (isKeyboardDismissDisabled defaults true), so Cancel is the way out.
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await dialog.waitFor({ state: 'hidden', timeout: 5000 });
@@ -117,7 +119,15 @@ export default async function accountChecks({ page, base, test }) {
       await p.getByRole('button', { name: 'Delete account', exact: true }).click();
       const dialog = p.getByRole('alertdialog');
       await dialog.getByLabel('Type your email to confirm').fill(email);
-      await dialog.getByRole('button', { name: 'Delete account', exact: true }).click();
+      const confirmDelete = dialog.getByRole('button', { name: 'Delete account', exact: true });
+      if (!(await confirmDelete.isDisabled())) throw new Error('confirm enabled before the current password is typed');
+      try {
+        // Playwright's error text includes fill() arguments, i.e. the password, so never surface it.
+        await dialog.getByLabel('Current password', { exact: true }).fill(password);
+      } catch {
+        throw new Error('could not fill the delete dialog');
+      }
+      await confirmDelete.click();
       await p.waitForURL((u) => u.pathname === '/', { timeout: 20000 });
       await p.getByRole('link', { name: 'Sign In', exact: true }).waitFor({ timeout: 10000 });
       const res = await ctx.request.get(base + '/profiles', { maxRedirects: 0 });

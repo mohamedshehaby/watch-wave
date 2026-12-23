@@ -27,6 +27,8 @@ describe("ResetPasswordForm", () => {
     const data = mockReset.mock.calls[0][1] as FormData;
     expect(data.get("token")).toBe(TOKEN);
     expect(data.get("password")).toBe("a-new-password");
+    // The page's language rides along for the "password changed" email: the action has no page.
+    expect(data.get("locale")).toBe("en");
   });
 
   it("shows an expired-link error with a way to request a new one", async () => {
