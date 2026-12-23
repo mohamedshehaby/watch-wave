@@ -21,6 +21,12 @@ function serviceUrl(base: string, value: string | null | undefined): string | nu
   return id ? `${base}/${id}` : null;
 }
 
+/** TMDB's homepage is free text anyone can edit: only an absolute http(s) URL becomes a link. */
+function webUrl(value: string | null | undefined): string | null {
+  const url = handle(value);
+  return url && URL.canParse(url) && /^https?:$/.test(new URL(url).protocol) ? url : null;
+}
+
 /** "nm…" is a person, "tt…" a title — decided from the id itself so no caller passes a kind. */
 function imdbUrl(value: string | null | undefined): string | null {
   const id = handle(value);
@@ -37,7 +43,7 @@ export function mapExternalLinks(
     facebook: serviceUrl(FACEBOOK_BASE, raw.facebook_id),
     instagram: serviceUrl(INSTAGRAM_BASE, raw.instagram_id),
     twitter: serviceUrl(X_BASE, raw.twitter_id),
-    homepage: handle(homepage),
+    homepage: webUrl(homepage),
   };
 }
 
