@@ -20,8 +20,10 @@ const HOUR_S = 3600;
  * Bytes. A function lives `maxDuration` = 60 s, so one response is at most 60 s of a live stream:
  * - `responseBytes` 128 MiB is 60 s at 17 Mbit/s, above 1080p IPTV (4-10 Mbit/s) and four times a 10 s
  *   4K segment (25 Mbit/s, 31 MB). A longer file is cut and the player asks for the rest with Range.
- * - `manifestBytes` 16 MiB: an HLS manifest is rewritten in memory; a real one is kilobytes (a few MiB
- *   for a long VOD). A larger `mpegurl` body is a channel list and is streamed through unchanged.
+ * - `manifestBytes` 2 MiB: an HLS manifest is rewritten in memory, several copies at once (bytes, text,
+ *   lines, result), and nothing caps how many a user has in flight, so this is what bounds the memory. A
+ *   real one is kilobytes (a 24 h VOD at 6 s segments is about 1.4 MiB). A larger `mpegurl` body is a
+ *   channel list and is streamed through unchanged.
  * - `bytesPerHour` 4 GiB is one stream at 8.9 Mbit/s around the clock; `byteBurst` 2 GiB is what a user
  *   who was idle may pull at once (a high-bitrate film's first half hour) before that rate applies.
  */
@@ -31,7 +33,7 @@ export const TUNER_LIMITS = {
   lease: 20,
   blockSeconds: 60,
   responseBytes: 128 * MIB,
-  manifestBytes: 16 * MIB,
+  manifestBytes: 2 * MIB,
   bytesPerHour: 4096 * MIB,
   byteBurst: 2048 * MIB,
 } as const;
@@ -81,8 +83,10 @@ export async function allowTunerRequest(userId: string, now = Date.now()): Promi
   if (state.bytes <= 0) return Math.ceil((-state.bytes * HOUR_S) / TUNER_LIMITS.bytesPerHour) + 1;
   if (state.tokens < 1) return Math.ceil((1 - state.tokens) / TUNER_LIMITS.perSecond);
   state.tokens -= 1;
-  if (state.lease < 1) {
-    // Parallel requests share one purchase; a refusal is remembered so it is not asked again per request.
+  // Parallel requests share one purchase, and each purchase admits `lease` of them: the ones left over
+  // buy the next. A refusal is remembered so it is not asked again per request. Nothing awaits between
+  // the last check and the decrement below, so `lease` never goes negative.
+  while (state.lease < 1) {
     state.buying ??= allowTunerLease(userId)
       .then((allowed) => {
         if (allowed) state.lease += TUNER_LIMITS.lease;

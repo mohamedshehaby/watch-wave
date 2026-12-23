@@ -56,6 +56,20 @@ describe("allowTunerRequest", () => {
     expect(mockLease).toHaveBeenLastCalledWith("u");
   });
 
+  it("admits only `lease` requests per purchase when more arrive at once", async () => {
+    const answers = await Promise.all(Array.from({ length: 50 }, () => allowTunerRequest("u", T0)));
+    expect(answers.every((wait) => wait === 0)).toBe(true);
+    expect(mockLease).toHaveBeenCalledTimes(Math.ceil(50 / TUNER_LIMITS.lease));
+  });
+
+  it("refuses the requests a refused purchase would have covered", async () => {
+    mockLease.mockResolvedValueOnce(true).mockResolvedValue(false);
+    const answers = await Promise.all(Array.from({ length: 50 }, () => allowTunerRequest("u", T0)));
+    expect(answers.filter((wait) => wait === 0)).toHaveLength(TUNER_LIMITS.lease);
+    expect(answers.filter((wait) => wait === TUNER_LIMITS.blockSeconds)).toHaveLength(50 - TUNER_LIMITS.lease);
+    expect(mockLease).toHaveBeenCalledTimes(2);
+  });
+
   it("remembers a refused lease for blockSeconds without asking again, then asks", async () => {
     mockLease.mockResolvedValue(false);
     const now = Date.now();
