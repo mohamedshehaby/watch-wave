@@ -130,6 +130,9 @@ function MediaCard({
         */}
         <Link
           href={mediaHref(media)}
+          // Not prefetched: the target is a cached page, which Next would otherwise build in full for every
+          // card in view (a grid of 20 is 20 page renders and some 250 TMDB requests).
+          prefetch={false}
           aria-label={media.title}
           id={seen ? linkId : undefined}
           aria-labelledby={seen ? `${linkId} ${markId}` : undefined}

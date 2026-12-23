@@ -31,12 +31,14 @@ function DetailFavoriteButton(props: DetailFavoriteButtonProps) {
 
   return (
     <div className="absolute end-4 top-4 z-20 md:end-8 md:top-8">
-      {/* Keyed so the button starts over once, when the answer arrives; later writes keep it (and its focus). */}
       <FavoriteButton
-        key={known === undefined ? "unknown" : "known"}
         {...props}
         initialIsFavorite={known ?? false}
-        onSaved={(saved) => queryClient.setQueryData(queryKey, saved)}
+        onSaved={async (saved) => {
+          // A read still in flight started before this write and would bring the old state back.
+          await queryClient.cancelQueries({ queryKey });
+          queryClient.setQueryData(queryKey, saved);
+        }}
         size="md"
       />
     </div>

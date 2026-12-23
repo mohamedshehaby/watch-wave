@@ -13,6 +13,7 @@ const toggleFavoriteSchema = z.object({
   tmdbId: z.number().int().positive(),
   title: titleSchema,
   posterPath: posterPathSchema,
+  want: z.boolean().optional(),
 });
 
 export interface ToggleFavoriteInput {
@@ -20,6 +21,11 @@ export interface ToggleFavoriteInput {
   tmdbId: number;
   title: string;
   posterPath: string | null;
+  /**
+   * The state the caller means to reach. The detail hero's heart can be clicked before the user's own state
+   * has loaded; with `want` a favorite that is already there is kept, not removed. Omitted: a plain toggle.
+   */
+  want?: boolean;
 }
 
 export type ToggleFavoriteResult = { isFavorite: boolean } | { error: "unauthenticated" };
@@ -38,6 +44,8 @@ export async function toggleFavorite(input: ToggleFavoriteInput): Promise<Toggle
       },
     },
   });
+
+  if (parsed.want !== undefined && parsed.want === Boolean(existing)) return { isFavorite: parsed.want };
 
   if (existing) {
     await db.favorite.delete({ where: { id: existing.id } });

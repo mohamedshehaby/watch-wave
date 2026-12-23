@@ -51,7 +51,7 @@ describe("FavoriteButton", () => {
     expect(screen.getByRole("button", { name: "Remove from favorites" })).not.toHaveAttribute("aria-pressed");
     await waitFor(() =>
       expect(mockToggle).toHaveBeenCalledWith({
-        mediaType: "movie", tmdbId: 969681, title: "Test Movie", posterPath: null,
+        mediaType: "movie", tmdbId: 969681, title: "Test Movie", posterPath: null, want: true,
       }),
     );
   });

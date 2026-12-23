@@ -14,7 +14,8 @@ function PersonCard({ person }: { person: PersonSummary }) {
   const knownFor = person.knownFor.join(t("listSeparator"));
 
   return (
-    <Link href={paths.person(person.id)} className="block text-foreground">
+    // Not prefetched, like MediaCard's link: the grid would build 20 person pages.
+    <Link href={paths.person(person.id)} prefetch={false} className="block text-foreground">
       <Card className="group h-[300px] cursor-pointer gap-0 overflow-hidden rounded-[14px] p-0 shadow-nextui-md">
         <div className="relative h-full w-full bg-[#27272a]">
           {src ? (

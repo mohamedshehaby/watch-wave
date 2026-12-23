@@ -39,14 +39,23 @@ function FavoriteButton({
   const t = useTranslations("details.client.favorite");
   const saveFailedToast = useSaveFailedToast();
   const [isFavorite, setIsFavorite] = useState(initialIsFavorite);
+  // The detail hero learns the user's own state after the first render: follow the prop when it changes
+  // (React's "adjust state when a prop changes"), without a remount, so the button keeps its focus.
+  const [seenInitial, setSeenInitial] = useState(initialIsFavorite);
+  if (seenInitial !== initialIsFavorite) {
+    setSeenInitial(initialIsFavorite);
+    setIsFavorite(initialIsFavorite);
+  }
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
   const { mutate, isPending } = useMutation({
     mutationKey: ["favorites"],
-    mutationFn: () => toggleFavorite({ mediaType, tmdbId, title, posterPath }),
-    onMutate: (): MutationContext => {
+    // The wanted state travels with the request, so a click made before the real state was known can only
+    // add a favorite, never remove one the user could not see.
+    mutationFn: (want: boolean) => toggleFavorite({ mediaType, tmdbId, title, posterPath, want }),
+    onMutate: (want): MutationContext => {
       const previous = isFavorite;
-      setIsFavorite(!previous);
+      setIsFavorite(want);
       return { previous };
     },
     onSuccess: (result, _vars, context) => {
@@ -75,7 +84,7 @@ function FavoriteButton({
         aria-disabled={isPending || undefined}
         onClick={() => {
           if (isPending) return;
-          mutate();
+          mutate(!isFavorite);
         }}
         className={cn(
           "flex items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70 aria-disabled:cursor-not-allowed aria-disabled:opacity-70",

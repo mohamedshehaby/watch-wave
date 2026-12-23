@@ -35,6 +35,8 @@ function EpisodeCard({
       )}
       <Link
         href={paths.episode(seriesId, episode.seasonNumber, episode.episodeNumber)}
+        // Not prefetched, like MediaCard's link: a season page would build every episode page in view.
+        prefetch={false}
         className="group flex flex-col gap-4 rounded-[14px] bg-surface-secondary/40 p-3 text-foreground transition hover:bg-surface-secondary sm:flex-row"
       >
         <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-[10px] bg-surface-secondary sm:w-[220px]">

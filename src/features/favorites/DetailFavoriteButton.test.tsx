@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const { useCurrentUser, isFavorite } = vi.hoisted(() => ({ useCurrentUser: vi.fn(), isFavorite: vi.fn() }));
+const { useCurrentUser, isFavorite, toggleFavorite } = vi.hoisted(() => ({
+  useCurrentUser: vi.fn(),
+  isFavorite: vi.fn(),
+  toggleFavorite: vi.fn(),
+}));
 
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser }));
-vi.mock("@/lib/actions/favorites", () => ({ isFavorite, toggleFavorite: vi.fn() }));
+vi.mock("@/lib/actions/favorites", () => ({ isFavorite, toggleFavorite }));
 vi.mock("@/features/auth/AuthModal", () => ({ default: () => null }));
 vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -38,5 +42,18 @@ describe("DetailFavoriteButton", () => {
     expect(screen.getByRole("button", { name: "Add to favorites" })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Remove from favorites" })).toBeInTheDocument();
     expect(isFavorite).toHaveBeenCalledWith("movie", 13);
+  });
+
+  it("a click before the state has loaded asks to add, never to toggle, and the late read cannot undo it", async () => {
+    useCurrentUser.mockReturnValue({ user: { id: "u1" } });
+    let answer: (value: boolean) => void = () => {};
+    isFavorite.mockReturnValue(new Promise<boolean>((resolve) => (answer = resolve)));
+    toggleFavorite.mockResolvedValue({ isFavorite: true });
+    renderButton();
+    fireEvent.click(screen.getByRole("button", { name: "Add to favorites" }));
+    await waitFor(() => expect(toggleFavorite).toHaveBeenCalledWith(expect.objectContaining({ tmdbId: 13, want: true })));
+    answer(false);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByRole("button", { name: "Remove from favorites" })).toBeInTheDocument();
   });
 });

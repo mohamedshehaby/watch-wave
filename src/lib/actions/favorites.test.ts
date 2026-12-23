@@ -69,6 +69,30 @@ describe("toggleFavorite", () => {
     expect(mockCreateFavorite).not.toHaveBeenCalled();
   });
 
+  it("with `want`, a row already in the wanted state is left alone (a click made before the state was known)", async () => {
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
+    mockFindUniqueUser.mockResolvedValue({ id: "user1" });
+    mockFindUniqueFavorite.mockResolvedValue({ id: "fav1" });
+    const title = { mediaType: "tv", tmdbId: 51025, title: "S", posterPath: null } as const;
+    expect(await toggleFavorite({ ...title, want: true })).toEqual({ isFavorite: true });
+    mockFindUniqueFavorite.mockResolvedValue(null);
+    expect(await toggleFavorite({ ...title, want: false })).toEqual({ isFavorite: false });
+    expect(mockDeleteFavorite).not.toHaveBeenCalled();
+    expect(mockCreateFavorite).not.toHaveBeenCalled();
+  });
+
+  it("with `want`, a row in the other state is written as before, and the flag is not stored", async () => {
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
+    mockFindUniqueUser.mockResolvedValue({ id: "user1" });
+    mockFindUniqueFavorite.mockResolvedValue(null);
+    const title = { mediaType: "tv", tmdbId: 51025, title: "S", posterPath: null } as const;
+    expect(await toggleFavorite({ ...title, want: true })).toEqual({ isFavorite: true });
+    expect(mockCreateFavorite).toHaveBeenCalledWith({ data: { userId: "user1", ...title } });
+    mockFindUniqueFavorite.mockResolvedValue({ id: "fav1" });
+    expect(await toggleFavorite({ ...title, want: false })).toEqual({ isFavorite: false });
+    expect(mockDeleteFavorite).toHaveBeenCalledWith({ where: { id: "fav1" } });
+  });
+
   it("looks the existing row up by the userId/mediaType/tmdbId composite key", async () => {
     mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
     mockFindUniqueUser.mockResolvedValue({ id: "user1" });

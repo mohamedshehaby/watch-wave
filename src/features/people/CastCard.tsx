@@ -12,6 +12,8 @@ function CastCard({ member }: { member: CastMember }) {
   return (
     <Link
       href={paths.person(member.id)}
+      // Not prefetched, like MediaCard's link: a cast row would build every person page in view.
+      prefetch={false}
       className="group flex w-[140px] shrink-0 flex-col gap-2 text-foreground"
     >
       <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[14px] bg-surface-secondary shadow-nextui-md">
