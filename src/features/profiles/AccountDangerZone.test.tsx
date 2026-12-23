@@ -189,6 +189,14 @@ describe("AccountDangerZone", () => {
       await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
     });
 
+    it("refreshes when the server wants a password this tab did not know about (set in another tab)", async () => {
+      mockDelete.mockResolvedValue({ error: "wrongPassword" });
+      const user = setup(false);
+      await confirmWith(user);
+      await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
+      expect(mockSignOut).not.toHaveBeenCalled();
+    });
+
     it.each([
       ["wrongPassword", "That is not your current password."],
       ["tooManyAttempts", "Too many attempts. Try again later."],

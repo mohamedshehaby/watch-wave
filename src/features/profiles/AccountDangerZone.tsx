@@ -68,6 +68,8 @@ function AccountDangerZone({ email, hasPassword }: { email: string; hasPassword:
         return;
       }
       setError(result.error);
+      // The account gained a password elsewhere (set in another tab): the refresh brings the field, with its message.
+      if (result.error === "wrongPassword" && !hasPassword) router.refresh();
     } finally {
       setPending(false);
     }
