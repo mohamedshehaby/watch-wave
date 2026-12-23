@@ -43,6 +43,11 @@ describe("movieJsonLd", () => {
     expect(movieJsonLd({ ...movie, voteCount: undefined }, "en", BASE)).not.toHaveProperty("aggregateRating");
     expect(JSON.stringify(bare)).not.toContain("null");
   });
+
+  it("does not throw when TMDB sends a null overview (the mappers pass it through)", () => {
+    expect(movieJsonLd({ ...movie, overview: null as never }, "en", BASE)).not.toHaveProperty("description");
+    expect(seriesJsonLd({ ...show, overview: null as never }, "en", BASE)).not.toHaveProperty("description");
+  });
 });
 
 describe("seriesJsonLd", () => {
