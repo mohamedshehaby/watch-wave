@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockCurrentUserId, mockUpdate, mockRegions, mockCatalogue } = vi.hoisted(() => ({
+const { mockCurrentUserId, mockUpdate, mockRegions, mockCatalogue, mockCurrentUser, mockWhereToWatch } = vi.hoisted(() => ({
+  mockCurrentUser: vi.fn(),
+  mockWhereToWatch: vi.fn(),
   mockCurrentUserId: vi.fn(),
   mockUpdate: vi.fn(),
   mockRegions: vi.fn(),
@@ -9,12 +11,15 @@ const { mockCurrentUserId, mockUpdate, mockRegions, mockCatalogue } = vi.hoisted
 
 vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: mockCurrentUserId }));
 vi.mock("@/lib/db", () => ({ default: { user: { update: mockUpdate } } }));
+vi.mock("@/lib/queries/apiAuth", () => ({ getCurrentUser: mockCurrentUser }));
 vi.mock("@/lib/tmdb/providers", () => ({
+  PROVIDER_REGION: "US",
+  getWhereToWatch: mockWhereToWatch,
   getProviderRegions: mockRegions,
   getProviderCatalogue: mockCatalogue,
 }));
 
-import { getServiceCatalogue, setWatchPrefs } from "@/lib/actions/watchPrefs";
+import { getPersonalWhereToWatch, getServiceCatalogue, setWatchPrefs } from "@/lib/actions/watchPrefs";
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -105,5 +110,43 @@ describe("getServiceCatalogue", () => {
     mockCatalogue.mockResolvedValue([{ id: 8, name: "Netflix", logoPath: "/n.png", priority: 1 }]);
     expect(await getServiceCatalogue("GB")).toEqual([{ id: 8, name: "Netflix", logoPath: "/n.png" }]);
     expect(mockCatalogue).toHaveBeenCalledWith("GB");
+  });
+});
+
+describe("getPersonalWhereToWatch", () => {
+  const providers = { link: null, flatrate: [], rent: [], buy: [] };
+  const netflix = { id: 8, name: "Netflix", logoPath: "/n.jpg", priority: 1 };
+
+  it("refuses a malformed title before reading the session", async () => {
+    await expect(getPersonalWhereToWatch("person" as "tv", 1, "en")).rejects.toThrow();
+    await expect(getPersonalWhereToWatch("movie", -1, "en")).rejects.toThrow();
+    expect(mockCurrentUser).not.toHaveBeenCalled();
+  });
+
+  it("is null signed out, without asking TMDB", async () => {
+    mockCurrentUser.mockResolvedValue(null);
+    expect(await getPersonalWhereToWatch("movie", 634649, "en")).toBeNull();
+    expect(mockWhereToWatch).not.toHaveBeenCalled();
+  });
+
+  it("without a saved country: the United States, not saved", async () => {
+    mockCurrentUser.mockResolvedValue({ id: "user1", watchRegion: null, watchProviderIds: [8] });
+    mockWhereToWatch.mockResolvedValue({ providers, yours: null });
+    expect(await getPersonalWhereToWatch("movie", 634649, "en")).toEqual({
+      providers, country: "United States", saved: false, yours: null,
+    });
+    expect(mockWhereToWatch).toHaveBeenCalledWith("movie", 634649, null);
+  });
+
+  it("with a country and services: that country, named in the page's language, and the user's offers", async () => {
+    mockCurrentUser.mockResolvedValue({ id: "user1", watchRegion: "GB", watchProviderIds: [8] });
+    mockWhereToWatch.mockResolvedValue({ providers, yours: [netflix] });
+    expect(await getPersonalWhereToWatch("tv", 1399, "en")).toEqual({
+      providers, country: "United Kingdom", saved: true, yours: [netflix],
+    });
+    expect(mockWhereToWatch).toHaveBeenCalledWith("tv", 1399, { region: "GB", providerIds: [8] });
+    expect((await getPersonalWhereToWatch("tv", 1399, "ar"))?.country).toBe("المملكة المتحدة");
+    // Anything that is not a locale of the site is English.
+    expect((await getPersonalWhereToWatch("tv", 1399, "xx"))?.country).toBe("United Kingdom");
   });
 });

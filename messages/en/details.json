@@ -32,17 +32,6 @@
     "heading": "Trailers",
     "empty": "No trailers available"
   },
-  "whereToWatch": {
-    "heading": "Where to watch",
-    "credit": "Data by JustWatch",
-    "country": "Country: {country} · <link>{saved, select, yes {Change} other {Set your country}}</link>",
-    "yours": "Yours",
-    "stream": "Stream",
-    "rent": "Rent",
-    "buy": "Buy",
-    "notOnYours": "Not on your services.",
-    "noInfo": "No streaming information for this country yet."
-  },
   "favorites": {
     "heading": "My Favorites",
     "empty": "No favorites yet."
@@ -78,6 +67,17 @@
     },
     "errors": {
       "favorites": "Could not load your favorites right now."
+    },
+    "whereToWatch": {
+      "heading": "Where to watch",
+      "credit": "Data by JustWatch",
+      "country": "Country: {country} · <link>{saved, select, yes {Change} other {Set your country}}</link>",
+      "yours": "Yours",
+      "stream": "Stream",
+      "rent": "Rent",
+      "buy": "Buy",
+      "notOnYours": "Not on your services.",
+      "noInfo": "No streaming information for this country yet."
     }
   }
 }

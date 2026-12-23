@@ -7,6 +7,7 @@ const {
   mockCreateFavorite,
   mockDeleteFavorite,
   mockFindManyFavorite,
+  mockCountFavorite,
 } = vi.hoisted(() => ({
   mockGetServerSession: vi.fn(),
   mockFindUniqueUser: vi.fn(),
@@ -14,6 +15,7 @@ const {
   mockCreateFavorite: vi.fn(),
   mockDeleteFavorite: vi.fn(),
   mockFindManyFavorite: vi.fn(),
+  mockCountFavorite: vi.fn(),
 }));
 
 vi.mock("next-auth", () => ({ getServerSession: mockGetServerSession }));
@@ -26,11 +28,12 @@ vi.mock("@/lib/db", () => ({
       create: mockCreateFavorite,
       delete: mockDeleteFavorite,
       findMany: mockFindManyFavorite,
+      count: mockCountFavorite,
     },
   },
 }));
 
-import { getFavoriteKeys, getFavorites, toggleFavorite } from "@/lib/actions/favorites";
+import { getFavorites, isFavorite, toggleFavorite } from "@/lib/actions/favorites";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -159,19 +162,26 @@ describe("getFavorites(take)", () => {
   });
 });
 
-describe("getFavoriteKeys", () => {
-  it("returns [] when signed out", async () => {
+describe("isFavorite", () => {
+  it("is false signed out, without touching the db", async () => {
     mockGetServerSession.mockResolvedValue(null);
-    expect(await getFavoriteKeys()).toEqual([]);
+    expect(await isFavorite("movie", 969681)).toBe(false);
+    expect(mockCountFavorite).not.toHaveBeenCalled();
   });
 
-  it("maps rows to mediaType:tmdbId strings", async () => {
+  it("counts only the signed-in user's row for that title", async () => {
     mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
     mockFindUniqueUser.mockResolvedValue({ id: "user1" });
-    mockFindManyFavorite.mockResolvedValue([
-      { mediaType: "movie", tmdbId: 969681 },
-      { mediaType: "tv", tmdbId: 51025 },
-    ]);
-    expect(await getFavoriteKeys()).toEqual(["movie:969681", "tv:51025"]);
+    mockCountFavorite.mockResolvedValue(1);
+    expect(await isFavorite("tv", 51025)).toBe(true);
+    expect(mockCountFavorite).toHaveBeenCalledWith({ where: { userId: "user1", mediaType: "tv", tmdbId: 51025 } });
+    mockCountFavorite.mockResolvedValue(0);
+    expect(await isFavorite("tv", 51025)).toBe(false);
+  });
+
+  it("refuses a malformed title before reading the session", async () => {
+    await expect(isFavorite("person" as "tv", 1)).rejects.toThrow();
+    await expect(isFavorite("tv", 1.5)).rejects.toThrow();
+    expect(mockGetServerSession).not.toHaveBeenCalled();
   });
 });

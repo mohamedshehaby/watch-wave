@@ -71,7 +71,12 @@ export async function getFavorites(take?: number, find: LibraryFind = {}): Promi
   });
 }
 
-export async function getFavoriteKeys(): Promise<string[]> {
-  const favorites = await getFavorites();
-  return favorites.map((favorite) => `${favorite.mediaType}:${favorite.tmdbId}`);
+const favoriteKeySchema = toggleFavoriteSchema.pick({ mediaType: true, tmdbId: true });
+
+/** The detail hero's heart, read from the browser: the page itself is cached and the same for everyone. */
+export async function isFavorite(mediaType: "movie" | "tv", tmdbId: number): Promise<boolean> {
+  const key = favoriteKeySchema.parse({ mediaType, tmdbId });
+  const userId = await currentUserId();
+  if (!userId) return false;
+  return (await db.favorite.count({ where: { userId, ...key } })) > 0;
 }

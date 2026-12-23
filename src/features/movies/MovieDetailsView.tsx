@@ -16,7 +16,6 @@ import DetailFavoriteButton from "@/features/favorites/DetailFavoriteButton";
 import ShareButton from "@/features/common/ShareButton";
 import HeroLibraryControls from "@/features/library/HeroLibraryControls";
 import TitleNote from "@/features/notes/TitleNote";
-import { getFavoriteKeys } from "@/lib/actions/favorites";
 import MovieFacts from "@/features/movies/MovieFacts";
 import CollectionGrid from "@/features/movies/CollectionGrid";
 import WhereToWatchSection from "@/features/common/WhereToWatchSection";
@@ -109,13 +108,6 @@ async function MovieDetailsView({ id }: { id: string }) {
     throw e;
   });
 
-  const favoriteKeys = new Set(
-    await getFavoriteKeys().catch((e: unknown) => {
-      console.warn(`favorite keys unavailable for movie ${id}`, e);
-      return [];
-    }),
-  );
-
   return (
     <div className="flex flex-col gap-8 ">
       <RecordRecentlyViewed media={movie} />
@@ -135,7 +127,6 @@ async function MovieDetailsView({ id }: { id: string }) {
           tmdbId={movie.id}
           title={movie.title}
           posterPath={movie.posterPath}
-          initialIsFavorite={favoriteKeys.has(`movie:${movie.id}`)}
         />
       </div>
 
@@ -175,7 +166,7 @@ async function MovieDetailsView({ id }: { id: string }) {
         </Suspense>
 
         <Suspense fallback={null}>
-          <WhereToWatchSection mediaType="movie" id={id} />
+          <WhereToWatchSection mediaType="movie" tmdbId={movie.id} />
         </Suspense>
 
         <Suspense fallback={null}>

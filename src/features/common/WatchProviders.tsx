@@ -68,7 +68,7 @@ export interface PersonalProviders {
 }
 
 function WatchProviders({ providers, personal }: { providers: WatchProvidersData; personal?: PersonalProviders }) {
-  const t = useTranslations("details.whereToWatch");
+  const t = useTranslations("details.client.whereToWatch");
   const { link, flatrate, rent, buy } = providers;
   const hasPublic = flatrate.length > 0 || rent.length > 0 || buy.length > 0;
   const yours = personal?.yours ?? null;

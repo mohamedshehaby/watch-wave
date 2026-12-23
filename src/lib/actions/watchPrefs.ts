@@ -3,9 +3,11 @@
 import { z } from "zod";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
-import { getProviderCatalogue, getProviderRegions } from "@/lib/tmdb/providers";
-import { MAX_SERVICES, type ServiceOption } from "@/lib/whereToWatch";
-import type { Unauthenticated } from "@/lib/types";
+import { toLocale } from "@/i18n/href";
+import { getCurrentUser } from "@/lib/queries/apiAuth";
+import { PROVIDER_REGION, getProviderCatalogue, getProviderRegions, getWhereToWatch } from "@/lib/tmdb/providers";
+import { MAX_SERVICES, prefsOf, regionName, type ServiceOption } from "@/lib/whereToWatch";
+import type { Unauthenticated, WatchProvider, WatchProviders } from "@/lib/types";
 
 // ISO 3166-1 alpha-2, upper case.
 const regionSchema = z.string().regex(/^[A-Z]{2}$/);
@@ -45,4 +47,40 @@ export async function getServiceCatalogue(
   if (!(await currentUserId())) return { error: "unauthenticated" };
   const catalogue = await getProviderCatalogue(parsed.data);
   return catalogue.map(({ id, name, logoPath }) => ({ id, name, logoPath }));
+}
+
+export interface PersonalWhereToWatch {
+  /** The offers in the user's country (the United States when they saved none). */
+  providers: WatchProviders;
+  /** The country's name in `locale`, named here because Node's and the browser's ICU can differ. */
+  country: string;
+  /** False when the user saved no country. */
+  saved: boolean;
+  /** Their services that carry the title; null when they have no services. */
+  yours: WatchProvider[] | null;
+}
+
+const titleSchema = z.object({ mediaType: z.enum(["movie", "tv"]), tmdbId: z.number().int().positive() });
+
+/**
+ * A detail page's "Where to watch" for the signed-in user. The page's own section is the signed-out one
+ * (cached, the same for everyone); the browser asks for this and swaps it in. Null signed out. The locale is
+ * the page's, passed in because an action has none.
+ */
+export async function getPersonalWhereToWatch(
+  mediaType: "movie" | "tv",
+  tmdbId: number,
+  locale: string,
+): Promise<PersonalWhereToWatch | null> {
+  const title = titleSchema.parse({ mediaType, tmdbId });
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const prefs = prefsOf(user);
+  const { providers, yours } = await getWhereToWatch(title.mediaType, title.tmdbId, prefs);
+  return {
+    providers,
+    country: regionName(prefs?.region ?? PROVIDER_REGION, toLocale(locale)),
+    saved: prefs !== null,
+    yours,
+  };
 }

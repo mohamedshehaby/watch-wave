@@ -24,7 +24,7 @@ describe("details messages", () => {
     expect(ar("client.favorite.remove")).toBe("إزالة من المفضّلة");
     expect(ar("client.rating.change", { value: 9 })).toBe("تقييمك: 9 من 10. تغيير التقييم");
     expect([ar("crew.directedBy"), ar("crew.writtenBy"), ar("crew.createdBy")]).toEqual(["إخراج", "تأليف", "ابتكار"]);
-    expect([ar("whereToWatch.stream"), ar("whereToWatch.rent"), ar("whereToWatch.buy")]).toEqual(["بثّ", "استئجار", "شراء"]);
-    expect(ar("whereToWatch.credit")).toContain("JustWatch");
+    expect([ar("client.whereToWatch.stream"), ar("client.whereToWatch.rent"), ar("client.whereToWatch.buy")]).toEqual(["بثّ", "استئجار", "شراء"]);
+    expect(ar("client.whereToWatch.credit")).toContain("JustWatch");
   });
 });

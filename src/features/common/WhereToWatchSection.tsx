@@ -1,32 +1,25 @@
 import React from "react";
-import { getLocale } from "next-intl/server";
+import PersonalWhereToWatch from "@/features/common/PersonalWhereToWatch";
 import WatchProviders from "@/features/common/WatchProviders";
-import { getCurrentUser } from "@/lib/queries/apiAuth";
-import { PROVIDER_REGION, getWhereToWatch } from "@/lib/tmdb/providers";
-import { prefsOf, regionName } from "@/lib/whereToWatch";
+import { getWhereToWatch } from "@/lib/tmdb/providers";
 import type { MediaType } from "@/lib/types";
 
 /**
- * The detail pages' "Where to watch", inside its own Suspense so the session and user read never delay the
- * shell. Signed out there is no query at all (no session cookie) and the section is exactly today's US one.
+ * The detail pages' "Where to watch". The server renders only the signed-out section (United States), so
+ * the page reads no session and can be cached for everyone; a signed-in visitor's country and services
+ * replace it in the browser (`PersonalWhereToWatch`).
  */
-async function WhereToWatchSection({ mediaType, id }: { mediaType: MediaType; id: string }) {
-  const user = await getCurrentUser().catch((e: unknown) => {
-    console.warn(`watch preferences unavailable for ${mediaType} ${id}`, e);
-    return null;
-  });
-  const prefs = prefsOf(user);
-  const result = await getWhereToWatch(mediaType, id, prefs).catch((e: unknown) => {
-    console.warn(`watch providers unavailable for ${mediaType} ${id}`, e);
+async function WhereToWatchSection({ mediaType, tmdbId }: { mediaType: MediaType; tmdbId: number }) {
+  const result = await getWhereToWatch(mediaType, tmdbId, null).catch((e: unknown) => {
+    console.warn(`watch providers unavailable for ${mediaType} ${tmdbId}`, e);
     return null;
   });
   // An optional section: a failed lookup renders nothing, never a false "no information".
-  if (!result) return null;
-  const { providers, yours } = result;
-  const personal = user
-    ? { country: regionName(prefs?.region ?? PROVIDER_REGION, await getLocale()), saved: prefs !== null, yours }
-    : undefined;
-  return <WatchProviders providers={providers} personal={personal} />;
+  return (
+    <PersonalWhereToWatch mediaType={mediaType} tmdbId={tmdbId}>
+      {result && <WatchProviders providers={result.providers} />}
+    </PersonalWhereToWatch>
+  );
 }
 
 export default WhereToWatchSection;

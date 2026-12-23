@@ -18,7 +18,6 @@ import DetailFavoriteButton from "@/features/favorites/DetailFavoriteButton";
 import ShareButton from "@/features/common/ShareButton";
 import HeroLibraryControls from "@/features/library/HeroLibraryControls";
 import TitleNote from "@/features/notes/TitleNote";
-import { getFavoriteKeys } from "@/lib/actions/favorites";
 import SeriesFacts from "@/features/series/SeriesFacts";
 import WhereToWatchSection from "@/features/common/WhereToWatchSection";
 import Reviews from "@/features/common/Reviews";
@@ -92,13 +91,6 @@ async function SeriesDetailsView({ id }: { id: string }) {
     throw e;
   });
 
-  const favoriteKeys = new Set(
-    await getFavoriteKeys().catch((e: unknown) => {
-      console.warn(`favorite keys unavailable for tv ${id}`, e);
-      return [];
-    }),
-  );
-
   return (
     <div className="flex flex-col gap-8 ">
       <RecordRecentlyViewed media={show} />
@@ -118,7 +110,6 @@ async function SeriesDetailsView({ id }: { id: string }) {
           tmdbId={show.id}
           title={show.title}
           posterPath={show.posterPath}
-          initialIsFavorite={favoriteKeys.has(`tv:${show.id}`)}
         />
       </div>
 
@@ -160,7 +151,7 @@ async function SeriesDetailsView({ id }: { id: string }) {
         </Suspense>
 
         <Suspense fallback={null}>
-          <WhereToWatchSection mediaType="tv" id={id} />
+          <WhereToWatchSection mediaType="tv" tmdbId={show.id} />
         </Suspense>
 
         <Suspense fallback={null}>

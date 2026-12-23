@@ -1,6 +1,9 @@
 "use client";
 import React from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import FavoriteButton from "@/features/favorites/FavoriteButton";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { isFavorite } from "@/lib/actions/favorites";
 import type { MediaType } from "@/lib/types";
 
 interface DetailFavoriteButtonProps {
@@ -8,13 +11,34 @@ interface DetailFavoriteButtonProps {
   tmdbId: number;
   title: string;
   posterPath: string | null;
-  initialIsFavorite: boolean;
 }
 
+/**
+ * The detail pages are cached and identical for every visitor, so the server always renders the empty
+ * heart and a signed-in visitor's own state is read here. Signed out there is no request.
+ */
 function DetailFavoriteButton(props: DetailFavoriteButtonProps) {
+  const { user } = useCurrentUser();
+  const queryClient = useQueryClient();
+  const queryKey = ["favorite", user?.id, props.mediaType, props.tmdbId];
+  const { data } = useQuery({
+    queryKey,
+    queryFn: () => isFavorite(props.mediaType, props.tmdbId),
+    enabled: Boolean(user),
+  });
+  // A disabled query still returns cached data: nothing of a signed-out visitor's is known.
+  const known = user ? data : undefined;
+
   return (
     <div className="absolute end-4 top-4 z-20 md:end-8 md:top-8">
-      <FavoriteButton {...props} size="md" />
+      {/* Keyed so the button starts over once, when the answer arrives; later writes keep it (and its focus). */}
+      <FavoriteButton
+        key={known === undefined ? "unknown" : "known"}
+        {...props}
+        initialIsFavorite={known ?? false}
+        onSaved={(saved) => queryClient.setQueryData(queryKey, saved)}
+        size="md"
+      />
     </div>
   );
 }

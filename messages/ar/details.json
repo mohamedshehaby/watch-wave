@@ -16,8 +16,8 @@
     "usReleased": "التصنيف العمري في الولايات المتحدة، تاريخ الإصدار {date}"
   },
   "links": {
-    "officialSite": "الموقع الرسمي: \u2068{name}\u2069",
-    "on": "\u2068{name}\u2069 على {service}"
+    "officialSite": "الموقع الرسمي: ⁨{name}⁩",
+    "on": "⁨{name}⁩ على {service}"
   },
   "gallery": {
     "images": "الصور"
@@ -32,17 +32,6 @@
     "heading": "الإعلانات التشويقية",
     "empty": "لا توجد إعلانات تشويقية"
   },
-  "whereToWatch": {
-    "heading": "أين تشاهد",
-    "credit": "البيانات من JustWatch",
-    "country": "البلد: {country} · <link>{saved, select, yes {تغيير} other {اختر بلدك}}</link>",
-    "yours": "خدماتك",
-    "stream": "بثّ",
-    "rent": "استئجار",
-    "buy": "شراء",
-    "notOnYours": "غير متوفّر على خدماتك.",
-    "noInfo": "لا توجد معلومات عن البثّ في هذا البلد بعد."
-  },
   "favorites": {
     "heading": "مفضّلتي",
     "empty": "لا توجد أعمال في المفضّلة بعد."
@@ -56,9 +45,9 @@
     },
     "lightbox": {
       "open": "فتح الصورة {position} من {total}",
-      "thumbnailAlt": "\u2068{title}\u2069: الصورة المصغّرة {position}",
-      "dialog": "صور \u2068{title}\u2069",
-      "imageAlt": "\u2068{title}\u2069: الصورة {position}",
+      "thumbnailAlt": "⁨{title}⁩: الصورة المصغّرة {position}",
+      "dialog": "صور ⁨{title}⁩",
+      "imageAlt": "⁨{title}⁩: الصورة {position}",
       "previous": "الصورة السابقة",
       "next": "الصورة التالية"
     },
@@ -78,6 +67,17 @@
     },
     "errors": {
       "favorites": "تعذّر تحميل المفضّلة حاليًا."
+    },
+    "whereToWatch": {
+      "heading": "أين تشاهد",
+      "credit": "البيانات من JustWatch",
+      "country": "البلد: {country} · <link>{saved, select, yes {تغيير} other {اختر بلدك}}</link>",
+      "yours": "خدماتك",
+      "stream": "بثّ",
+      "rent": "استئجار",
+      "buy": "شراء",
+      "notOnYours": "غير متوفّر على خدماتك.",
+      "noInfo": "لا توجد معلومات عن البثّ في هذا البلد بعد."
     }
   }
 }
