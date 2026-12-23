@@ -62,6 +62,7 @@ function CreateAccountForm() {
         name={"name"}
         label={t("fields.name")}
         type="text"
+        autoComplete="name"
         defaultValue={formState.values?.name}
         isInvalid={!!formState.errors.name}
         errorMessage={errorText(formState.errors.name?.[0])}
@@ -69,6 +70,7 @@ function CreateAccountForm() {
       <LabeledTextField
         label={t("fields.email")}
         type="email"
+        autoComplete="email"
         name={"email"}
         defaultValue={formState.values?.email}
         isInvalid={!!formState.errors.email}
@@ -77,6 +79,7 @@ function CreateAccountForm() {
       <LabeledTextField
         label={t("fields.password")}
         type="password"
+        autoComplete="new-password"
         name={"password"}
         isInvalid={!!formState.errors.password}
         errorMessage={errorText(formState.errors.password?.[0])}

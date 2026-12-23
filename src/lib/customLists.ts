@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-// Shared by the server actions and the forms; a "use server" file can only export async functions.
-export const LIST_NAME_MAX = 60;
-export const MAX_LISTS = 50;
-export const MAX_LIST_ITEMS = 500;
-export const LIST_PAGE_SIZE = 20;
+import { LIST_NAME_MAX, LIST_PAGE_SIZE, MAX_LIST_ITEMS } from "@/lib/customListLimits";
+
+// Shared by the server actions; a "use server" file can only export async functions. Client components take
+// the constants from customListLimits.ts, never from here (this file has the schemas, and so zod).
+export * from "@/lib/customListLimits";
 
 // NFKC + collapsed whitespace, so "Cafe\u0301"/"Café" and "My  list"/"My list" are the same name.
 export const listNameSchema = z
@@ -21,6 +21,3 @@ export const listIdSchema = z.cuid();
 // A bad page is page 1; no list holds more than MAX_LIST_ITEMS, so never skip past its last possible page.
 export const clampListPage = (page: number) =>
   Math.min(z.number().int().min(1).catch(1).parse(page), Math.ceil(MAX_LIST_ITEMS / LIST_PAGE_SIZE));
-
-export type ListForTitle = { id: string; name: string; itemCount: number; hasTitle: boolean };
-export type ListSummary = { id: string; name: string; itemCount: number; posters: (string | null)[]; shared: boolean };

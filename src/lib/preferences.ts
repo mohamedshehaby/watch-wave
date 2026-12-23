@@ -1,7 +1,7 @@
-import { z } from "zod";
 import { paths } from "@/app/paths";
 
 // Pure rules for the UserPreferences row, shared by the actions, the form and the sign-in landing.
+// The input schema is in preferencesSchema.ts, so the browser gets these rules without zod.
 
 export const MAX_GENRES = 10;
 export const START_PAGES = ["home", "watchlist", "upcoming"] as const;
@@ -26,21 +26,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   tvGenreIds: [],
   hideSpoilers: false,
 };
-
-// TMDB genre ids, stored as Postgres INTEGER; a set, so deduped and sorted (also a canonical /discover cache key).
-// The cap counts distinct ids.
-const genreIds = z
-  .array(z.number().int().positive().max(2 ** 31 - 1))
-  .transform((ids) => Array.from(new Set(ids)).sort((a, b) => a - b))
-  .refine((ids) => ids.length <= MAX_GENRES);
-
-export const preferencesSchema = z.object({
-  language: z.enum(PREFERENCE_LANGUAGES).nullable(),
-  startPage: z.enum(START_PAGES),
-  movieGenreIds: genreIds,
-  tvGenreIds: genreIds,
-  hideSpoilers: z.boolean(),
-});
 
 /** A stored row (plain strings in the database) as Preferences; anything unknown falls back to the default. */
 export function toPreferences(row: {

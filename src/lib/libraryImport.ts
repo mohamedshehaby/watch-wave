@@ -1,10 +1,10 @@
-import { z } from "zod";
 import { CsvError, parseCsv } from "@/lib/csv";
 import type { ImportCandidate, LibraryMedia, MediaType, WatchStateValue } from "@/lib/types";
 import { todayIso } from "@/lib/utils";
 
 // Library import rules, shared by the /import page (reading files, mapping rows, batching) and the importRows
-// action (input schema, matching, the write plan); a "use server" file can only export async functions.
+// action (matching, the write plan); a "use server" file can only export async functions. The action's input
+// schema is in libraryImportSchema.ts, so the page gets these rules without zod.
 
 export const MAX_IMPORT_ROWS = 10_000;
 export const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024;
@@ -13,7 +13,7 @@ export const IMPORT_BATCH = 100;
 // knob, raise it once production logs show no 429s.
 export const IMPORT_CONCURRENCY = 4;
 export const IMDB_ID = /^tt\d{1,10}$/;
-const NAME_MAX = 300;
+export const NAME_MAX = 300;
 const DATE_FLOOR = "1990-01-01";
 const DOMINANCE = 10;
 
@@ -30,33 +30,8 @@ export type ImportRow =
   | { row: number; name: string; year?: number; rating?: number; date?: string };
 
 /** TMDB ids are small positive integers; the cap only keeps nonsense out of a request path. */
-const TMDB_ID_MAX = 100_000_000;
+export const TMDB_ID_MAX = 100_000_000;
 const validTmdbId = (id: unknown): id is number => typeof id === "number" && Number.isInteger(id) && id >= 1 && id <= TMDB_ID_MAX;
-
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const common = {
-  row: z.number().int().min(2).max(MAX_IMPORT_ROWS + 1),
-  rating: z.number().int().min(1).max(10).optional(),
-  date: day.optional(),
-};
-
-export const importInputSchema = z
-  .object({
-    target: z.enum(["ratings", "watched", "watchlist"]),
-    rows: z
-      .array(
-        z.union([
-          z.object({ ...common, imdbId: z.string().regex(IMDB_ID), tv: z.boolean().optional() }),
-          z.object({ ...common, tmdbId: z.number().int().min(1).max(TMDB_ID_MAX), mediaType: z.enum(["movie", "tv"]) }),
-          z.object({ ...common, name: z.string().trim().min(1).max(NAME_MAX), year: z.number().int().min(1870).max(2100).optional() }),
-        ]),
-      )
-      .min(1)
-      .max(IMPORT_BATCH),
-  })
-  .refine(({ target, rows }) => target !== "ratings" || rows.every((r) => r.rating !== undefined), {
-    message: "A ratings row needs a rating",
-  });
 
 export type ImportStatus = "added" | "already" | "kept" | "notFound" | "ambiguous" | "episode" | "failed";
 export type ImportResult = { row: number; status: ImportStatus; yours?: number };

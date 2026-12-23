@@ -12,7 +12,7 @@ import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import NewListForm from "@/features/lists/NewListForm";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getListsForTitle, setListMembership } from "@/lib/actions/customLists";
-import { MAX_LIST_ITEMS, type ListForTitle } from "@/lib/customLists";
+import { MAX_LIST_ITEMS, type ListForTitle } from "@/lib/customListLimits";
 import type { LibraryMedia } from "@/lib/types";
 
 // Same shape as RatingControl's trigger (HeroUI's button.css shrinks svgs, hence [&_svg]:size-5).

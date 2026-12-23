@@ -52,4 +52,9 @@ describe("ForgotPasswordForm", () => {
     await user.click(screen.getByRole("button", { name: "Send reset link" }));
     expect(await screen.findByText("Email must be a valid email address")).toBeTruthy();
   });
+
+  it("names the email field's purpose for the browser", () => {
+    render(<ForgotPasswordForm />);
+    expect(screen.getByLabelText("Email").getAttribute("autocomplete")).toBe("email");
+  });
 });

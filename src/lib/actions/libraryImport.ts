@@ -3,11 +3,11 @@
 import { currentUserId } from "@/lib/auth/currentUserId";
 import { allowImportBatch } from "@/lib/authTokens";
 import db from "@/lib/db";
+import { importInputSchema } from "@/lib/libraryImportSchema";
 import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
 import {
   IMPORT_CONCURRENCY,
   importedAt,
-  importInputSchema,
   pickFindResult,
   pickMovieMatch,
   planImport,

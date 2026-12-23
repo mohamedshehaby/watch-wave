@@ -168,4 +168,11 @@ describe("CreateAccountForm submit", () => {
     ).toBeTruthy();
     expect(assign).not.toHaveBeenCalled();
   });
+
+  it("names each field's purpose for the browser and password managers", () => {
+    render(<CreateAccountForm />);
+    expect(screen.getByLabelText("Name").getAttribute("autocomplete")).toBe("name");
+    expect(screen.getByLabelText("Email").getAttribute("autocomplete")).toBe("email");
+    expect(screen.getByLabelText("Password").getAttribute("autocomplete")).toBe("new-password");
+  });
 });

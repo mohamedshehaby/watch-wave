@@ -3,11 +3,11 @@ import {
   DEFAULT_PREFERENCES,
   MAX_GENRES,
   START_PAGES,
-  preferencesSchema,
   startPath,
   toPreferences,
   toStartPage,
 } from "@/lib/preferences";
+import { preferencesSchema } from "@/lib/preferencesSchema";
 
 const valid = { language: null, startPage: "home", movieGenreIds: [], tvGenreIds: [], hideSpoilers: false };
 const ids = (n: number) => Array.from({ length: n }, (_, i) => i + 1);

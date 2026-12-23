@@ -1,4 +1,3 @@
-import { z } from "zod";
 import type { MediaType } from "@/lib/types";
 
 /**
@@ -21,11 +20,8 @@ export interface LibraryFind {
 }
 
 // Postgres text cannot hold NUL (`?q=%00` would be a 500). Cut by code point, so no emoji is split.
-const qSchema = z
-  .string()
-  .transform((s) => Array.from(s.replaceAll("\0", "").trim()).slice(0, FIND_MAX).join("").trim())
-  .pipe(z.string().min(1));
-const typeSchema = z.enum(["movie", "tv"]);
+// Plain checks, not a schema library: LibraryToolbar runs this in the browser too.
+const cleanQ = (q: string) => Array.from(q.replaceAll("\0", "").trim()).slice(0, FIND_MAX).join("").trim();
 
 /**
  * Each field on its own: an invalid, repeated (an array) or default value is dropped, never an error. Also
@@ -34,10 +30,9 @@ const typeSchema = z.enum(["movie", "tv"]);
 export function parseLibraryFind(raw: unknown, sorts: readonly LibrarySort[] = LIBRARY_SORTS): LibraryFind {
   const { q, type, sort } = (raw ?? {}) as Record<string, unknown>;
   const find: LibraryFind = {};
-  const parsedQ = qSchema.safeParse(q);
-  if (parsedQ.success) find.q = parsedQ.data;
-  const parsedType = typeSchema.safeParse(type);
-  if (parsedType.success) find.type = parsedType.data;
+  const cleaned = typeof q === "string" ? cleanQ(q) : "";
+  if (cleaned) find.q = cleaned;
+  if (type === "movie" || type === "tv") find.type = type;
   const known = sorts.find((s) => s === sort);
   if (known && known !== "added") find.sort = known;
   return find;
