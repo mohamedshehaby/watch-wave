@@ -1,8 +1,15 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockCurrentUserId } = vi.hoisted(() => ({ mockCurrentUserId: vi.fn() }));
+import type { PinnedFetch } from "@/lib/tunerFetch";
+
+// The relay no longer calls fetch(): its transport is `pinnedFetch`, which these tests stand in for.
+const { mockCurrentUserId, upstream } = vi.hoisted(() => ({
+  mockCurrentUserId: vi.fn(),
+  upstream: vi.fn<PinnedFetch>(),
+}));
 vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: mockCurrentUserId }));
+vi.mock("@/lib/tunerFetch", () => ({ pinnedFetch: upstream }));
 
 import { GET as proxy } from "@/app/api/tuner/proxy/route";
 import { GET as session } from "@/app/api/tuner/session/route";
@@ -16,11 +23,9 @@ const SECURITY = {
 };
 const req = (target: string | null, headers: Record<string, string> = {}, extra = "") =>
   new Request(`http://localhost/api/tuner/proxy${target === null ? "" : `?url=${encodeURIComponent(target)}${extra}`}`, { headers });
-const upstream = vi.fn<typeof fetch>();
 
 beforeEach(() => {
   vi.stubEnv("TUNER_PROXY", "1");
-  vi.stubGlobal("fetch", upstream);
   mockCurrentUserId.mockResolvedValue("user1");
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -121,9 +126,10 @@ describe("GET /api/tuner/proxy", () => {
       "accept-ranges": "bytes",
       "content-length": "3",
     });
-    const [url, init] = upstream.mock.calls[0];
+    const [url, init, addresses] = upstream.mock.calls[0];
     expect(String(url)).toBe("https://93.184.216.34/seg.ts");
-    expect(init).toMatchObject({ redirect: "manual", headers: { "user-agent": "Player", referer: "https://ref.example/", range: "bytes=0-2" } });
+    expect(addresses).toEqual(["93.184.216.34"]); // the connection is pinned to what the guard checked
+    expect(init).toMatchObject({ headers: { "user-agent": "Player", referer: "https://ref.example/", range: "bytes=0-2" } });
     expect(JSON.stringify(init?.headers)).not.toMatch(/secret|cookie|authorization/i);
   });
 

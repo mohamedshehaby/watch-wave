@@ -95,7 +95,16 @@ describe("fetchPublic", () => {
     const { response, url } = await fetchPublic(new URL("https://example.com/a"), init, dns, doFetch);
     expect(await response.text()).toBe("ok");
     expect(url.href).toBe("https://example.com/a");
-    expect(doFetch).toHaveBeenCalledWith(new URL("https://example.com/a"), { headers: { "user-agent": "x" }, redirect: "manual" });
+    // The request is pinned to the addresses the guard checked (no second DNS lookup, no auto-redirect).
+    expect(doFetch).toHaveBeenCalledWith(new URL("https://example.com/a"), { headers: { "user-agent": "x" } }, ["93.184.216.34"]);
+  });
+
+  it("pins an IP literal to itself and a redirect hop to that hop's addresses", async () => {
+    const hops = async (host: string) => (host === "b.example" ? ["1.1.1.1", "2606:4700::1111"] : ["93.184.216.34"]);
+    const doFetch = vi.fn().mockResolvedValueOnce(redirect("https://b.example/x")).mockResolvedValueOnce(new Response("ok")).mockResolvedValueOnce(new Response("ok"));
+    await fetchPublic(new URL("https://example.com/a"), init, hops, doFetch);
+    await fetchPublic(new URL("http://[2606:4700::1111]/a"), init, hops, doFetch);
+    expect(doFetch.mock.calls.map((call) => call[2])).toEqual([["93.184.216.34"], ["1.1.1.1", "2606:4700::1111"], ["2606:4700::1111"]]);
   });
 
   it("refuses a private target before any request", async () => {
