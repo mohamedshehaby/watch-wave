@@ -72,6 +72,9 @@ const MINUTE = 60 * 1000;
  * - 20 exports / hour: a whole-library read is the heaviest query a user can ask for.
  * - 10 password changes / hour: every attempt, right or wrong, so a stolen session cannot guess the current
  *   password faster than sign-in allows.
+ * - 900 Tuner relay leases / hour: a row is not one request but one lease of `TUNER_LIMITS.lease` (20)
+ *   relay requests bought by a server instance (`src/lib/tunerLimits.ts`), so 18,000 requests an hour
+ *   (5 a second, two HLS streams with separate audio) cost at most 900 inserts, not one per segment.
  * Every window must stay within THROTTLE_RETENTION_MS, which is what the pruning keeps.
  */
 export const AUTH_LIMITS = {
@@ -81,6 +84,7 @@ export const AUTH_LIMITS = {
   importPerUser: { limit: 150, windowMs: HOUR },
   exportPerUser: { limit: 20, windowMs: HOUR },
   passwordPerUser: { limit: 10, windowMs: HOUR },
+  tunerLeasePerUser: { limit: 900, windowMs: HOUR },
 } as const;
 const THROTTLE_RETENTION_MS = HOUR;
 
@@ -187,4 +191,9 @@ export function allowExport(userId: string): Promise<boolean> {
 /** Records one change-password attempt for the user, or refuses it at the hourly limit. A database error throws. */
 export function allowPasswordChange(userId: string): Promise<boolean> {
   return consume([{ key: userKey("password-user", userId), ...AUTH_LIMITS.passwordPerUser }]);
+}
+
+/** Records one lease of Tuner relay requests for the user, or refuses it at the hourly limit. A database error throws. */
+export function allowTunerLease(userId: string): Promise<boolean> {
+  return consume([{ key: userKey("tuner-user", userId), ...AUTH_LIMITS.tunerLeasePerUser }]);
 }

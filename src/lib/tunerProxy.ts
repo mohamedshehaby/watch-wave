@@ -1,5 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { BlockList, isIP, isIPv4 } from "node:net";
+import { pinnedFetch, type PinnedFetch } from "@/lib/tunerFetch";
 
 /**
  * The pure rules of `GET /api/tuner/proxy`, the relay Tuner (served from /tuner/) loads streams and
@@ -69,16 +70,21 @@ export type Resolve = (host: string) => Promise<string[]>;
 const resolveAll: Resolve = async (host) => (await lookup(host, { all: true })).map((entry) => entry.address);
 
 /**
- * Whether the relay may connect to a URL's hostname: an IP literal is checked as is, a name must
- * resolve and every address it resolves to must be public.
+ * The addresses the relay may connect to for a URL's hostname, or null: an IP literal is checked as is,
+ * a name must resolve and every address it resolves to must be public. The connection is then made to
+ * these addresses only (`pinnedFetch`), never to a second resolution of the name.
  */
-export async function isPublicHost(hostname: string, resolve: Resolve = resolveAll): Promise<boolean> {
+export async function resolvePublic(hostname: string, resolve: Resolve = resolveAll): Promise<string[] | null> {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
-  if (!host || host === "localhost" || /\.(localhost|internal)$/.test(host)) return false;
-  if (isIP(host)) return isPublicAddress(host);
+  if (!host || host === "localhost" || /\.(localhost|internal)$/.test(host)) return null;
+  if (isIP(host)) return isPublicAddress(host) ? [host] : null;
   const addresses = await resolve(host);
-  return addresses.length > 0 && addresses.every(isPublicAddress);
+  return addresses.length > 0 && addresses.every(isPublicAddress) ? addresses : null;
 }
+
+/** Whether the relay may connect to a URL's hostname at all. */
+export const isPublicHost = async (hostname: string, resolve: Resolve = resolveAll): Promise<boolean> =>
+  (await resolvePublic(hostname, resolve)) !== null;
 
 /** The `url` param as a URL, or null unless it is absolute http(s). */
 export function parseTarget(raw: string | null): URL | null {
@@ -96,15 +102,15 @@ export async function fetchPublic(
   target: URL,
   init: { headers: Record<string, string>; signal?: AbortSignal },
   resolve: Resolve = resolveAll,
-  doFetch: typeof fetch = fetch,
+  doFetch: PinnedFetch = pinnedFetch,
 ): Promise<{ response: Response; url: URL }> {
   let url = target;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    if (!parseTarget(url.href) || !(await isPublicHost(url.hostname, resolve))) throw new ProxyRefusal();
-    // ponytail: the connection resolves the name again, so a host whose DNS answers a public address to
-    // the lookup above and a private one a moment later (DNS rebinding) still gets through. Close it by
-    // pinning the checked address: an undici Agent whose `connect.lookup` returns it.
-    const response = await doFetch(url, { ...init, redirect: "manual" });
+    const addresses = parseTarget(url.href) ? await resolvePublic(url.hostname, resolve) : null;
+    if (!addresses) throw new ProxyRefusal();
+    // The connection goes to the addresses just checked and the name is not resolved again, so a host
+    // whose DNS answers a public address now and a private one a moment later (rebinding) gains nothing.
+    const response = await doFetch(url, init, addresses);
     const location = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
     if (!location || !URL.canParse(location, url)) return { response, url };
     await response.body?.cancel();

@@ -16,6 +16,7 @@ import {
   allowPasswordChange,
   allowSignIn,
   allowSignUp,
+  allowTunerLease,
   AUTH_LIMITS,
   clearSignInFailures,
   ipBucket,
@@ -379,5 +380,25 @@ describe("allowImportBatch / allowExport", () => {
     db.authEmailRequest.createManyAndReturn.mockRejectedValue(new Error("db down"));
     await expect(allowImportBatch("user_1")).rejects.toThrow("db down");
     await expect(allowExport("user_1")).rejects.toThrow("db down");
+  });
+});
+
+describe("allowTunerLease", () => {
+  it("counts leases per user under its own key, within the retention window", async () => {
+    db.authEmailRequest.count.mockResolvedValue(AUTH_LIMITS.tunerLeasePerUser.limit);
+    expect(await allowTunerLease("user_1")).toBe(true);
+    const key = `tuner-user:${hashToken("user_1")}`;
+    expect(db.authEmailRequest.createManyAndReturn).toHaveBeenCalledWith({ data: [{ key }], select: { id: true } });
+    expect(db.authEmailRequest.count.mock.calls[0][0].where.key).toBe(key);
+    expect(AUTH_LIMITS.tunerLeasePerUser.windowMs).toBeLessThanOrEqual(60 * 60 * 1000);
+
+    db.authEmailRequest.count.mockResolvedValue(AUTH_LIMITS.tunerLeasePerUser.limit + 1);
+    expect(await allowTunerLease("user_1")).toBe(false);
+    expect(db.authEmailRequest.deleteMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("throws on a database error, so the relay fails closed", async () => {
+    db.authEmailRequest.createManyAndReturn.mockRejectedValue(new Error("db down"));
+    await expect(allowTunerLease("user_1")).rejects.toThrow("db down");
   });
 });
