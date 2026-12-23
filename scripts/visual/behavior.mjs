@@ -1073,6 +1073,25 @@ await test('61b. public profile links: an unknown well-formed token is a real 40
   return 'unknown token: 404 on /u and /ar/u, noindex, no-referrer';
 });
 
+// Cached detail pages (ISR). A session, cookie, header or searchParams read added to one of these pages makes
+// Next render it per request again, silently; the header is the only sign. `next dev` never sends a cacheable
+// Cache-Control, so the prerendered /auth is the control: without s-maxage there the server is not a
+// production build and the check is skipped, never passed by a route that merely lost its header.
+await test('62. the cached detail pages answer a cacheable Cache-Control (production build only)', D, async (page) => {
+  const cacheControl = async (path) => (await page.request.get(base + path)).headers()['cache-control'] || '';
+  const control = await cacheControl('/auth');
+  if (!/s-maxage=\d+/.test(control)) return `SKIPPED: /auth answers "${control}", so this is not a production build (next dev)`;
+  const paths = [
+    '/movies/13', '/series/1399', '/series/1399/season/1', '/series/1399/season/1/episode/1', '/people/287',
+    '/ar/movies/13',
+  ];
+  for (const path of paths) {
+    const value = await cacheControl(path);
+    if (!value.includes('s-maxage=86400')) throw new Error(`${path} Cache-Control: ${value}`);
+  }
+  return `${paths.join(', ')}: s-maxage=86400`;
+});
+
 // The Arabic release switch (src/i18n/release.ts) decides which half of check 59 applies.
 const arabicReleased = /ARABIC_RELEASED\s*=\s*true/.test(
   readFileSync(new URL('../../src/i18n/release.ts', import.meta.url), 'utf8'),
