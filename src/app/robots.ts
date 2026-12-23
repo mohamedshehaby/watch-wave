@@ -7,13 +7,48 @@ import { siteUrl } from "@/lib/metadata";
 // only, outside the locale segment) is listed once, beside /api/.
 export const PRIVATE = ["/auth", "/profiles", "/favorites", "/watchlist", "/lists", "/stats", "/upcoming", "/following", "/notes", "/import", "/pick", "/history", "/welcome"];
 
+/**
+ * Query variants of the public listings: an unbounded space (page x sort x year x ...) whose pages all name
+ * a shorter URL as canonical, and each one is a server render. A robots.txt rule is a prefix of path plus
+ * query, with `*` as a wildcard, so each rule names its own route and none can match a shared list
+ * (`/l/<token>?page=2`) or a detail page. `?list=` stays crawlable: it is the page (`/movies?list=popular`).
+ * The price: `/trending?type=`/`?window=` and `/keywords/<id>?type=tv` are canonical pages and are no longer
+ * crawled either; the keyword one doubles an unbounded id space, the trending ones are five URLs.
+ */
+export const QUERY_VARIANTS = [
+  "/movies?*page=",
+  "/series?*page=",
+  "/movies/genre/*?",
+  "/series/genre/*?",
+  "/keywords/*?",
+  "/networks/*?",
+  "/people?",
+  "/trending?",
+  "/search?",
+];
+
+/**
+ * Crawlers that feed AI training or SEO tools, not a search engine or a link preview: together they walked
+ * tens of thousands of pages a day and took the site past its transfer allowance. A crawler with a group of
+ * its own ignores the `*` group, so only these get one; Googlebot, Bingbot and the preview fetchers
+ * (facebookexternalhit, Twitterbot, Slackbot, WhatsApp, TelegramBot, Discordbot) stay under `*`.
+ */
+export const BLOCKED_AGENTS = [
+  "meta-externalagent", "Amazonbot", "SemrushBot", "GPTBot", "ClaudeBot", "CCBot", "Bytespider", "AhrefsBot",
+  "MJ12bot", "DotBot", "PetalBot",
+];
+
 export default function robots(): MetadataRoute.Robots {
+  const everyLanguage = (rules: string[]) => [...rules, ...rules.map((path) => localizeHref(path, "ar"))];
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-      disallow: ["/api/", "/tuner", ...PRIVATE, ...PRIVATE.map((path) => localizeHref(path, "ar"))],
-    },
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: ["/api/", "/tuner", ...everyLanguage(PRIVATE), ...everyLanguage(QUERY_VARIANTS)],
+      },
+      { userAgent: BLOCKED_AGENTS, disallow: "/" },
+    ],
     sitemap: `${siteUrl()}/sitemap.xml`,
   };
 }
