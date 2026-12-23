@@ -7,8 +7,36 @@ import { backdropUrl } from "@/lib/tmdb/images";
 
 export const SITE_NAME = "Watch Wave";
 
+/** Equal to `common.site.description` in messages/en (a test pins it). */
 export const DEFAULT_DESCRIPTION =
-  "A user-friendly platform where movie and TV show enthusiasts can easily access information about their favorite entertainment content.";
+  "Track the movies and series you watch: a watchlist, ratings, episode progress, where to stream each title and what airs next.";
+
+/** The site's share image for pages with no artwork of their own: the app icon, square, so the card is `summary`. */
+export const SHARE_IMAGE_PATH = "/icons/icon-512.png";
+
+const DESCRIPTION_MAX = 160;
+
+/**
+ * A meta description: whitespace collapsed and, past `max` UTF-16 units, cut at the last space with an
+ * ellipsis. Text with no usable space (one long token) is cut between graphemes, so a surrogate pair or
+ * a letter and its combining marks are never split.
+ */
+export function metaDescription(text: string, max = DESCRIPTION_MAX): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const space = flat.lastIndexOf(" ", max - 1);
+  let head = "";
+  if (space >= max / 2) head = flat.slice(0, space);
+  else {
+    // Array.from, not for-of: the tsconfig target has no iteration of Intl's Segments.
+    const graphemes = Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(flat), (s) => s.segment);
+    for (const segment of graphemes) {
+      if (head.length + segment.length > max - 1) break;
+      head += segment;
+    }
+  }
+  return `${head.replace(/[\s.,;:!?،؛؟\-–—]+$/, "")}…`;
+}
 
 /**
  * Absolute origin for sitemap.xml and robots.txt, with no trailing slash so
@@ -35,11 +63,20 @@ export function siteUrl(): string {
 }
 
 export interface BuildMetadataInput {
-  title: string;
-  /** A TMDB overview. Blank or null falls back to DEFAULT_DESCRIPTION (on an Arabic page: to the layout's). */
+  /** The page's name, suffixed with the site's. Left out (the home page only): the bare site name. */
+  title?: string;
+  /**
+   * A TMDB overview, cut to about 160 characters (`metaDescription`). Blank or null falls back to
+   * DEFAULT_DESCRIPTION (on an Arabic page: to the layout's).
+   */
   description?: string | null;
   /** A TMDB backdrop path such as "/abc.jpg", not a full URL. */
   image?: string | null;
+  /**
+   * An absolute URL of an image that is not a wide backdrop (a person's portrait, the site icon), used
+   * when there is no `image`. The twitter card stays `summary`: a large card would crop it.
+   */
+  squareImage?: string | null;
   /**
    * The page's locale-free href from `paths.*`. With `locale`, adds the canonical URL and the
    * hreflang alternates (once Arabic is released). Only for indexable pages.
@@ -72,14 +109,15 @@ export function localeRobots(locale: string): Metadata["robots"] | undefined {
  * through this so the "<Name> | Watch Wave" title pattern, the description
  * fallback and the openGraph/twitter shape stay identical across the app.
  */
-export function buildMetadata({ title, description, image, path, locale }: BuildMetadataInput): Metadata {
-  const fullTitle = `${title} | ${SITE_NAME}`;
-  const trimmed = description?.trim();
+export function buildMetadata({ title, description, image, squareImage, path, locale }: BuildMetadataInput): Metadata {
+  const fullTitle = title === undefined ? SITE_NAME : `${title} | ${SITE_NAME}`;
+  const trimmed = description ? metaDescription(description) : "";
   // The fallback sentence is English. A page in another language leaves the description out instead,
   // so the layout's translated site description applies.
   const fallback = locale === undefined || locale === routing.defaultLocale ? DEFAULT_DESCRIPTION : undefined;
-  const text = trimmed && trimmed.length > 0 ? trimmed : fallback;
-  const imageUrl = backdropUrl(image ?? null, "w780");
+  const text = trimmed.length > 0 ? trimmed : fallback;
+  const wideUrl = backdropUrl(image ?? null, "w780");
+  const imageUrl = wideUrl ?? (squareImage || null);
 
   const languages = path !== undefined && locale !== undefined ? languageAlternates(path) : undefined;
   const localized = languages !== undefined;
@@ -100,7 +138,7 @@ export function buildMetadata({ title, description, image, path, locale }: Build
       images: imageUrl ? [{ url: imageUrl }] : undefined,
     },
     twitter: {
-      card: imageUrl ? "summary_large_image" : "summary",
+      card: wideUrl ? "summary_large_image" : "summary",
       title: fullTitle,
       description: text,
       images: imageUrl ? [imageUrl] : undefined,

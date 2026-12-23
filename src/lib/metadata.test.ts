@@ -6,7 +6,17 @@ vi.mock("@/i18n/release", () => ({
   },
 }));
 
-import { buildMetadata, DEFAULT_DESCRIPTION, languageAlternates, localeRobots, SITE_NAME, siteUrl } from "@/lib/metadata";
+import {
+  buildMetadata,
+  DEFAULT_DESCRIPTION,
+  languageAlternates,
+  localeRobots,
+  metaDescription,
+  SITE_NAME,
+  siteUrl,
+} from "@/lib/metadata";
+import en from "../../messages/en/common.json";
+import ar from "../../messages/ar/common.json";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -139,5 +149,68 @@ describe("before Arabic is released", () => {
     gate.released = true;
     expect(localeRobots("ar")).toBeUndefined();
     expect(localeRobots("en")).toBeUndefined();
+  });
+});
+
+describe("metaDescription", () => {
+  it("leaves a short text alone and collapses whitespace", () => {
+    expect(metaDescription("  An\n\noverview.\t Two.  ")).toBe("An overview. Two.");
+    expect(metaDescription("x".repeat(160))).toHaveLength(160);
+  });
+
+  it("cuts a long text at a word boundary, drops trailing punctuation and adds an ellipsis", () => {
+    const long = `${"word ".repeat(30)}last, ${"tail ".repeat(20)}`;
+    const out = metaDescription(long);
+    expect(out.length).toBeLessThanOrEqual(160);
+    expect(out.endsWith("…")).toBe(true);
+    expect(out).toBe(`${"word ".repeat(30)}last…`);
+  });
+
+  it("cuts Arabic text between words too", () => {
+    const long = "كلمة، ".repeat(60);
+    const out = metaDescription(long);
+    expect(out.length).toBeLessThanOrEqual(160);
+    expect(out.endsWith("كلمة…")).toBe(true);
+  });
+
+  it("never splits a surrogate pair or a letter from its combining mark when there is no space", () => {
+    const emoji = metaDescription("😀".repeat(200));
+    expect(emoji.length).toBeLessThanOrEqual(160);
+    expect(emoji).toBe(`${"😀".repeat(79)}…`);
+    expect(emoji.isWellFormed()).toBe(true);
+    const marks = metaDescription("e\u0301".repeat(200));
+    expect(marks).toBe(`${"e\u0301".repeat(79)}…`);
+  });
+
+  it("is what buildMetadata applies to the description, openGraph and twitter", () => {
+    const meta = buildMetadata({ title: "X", description: "biography ".repeat(400) });
+    expect(meta.description!.length).toBeLessThanOrEqual(160);
+    expect(meta.openGraph?.description).toBe(meta.description);
+    expect(meta.twitter?.description).toBe(meta.description);
+  });
+});
+
+describe("the site description", () => {
+  it("is the English message, and both languages fit a meta description uncut", () => {
+    expect(en.site.description).toBe(DEFAULT_DESCRIPTION);
+    expect(metaDescription(en.site.description)).toBe(en.site.description);
+    expect(metaDescription(ar.site.description)).toBe(ar.site.description);
+  });
+});
+
+describe("the home page and portrait images", () => {
+  it("uses the bare site name when no title is given", () => {
+    const meta = buildMetadata({ description: "D", locale: "en", path: "/" });
+    expect(meta.title).toBe("Watch Wave");
+    expect(meta.openGraph).toMatchObject({ title: "Watch Wave", description: "D", siteName: "Watch Wave" });
+  });
+
+  it("shares a square image with a summary card, and prefers a backdrop when there is one", () => {
+    const square = buildMetadata({ title: "X", squareImage: "https://img.test/p.jpg" });
+    expect(square.openGraph?.images).toEqual([{ url: "https://img.test/p.jpg" }]);
+    expect(square.twitter).toMatchObject({ card: "summary", images: ["https://img.test/p.jpg"] });
+    const both = buildMetadata({ title: "X", image: "/b.jpg", squareImage: "https://img.test/p.jpg" });
+    expect(both.openGraph?.images).toEqual([{ url: "https://image.tmdb.org/t/p/w780/b.jpg" }]);
+    expect(buildMetadata({ title: "X", squareImage: null }).openGraph?.images).toBeUndefined();
   });
 });
