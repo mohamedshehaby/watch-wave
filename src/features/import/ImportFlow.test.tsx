@@ -86,7 +86,7 @@ function setup() {
   return userEvent.setup();
 }
 const choose = (user: ReturnType<typeof userEvent.setup>, ...files: File[]) =>
-  user.upload(screen.getByLabelText("Choose CSV files"), files);
+  user.upload(screen.getByLabelText("Choose CSV or JSON files"), files);
 const fileItem = (name: string) => screen.getByText(name).closest("li") as HTMLElement;
 const importButton = () => screen.getByRole("button", { name: /^Import \d/ });
 const status = () => screen.getByRole("status");
@@ -111,6 +111,47 @@ describe("ImportFlow: choosing files", () => {
     expect(importButton()).toHaveTextContent("Import 5 titles");
     expect(importButton()).toBeEnabled();
     expect(mockImportRows).not.toHaveBeenCalled();
+  });
+
+  it("reads Trakt JSON files: kind from the entries, series without ids counted, damaged JSON refused, rows sent by id", async () => {
+    const user = setup();
+    const ids = (imdb?: string, tmdb?: number) => ({ trakt: 1, slug: "x", ...(imdb && { imdb }), ...(tmdb && { tmdb }) });
+    const ratings = [
+      { rated_at: "2019-05-01T10:00:00.000Z", rating: 8, type: "movie", movie: { title: "Heat", year: 1995, ids: ids("tt0113277", 949) } },
+      { rated_at: "2019-05-01T10:00:00.000Z", rating: 9, type: "episode", episode: { season: 1, number: 1 }, show: { title: "The Wire", year: 2002, ids: ids("tt0306414") } },
+    ];
+    const watched = [
+      { plays: 3, last_watched_at: "2020-02-03T10:00:00.000Z", show: { title: "The Wire", year: 2002, ids: ids(undefined, 1438) }, seasons: [] },
+      { plays: 1, last_watched_at: "2020-02-03T10:00:00.000Z", show: { title: "Lost Show", year: 1999, ids: ids() } },
+    ];
+    await choose(
+      user,
+      new File([JSON.stringify(ratings)], "a.json", { type: "application/json" }),
+      new File([JSON.stringify(watched)], "b.json", { type: "application/json" }),
+      new File(['[{"movie": '], "c.json", { type: "application/json" }),
+    );
+    expect(within(fileItem("a.json")).getByText("Trakt ratings")).toBeInTheDocument();
+    expect(within(fileItem("a.json")).getByText("1 title · 1 TV episode skipped")).toBeInTheDocument();
+    expect(within(fileItem("a.json")).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(within(fileItem("b.json")).getByText("Trakt watched")).toBeInTheDocument();
+    expect(within(fileItem("b.json")).getByText("1 title · 1 series without an ID skipped")).toBeInTheDocument();
+    expect(within(fileItem("b.json")).getByRole("combobox", { name: "Import as" })).toHaveValue("watched");
+    expect(within(fileItem("c.json")).getByText("This file looks damaged.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Choose CSV or JSON files")).toHaveAttribute("accept", expect.stringContaining(".json"));
+
+    mockImportRows.mockImplementation(async ({ target, rows }: Call) => ({
+      results: rows.map((r) => ({ row: r.row, status: target === "watched" ? "notFound" : "added" })),
+    }));
+    await user.click(importButton());
+    await screen.findByText("Import finished");
+    expect(mockImportRows.mock.calls.map(([call]) => call)).toEqual([
+      { target: "ratings", rows: [{ row: 2, imdbId: "tt0113277", rating: 8, date: "2019-05-01" }] },
+      { target: "watched", rows: [{ row: 2, tmdbId: 1438, mediaType: "tv", date: "2020-02-03" }] },
+    ]);
+    const table = screen.getByRole("grid", { name: "Titles not imported" });
+    for (const reason of ["TV episode", "Not on TMDB", "Series without an IMDb or TMDB ID"]) {
+      expect(within(table).getByText(reason)).toBeInTheDocument();
+    }
   });
 
   it("keeps Import disabled until every list file has an Import as", async () => {
@@ -146,9 +187,9 @@ describe("ImportFlow: choosing files", () => {
     );
     expect(await screen.findByText("This file looks damaged (row 2).")).toBeInTheDocument();
     expect(screen.getByText("10,001 rows; the limit is 10,000 per file. Split it and import each part.")).toBeInTheDocument();
-    expect(screen.getByText("That's the Letterboxd ZIP. Unzip it (double-click) and choose the CSV files inside.")).toBeInTheDocument();
+    expect(screen.getByText("That's a ZIP file. Unzip it (double-click) and choose the files inside.")).toBeInTheDocument();
     expect(
-      screen.getByText("This isn't an IMDb or Letterboxd export. Use the original file, not a copy re-saved in a spreadsheet."),
+      screen.getByText("This isn't an IMDb, Letterboxd or Trakt export. Use the original file, not a copy re-saved in a spreadsheet."),
     ).toBeInTheDocument();
     expect(screen.getByText("This file has no titles.")).toBeInTheDocument();
     expect(
@@ -245,7 +286,7 @@ describe("ImportFlow: running", () => {
     it("locks Import as and the file picker so Resume cannot contradict the select", async () => {
       await pause();
       expect(screen.getByRole("combobox", { name: "Import as" })).toBeDisabled();
-      expect(screen.getByLabelText("Choose CSV files")).toBeDisabled();
+      expect(screen.getByLabelText("Choose CSV or JSON files")).toBeDisabled();
     });
 
     it("Start over discards the paused run and returns to the empty file choice", async () => {
@@ -254,7 +295,7 @@ describe("ImportFlow: running", () => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(screen.queryByText("watchlist.csv")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /^Import \d/ })).not.toBeInTheDocument();
-      expect(screen.getByLabelText("Choose CSV files")).toBeEnabled();
+      expect(screen.getByLabelText("Choose CSV or JSON files")).toBeEnabled();
     });
 
     it("offers Start over only while paused", async () => {
@@ -318,7 +359,7 @@ describe("ImportFlow: running", () => {
         <ImportFlow />
       </QueryClientProvider>,
     );
-    await user.upload(screen.getByLabelText("Choose CSV files"), [csv("watchlist.csv", lbWatchlist)]);
+    await user.upload(screen.getByLabelText("Choose CSV or JSON files"), [csv("watchlist.csv", lbWatchlist)]);
     await user.click(importButton());
     await waitFor(() => expect(status()).toHaveTextContent("Checking 1 title again in 10 seconds"));
     expect(mockImportRows).toHaveBeenCalledTimes(1);

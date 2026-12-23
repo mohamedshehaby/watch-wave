@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockCurrentUserId, mockAllowImportBatch, mockFind, mockSearch, db } = vi.hoisted(() => ({
+const { mockCurrentUserId, mockAllowImportBatch, mockFind, mockFindTmdb, mockSearch, db } = vi.hoisted(() => ({
   mockCurrentUserId: vi.fn(),
   mockAllowImportBatch: vi.fn(),
   mockFind: vi.fn(),
+  mockFindTmdb: vi.fn(),
   mockSearch: vi.fn(),
   db: {
     rating: { findMany: vi.fn(), createMany: vi.fn() },
@@ -14,7 +15,7 @@ const { mockCurrentUserId, mockAllowImportBatch, mockFind, mockSearch, db } = vi
 vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: mockCurrentUserId }));
 vi.mock("@/lib/authTokens", () => ({ allowImportBatch: mockAllowImportBatch }));
 vi.mock("@/lib/db", () => ({ default: db }));
-vi.mock("@/lib/tmdb/externalIds", () => ({ findByImdbId: mockFind }));
+vi.mock("@/lib/tmdb/externalIds", () => ({ findByImdbId: mockFind, findByTmdbId: mockFindTmdb }));
 vi.mock("@/lib/tmdb/search", () => ({ searchMovies: mockSearch }));
 
 import { importRows } from "@/lib/actions/libraryImport";
@@ -46,10 +47,15 @@ beforeEach(() => {
     id === "tt0113277" ? found({ movies: [heat] }) : id === "tt0306414" ? found({ tv: [wire] }) : found({}),
   );
   mockSearch.mockResolvedValue([]);
+  mockFindTmdb.mockImplementation(async (mediaType: string, id: number) => {
+    if (mediaType === "movie" && id === 949) return heat;
+    if (mediaType === "tv" && id === 1438) return wire;
+    throw new TmdbError(404, `https://api.themoviedb.org/3/${mediaType}/${id}`);
+  });
 });
 
 const untouched = () => {
-  for (const fn of [mockFind, mockSearch, db.rating.findMany, db.watchStatus.findMany, db.$transaction]) expect(fn).not.toHaveBeenCalled();
+  for (const fn of [mockFind, mockFindTmdb, mockSearch, db.rating.findMany, db.watchStatus.findMany, db.$transaction]) expect(fn).not.toHaveBeenCalled();
 };
 
 describe("importRows: validation comes first", () => {
@@ -70,6 +76,13 @@ describe("importRows: validation comes first", () => {
     ["a 301-character name", { target: "watched", rows: [{ row: 2, name: "x".repeat(301) }] }],
     ["a year of 1500", { target: "watched", rows: [{ row: 2, name: "Heat", year: 1500 }] }],
     ["a row that is neither", { target: "watched", rows: [{ row: 2 }] }],
+    ["a TMDB id without its media type", { target: "watched", rows: [{ row: 2, tmdbId: 949 }] }],
+    ["a TMDB id with an unknown media type", { target: "watched", rows: [{ row: 2, tmdbId: 949, mediaType: "person" }] }],
+    ["a TMDB id of 0", { target: "watched", rows: [{ row: 2, tmdbId: 0, mediaType: "movie" }] }],
+    ["a negative TMDB id", { target: "watched", rows: [{ row: 2, tmdbId: -949, mediaType: "movie" }] }],
+    ["a fractional TMDB id", { target: "watched", rows: [{ row: 2, tmdbId: 9.5, mediaType: "movie" }] }],
+    ["a TMDB id that is a path", { target: "watched", rows: [{ row: 2, tmdbId: "949/../x", mediaType: "movie" }] }],
+    ["an absurdly large TMDB id", { target: "watched", rows: [{ row: 2, tmdbId: 1e12, mediaType: "movie" }] }],
   ])("refuses %s before reading the session", async (_what, input) => {
     await expect(importRows(input as never)).rejects.toThrow();
     expect(mockCurrentUserId).not.toHaveBeenCalled();
@@ -290,5 +303,62 @@ describe("importRows: writes", () => {
   it("answers per row and nothing else: no TMDB payloads, no database rows", async () => {
     const out = await importRows({ target: "watched", rows: [{ row: 2, imdbId: "tt0113277" }, { row: 7, imdbId: "tt0000404" }] });
     expect(out).toEqual({ results: [{ row: 2, status: "added" }, { row: 7, status: "notFound" }] });
+  });
+});
+
+describe("importRows: Trakt rows by TMDB id", () => {
+  it("verifies each id on TMDB once and stores TMDB's own title and poster under the row's media type", async () => {
+    const out = await importRows({
+      target: "ratings",
+      rows: [
+        { row: 2, tmdbId: 949, mediaType: "movie", rating: 8, date: "2019-05-01" },
+        { row: 3, tmdbId: 1438, mediaType: "tv", rating: 9 },
+        { row: 4, tmdbId: 949, mediaType: "movie", rating: 8 },
+      ],
+    });
+    expect(out).toEqual({ results: [{ row: 2, status: "added" }, { row: 3, status: "added" }, { row: 4, status: "already" }] });
+    expect(mockFindTmdb.mock.calls).toEqual([["movie", 949], ["tv", 1438]]);
+    expect(mockFind).not.toHaveBeenCalled();
+    expect(mockSearch).not.toHaveBeenCalled();
+    const [movieRow, tvRow] = db.rating.createMany.mock.calls[0][0].data;
+    expect(movieRow).toMatchObject({
+      userId: "user1", mediaType: "movie", tmdbId: 949, title: "Heat", posterPath: "/heat.jpg", value: 8, updatedAt: noon("2019-05-01"),
+    });
+    expect(tvRow).toMatchObject({ mediaType: "tv", tmdbId: 1438, title: "The Wire", posterPath: "/wire.jpg", value: 9 });
+  });
+
+  it("the same number is a different title per media type", async () => {
+    const out = await importRows({
+      target: "watchlist",
+      rows: [{ row: 2, tmdbId: 949, mediaType: "movie" }, { row: 3, tmdbId: 949, mediaType: "tv" }],
+    });
+    expect(mockFindTmdb).toHaveBeenCalledTimes(2);
+    expect(out).toEqual({ results: [{ row: 2, status: "added" }, { row: 3, status: "notFound" }] });
+  });
+
+  it("an id TMDB does not have is notFound, a title-less answer too; any other failure is failed and logged without the URL", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mockFindTmdb.mockImplementation(async (_type: string, id: number) => {
+      if (id === 404) throw new TmdbError(404, "https://api.themoviedb.org/3/movie/404");
+      if (id === 500) throw new TmdbError(500, "https://api.themoviedb.org/3/movie/500");
+      if (id === 7) return { ...heat, tmdbId: 7, title: "", originalTitle: "" };
+      return heat;
+    });
+    const out = await importRows({
+      target: "watched",
+      rows: [404, 500, 7, 949].map((tmdbId, i) => ({ row: i + 2, tmdbId, mediaType: "movie" as const })),
+    });
+    expect(out).toEqual({
+      results: [
+        { row: 2, status: "notFound" },
+        { row: 3, status: "failed" },
+        { row: 4, status: "notFound" },
+        { row: 5, status: "added" },
+      ],
+    });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toBe("import: 1 of 4 lookups failed (first: TMDB 500)");
+    expect(db.watchStatus.createMany.mock.calls[0][0].data).toHaveLength(1);
+    warn.mockRestore();
   });
 });

@@ -26,7 +26,10 @@ describe("ImportView", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Import your library" })).toBeInTheDocument();
     expect(screen.getByText(/Importing never removes anything, and a title you've already rated here keeps your rating\./)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download your data" })).toBeInTheDocument();
-    expect(screen.getByText(/unzip it, then choose/)).toHaveTextContent("ratings.csv, watched.csv and watchlist.csv");
+    expect(screen.getByText(/and\s+together\./)).toHaveTextContent("ratings.csv, watched.csv and watchlist.csv");
+    const trakt = screen.getByText(/choose the JSON files/);
+    expect(trakt).toHaveTextContent("Trakt: export your data from Settings, unzip it");
+    expect(trakt).toHaveTextContent("A series in a Trakt watched file is marked Watched as a whole; its episodes aren't imported.");
     expect(screen.getByText("import flow")).toBeInTheDocument();
   });
 });

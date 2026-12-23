@@ -19,14 +19,27 @@ import {
 } from "@/lib/libraryImport";
 import { TmdbError } from "@/lib/tmdb/client";
 import { mapSettled } from "@/lib/tmdb/details";
-import { findByImdbId } from "@/lib/tmdb/externalIds";
+import { findByImdbId, findByTmdbId } from "@/lib/tmdb/externalIds";
 import { searchMovies } from "@/lib/tmdb/search";
 import type { ImportCandidate, MediaType, Unauthenticated } from "@/lib/types";
 
 type Lookup = { status: "matched"; candidate: ImportCandidate } | { status: "notFound" | "ambiguous" | "episode" | "failed" };
 type Fetched = { find: FindResult } | { match: Lookup } | { error: unknown };
 
-const lookupKey = (row: ImportRow) => ("imdbId" in row ? row.imdbId : JSON.stringify([row.name, row.year ?? null]));
+const lookupKey = (row: ImportRow) =>
+  "imdbId" in row ? row.imdbId : "tmdbId" in row ? `${row.mediaType}:${row.tmdbId}` : JSON.stringify([row.name, row.year ?? null]);
+
+/** A Trakt row's TMDB id is only a claim: the title must exist on TMDB, which also supplies its name and poster. */
+async function matchTmdbId(mediaType: MediaType, tmdbId: number): Promise<Lookup> {
+  try {
+    const candidate = await findByTmdbId(mediaType, tmdbId);
+    return candidate.title || candidate.originalTitle ? { status: "matched", candidate } : { status: "notFound" };
+  } catch (error) {
+    // Gone from TMDB is an answer; anything else is a failure to retry.
+    if (error instanceof TmdbError && error.status === 404) return { status: "notFound" };
+    throw error;
+  }
+}
 
 async function matchLetterboxd(name: string, year?: number): Promise<Lookup> {
   if (year !== undefined) {
@@ -37,7 +50,7 @@ async function matchLetterboxd(name: string, year?: number): Promise<Lookup> {
   return second.status === "none" ? { status: "notFound" } : second;
 }
 
-/** One TMDB lookup per distinct id or name+year, IMPORT_CONCURRENCY at a time; a throw is "failed", not "not found". */
+/** One TMDB lookup per distinct IMDb id, TMDB id or name+year, IMPORT_CONCURRENCY at a time; a throw is "failed", not "not found". */
 async function lookUp(rows: ImportRow[]): Promise<Lookup[]> {
   const unique = new Map<string, ImportRow>();
   for (const row of rows) if (!unique.has(lookupKey(row))) unique.set(lookupKey(row), row);
@@ -45,7 +58,9 @@ async function lookUp(rows: ImportRow[]): Promise<Lookup[]> {
     Array.from(unique.values()),
     async (row) => {
       try {
-        return "imdbId" in row ? { find: await findByImdbId(row.imdbId) } : { match: await matchLetterboxd(row.name, row.year) };
+        if ("imdbId" in row) return { find: await findByImdbId(row.imdbId) };
+        if ("tmdbId" in row) return { match: await matchTmdbId(row.mediaType, row.tmdbId) };
+        return { match: await matchLetterboxd(row.name, row.year) };
       } catch (error) {
         return { error };
       }

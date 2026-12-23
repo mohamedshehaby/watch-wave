@@ -8,16 +8,19 @@
     "exportFirst": "نزّل بياناتك أولًا إن أردت نسخة من مكتبتك كما هي الآن.",
     "sourcesHeading": "من أين تحصل على ملفاتك",
     "imdb": "<b>IMDb:</b> صدّر تقييماتك (Ratings) وقائمة المشاهدة (Watchlist). كل منهما ملف CSV.",
-    "letterboxd": "<b>Letterboxd:</b> صدّر بياناتك من الإعدادات (Settings)، وفُكّ ضغط الملف، ثم اختر <file>ratings.csv</file> و<file>watched.csv</file> و<file>watchlist.csv</file> معًا."
+    "letterboxd": "<b>Letterboxd:</b> صدّر بياناتك من الإعدادات (Settings)، وفُكّ ضغط الملف، ثم اختر <file>ratings.csv</file> و<file>watched.csv</file> و<file>watchlist.csv</file> معًا.",
+    "trakt": "<b>Trakt:</b> صدّر بياناتك من الإعدادات (Settings)، وفُكّ ضغط الملف، ثم اختر ملفات JSON الخاصة بتقييماتك وما شاهدته وقائمة المشاهدة (للأفلام والمسلسلات).",
+    "traktShows": "المسلسل الوارد في ملف المشاهدات من Trakt يُعلَّم كاملًا بأنه «تمّت المشاهدة»، ولا تُستورد حلقاته."
   },
   "client": {
     "files": {
-      "label": "اختر ملفات CSV",
+      "label": "اختر ملفات CSV أو JSON",
       "help": "حتى 10,000 صف لكل ملف. لا يُرسل شيء قبل أن تضغط «استيراد».",
       "kind": "{target, select, ratings {تقييمات {source}} watched {«تمّت المشاهدة» من {source}} watchlist {قائمة مشاهدة {source}} other {قائمة {source}}}",
       "titles": "{count, plural, zero {لا أعمال} one {عمل واحد} two {عملان} few {{formatted} أعمال} many {{formatted} عملًا} other {{formatted} عمل}}",
       "episodesSkipped": "{count, plural, zero {لم تُتخطَّ أي حلقة} one {تم تخطي حلقة واحدة} two {تم تخطي حلقتين} few {تم تخطي {formatted} حلقات} many {تم تخطي {formatted} حلقة} other {تم تخطي {formatted} حلقة}}",
       "notTitlesSkipped": "{count, plural, zero {لم يُتخطَّ أي صف} one {تم تخطي صف واحد لا يخص فيلمًا أو مسلسلًا} two {تم تخطي صفين لا يخصان فيلمًا أو مسلسلًا} few {تم تخطي {formatted} صفوف لا تخص فيلمًا أو مسلسلًا} many {تم تخطي {formatted} صفًا لا يخص فيلمًا أو مسلسلًا} other {تم تخطي {formatted} صف لا يخص فيلمًا أو مسلسلًا}}",
+      "noIdSkipped": "{count, plural, zero {لم يُتخطَّ أي مسلسل} one {تم تخطي مسلسل واحد بلا معرّف} two {تم تخطي مسلسلين بلا معرّف} few {تم تخطي {formatted} مسلسلات بلا معرّف} many {تم تخطي {formatted} مسلسلًا بلا معرّف} other {تم تخطي {formatted} مسلسل بلا معرّف}}",
       "unreadableRows": "{count, plural, zero {لا صفوف تعذّرت قراءتها} one {تعذّرت قراءة صف واحد} two {تعذّرت قراءة صفين} few {تعذّرت قراءة {formatted} صفوف} many {تعذّرت قراءة {formatted} صفًا} other {تعذّرت قراءة {formatted} صف}}",
       "importAs": "استيراد إلى",
       "choose": "اختر",
@@ -26,13 +29,14 @@
       "import": "{count, plural, zero {لا أعمال للاستيراد} one {استيراد عمل واحد} two {استيراد عملين} few {استيراد {formatted} أعمال} many {استيراد {formatted} عملًا} other {استيراد {formatted} عمل}}"
     },
     "refusals": {
-      "unknown": "هذا ليس ملف تصدير من IMDb أو Letterboxd. استخدم الملف الأصلي، لا نسخة أُعيد حفظها في برنامج جداول بيانات.",
-      "zip": "هذا ملف ZIP من Letterboxd. فُكّ ضغطه (بالنقر المزدوج) واختر ملفات CSV التي بداخله.",
+      "unknown": "هذا ليس ملف تصدير من IMDb أو Letterboxd أو Trakt. استخدم الملف الأصلي، لا نسخة أُعيد حفظها في برنامج جداول بيانات.",
+      "zip": "هذا ملف ZIP. فُكّ ضغطه (بالنقر المزدوج) واختر الملفات التي بداخله.",
       "letterboxdOther": "استخدم الملفات ratings.csv وwatched.csv وwatchlist.csv بدلًا منه.",
       "empty": "لا توجد أعمال في هذا الملف.",
       "tooManyRows": "عدد صفوف الملف {rows}، والحد الأقصى 10,000 صف لكل ملف. قسّمه واستورد كل جزء على حدة.",
       "tooBig": "حجم هذا الملف يتجاوز 10 ميغابايت. قسّمه واستورد كل جزء على حدة.",
       "damaged": "يبدو أن هذا الملف تالف (الصف {row}).",
+      "damagedJson": "يبدو أن هذا الملف تالف.",
       "unreadable": "تعذّرت قراءة هذا الملف."
     },
     "warnings": {
@@ -100,6 +104,7 @@
         "ambiguous": "عدة أعمال مطابقة على TMDB",
         "episode": "حلقة من مسلسل",
         "notTitle": "ليس فيلمًا أو مسلسلًا",
+        "noId": "مسلسل بلا معرّف IMDb أو TMDB",
         "unreadable": "تعذّرت قراءة الصف",
         "failed": "تعذّر التحقق: TMDB لم يستجب"
       },

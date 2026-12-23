@@ -27,11 +27,12 @@ export const RETRY_DELAY_MS = 10_000;
 type ReadyFile = Extract<ImportFile, { ok: true }> & { target: ImportTarget };
 type Phase = "idle" | "running" | "stopping" | "paused" | "signedOut" | "done";
 type Pause = "stopped" | "network" | "rateLimited" | "tmdb";
+const SOURCE_NAMES = { imdb: "IMDb", letterboxd: "Letterboxd", trakt: "Trakt" } as const;
 
 const rowCount = (batches: ImportBatch[]) => batches.reduce((sum, b) => sum + b.rows.length, 0);
 
 /**
- * Reads the chosen CSVs in the browser, then sends their rows to importRows one batch of 100 at a time (ratings
+ * Reads the chosen files (IMDb and Letterboxd CSVs, Trakt JSON) in the browser, then sends their rows to importRows one batch of 100 at a time (ratings
  * files first). Stop, a failed call, the throttle or a TMDB outage pause it with Resume, which re-sends the
  * batch that did not land; failed rows are re-sent once at the end. Every write is idempotent, so re-importing
  * the same files is always safe.
@@ -75,6 +76,7 @@ export default function ImportFlow() {
     const parts = [t("files.titles", counted(rows.filter((r) => r.send).length))];
     if (skipped("episode")) parts.push(t("files.episodesSkipped", counted(skipped("episode"))));
     if (skipped("notTitle")) parts.push(t("files.notTitlesSkipped", counted(skipped("notTitle"))));
+    if (skipped("noId")) parts.push(t("files.noIdSkipped", counted(skipped("noId"))));
     if (skipped("unreadable")) parts.push(t("files.unreadableRows", counted(skipped("unreadable"))));
     return parts.join(" · ");
   }
@@ -278,7 +280,7 @@ export default function ImportFlow() {
           {t("files.label")}
         </label>
         <input
-          accept=".csv,text/csv"
+          accept=".csv,text/csv,.json,application/json"
           aria-describedby="import-files-help"
           className="text-sm text-muted file:me-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-default file:px-4 file:py-2 file:text-sm file:font-medium file:text-default-foreground hover:file:opacity-90 disabled:opacity-50"
           disabled={locked}
@@ -303,7 +305,7 @@ export default function ImportFlow() {
                 </span>
                 {file.ok && (
                   <Chip size="sm" variant="secondary">
-                    {t("files.kind", { source: file.source === "imdb" ? "IMDb" : "Letterboxd", target: choices[i] ?? "list" })}
+                    {t("files.kind", { source: SOURCE_NAMES[file.source], target: choices[i] ?? "list" })}
                   </Chip>
                 )}
               </div>

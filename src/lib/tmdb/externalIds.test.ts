@@ -6,7 +6,7 @@ import findMovieFixture from "./__fixtures__/find-tt0113277.json";
 import findTvFixture from "./__fixtures__/find-tt0306414.json";
 import findEpisodeFixture from "./__fixtures__/find-tt0749451.json";
 import {
-  findByImdbId, getMovieExternalIds, getPersonExternalIds, getTvExternalIds, mapExternalLinks,
+  findByImdbId, findByTmdbId, getMovieExternalIds, getPersonExternalIds, getTvExternalIds, mapExternalLinks,
 } from "@/lib/tmdb/externalIds";
 import type { RawExternalIds } from "@/lib/tmdb/types.raw";
 
@@ -138,4 +138,33 @@ describe("findByImdbId", () => {
       expect(fetchMock).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("findByTmdbId", () => {
+  it("reads the movie under the id and maps what the import stores", async () => {
+    const fetchMock = stubJson({ id: 949, title: "Heat", original_title: "Heat", poster_path: "/heat.jpg", release_date: "1995-12-15", vote_count: 8971 });
+    expect(await findByTmdbId("movie", 949)).toEqual({
+      mediaType: "movie", tmdbId: 949, title: "Heat", originalTitle: "Heat", posterPath: "/heat.jpg", year: 1995, voteCount: 8971,
+    });
+    expect(new URL(String(fetchMock.mock.calls[0][0])).pathname).toBe("/3/movie/949");
+  });
+
+  it("reads a series from /tv, using name and first_air_date", async () => {
+    const fetchMock = stubJson({ id: 1438, name: "The Wire", original_name: "The Wire", poster_path: null, first_air_date: "2002-06-02", vote_count: 2941 });
+    expect(await findByTmdbId("tv", 1438)).toEqual({
+      mediaType: "tv", tmdbId: 1438, title: "The Wire", originalTitle: "The Wire", posterPath: null, year: 2002, voteCount: 2941,
+    });
+    expect(new URL(String(fetchMock.mock.calls[0][0])).pathname).toBe("/3/tv/1438");
+  });
+
+  it("throws TMDB's 404 for an id it does not have", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404, json: async () => ({}) }));
+    await expect(findByTmdbId("movie", 999999999)).rejects.toMatchObject({ name: "TmdbError", status: 404 });
+  });
+
+  it.each([0, -1, 1.5, Number.NaN, "949/../x" as unknown as number])("refuses %j before it reaches the URL path", async (id) => {
+    const fetchMock = stubJson({});
+    await expect(findByTmdbId("movie", id)).rejects.toThrow("Not a TMDB id");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

@@ -8,16 +8,19 @@
     "exportFirst": "Download your data first if you want a copy of your library as it is now.",
     "sourcesHeading": "Where to get your files",
     "imdb": "<b>IMDb:</b> export your Ratings and your Watchlist. Each is a CSV file.",
-    "letterboxd": "<b>Letterboxd:</b> export your data from Settings, unzip it, then choose <file>ratings.csv</file>, <file>watched.csv</file> and <file>watchlist.csv</file> together."
+    "letterboxd": "<b>Letterboxd:</b> export your data from Settings, unzip it, then choose <file>ratings.csv</file>, <file>watched.csv</file> and <file>watchlist.csv</file> together.",
+    "trakt": "<b>Trakt:</b> export your data from Settings, unzip it, then choose the JSON files for your ratings, watched history and watchlist (movies and shows).",
+    "traktShows": "A series in a Trakt watched file is marked Watched as a whole; its episodes aren't imported."
   },
   "client": {
     "files": {
-      "label": "Choose CSV files",
+      "label": "Choose CSV or JSON files",
       "help": "Up to 10,000 rows per file. Nothing is sent until you press Import.",
       "kind": "{source} {target, select, ratings {ratings} watched {watched} watchlist {watchlist} other {list}}",
       "titles": "{count, plural, one {{formatted} title} other {{formatted} titles}}",
       "episodesSkipped": "{count, plural, one {{formatted} TV episode skipped} other {{formatted} TV episodes skipped}}",
       "notTitlesSkipped": "{count, plural, one {{formatted} non-title row skipped} other {{formatted} non-title rows skipped}}",
+      "noIdSkipped": "{count, plural, one {{formatted} series without an ID skipped} other {{formatted} series without an ID skipped}}",
       "unreadableRows": "{count, plural, one {{formatted} row couldn't be read} other {{formatted} rows couldn't be read}}",
       "importAs": "Import as",
       "choose": "Choose",
@@ -26,13 +29,14 @@
       "import": "{count, plural, one {Import {formatted} title} other {Import {formatted} titles}}"
     },
     "refusals": {
-      "unknown": "This isn't an IMDb or Letterboxd export. Use the original file, not a copy re-saved in a spreadsheet.",
-      "zip": "That's the Letterboxd ZIP. Unzip it (double-click) and choose the CSV files inside.",
+      "unknown": "This isn't an IMDb, Letterboxd or Trakt export. Use the original file, not a copy re-saved in a spreadsheet.",
+      "zip": "That's a ZIP file. Unzip it (double-click) and choose the files inside.",
       "letterboxdOther": "Use ratings.csv, watched.csv and watchlist.csv instead.",
       "empty": "This file has no titles.",
       "tooManyRows": "{rows} rows; the limit is 10,000 per file. Split it and import each part.",
       "tooBig": "This file is over 10 MB. Split it and import each part.",
       "damaged": "This file looks damaged (row {row}).",
+      "damagedJson": "This file looks damaged.",
       "unreadable": "This file couldn't be read."
     },
     "warnings": {
@@ -100,6 +104,7 @@
         "ambiguous": "Several matches on TMDB",
         "episode": "TV episode",
         "notTitle": "Not a movie or series",
+        "noId": "Series without an IMDb or TMDB ID",
         "unreadable": "Row couldn't be read",
         "failed": "Couldn't check: TMDB didn't answer"
       },

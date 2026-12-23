@@ -1,8 +1,8 @@
 import { tmdbFetch } from "./client";
 import { mapMovieCandidate, yearOf } from "./search";
-import type { RawExternalIds, RawFindResponse, RawTvResult } from "./types.raw";
+import type { RawExternalIds, RawFindResponse, RawMovieResult, RawTvResult } from "./types.raw";
 import { IMDB_ID, type FindResult } from "@/lib/libraryImport";
-import type { ExternalLinks, ImportCandidate } from "@/lib/types";
+import type { ExternalLinks, ImportCandidate, MediaType } from "@/lib/types";
 
 const IMDB_BASE = "https://www.imdb.com";
 const FACEBOOK_BASE = "https://www.facebook.com";
@@ -82,4 +82,15 @@ export async function findByImdbId(imdbId: string): Promise<FindResult> {
     tv: (raw.tv_results ?? []).map(mapTvCandidate),
     episode: (raw.tv_episode_results ?? []).length > 0,
   };
+}
+
+/**
+ * The title TMDB has under its own id, for an import row that names one (Trakt): the id is checked, never
+ * trusted, and the stored name and poster come from this answer. A missing title throws TmdbError 404.
+ */
+export async function findByTmdbId(mediaType: MediaType, tmdbId: number): Promise<ImportCandidate> {
+  if (!Number.isInteger(tmdbId) || tmdbId < 1) throw new Error("Not a TMDB id");
+  return mediaType === "movie"
+    ? mapMovieCandidate(await tmdbFetch<RawMovieResult>(`/movie/${tmdbId}`))
+    : mapTvCandidate(await tmdbFetch<RawTvResult>(`/tv/${tmdbId}`));
 }
