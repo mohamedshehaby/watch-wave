@@ -2,7 +2,6 @@ import React from "react";
 import MediaCard from "@/features/media/MediaCard";
 import Link from "@/components/Link";
 import Pagination from "@/components/Pagination";
-import Heading from "@/components/Heading";
 import type { MediaSummary, Paginated } from "@/lib/types";
 import { getTranslations } from "next-intl/server";
 
@@ -15,6 +14,8 @@ interface MediaGridProps {
   displayCount?: number;
   showPagination?: boolean;
   hideTitle?: boolean;
+  /** "h1" where the grid's title is the page's title (the ?list= pages). Same classes, so it looks the same. */
+  headingLevel?: "h1" | "h2";
   /** Shown instead of an empty grid. */
   emptyText?: string;
   // Intentionally unconsumed by any current call site: infrastructure for a future
@@ -24,7 +25,7 @@ interface MediaGridProps {
 }
 
 async function MediaGrid({
-  title, heading, href, fetchItems, displayCount = 4, showPagination = false, hideTitle = false, emptyText, favoriteKeys,
+  title, heading, href, fetchItems, displayCount = 4, showPagination = false, hideTitle = false, headingLevel: Level = "h2", emptyText, favoriteKeys,
 }: MediaGridProps) {
   const { items, totalPages } = await fetchItems();
   const t = await getTranslations("common.actions");
@@ -33,12 +34,8 @@ async function MediaGrid({
     <div className="flex gap-4 flex-col">
       <div className="flex justify-between items-center">
         {!hideTitle &&
-          (heading ? (
-            // Heading only takes a string; these are its h2 classes.
-            <h2 className="text-ink  text-md md:text-xl lg:text-2xl font-semibold">{heading}</h2>
-          ) : (
-            <Heading as="h2">{title}</Heading>
-          ))}
+          // Heading only takes a string and only draws an h2; these are its classes.
+          <Level className="text-ink  text-md md:text-xl lg:text-2xl font-semibold">{heading ?? title}</Level>}
         {href && (
           <Link href={href} underline={"hover"}>
             {t("seeAll")}

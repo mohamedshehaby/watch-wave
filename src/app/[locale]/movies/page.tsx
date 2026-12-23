@@ -37,6 +37,7 @@ async function MoviesPage({
       <Suspense fallback={<ListSkeleton itemsNumber={20} />}>
         <MediaGrid
           title={t(list)}
+          headingLevel="h1"
           fetchItems={() => getMovies(list, page)}
           displayCount={21}
           showPagination={true}

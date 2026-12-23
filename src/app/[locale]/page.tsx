@@ -42,6 +42,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <h1 className="sr-only">{t("heading")}</h1>
       <Suspense fallback={<BillboardSkeleton />}>
         <Slider fetchItems={getHomeSliderItems} />
       </Suspense>

@@ -2,17 +2,19 @@
 import React from "react";
 
 import { Swiper as ReactSwiper, SwiperSlide } from "swiper/react";
+import { useTranslations } from "next-intl";
 
 import "swiper/css";
-import "swiper/css/effect-fade";
-import "swiper/css/navigation";
-import "swiper/css/pagination";
+import "swiper/css/a11y";
 
-import { Autoplay, EffectCoverflow } from "swiper/modules";
+import { A11y, Autoplay, EffectCoverflow } from "swiper/modules";
 import type { MediaSummary } from "@/lib/types";
 import Billboard from "@/components/Billboard";
+import { mediaHref } from "@/features/media/MediaCard";
 
 function Swiper({ medias }: { medias: MediaSummary[] }) {
+  const t = useTranslations("common.carousel");
+
   return (
     <ReactSwiper
       wrapperClass={" mt-2 lg:mt-8 "}
@@ -32,12 +34,15 @@ function Swiper({ medias }: { medias: MediaSummary[] }) {
         delay: 2500,
         disableOnInteraction: false,
       }}
-      modules={[Autoplay, EffectCoverflow]}
+      // Names the carousel and each slide ("3 / 20"), and brings a slide into view when the keyboard
+      // reaches its link: without it the browser scrolls the clipped container and the row breaks.
+      a11y={{ containerMessage: t("label") }}
+      modules={[A11y, Autoplay, EffectCoverflow]}
       className="mySwiper"
     >
       {medias.map((media) => (
         <SwiperSlide key={`${media.mediaType}-${media.id}`}>
-          <Billboard media={media} />
+          <Billboard media={media} href={mediaHref(media)} />
         </SwiperSlide>
       ))}
     </ReactSwiper>

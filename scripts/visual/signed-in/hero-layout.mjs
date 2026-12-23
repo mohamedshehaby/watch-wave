@@ -170,8 +170,8 @@ export default async function heroLayout({ page, base, test }) {
       out.Share = box(share.getBoundingClientRect());
       const fav = document.querySelector('button[aria-label*="avorites"]');
       out.Heart = box(fav.getBoundingClientRect());
-      // Title text: Billboard's title <p> (its element box covers half the hero, so measure the text).
-      const p = document.querySelector('p.font-bold.drop-shadow-xl');
+      // Title text: Billboard's title <h1> (its element box covers half the hero, so measure the text).
+      const p = document.querySelector('h1.font-bold.drop-shadow-xl');
       const range = document.createRange();
       range.selectNodeContents(p);
       out.Title = box(range.getBoundingClientRect());
