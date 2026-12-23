@@ -194,24 +194,30 @@ describe("episode writes are bounded and throttled", () => {
     expect(createMany).not.toHaveBeenCalled();
   });
 
-  it("refuses ids Postgres could not hold and numbers no show has, before the session", async () => {
+  it("refuses ids and numbers Postgres could not hold, before the session", async () => {
     mockUserId.mockClear();
     const bad = [
       { ...ep, showId: 2147483648 },
-      { ...ep, seasonNumber: 10_001 },
-      { ...ep, episodeNumber: 10_001 },
+      { ...ep, seasonNumber: 2147483648 },
+      { ...ep, episodeNumber: 2147483648 },
       { ...ep, episodeNumber: 1.5 },
     ];
     for (const input of bad) await expect(setEpisodeWatched({ ...input, watched: true })).rejects.toThrow();
     await expect(setSeasonWatched({ ...many, showId: 2147483648 })).rejects.toThrow();
-    await expect(setSeasonWatched({ ...many, episodeNumbers: [1, 10_001] })).rejects.toThrow();
+    await expect(setSeasonWatched({ ...many, episodeNumbers: [1, 2147483648] })).rejects.toThrow();
     await expect(setSeasonWatched({ ...many, episodeNumbers: Array.from({ length: 501 }, (_, i) => i + 1) })).rejects.toThrow();
     await expect(getWatchedEpisodes(2147483648)).rejects.toThrow();
     expect(mockUserId).not.toHaveBeenCalled();
     expect(allow).not.toHaveBeenCalled();
   });
 
-  it("still takes a year-numbered season and a daily show's episode number", async () => {
+  it("still takes a year-numbered season and a daily show's episode number (Guiding Light S1 E15762)", async () => {
     expect(await setEpisodeWatched({ showId: 2147483647, seasonNumber: 2024, episodeNumber: 9000, watched: true })).toEqual({ watched: true });
+    const key = { showId: 875, seasonNumber: 1, episodeNumber: 15762 };
+    expect(await setEpisodeWatched({ ...key, watched: true })).toEqual({ watched: true });
+    expect(await setEpisodeWatched({ ...key, watched: false })).toEqual({ watched: false });
+    await expect(
+      setSeasonWatched({ showId: 875, seasonNumber: 1, episodeNumbers: [15761, 15762], watched: true }),
+    ).resolves.toHaveProperty("count");
   });
 });

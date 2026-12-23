@@ -8,11 +8,10 @@ import db from "@/lib/db";
 import { INT4_MAX } from "@/lib/librarySchemas";
 import type { Unauthenticated } from "@/lib/types";
 
-const MAX_EPISODE_NUMBER = 10_000;
-
+// The only upper bound is Postgres `integer`: TMDB numbers some seasons by year and a daily show's episodes
+// past 15,000 (Guiding Light, 875). The 500-entry array cap and the throttle bound the volume.
 const id = z.number().int().min(1).max(INT4_MAX);
-// TMDB numbers some seasons by year (2024) and a daily show's episodes run into the thousands; nothing real is past this.
-const number = z.number().int().min(1).max(MAX_EPISODE_NUMBER);
+const number = id;
 const episodeSchema = z.object({
   showId: id,
   seasonNumber: number,
