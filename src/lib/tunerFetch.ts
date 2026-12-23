@@ -2,7 +2,7 @@ import http from "node:http";
 import https from "node:https";
 import { isIPv4, type LookupFunction } from "node:net";
 import { Readable, pipeline } from "node:stream";
-import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
+import { constants, createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 
 /**
  * The relay's transport: one GET whose connection can only go to `addresses`, the ones the SSRF guard
@@ -14,12 +14,29 @@ import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 export type PinnedInit = { headers: Record<string, string>; signal?: AbortSignal };
 export type PinnedFetch = (url: URL, init: PinnedInit, addresses: string[]) => Promise<Response>;
 
+// Lenient at the end of input, as fetch() is: an empty or cut compressed body ends the stream instead of
+// erroring it (zlib's default answers `Z_BUF_ERROR` to `Content-Encoding: gzip` with no bytes).
+const ZLIB = { flush: constants.Z_SYNC_FLUSH, finishFlush: constants.Z_SYNC_FLUSH };
+const BROTLI = { flush: constants.BROTLI_OPERATION_FLUSH, finishFlush: constants.BROTLI_OPERATION_FLUSH };
 const DECODERS: Record<string, () => NodeJS.ReadWriteStream> = {
-  gzip: createGunzip,
-  "x-gzip": createGunzip,
-  deflate: createInflate,
-  br: createBrotliDecompress,
+  gzip: () => createGunzip(ZLIB),
+  "x-gzip": () => createGunzip(ZLIB),
+  deflate: () => createInflate(ZLIB),
+  br: () => createBrotliDecompress(BROTLI),
 };
+// The upstream chooses how many decoders are allocated; fetch() stops at 5 too.
+const MAX_ENCODINGS = 5;
+
+/**
+ * The decoders for a `content-encoding` value, in the order to apply them (the header lists the codings
+ * in the order they were applied, so the last one comes off first). Throws for a coding with no decoder:
+ * the bytes could only be relayed still encoded, under a header that says otherwise.
+ */
+function decodersFor(header: string | undefined): NodeJS.ReadWriteStream[] {
+  const codings = (header ?? "").toLowerCase().split(",").map((coding) => coding.trim()).filter((coding) => coding && coding !== "identity");
+  if (codings.length > MAX_ENCODINGS || codings.some((coding) => !Object.hasOwn(DECODERS, coding))) throw new Error("unsupported content-encoding");
+  return codings.reverse().map((coding) => DECODERS[coding]());
+}
 // A Response cannot carry a body with these.
 const NO_BODY = [204, 205, 304];
 
@@ -48,8 +65,8 @@ export const pinnedFetch: PinnedFetch = (url, init, addresses) =>
             return resolve(new Response(null, { status, headers }));
           }
           // The caller sees decoded bytes and a `content-encoding` header, exactly as from fetch().
-          const decode = DECODERS[(res.headers["content-encoding"] ?? "").trim().toLowerCase()];
-          const body = decode ? pipeline(res, decode(), () => {}) : res;
+          const decoders = decodersFor(res.headers["content-encoding"]);
+          const body = decoders.length ? pipeline([res, ...decoders], () => {}) : res;
           resolve(new Response(Readable.toWeb(body as Readable) as ReadableStream<Uint8Array>, { status, headers }));
         } catch (error) {
           res.destroy();

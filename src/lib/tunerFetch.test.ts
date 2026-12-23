@@ -1,7 +1,7 @@
 // @vitest-environment node
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { gzipSync } from "node:zlib";
+import { deflateSync, gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pinnedFetch } from "./tunerFetch";
 
@@ -14,6 +14,11 @@ beforeAll(async () => {
   server = http.createServer((req, res) => {
     seen.push(req.headers);
     if (req.url === "/gzip") return res.writeHead(200, { "content-encoding": "gzip", "content-type": "audio/x-mpegurl" }).end(gzipSync("#EXTM3U\n"));
+    if (req.url === "/gzip-empty") return res.writeHead(200, { "content-encoding": "gzip", "content-length": "0" }).end();
+    if (req.url === "/gzip-empty-chunked") return res.writeHead(200, { "content-encoding": "gzip" }).end();
+    if (req.url === "/stacked") return res.writeHead(200, { "content-encoding": "deflate, GZIP" }).end(gzipSync(deflateSync("hello")));
+    if (req.url === "/unknown") return res.writeHead(200, { "content-encoding": "gzip, zstd" }).end("????");
+    if (req.url === "/many") return res.writeHead(200, { "content-encoding": Array(6).fill("gzip").join(",") }).end("????");
     if (req.url === "/moved") return res.writeHead(302, { location: "http://10.0.0.1/", "set-cookie": ["a=b", "c=d"] }).end();
     if (req.url === "/empty") return res.writeHead(204).end();
     if (req.url === "/endless") {
@@ -55,6 +60,26 @@ describe("pinnedFetch", () => {
     const res = await pinnedFetch(new URL(`${base}/gzip`), init, ["127.0.0.1"]);
     expect(res.headers.get("content-encoding")).toBe("gzip");
     expect(await res.text()).toBe("#EXTM3U\n");
+  });
+
+  it("reads an empty compressed body as empty, as fetch did", async () => {
+    for (const path of ["/gzip-empty", "/gzip-empty-chunked"]) {
+      const res = await pinnedFetch(new URL(`${base}${path}`), init, ["127.0.0.1"]);
+      expect(await res.text()).toBe("");
+    }
+  });
+
+  it("takes stacked encodings off in reverse order", async () => {
+    const res = await pinnedFetch(new URL(`${base}/stacked`), init, ["127.0.0.1"]);
+    expect(await res.text()).toBe("hello");
+  });
+
+  it("fails on an encoding it cannot decode, or too many of them, rather than relay encoded bytes", async () => {
+    const connections = () => new Promise<number>((done) => server.getConnections((_, count) => done(count)));
+    for (const path of ["/unknown", "/many"]) {
+      await expect(pinnedFetch(new URL(`${base}${path}`), init, ["127.0.0.1"])).rejects.toThrow("unsupported content-encoding");
+    }
+    await expect.poll(connections).toBe(0);
   });
 
   it("answers a bodiless status with no body", async () => {
