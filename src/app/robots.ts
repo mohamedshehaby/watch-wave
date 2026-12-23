@@ -12,8 +12,9 @@ export const PRIVATE = ["/auth", "/profiles", "/favorites", "/watchlist", "/list
  * a shorter URL as canonical, and each one is a server render. A robots.txt rule is a prefix of path plus
  * query, with `*` as a wildcard, so each rule names its own route and none can match a shared list
  * (`/l/<token>?page=2`) or a detail page. `?list=` stays crawlable: it is the page (`/movies?list=popular`).
- * The price: `/trending?type=`/`?window=` and `/keywords/<id>?type=tv` are canonical pages and are no longer
- * crawled either; the keyword one doubles an unbounded id space, the trending ones are five URLs.
+ * The price: `/keywords/<id>?type=tv` is a canonical page and is no longer crawled either (it doubles an
+ * unbounded id space). `/trending?type=`/`?window=` are five canonical URLs and stay crawlable: only their
+ * `page` param is blocked.
  */
 export const QUERY_VARIANTS = [
   "/movies?*page=",
@@ -23,7 +24,7 @@ export const QUERY_VARIANTS = [
   "/keywords/*?",
   "/networks/*?",
   "/people?",
-  "/trending?",
+  "/trending?*page=",
   "/search?",
 ];
 

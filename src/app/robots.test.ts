@@ -50,8 +50,8 @@ describe("robots", () => {
     for (const url of [
       "/movies?list=popular&page=2", "/series?page=3&list=top_rated", "/movies/genre/28?sort=rating",
       "/series/genre/18?page=2&year=2020&rating=7&lang=ko&status=0&services=mine", "/keywords/9715?type=tv",
-      "/keywords/9715?page=2", "/networks/213?page=4", "/people?page=2", "/trending?type=tv&window=week",
-      "/trending?page=2", "/search?q=matrix",
+      "/keywords/9715?page=2", "/networks/213?page=4", "/people?page=2", "/trending?page=2",
+      "/trending?type=tv&window=week&page=3", "/search?q=matrix",
     ]) {
       expect(blocked(url), url).toBe(true);
       expect(blocked(`/ar${url}`), `/ar${url}`).toBe(true);
@@ -63,6 +63,7 @@ describe("robots", () => {
       "/", "/movies?list=popular", "/series?list=top_rated", "/movies/13", "/series/1399",
       "/series/1399/season/1", "/series/1399/season/1/episode/1", "/movies/genre/28", "/series/genre/18",
       "/keywords/9715", "/networks/213", "/people", "/people/287", "/trending", "/search",
+      "/trending?type=tv&window=week", "/trending?window=week",
       "/l/AbC-_0123456789abcdefghijklmnopqrstuvwxyzAB?page=2", "/u/AbC-_0123456789abcdefghijklmnopqrstuvwxyzAB",
     ]) {
       expect(blocked(url), url).toBe(false);
