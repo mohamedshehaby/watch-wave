@@ -1,0 +1,26 @@
+[
+  {
+    "rank": 1,
+    "id": 101,
+    "listed_at": "2024-01-02T09:10:11.000Z",
+    "notes": null,
+    "type": "movie",
+    "movie": { "title": "Spirited Away", "year": 2001, "ids": { "trakt": 96, "slug": "spirited-away-2001", "tmdb": 129 } }
+  },
+  {
+    "rank": 2,
+    "id": 102,
+    "listed_at": "2024-01-03T09:10:11.000Z",
+    "notes": null,
+    "type": "show",
+    "show": { "title": "The Wire", "year": 2002, "ids": { "trakt": 1429, "slug": "the-wire", "tvdb": 79126, "imdb": "tt0306414", "tmdb": 1438 } }
+  },
+  {
+    "rank": 3,
+    "id": 103,
+    "listed_at": "2024-01-04T09:10:11.000Z",
+    "notes": null,
+    "type": "show",
+    "show": { "title": "A Series Without Ids", "year": 1999, "ids": { "trakt": 999999999, "slug": "a-series-without-ids" } }
+  }
+]
