@@ -18,12 +18,20 @@ const DATE_FLOOR = "1990-01-01";
 const DOMINANCE = 10;
 
 export type ImportTarget = "ratings" | "watched" | "watchlist";
-export type ImportSource = "imdb" | "letterboxd";
+export type ImportSource = "imdb" | "letterboxd" | "trakt";
 
-/** One row as the page sends it: an IMDb id, or a Letterboxd name and year. Never a title to store. */
+/**
+ * One row as the page sends it: an IMDb id, a TMDB id with its media type (a Trakt row without an IMDb id), or
+ * a movie's name and year. Never a title to store.
+ */
 export type ImportRow =
   | { row: number; imdbId: string; tv?: boolean; rating?: number; date?: string }
+  | { row: number; tmdbId: number; mediaType: MediaType; rating?: number; date?: string }
   | { row: number; name: string; year?: number; rating?: number; date?: string };
+
+/** TMDB ids are small positive integers; the cap only keeps nonsense out of a request path. */
+const TMDB_ID_MAX = 100_000_000;
+const validTmdbId = (id: unknown): id is number => typeof id === "number" && Number.isInteger(id) && id >= 1 && id <= TMDB_ID_MAX;
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const common = {
@@ -39,6 +47,7 @@ export const importInputSchema = z
       .array(
         z.union([
           z.object({ ...common, imdbId: z.string().regex(IMDB_ID), tv: z.boolean().optional() }),
+          z.object({ ...common, tmdbId: z.number().int().min(1).max(TMDB_ID_MAX), mediaType: z.enum(["movie", "tv"]) }),
           z.object({ ...common, name: z.string().trim().min(1).max(NAME_MAX), year: z.number().int().min(1870).max(2100).optional() }),
         ]),
       )
@@ -54,16 +63,16 @@ export type ImportResult = { row: number; status: ImportStatus; yours?: number }
 
 // ---- Reading files (browser) ----
 
-export type SkipReason = "unreadable" | "episode" | "notTitle";
+export type SkipReason = "unreadable" | "episode" | "notTitle" | "noId";
 
 /** A data row of a file: what the report shows, plus what is sent (`send`) or why it is not (`skip`). */
 export type FileRow = { row: number; title: string; year: string; imdbId: string; send?: ImportRow; skip?: SkipReason };
 
 /** Why a file is refused, as a code the page translates (`import.client.refusals.<code>`), never a sentence. */
 export type ImportRefusal =
-  | { code: "unknown" | "zip" | "letterboxdOther" | "empty" | "tooBig" | "unreadable" }
+  | { code: "unknown" | "zip" | "letterboxdOther" | "empty" | "tooBig" | "unreadable" | "damagedJson" }
   | { code: "damaged"; values: { row: number } }
-  | { code: "tooManyRows"; values: { rows: number } };
+  | { code: "tooManyRows" | "tooManyEntries"; values: { rows: number } };
 /** A warning on an accepted file (`import.client.warnings.<code>`). */
 export type ImportWarning = { code: "encoding" };
 
@@ -87,6 +96,8 @@ export function analyzeImportFile(name: string, text: string, today: string): Im
   if (text.startsWith("PK\u0003\u0004")) {
     return refuse({ code: "zip" });
   }
+  // Trakt's export is JSON; a CSV never starts with a bracket, so such a file never reaches the CSV parser.
+  if (/^\uFEFF?\s*[[{]/.test(text)) return analyzeTraktFile(name, text, today);
   let records;
   try {
     records = parseCsv(text, MAX_IMPORT_ROWS + 2);
@@ -137,6 +148,81 @@ export function analyzeImportFile(name: string, text: string, today: string): Im
     ...(text.includes("�") && { warning: { code: "encoding" } as const }),
   };
 }
+
+// ---- Trakt (JSON) ----
+
+type Json = Record<string, unknown>;
+const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
+const str = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * One file of Trakt's data export: a JSON array whose entries are `{ movie | show: { title, year, ids }, ... }`.
+ * The kind comes from the entries' own keys, never the file name: `rating` is a ratings file (fixed),
+ * `last_watched_at`/`watched_at`/`plays` a watched or history file, `listed_at` a watchlist (or a custom list,
+ * which looks the same: "Import as" stays open for both). Rows are numbered like a CSV's, the first entry
+ * being row 2.
+ */
+function analyzeTraktFile(name: string, raw: string, today: string): ImportFile {
+  const refuse = (error: ImportRefusal): ImportFile => ({ ok: false, name, error });
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw.replace(/^\uFEFF/, ""));
+  } catch {
+    return refuse({ code: "damagedJson" });
+  }
+  if (!Array.isArray(parsed)) return refuse({ code: "unknown" });
+  if (parsed.length === 0) return refuse({ code: "empty" });
+  const entries = parsed.filter(isObject);
+  if (!entries.some((e) => isObject(e.movie) || isObject(e.show))) return refuse({ code: "unknown" });
+  // Its own code: a JSON file cannot reasonably be split, so the message does not say to.
+  if (parsed.length > MAX_IMPORT_ROWS) return refuse({ code: "tooManyEntries", values: { rows: parsed.length } });
+
+  const any = (...keys: string[]) => entries.some((e) => keys.some((key) => key in e));
+  const ratings = any("rating");
+  const target: ImportTarget | undefined = ratings
+    ? "ratings"
+    : any("last_watched_at", "watched_at", "plays")
+      ? "watched"
+      : any("listed_at")
+        ? "watchlist"
+        : undefined;
+  return {
+    ok: true,
+    name,
+    source: "trakt",
+    label: `Trakt ${target ?? "list"}`,
+    target,
+    fixed: ratings,
+    rows: parsed.map((entry, i) => mapTraktEntry(i + 2, entry, ratings, today)),
+  };
+}
+
+function mapTraktEntry(row: number, entry: unknown, ratings: boolean, today: string): FileRow {
+  const blank = { row, title: "", year: "", imdbId: "" };
+  if (!isObject(entry)) return { ...blank, skip: "unreadable" };
+  // An episode or season entry also carries its `show`: it must never count as the series itself.
+  const show = isObject(entry.show) ? entry.show : undefined;
+  const item = isObject(entry.movie) ? entry.movie : show;
+  const ids = item && isObject(item.ids) ? item.ids : {};
+  const year = item && validYear(item.year) ? item.year : undefined;
+  const imdb = str(ids.imdb);
+  const base = { row, title: str(item?.title), year: year === undefined ? "" : String(year), imdbId: IMDB_ID.test(imdb) ? imdb : "" };
+  if ("episode" in entry || entry.type === "episode") return { ...base, skip: "episode" };
+  if ("season" in entry || entry.type === "season") return { ...base, skip: "notTitle" };
+  if (!item) return { ...base, skip: "unreadable" };
+  const rating = ratings && typeof entry.rating === "number" && /^(10|[1-9])$/.test(String(entry.rating)) ? entry.rating : undefined;
+  if (ratings && rating === undefined) return { ...base, skip: "unreadable" };
+  const date = fileDay(str(entry.rated_at ?? entry.last_watched_at ?? entry.watched_at ?? entry.listed_at).slice(0, 10), today);
+  const rest = { ...(rating !== undefined && { rating }), ...(date && { date }) };
+  if (base.imdbId) return { ...base, send: { row, imdbId: base.imdbId, ...(item === show && { tv: true }), ...rest } };
+  if (validTmdbId(ids.tmdb)) return { ...base, send: { row, tmdbId: ids.tmdb, mediaType: item === show ? "tv" : "movie", ...rest } };
+  // No id at all: a movie can still be matched by name and year, like a Letterboxd row; a series cannot.
+  if (item === show) return { ...base, skip: "noId" };
+  if (!base.title || base.title.length > NAME_MAX) return { ...base, skip: "unreadable" };
+  return { ...base, send: { row, name: base.title, ...(year !== undefined && { year }), ...rest } };
+}
+
+const validYear = (year: unknown): year is number => typeof year === "number" && Number.isInteger(year) && year >= 1870 && year <= 2100;
 
 /** Checks the size before reading: a file past the cap is never loaded into memory. */
 export async function readImportFile(file: File, today: string): Promise<ImportFile> {
@@ -215,7 +301,11 @@ export type ImportBatch = { file: number; target: ImportTarget; rows: ImportRow[
 const ORDER: ImportTarget[] = ["ratings", "watched", "watchlist"];
 
 const identity = (row: ImportRow) =>
-  "imdbId" in row ? `imdb:${row.imdbId}` : `letterboxd:${normalizeTitle(row.name)}|${row.year ?? ""}`;
+  "imdbId" in row
+    ? `imdb:${row.imdbId}`
+    : "tmdbId" in row
+      ? `tmdb:${row.mediaType}:${row.tmdbId}`
+      : `letterboxd:${normalizeTitle(row.name)}|${row.year ?? ""}`;
 
 /**
  * The batches to send, ratings files first, then watched, then watchlist (the result does not depend on the

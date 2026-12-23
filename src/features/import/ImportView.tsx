@@ -35,6 +35,9 @@ export default async function ImportView() {
           <li>{t.rich("imdb", { b: name })}</li>
           {/* The file names stay Latin inside the Arabic sentence. */}
           <li>{t.rich("letterboxd", { b: name, file: (chunks) => <bdi>{chunks}</bdi> })}</li>
+          <li>
+            {t.rich("trakt", { b: name })} {t("traktShows")}
+          </li>
         </ul>
       </section>
 

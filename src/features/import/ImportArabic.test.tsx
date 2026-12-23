@@ -51,6 +51,14 @@ describe("import messages", () => {
     expect(ar("progress.count", { total: 10000, done: "1,200", formatted: "10,000" })).toBe("1,200 من 10,000 عمل");
     expect(ar("progress.minutesLeft", counted(2))).toBe("بقيت دقيقتان تقريبًا");
     expect(ar("refusals.damaged", { row: "3" })).toBe("يبدو أن هذا الملف تالف (الصف 3).");
+    expect([0, 1, 2, 3, 11, 100].map((n) => ar("files.noIdSkipped", counted(n)))).toEqual([
+      "لم يُتخطَّ أي مسلسل",
+      "تم تخطي مسلسل واحد بلا معرّف",
+      "تم تخطي مسلسلين بلا معرّف",
+      "تم تخطي 3 مسلسلات بلا معرّف",
+      "تم تخطي 11 مسلسلًا بلا معرّف",
+      "تم تخطي 100 مسلسل بلا معرّف",
+    ]);
   });
 });
 
@@ -67,7 +75,7 @@ describe("ImportFlow in Arabic", () => {
     );
     const ratings = [IMDB_HEADER, imdb("tt0113277", "Heat", "Movie"), imdb("tt0749451", "The Target", "TV Episode"), imdb("xx1", "Broken", "Movie")];
     const diary = "Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n2023-04-05,Heat,1995,https://boxd.it/d,4,,,2023-04-05";
-    await userEvent.setup().upload(screen.getByLabelText("اختر ملفات CSV"), [
+    await userEvent.setup().upload(screen.getByLabelText("اختر ملفات CSV أو JSON"), [
       new File([ratings.join("\n")], "imdb-ratings.csv", { type: "text/csv" }),
       new File([diary], "diary.csv", { type: "text/csv" }),
       new File(['Date,Name,Year,Letterboxd URI\n2021-03-04,"Heat,1995,x'], "watched.csv", { type: "text/csv" }),
@@ -80,6 +88,26 @@ describe("ImportFlow in Arabic", () => {
     expect(screen.getByText(messages.ar.import.client.refusals.letterboxdOther)).toBeInTheDocument();
     expect(screen.getByText("يبدو أن هذا الملف تالف (الصف 2).")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "استيراد عمل واحد" })).toBeEnabled();
+  });
+
+  it("names a Trakt file's kind, its skipped series and a damaged JSON file in Arabic", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ImportFlow />
+      </QueryClientProvider>,
+    );
+    const watchlist = [
+      { listed_at: "2023-05-06T10:00:00.000Z", type: "movie", movie: { title: "Heat", year: 1995, ids: { trakt: 1, imdb: "tt0113277", tmdb: 949 } } },
+      { listed_at: "2023-05-06T10:00:00.000Z", type: "show", show: { title: "Lost Show", year: 1999, ids: { trakt: 2 } } },
+    ];
+    await userEvent.setup().upload(screen.getByLabelText("اختر ملفات CSV أو JSON"), [
+      new File([JSON.stringify(watchlist)], "watchlist-movies.json", { type: "application/json" }),
+      new File(["[{"], "broken.json", { type: "application/json" }),
+    ]);
+    const item = within((await screen.findByText("watchlist-movies.json")).closest("li") as HTMLElement);
+    expect(item.getByText("قائمة مشاهدة Trakt")).toBeInTheDocument();
+    expect(item.getByText("عمل واحد · تم تخطي مسلسل واحد بلا معرّف")).toBeInTheDocument();
+    expect(screen.getByText("يبدو أن هذا الملف تالف.")).toBeInTheDocument();
   });
 });
 

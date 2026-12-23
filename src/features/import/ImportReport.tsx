@@ -15,7 +15,7 @@ const TABLE_ROWS = 50;
 type Category = "imported" | "already" | "kept" | "notFound" | "skipped" | "failed";
 const SUMMARY: Category[] = ["imported", "already", "kept", "notFound", "skipped", "failed"];
 
-type Reason = "added" | "already" | "kept" | "notOnTmdb" | "noMatch" | "ambiguous" | "episode" | "notTitle" | "unreadable" | "failed";
+type Reason = "added" | "already" | "kept" | "notOnTmdb" | "noMatch" | "ambiguous" | "episode" | "notTitle" | "noId" | "unreadable" | "failed";
 
 /**
  * The reasons as the CSV download writes them. The file is data (it is opened in a spreadsheet, kept, maybe
@@ -32,6 +32,7 @@ export const CSV_REASONS: Record<Reason, string> = {
   ambiguous: "Several matches on TMDB",
   episode: "TV episode",
   notTitle: "Not a movie or series",
+  noId: "Series without an IMDb or TMDB ID",
   unreadable: "Row couldn't be read",
   failed: "Couldn't check: TMDB didn't answer",
 };
@@ -50,7 +51,7 @@ type Line = {
   yours?: number;
 };
 
-function outcome(status: ImportStatus | SkipReason, source: ImportSource, yours?: number): Pick<Line, "category" | "reason" | "yours"> {
+function outcome(status: ImportStatus | SkipReason, byName: boolean, yours?: number): Pick<Line, "category" | "reason" | "yours"> {
   switch (status) {
     case "added":
       return { category: "imported", reason: "added" };
@@ -59,13 +60,15 @@ function outcome(status: ImportStatus | SkipReason, source: ImportSource, yours?
     case "kept":
       return { category: "kept", reason: "kept", ...(yours && { yours }) };
     case "notFound":
-      return { category: "notFound", reason: source === "imdb" ? "notOnTmdb" : "noMatch" };
+      return { category: "notFound", reason: byName ? "noMatch" : "notOnTmdb" };
     case "ambiguous":
       return { category: "notFound", reason: "ambiguous" };
     case "episode":
       return { category: "skipped", reason: "episode" };
     case "notTitle":
       return { category: "skipped", reason: "notTitle" };
+    case "noId":
+      return { category: "skipped", reason: "noId" };
     case "unreadable":
       return { category: "skipped", reason: "unreadable" };
     case "failed":
@@ -90,7 +93,7 @@ function reportLines(files: ReportFile[], results: Map<string, ImportResult>, co
       // The rating marked it watched, so the watched row is already there, whatever happened to the rating.
       if (by && (status === "added" || status === "kept")) status = "already";
       if (!status) continue;
-      lines.push({ key, file: f.name, row: r.row, title: r.title, year: r.year, imdbId: r.imdbId, ...outcome(status, f.source, by ? undefined : result?.yours) });
+      lines.push({ key, file: f.name, row: r.row, title: r.title, year: r.year, imdbId: r.imdbId, ...outcome(status, !!r.send && "name" in r.send, by ? undefined : result?.yours) });
     }
   });
   return lines;

@@ -1,7 +1,7 @@
 // Import and export, signed in: /api/export, the account page's "Your data", /import with the real file input and
 // HeroUI Select, the report and its CSV, the imported rows in the library tabs, a second run (all already there)
 // and the "Download your data" file. Removes the fixture titles through Prisma before and after (dev branch only:
-// the guard refuses anything but your-library-dev). 2 exports and 6 import batches a run, inside both throttles.
+// the guard refuses anything but your-library-dev). 2 exports and 7 import batches a run, inside both throttles.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PrismaClient } from '@prisma/client';
@@ -10,6 +10,7 @@ import { seedAllowed } from '../seed-guard.mjs';
 const FIXTURES = ['imdb-ratings.csv', 'ratings.csv', 'watchlist.csv'].map((name) =>
   fileURLToPath(new URL(`../fixtures/import/${name}`, import.meta.url)),
 );
+const TRAKT_FIXTURE = fileURLToPath(new URL('../fixtures/import/trakt-watchlist.json', import.meta.url));
 // Heat, The Wire, Crouching Tiger, Spirited Away, Parasite: no other module uses these.
 const KEYS = [['movie', 949], ['tv', 1438], ['movie', 146], ['movie', 129], ['movie', 496243]];
 
@@ -89,7 +90,7 @@ export default async function importExport({ page, base, test }) {
       const section = page.getByRole('region', { name: 'Your data' });
       await section.getByRole('button', { name: 'Download your data' }).waitFor({ timeout: 15000 });
       await page.evaluate(() => { window.__marker = 'alive'; });
-      await section.getByRole('link', { name: 'Import from IMDb or Letterboxd' }).click();
+      await section.getByRole('link', { name: 'Import from IMDb, Letterboxd or Trakt' }).click();
       await page.getByRole('heading', { level: 1, name: 'Import your library' }).waitFor({ timeout: 15000 });
       if (new URL(page.url()).pathname !== '/import') throw new Error(`at ${page.url()}`);
       if (await page.evaluate(() => window.__marker) !== 'alive') throw new Error('full page load');
@@ -97,7 +98,7 @@ export default async function importExport({ page, base, test }) {
     });
 
     await test('import: three files show their kinds, counts and Import as: Watchlist', async () => {
-      await page.getByLabel('Choose CSV files').setInputFiles(FIXTURES);
+      await page.getByLabel('Choose CSV or JSON files').setInputFiles(FIXTURES);
       // By the exact file name: "ratings.csv" is also inside "imdb-ratings.csv".
       const item = (name) => page.locator('li').filter({ has: page.getByText(name, { exact: true }) });
       const want = {
@@ -161,9 +162,28 @@ export default async function importExport({ page, base, test }) {
 
     await test('import: the same files again add nothing (Already 5)', async () => {
       await open('/import');
-      await page.getByLabel('Choose CSV files').setInputFiles(FIXTURES);
+      await page.getByLabel('Choose CSV or JSON files').setInputFiles(FIXTURES);
       await runImport();
       return expectCounts({ imported: 0, already: 5, kept: 0, notFound: 2, skipped: 2, failed: 0 });
+    });
+
+    // Unrun when written (the Trakt stream could not run the harness). It writes nothing: both titles are already
+    // in the library from the steps above (Spirited Away on the watchlist, The Wire watched), so no key is added
+    // to KEYS. One more import batch (7 a run).
+    await test('import: a Trakt JSON file is read by TMDB id and IMDb id; both titles are already there', async () => {
+      await open('/import');
+      await page.getByLabel('Choose CSV or JSON files').setInputFiles(TRAKT_FIXTURE);
+      const item = page.locator('li').filter({ has: page.getByText('trakt-watchlist.json', { exact: true }) });
+      for (const text of ['Trakt watchlist', '2 titles · 1 series without an ID skipped']) {
+        await item.getByText(text, { exact: true }).waitFor({ timeout: 10000 });
+      }
+      importPosts.length = 0;
+      await page.getByRole('button', { name: 'Import 2 titles', exact: true }).click();
+      await page.getByText('Import finished', { exact: true }).waitFor({ timeout: 90000 });
+      if (importPosts.length !== 1 || importPosts[0] !== 200) throw new Error(`import POSTs: ${JSON.stringify(importPosts)}`);
+      const got = await expectCounts({ imported: 0, already: 2, kept: 0, notFound: 0, skipped: 1, failed: 0 });
+      await page.getByRole('grid', { name: 'Titles not imported' }).getByText('Series without an IMDb or TMDB ID', { exact: true }).waitFor({ timeout: 5000 });
+      return got;
     });
 
     await test('export: "Download your data" saves watch-wave-<date>.json with the file\'s dates', async () => {

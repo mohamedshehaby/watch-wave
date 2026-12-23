@@ -592,3 +592,123 @@ describe("planImport: order and repetition", () => {
     for (const [target, rows] of files) expect(run(lib, target, rows).every((r) => r.status === "already")).toBe(true);
   });
 });
+
+describe("Trakt JSON files", () => {
+  const ids = (imdb: string | null, tmdb: number | null) => ({ trakt: 1, slug: "x", ...(imdb && { imdb }), ...(tmdb && { tmdb }) });
+  const movie = (title: string, year: number | null, imdb: string | null, tmdb: number | null) => ({ title, year, ids: ids(imdb, tmdb) });
+  const heat = movie("Heat", 1995, "tt0113277", 949);
+  const wire = movie("The Wire", 2002, "tt0306414", 1438);
+  const trakt = (name: string, entries: unknown) => analyzeImportFile(name, JSON.stringify(entries), TODAY);
+
+  it("reads a ratings file by its entries, whatever it is called: ratings, fixed, dated by rated_at", () => {
+    const file = ok(
+      trakt("export-3.json", [
+        { rated_at: "2019-05-01T23:30:00.000Z", rating: 8, type: "movie", movie: heat },
+        { rated_at: "2020-06-07T01:02:03.000Z", rating: 10, type: "show", show: wire },
+      ]),
+    );
+    expect(file).toMatchObject({ source: "trakt", label: "Trakt ratings", target: "ratings", fixed: true });
+    expect(file.rows).toEqual([
+      { row: 2, title: "Heat", year: "1995", imdbId: "tt0113277", send: { row: 2, imdbId: "tt0113277", rating: 8, date: "2019-05-01" } },
+      { row: 3, title: "The Wire", year: "2002", imdbId: "tt0306414", send: { row: 3, imdbId: "tt0306414", tv: true, rating: 10, date: "2020-06-07" } },
+    ]);
+  });
+
+  it.each([
+    ["watched movies", [{ plays: 2, last_watched_at: "2021-03-04T10:00:00.000Z", movie: heat }], "watched", "2021-03-04"],
+    ["a history file", [{ id: 5, watched_at: "2022-01-02T10:00:00.000Z", action: "scrobble", type: "movie", movie: heat }], "watched", "2022-01-02"],
+    ["a watchlist", [{ rank: 1, id: 9, listed_at: "2023-05-06T10:00:00.000Z", type: "movie", movie: heat }], "watchlist", "2023-05-06"],
+    ["entries with no known date key", [{ movie: heat }], undefined, undefined],
+  ])("defaults Import as for %s from the entries' keys and leaves it open", (_what, entries, target, date) => {
+    const file = ok(trakt("data.json", entries));
+    expect(file.fixed).toBe(false);
+    expect(file.target).toBe(target);
+    expect(file.rows[0].send).toEqual({ row: 2, imdbId: "tt0113277", ...(date && { date }) });
+  });
+
+  it("marks a watched show as the series only: its seasons and episodes are not read", () => {
+    const file = ok(
+      trakt("watched-shows.json", [
+        { plays: 56, last_watched_at: "2021-03-04T10:00:00.000Z", show: wire, seasons: [{ number: 1, episodes: [{ number: 1, plays: 1 }] }] },
+      ]),
+    );
+    expect(file.rows).toEqual([
+      { row: 2, title: "The Wire", year: "2002", imdbId: "tt0306414", send: { row: 2, imdbId: "tt0306414", tv: true, date: "2021-03-04" } },
+    ]);
+  });
+
+  it("prefers the IMDb id, then the TMDB id with its media type, then a movie's name and year", () => {
+    const file = ok(
+      trakt("watchlist.json", [
+        { listed_at: "2023-05-06T10:00:00.000Z", movie: movie("Heat", 1995, null, 949) },
+        { listed_at: "2023-05-06T10:00:00.000Z", show: movie("The Wire", 2002, "not-an-id", 1438) },
+        { listed_at: "2023-05-06T10:00:00.000Z", movie: movie("Obscure", 2001, null, null) },
+        { listed_at: "2023-05-06T10:00:00.000Z", movie: movie("No Year", null, null, null) },
+      ]),
+    );
+    expect(file.rows.map((r) => r.send)).toEqual([
+      { row: 2, tmdbId: 949, mediaType: "movie", date: "2023-05-06" },
+      { row: 3, tmdbId: 1438, mediaType: "tv", date: "2023-05-06" },
+      { row: 4, name: "Obscure", year: 2001, date: "2023-05-06" },
+      { row: 5, name: "No Year", date: "2023-05-06" },
+    ]);
+    expect(file.rows[1].imdbId).toBe("");
+  });
+
+  it("skips a show without ids, episodes, seasons and unreadable entries, each with its own reason", () => {
+    const file = ok(
+      trakt("ratings.json", [
+        { rating: 9, show: movie("Lost Show", 1999, null, null) },
+        { rating: 9, type: "episode", episode: { season: 1, number: 1, title: "Pilot", ids: { tmdb: 62118 } }, show: wire },
+        { rating: 9, type: "season", season: { number: 1, ids: { tmdb: 3572 } }, show: wire },
+        { rating: 11, movie: heat },
+        { rating: "8", movie: heat },
+        { rating: 7.5, movie: heat },
+        { rating: 8 },
+        "nonsense",
+        { rating: 8, movie: movie("", 1995, null, null) },
+        { rating: 8, movie: movie("Bad Id", 1995, null, -4) },
+        { rating: 8, movie: heat, rated_at: "2999-01-01T00:00:00.000Z" },
+      ]),
+    );
+    expect(file.rows.map((r) => r.skip)).toEqual([
+      "noId", "episode", "notTitle", "unreadable", "unreadable", "unreadable", "unreadable", "unreadable", "unreadable", undefined, undefined,
+    ]);
+    // An episode's row names its show, but is never sent as the show.
+    expect(file.rows[1]).toEqual({ row: 3, title: "The Wire", year: "2002", imdbId: "tt0306414", skip: "episode" });
+    // A nonsense TMDB id is not sent as one: the movie falls back to its name.
+    expect(file.rows[9].send).toEqual({ row: 11, name: "Bad Id", year: 1995, rating: 8 });
+    // A date in the future is dropped, as in a CSV.
+    expect(file.rows[10].send).toEqual({ row: 12, imdbId: "tt0113277", rating: 8 });
+  });
+
+  it.each([
+    ["malformed JSON", '[{"movie": {"title": "Heat"', "damagedJson"],
+    ["a truncated object", '{"movie": ', "damagedJson"],
+    ["a JSON object, not a list", JSON.stringify({ movie: heat }), "unknown"],
+    ["a list with no movie or show", JSON.stringify([{ title: "Heat" }, 5]), "unknown"],
+    ["another site's JSON", JSON.stringify([{ name: "Heat", year: 1995 }]), "unknown"],
+    ["an empty list", "[]", "empty"],
+  ])("refuses %s", (_what, text, code) => {
+    expect(analyzeImportFile("trakt.json", text, TODAY)).toEqual({ ok: false, name: "trakt.json", error: { code } });
+  });
+
+  it("accepts a BOM and leading whitespace, and refuses more than 10,000 entries with the count", () => {
+    expect(ok(analyzeImportFile("w.json", `\uFEFF \n${JSON.stringify([{ listed_at: "2023-05-06T10:00:00.000Z", movie: heat }])}`, TODAY)).rows).toHaveLength(1);
+    const many = Array.from({ length: MAX_IMPORT_ROWS + 1 }, () => ({ movie: heat }));
+    expect(trakt("big.json", many)).toMatchObject({ ok: false, error: { code: "tooManyEntries", values: { rows: MAX_IMPORT_ROWS + 1 } } });
+    expect(ok(trakt("max.json", many.slice(1))).rows.at(-1)?.row).toBe(MAX_IMPORT_ROWS + 1);
+  });
+
+  it("a watched row is covered by a ratings row with the same TMDB id and media type, not by the other type", () => {
+    const row = (n: number, mediaType: "movie" | "tv", rating?: number): FileRow => ({
+      row: n, title: "", year: "", imdbId: "", send: { row: n, tmdbId: 949, mediaType, ...(rating && { rating }) },
+    });
+    const { batches, covered } = importBatches([
+      { target: "ratings", rows: [row(2, "movie", 8)] },
+      { target: "watched", rows: [row(2, "movie"), row(3, "tv")] },
+    ]);
+    expect(covered).toEqual(new Map([["1:2", "0:2"]]));
+    expect(batches.map((b) => b.rows)).toEqual([[row(2, "movie", 8).send], [row(3, "tv").send]]);
+  });
+});
