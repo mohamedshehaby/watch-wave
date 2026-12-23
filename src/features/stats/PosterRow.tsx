@@ -22,7 +22,7 @@ export default function PosterRow({ items }: { items: PosterItem[] }) {
         const src = posterUrl(item.posterPath, "w342");
         return (
           <li key={item.key}>
-            <Link
+            <Link prefetch={false}
               href={item.href}
               className="flex flex-col gap-1 rounded-[10px] transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >

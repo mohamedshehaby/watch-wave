@@ -40,7 +40,7 @@ function Section({ title, episodes }: { title: string; episodes: UpcomingEpisode
               const src = posterUrl(e.posterPath, "w92");
               return (
                 <li key={watchedKey(e.showId, e.seasonNumber, e.episodeNumber)}>
-                  <Link
+                  <Link prefetch={false}
                     href={paths.episode(e.showId, e.seasonNumber, e.episodeNumber)}
                     className="flex items-center gap-4 rounded-[14px] bg-surface-secondary/40 p-2 pe-4 text-foreground transition hover:bg-surface-secondary"
                   >

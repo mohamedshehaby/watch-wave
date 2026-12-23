@@ -101,7 +101,7 @@ function PickCard({ titles, empty }: { titles: PickTitle[]; empty: React.ReactNo
             <FaShuffle aria-hidden />
             {t("another")}
           </button>
-          <Link className="button button--tertiary" href={mediaHref(current)}>
+          <Link prefetch={false} className="button button--tertiary" href={mediaHref(current)}>
             {t("details")}
           </Link>
           {/* StatusControls is styled for a hero picture (translucent black, white icon). On the light card that is a

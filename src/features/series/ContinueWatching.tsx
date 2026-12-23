@@ -71,7 +71,7 @@ async function ContinueWatching() {
           const src = posterUrl(show.posterPath, "w342");
           return (
             <li key={show.id} className="shrink-0">
-              <Link
+              <Link prefetch={false}
                 href={paths.episode(show.id, next.seasonNumber, next.episodeNumber)}
                 className="group relative flex w-[160px] shrink-0 flex-col gap-2 text-foreground"
               >

@@ -44,7 +44,7 @@ function Entry({ entry, shows }: { entry: HistoryEntry; shows: ShowNames | null 
       {isTitle ? (
         <div className="flex min-w-0 flex-1 flex-col items-start">
           {/* The stored title can be in the other language (saved from the other site): it sets its own direction. */}
-          <Link
+          <Link prefetch={false}
             href={entryHref(entry)}
             dir="auto"
             className="max-w-full truncate font-medium text-ink underline-offset-4 hover:underline"
@@ -55,7 +55,7 @@ function Entry({ entry, shows }: { entry: HistoryEntry; shows: ShowNames | null 
         </div>
       ) : (
         // The episode label is part of the link's name, so two rows of one show are told apart.
-        <Link href={entryHref(entry)} className="group flex min-w-0 flex-1 flex-col items-start">
+        <Link prefetch={false} href={entryHref(entry)} className="group flex min-w-0 flex-1 flex-col items-start">
           {shows ? (
             <span dir="auto" className="max-w-full truncate font-medium text-ink underline-offset-4 group-hover:underline">
               {/* null: the lookup failed. Absent: past the page's lookup cap, its name was never asked for. */}

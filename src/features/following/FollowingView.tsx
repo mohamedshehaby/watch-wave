@@ -74,7 +74,7 @@ async function FollowingView() {
                       <Avatar.Fallback>{initials(person.name)}</Avatar.Fallback>
                     </Avatar>
                     <div className="flex min-w-0 flex-1 flex-col">
-                      <Link
+                      <Link prefetch={false}
                         href={paths.person(person.personId)}
                         dir="auto"
                         className="truncate text-sm font-medium text-ink/90 underline-offset-4 hover:underline"

@@ -34,7 +34,7 @@ function KeyCrew({ crew }: { crew: CrewMember[] }) {
           </span>
           {group.members.map((member, index) => (
             <span key={`${member.id}-${member.job}`} className="text-ink/80">
-              <Link
+              <Link prefetch={false}
                 href={paths.person(member.id)}
                 className="underline-offset-4 transition-colors hover:text-ink hover:underline"
               >

@@ -63,7 +63,7 @@ function Section({ title, items }: { title: string; items: FeedItem[] }) {
               const movie = item.mediaType === "movie";
               return (
                 <li key={`${item.mediaType}:${item.id}`}>
-                  <Link
+                  <Link prefetch={false}
                     href={movie ? paths.movieDetails(item.id) : paths.seriesDetails(item.id)}
                     className="flex items-center gap-4 rounded-[14px] bg-surface-secondary/40 p-2 pe-4 text-foreground transition hover:bg-surface-secondary"
                   >

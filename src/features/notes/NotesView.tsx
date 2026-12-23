@@ -28,7 +28,7 @@ function NoteItem({ note }: { note: NoteRow }) {
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2 wrap-anywhere">
         <div className="flex flex-col">
-          <Link
+          <Link prefetch={false}
             href={note.mediaType === "movie" ? paths.movieDetails(note.tmdbId) : paths.seriesDetails(note.tmdbId)}
             className="self-start font-medium text-ink underline-offset-4 hover:underline"
             dir="auto"

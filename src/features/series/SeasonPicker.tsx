@@ -34,7 +34,7 @@ function SeasonPicker({
 
           return (
             <li key={season.id} className="shrink-0">
-              <Link
+              <Link prefetch={false}
                 href={paths.season(seriesId, season.seasonNumber)}
                 className="group flex w-[160px] shrink-0 flex-col gap-2 text-foreground"
               >
