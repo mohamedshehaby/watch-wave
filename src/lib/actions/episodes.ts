@@ -2,23 +2,46 @@
 
 import { z } from "zod";
 import { currentUserId } from "@/lib/auth/currentUserId";
+import { logFailure } from "@/lib/authEmails";
+import { allowEpisodeWrite } from "@/lib/authTokens";
 import db from "@/lib/db";
+import { INT4_MAX } from "@/lib/librarySchemas";
 import type { Unauthenticated } from "@/lib/types";
 
-const id = z.number().int().min(1);
+const MAX_EPISODE_NUMBER = 10_000;
+
+const id = z.number().int().min(1).max(INT4_MAX);
+// TMDB numbers some seasons by year (2024) and a daily show's episodes run into the thousands; nothing real is past this.
+const number = z.number().int().min(1).max(MAX_EPISODE_NUMBER);
 const episodeSchema = z.object({
   showId: id,
-  seasonNumber: id,
-  episodeNumber: id,
+  seasonNumber: number,
+  episodeNumber: number,
   watched: z.boolean(),
 });
 const seasonSchema = z.object({
   showId: id,
-  seasonNumber: id,
-  episodeNumbers: z.array(id).max(500),
+  seasonNumber: number,
+  episodeNumbers: z.array(number).max(500),
   watched: z.boolean(),
 });
 const unauthenticated: Unauthenticated = { error: "unauthenticated" };
+
+/**
+ * Only a write that adds rows is counted (un-ticking deletes, so it can always be done). Past the hourly
+ * limit, or when the throttle itself fails, this throws: the client's existing failure path rolls the tick
+ * back and shows the save-failed toast, so nothing looks saved that was not.
+ */
+async function countAdd(userId: string): Promise<void> {
+  let allowed: boolean;
+  try {
+    allowed = await allowEpisodeWrite(userId);
+  } catch (err) {
+    logFailure("episode write throttle", err);
+    throw new Error("episode write failed");
+  }
+  if (!allowed) throw new Error("episode write refused");
+}
 
 export async function setEpisodeWatched(input: {
   showId: number;
@@ -31,6 +54,7 @@ export async function setEpisodeWatched(input: {
   if (!userId) return unauthenticated;
 
   if (watched) {
+    await countAdd(userId);
     await db.episodeWatch.createMany({
       data: [{ userId, ...key, watchedAt: new Date() }],
       skipDuplicates: true,
@@ -58,6 +82,7 @@ export async function setSeasonWatched(input: {
     return { count };
   }
 
+  await countAdd(userId);
   // One shared timestamp; bumping already-watched rows to it makes the tie rule in
   // getLastWatchedPerShow pick the season's last episode.
   const watchedAt = new Date();

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
 import { RATED_SORTS, parseLibraryFind, type LibraryFind, type LibrarySort } from "@/lib/libraryFind";
-import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
+import { INT4_MAX, posterPathSchema, takeSchema, titleSchema } from "@/lib/librarySchemas";
 import { findWhere, rowsByTitle } from "@/lib/queries/libraryRows";
 import type { LibraryMedia, MediaType, Unauthenticated } from "@/lib/types";
 import { Prisma, type Rating } from "@prisma/client";
@@ -22,7 +22,7 @@ const RATING_ORDER = {
 
 const setRatingSchema = z.object({
   mediaType: z.enum(["movie", "tv"]),
-  tmdbId: z.number().int().positive(),
+  tmdbId: z.number().int().positive().max(INT4_MAX),
   title: titleSchema,
   posterPath: posterPathSchema,
   value: z.number().int().min(1).max(10).nullable(),
@@ -52,11 +52,14 @@ export async function setRating(
   return { value };
 }
 
+const ratingKeySchema = setRatingSchema.pick({ mediaType: true, tmdbId: true });
+
 export async function getRating(mediaType: MediaType, tmdbId: number): Promise<number | null> {
+  const key = ratingKeySchema.parse({ mediaType, tmdbId });
   const userId = await currentUserId();
   if (!userId) return null;
   const row = await db.rating.findUnique({
-    where: { userId_mediaType_tmdbId: { userId, mediaType, tmdbId } },
+    where: { userId_mediaType_tmdbId: { userId, ...key } },
     select: { value: true },
   });
   return row?.value ?? null;
@@ -95,12 +98,13 @@ export async function getRatingMap(): Promise<Record<string, number>> {
 
 /** The newest `take` ratings of at least 8: all the home page's "Because you liked" seed picker reads. */
 export async function getRatingSeeds(take: number) {
+  const safeTake = takeSchema.parse(take);
   const userId = await currentUserId();
   if (!userId) return [];
   return db.rating.findMany({
     where: { userId, value: { gte: 8 } },
     orderBy: { updatedAt: "desc" },
-    take,
+    take: safeTake,
     select: { mediaType: true, tmdbId: true, title: true, value: true },
   });
 }

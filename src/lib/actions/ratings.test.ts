@@ -123,6 +123,22 @@ describe("getRating", () => {
     mockFindUnique.mockResolvedValue(null);
     await expect(getRating("movie", 969681)).resolves.toBeNull();
   });
+
+  it.each([
+    ["person", 1],
+    ["movie", "1"],
+    ["movie", 0],
+    ["movie", 1.5],
+    ["movie", 2147483648],
+    [{ not: "x" }, 1],
+    ["movie", { gt: 0 }],
+  ])("refuses (%j, %j) before the session and the database", async (mediaType, tmdbId) => {
+    mockFindUnique.mockClear();
+    mockCurrentUserId.mockClear();
+    await expect(getRating(mediaType as never, tmdbId as never)).rejects.toThrow();
+    expect(mockCurrentUserId).not.toHaveBeenCalled();
+    expect(mockFindUnique).not.toHaveBeenCalled();
+  });
 });
 
 describe("getRatingsPage", () => {
@@ -197,5 +213,19 @@ describe("getRatingSeeds", () => {
       take: 2,
       select: { mediaType: true, tmdbId: true, title: true, value: true },
     });
+  });
+});
+
+describe("getRatingSeeds(take) from a client", () => {
+  it.each([-1, 0, 1.5, "2", null, 2147483648])("refuses %j before the database", async (take) => {
+    mockFindMany.mockClear();
+    await expect(getRatingSeeds(take as never)).rejects.toThrow();
+    expect(mockFindMany).not.toHaveBeenCalled();
+  });
+
+  it("passes a valid take through", async () => {
+    mockFindMany.mockResolvedValue([]);
+    await getRatingSeeds(2);
+    expect(mockFindMany).toHaveBeenLastCalledWith(expect.objectContaining({ take: 2 }));
   });
 });

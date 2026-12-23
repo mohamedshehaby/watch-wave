@@ -4,7 +4,7 @@ import { z } from "zod";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
 import { parseLibraryFind, type LibraryFind } from "@/lib/libraryFind";
-import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
+import { posterPathSchema, takeSchema, titleSchema } from "@/lib/librarySchemas";
 import { findWhere, rowsByTitle } from "@/lib/queries/libraryRows";
 import { Prisma, type Favorite } from "@prisma/client";
 
@@ -66,16 +66,17 @@ export async function toggleFavorite(input: ToggleFavoriteInput): Promise<Toggle
 
 /** Every favorite `find` matches, newest first by default; `take` only bounds the home page's read. */
 export async function getFavorites(take?: number, find: LibraryFind = {}): Promise<Favorite[]> {
+  const safeTake = takeSchema.optional().parse(take);
   const safeFind = parseLibraryFind(find);
   const userId = await currentUserId();
   if (!userId) return [];
   if (safeFind.sort === "title") {
-    return rowsByTitle<Favorite>(Prisma.sql`"Favorite" WHERE "userId" = ${userId}`, safeFind, { take });
+    return rowsByTitle<Favorite>(Prisma.sql`"Favorite" WHERE "userId" = ${userId}`, safeFind, { take: safeTake });
   }
   return db.favorite.findMany({
     where: { userId, ...findWhere(safeFind) },
     orderBy: safeFind.sort === "oldest" ? [{ createdAt: "asc" }, { id: "asc" }] : { createdAt: "desc" },
-    take,
+    take: safeTake,
   });
 }
 
