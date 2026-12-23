@@ -12,12 +12,16 @@ interface BillboardProps {
   href?: string;
   /** The page's own hero passes "h1"; a slide's title stays a paragraph. */
   titleAs?: "h1" | "p";
+  /** The page's first picture (a detail hero, the carousel's first slide): preloaded, not lazy. */
+  priority?: boolean;
 }
 
 const OVERVIEW_MAX = 200;
 
-function Billboard({ media, className, href, titleAs: Title = "p" }: BillboardProps) {
-  const src = backdropUrl(media.backdropPath);
+function Billboard({ media, className, href, titleAs: Title = "p", priority = false }: BillboardProps) {
+  // w1280, not TMDB's original (often 3840 wide): images are unoptimized, so this is the file every
+  // screen downloads. ponytail: one size for all; a <picture> with w780 for phones if it matters.
+  const src = backdropUrl(media.backdropPath, "w1280");
 
   return (
     <div
@@ -35,6 +39,7 @@ function Billboard({ media, className, href, titleAs: Title = "p" }: BillboardPr
           className="object-cover brightness-75 "
           src={src}
           alt={media.title}
+          {...(priority ? { preload: true, fetchPriority: "high" as const } : { loading: "lazy" as const })}
         />
       )}
 

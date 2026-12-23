@@ -112,7 +112,7 @@ async function MovieDetailsView({ id }: { id: string }) {
     <div className="flex flex-col gap-8 ">
       <RecordRecentlyViewed media={movie} />
       <div className="relative">
-        <Billboard media={movie} titleAs="h1" className="h-[80dvh] " />
+        <Billboard media={movie} titleAs="h1" priority className="h-[80dvh] " />
         <HeroLibraryControls
           mediaType="movie"
           tmdbId={movie.id}

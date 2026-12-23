@@ -4,8 +4,16 @@ import Billboard from "@/components/Billboard";
 import type { MediaSummary } from "@/lib/types";
 
 vi.mock("next/image", () => ({
-  // eslint-disable-next-line @next/next/no-img-element
-  default: (props: Record<string, unknown>) => <img alt={String(props.alt)} src={String(props.src)} />,
+  default: (props: Record<string, unknown>) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      alt={String(props.alt)}
+      src={String(props.src)}
+      loading={props.loading as "lazy" | undefined}
+      data-preload={String(props.preload ?? false)}
+      data-fetch-priority={String(props.fetchPriority ?? "")}
+    />
+  ),
 }));
 
 const media: MediaSummary = {
@@ -36,5 +44,21 @@ describe("Billboard", () => {
     expect(screen.queryByText("...")).not.toBeInTheDocument();
     rerender(<Billboard media={{ ...media, overview: "x".repeat(201) }} />);
     expect(screen.getByText("x".repeat(200) + "...")).toBeInTheDocument();
+  });
+
+  it("asks TMDB for a 1280px backdrop, lazily, and never for the original", () => {
+    render(<Billboard media={media} />);
+    const image = screen.getByRole("img", { name: "Test Movie" });
+    expect(image).toHaveAttribute("src", "https://image.tmdb.org/t/p/w1280/back.jpg");
+    expect(image).toHaveAttribute("loading", "lazy");
+    expect(image).toHaveAttribute("data-preload", "false");
+  });
+
+  it("preloads the picture at high priority when it is the page's first", () => {
+    render(<Billboard media={media} priority />);
+    const image = screen.getByRole("img", { name: "Test Movie" });
+    expect(image).toHaveAttribute("data-preload", "true");
+    expect(image).toHaveAttribute("data-fetch-priority", "high");
+    expect(image).not.toHaveAttribute("loading");
   });
 });
