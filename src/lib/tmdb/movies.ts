@@ -44,6 +44,7 @@ export function mapMovieDetails(raw: RawMovieDetails): MovieDetails {
     backdropPath: raw.backdrop_path,
     releaseDate: raw.release_date ?? "",
     rating: raw.vote_average,
+    voteCount: raw.vote_count ?? 0,
     genres: raw.genres.map((g) => g.name),
     originalTitle: raw.original_title,
     homepage: raw.homepage,

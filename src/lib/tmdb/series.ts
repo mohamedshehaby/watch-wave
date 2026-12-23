@@ -52,6 +52,7 @@ export function mapTvShowDetails(raw: RawTvDetailsWithCredits): TvShowDetails {
     backdropPath: raw.backdrop_path,
     releaseDate: raw.first_air_date ?? "",
     rating: raw.vote_average,
+    voteCount: raw.vote_count ?? 0,
     genres: raw.genres.map((g) => g.name),
     originalTitle: raw.original_name,
     homepage: raw.homepage,

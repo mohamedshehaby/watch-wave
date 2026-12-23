@@ -17,6 +17,8 @@ export interface Season {
 
 export interface TvShowDetails extends TvShowSummary {
   originalTitle: string;
+  /** How many TMDB votes `rating` averages; optional so hand-built details in tests need not carry it. */
+  voteCount?: number;
   homepage: string | null;
   productionCompanies: ProductionCompany[];
   seasons: Season[];

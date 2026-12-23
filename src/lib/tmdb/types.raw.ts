@@ -43,6 +43,7 @@ export interface RawProductionCompany {
 }
 
 export interface RawMovieDetails extends Omit<RawMovieSummary, "genre_ids"> {
+  vote_count?: number;
   genres: RawGenre[];
   original_title: string;
   homepage: string | null;
@@ -63,6 +64,7 @@ export interface RawSeason {
 }
 
 export interface RawTvDetails extends Omit<RawTvSummary, "genre_ids"> {
+  vote_count?: number;
   genres: RawGenre[];
   original_name: string;
   homepage: string | null;

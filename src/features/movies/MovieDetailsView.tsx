@@ -31,6 +31,7 @@ import { getMovieCertification } from "@/lib/tmdb/certifications";
 import { getMovieExternalIds } from "@/lib/tmdb/externalIds";
 import { getMovieImages } from "@/lib/tmdb/gallery";
 import { getMovieKeywords } from "@/lib/tmdb/keywords";
+import { MovieJsonLd } from "@/features/common/JsonLd";
 
 async function MovieVideos({ id }: { id: string }) {
   return <VideoGrid videos={await getMovieVideos(id)} />;
@@ -187,6 +188,7 @@ async function MovieDetailsView({ id }: { id: string }) {
           </Suspense>
         )}
       </Container>
+      <MovieJsonLd movie={movie} />
     </div>
   );
 }
