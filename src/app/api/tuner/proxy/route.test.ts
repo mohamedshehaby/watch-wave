@@ -4,15 +4,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PinnedFetch } from "@/lib/tunerFetch";
 
 // The relay no longer calls fetch(): its transport is `pinnedFetch`, which these tests stand in for.
-const { mockCurrentUserId, upstream } = vi.hoisted(() => ({
+const { mockCurrentUserId, mockLease, upstream } = vi.hoisted(() => ({
   mockCurrentUserId: vi.fn(),
+  mockLease: vi.fn(),
   upstream: vi.fn<PinnedFetch>(),
 }));
 vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: mockCurrentUserId }));
+vi.mock("@/lib/authTokens", () => ({ allowTunerLease: mockLease }));
 vi.mock("@/lib/tunerFetch", () => ({ pinnedFetch: upstream }));
 
 import { GET as proxy } from "@/app/api/tuner/proxy/route";
 import { GET as session } from "@/app/api/tuner/session/route";
+import { TUNER_LIMITS, resetTunerLimits } from "@/lib/tunerLimits";
 
 const SECURITY = {
   "content-security-policy": "sandbox; default-src 'none'",
@@ -26,6 +29,8 @@ const req = (target: string | null, headers: Record<string, string> = {}, extra 
 
 beforeEach(() => {
   vi.stubEnv("TUNER_PROXY", "1");
+  resetTunerLimits();
+  mockLease.mockResolvedValue(true);
   mockCurrentUserId.mockResolvedValue("user1");
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -170,5 +175,82 @@ describe("GET /api/tuner/proxy", () => {
     expect(Object.fromEntries(res.headers)).toMatchObject(SECURITY);
     expect(console.warn).toHaveBeenCalledWith("/api/tuner/proxy failed", { name: "TypeError", code: "ECONNREFUSED" });
     expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toMatch(/password|93\.184/);
+  });
+
+  describe("limits", () => {
+    const real = { ...TUNER_LIMITS };
+    const shrink = (limits: Partial<typeof real>) => Object.assign(TUNER_LIMITS, limits);
+    afterEach(() => void Object.assign(TUNER_LIMITS, real));
+
+    const refused = async (res: Response, retryAfter: string) => {
+      expect(res.status).toBe(429);
+      expect(await res.json()).toEqual({ error: "rateLimited" });
+      expect(res.headers.get("retry-after")).toBe(retryAfter);
+      expect(Object.fromEntries(res.headers)).toMatchObject(SECURITY);
+    };
+
+    it("is 429 with Retry-After when the lease is refused, before the url is read or fetched", async () => {
+      mockLease.mockResolvedValue(false);
+      await refused(await proxy(req("not a url")), String(TUNER_LIMITS.blockSeconds));
+      // The refusal is remembered: the next request asks the database nothing.
+      await refused(await proxy(req("https://93.184.216.34/a")), String(TUNER_LIMITS.blockSeconds));
+      expect(mockLease).toHaveBeenCalledTimes(1);
+      expect(mockLease).toHaveBeenCalledWith("user1");
+      expect(upstream).not.toHaveBeenCalled();
+    });
+
+    it("is not reached signed out or cross-site", async () => {
+      mockCurrentUserId.mockResolvedValue(null);
+      expect((await proxy(req("https://93.184.216.34/a"))).status).toBe(401);
+      expect((await proxy(req("https://93.184.216.34/a", { "sec-fetch-site": "cross-site" }))).status).toBe(403);
+      expect(mockLease).not.toHaveBeenCalled();
+    });
+
+    it("fails closed when the throttle throws, logging name and code only", async () => {
+      mockLease.mockRejectedValue(Object.assign(new Error("db down at postgres://u:p@host"), { code: "P1001" }));
+      await refused(await proxy(req("https://93.184.216.34/a")), String(TUNER_LIMITS.blockSeconds));
+      expect(upstream).not.toHaveBeenCalled();
+      expect(console.warn).toHaveBeenCalledWith("/api/tuner/proxy throttle failed", { name: "Error", code: "P1001" });
+      expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toMatch(/postgres|93\.184/);
+    });
+
+    it("asks the database once per lease, not per request, and refuses past the burst", async () => {
+      upstream.mockImplementation(async () => new Response("x"));
+      vi.useFakeTimers({ now: Date.now() }); // a frozen clock: the bucket does not refill mid-test
+      try {
+        for (let i = 0; i < TUNER_LIMITS.lease * 2; i++) expect((await proxy(req("https://93.184.216.34/a"))).status).toBe(200);
+        expect(mockLease).toHaveBeenCalledTimes(2);
+        for (let i = TUNER_LIMITS.lease * 2; i < TUNER_LIMITS.burst; i++) await proxy(req("https://93.184.216.34/a"));
+        await refused(await proxy(req("https://93.184.216.34/a")), "1");
+        expect(upstream).toHaveBeenCalledTimes(TUNER_LIMITS.burst);
+        expect(mockLease).toHaveBeenCalledTimes(TUNER_LIMITS.burst / TUNER_LIMITS.lease);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("cuts a response past the byte cap and stops reading the upstream", async () => {
+      shrink({ responseBytes: 10 });
+      const cancel = vi.fn();
+      let sent = 0;
+      const endless = new ReadableStream<Uint8Array>({ pull: (c) => (sent++, c.enqueue(new Uint8Array(6))), cancel });
+      upstream.mockResolvedValueOnce(new Response(endless, { headers: { "content-type": "video/mp2t" } }));
+      const res = await proxy(req("https://93.184.216.34/live.ts"));
+      expect(res.status).toBe(200);
+      const reader = res.body!.getReader();
+      expect((await reader.read()).value).toHaveLength(6);
+      await expect(reader.read()).rejects.toThrow("tuner relay byte cap");
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(sent).toBeLessThan(5);
+    });
+
+    it("streams an oversized mpegurl body through instead of holding it in memory", async () => {
+      shrink({ manifestBytes: 8 });
+      const list = "#EXTM3U\n#EXT-X-FAKE\n#EXTINF:-1,Channel\nhttp://93.184.216.34/ch1\n";
+      upstream.mockResolvedValueOnce(new Response(list, { headers: { "content-type": "audio/x-mpegurl", "content-length": String(list.length) } }));
+      const res = await proxy(req("https://93.184.216.34/get.php"));
+      expect(res.headers.get("content-length")).toBe(String(list.length));
+      expect(await res.text()).toBe(list); // not rewritten
+    });
   });
 });
