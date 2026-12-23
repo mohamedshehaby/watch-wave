@@ -11,6 +11,7 @@
     "description": "A user-friendly platform where movie and TV show enthusiasts can easily access information about their favorite entertainment content."
   },
   "nav": {
+    "label": "Main",
     "trending": "Trending",
     "movies": "Movies",
     "series": "Tv Shows",
@@ -32,6 +33,7 @@
   },
   "userMenu": {
     "label": "Profile Actions",
+    "trigger": "Account menu for {name}",
     "signedInAs": "Signed in as",
     "signedInAsEmail": "Signed in as {email}",
     "userFallback": "User",
