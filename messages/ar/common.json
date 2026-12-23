@@ -34,9 +34,9 @@
   },
   "userMenu": {
     "label": "خيارات الحساب",
-    "trigger": "قائمة حساب ⁨{name}⁩",
+    "trigger": "قائمة حساب \u2068{name}\u2069",
     "signedInAs": "مسجّل الدخول بحساب",
-    "signedInAsEmail": "مسجّل الدخول بحساب ⁨{email}⁩",
+    "signedInAsEmail": "مسجّل الدخول بحساب \u2068{email}\u2069",
     "userFallback": "مستخدم",
     "account": "الحساب",
     "favorites": "المفضّلة",
@@ -103,7 +103,7 @@
     "activePage": "الصفحة {page}، الصفحة الحالية"
   },
   "card": {
-    "onYourServices": "على خدماتك: ⁨{names}⁩",
+    "onYourServices": "على خدماتك: \u2068{names}\u2069",
     "yourRating": "تقييمك: {value} من 10",
     "watched": "تمّت المشاهدة",
     "watchlist": "في قائمة المشاهدة"
