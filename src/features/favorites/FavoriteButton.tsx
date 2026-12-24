@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "@/i18n/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -7,8 +8,11 @@ import { FaHeart, FaRegHeart } from "react-icons/fa6";
 import { cn } from "@/lib/utils";
 import { toggleFavorite } from "@/lib/actions/favorites";
 import { useSaveFailedToast } from "@/features/common/saveFailedToast";
-import AuthModal from "@/features/auth/AuthModal";
 import type { MediaType } from "@/lib/types";
+
+// Every card has a heart, and the sign-in form (four forms and their validation) is needed only after a
+// signed-out click: its code is fetched then, not with the page.
+const AuthModal = dynamic(() => import("@/features/auth/AuthModal"), { ssr: false });
 
 interface FavoriteButtonProps {
   mediaType: MediaType;
@@ -47,6 +51,8 @@ function FavoriteButton({
     setIsFavorite(initialIsFavorite);
   }
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  // Mounted on first need and kept, so closing it animates and hands focus back as before.
+  const [wantsAuthModal, setWantsAuthModal] = useState(false);
 
   const { mutate, isPending } = useMutation({
     mutationKey: ["favorites"],
@@ -61,6 +67,7 @@ function FavoriteButton({
     onSuccess: (result, _vars, context) => {
       if ("error" in result) {
         setIsFavorite(context.previous);
+        setWantsAuthModal(true);
         setIsAuthModalOpen(true);
         return;
       }
@@ -93,7 +100,7 @@ function FavoriteButton({
       >
         {isFavorite ? <FaHeart className="text-accent" /> : <FaRegHeart />}
       </button>
-      <AuthModal isOpen={isAuthModalOpen} onOpenChange={setIsAuthModalOpen} />
+      {wantsAuthModal && <AuthModal isOpen={isAuthModalOpen} onOpenChange={setIsAuthModalOpen} />}
     </>
   );
 }
