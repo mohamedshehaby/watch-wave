@@ -33,7 +33,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-import { getFavorites, isFavorite, toggleFavorite } from "@/lib/actions/favorites";
+import { getFavorites, toggleFavorite } from "@/lib/actions/favorites";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -202,26 +202,3 @@ describe("getFavorites(take)", () => {
   });
 });
 
-describe("isFavorite", () => {
-  it("is false signed out, without touching the db", async () => {
-    mockGetServerSession.mockResolvedValue(null);
-    expect(await isFavorite("movie", 969681)).toBe(false);
-    expect(mockCountFavorite).not.toHaveBeenCalled();
-  });
-
-  it("counts only the signed-in user's row for that title", async () => {
-    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
-    mockFindUniqueUser.mockResolvedValue({ id: "user1" });
-    mockCountFavorite.mockResolvedValue(1);
-    expect(await isFavorite("tv", 51025)).toBe(true);
-    expect(mockCountFavorite).toHaveBeenCalledWith({ where: { userId: "user1", mediaType: "tv", tmdbId: 51025 } });
-    mockCountFavorite.mockResolvedValue(0);
-    expect(await isFavorite("tv", 51025)).toBe(false);
-  });
-
-  it("refuses a malformed title before reading the session", async () => {
-    await expect(isFavorite("person" as "tv", 1)).rejects.toThrow();
-    await expect(isFavorite("tv", 1.5)).rejects.toThrow();
-    expect(mockGetServerSession).not.toHaveBeenCalled();
-  });
-});

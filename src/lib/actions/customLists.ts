@@ -13,13 +13,12 @@ import {
   listIdSchema,
   listNameKey,
   listNameSchema,
-  type ListForTitle,
   type ListSummary,
 } from "@/lib/customLists";
 import { parseLibraryFind, type LibraryFind } from "@/lib/libraryFind";
 import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
 import { findWhere, rowsByTitle } from "@/lib/queries/libraryRows";
-import type { LibraryMedia, MediaType, Unauthenticated } from "@/lib/types";
+import type { LibraryMedia, Unauthenticated } from "@/lib/types";
 
 const mediaTypeSchema = z.enum(["movie", "tv"]);
 const tmdbIdSchema = z.number().int().positive();
@@ -156,26 +155,6 @@ export async function setListSharing(input: {
   });
   const list = await db.customList.findFirst({ where, select: { shareToken: true } });
   return list ? { token: list.shareToken } : { error: "notFound" };
-}
-
-export async function getListsForTitle(mediaType: MediaType, tmdbId: number): Promise<ListForTitle[]> {
-  const type = mediaTypeSchema.parse(mediaType);
-  const id = tmdbIdSchema.parse(tmdbId);
-  const userId = await currentUserId();
-  if (!userId) return [];
-
-  // Creation order, so toggling never reorders the checklist under the pointer.
-  const rows = await db.customList.findMany({
-    where: { userId },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    select: {
-      id: true,
-      name: true,
-      _count: { select: { items: true } },
-      items: { where: { mediaType: type, tmdbId: id }, select: { id: true }, take: 1 },
-    },
-  });
-  return rows.map((r) => ({ id: r.id, name: r.name, itemCount: r._count.items, hasTitle: r.items.length > 0 }));
 }
 
 export async function getLists(): Promise<ListSummary[]> {

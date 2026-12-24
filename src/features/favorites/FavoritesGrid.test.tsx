@@ -10,7 +10,7 @@ vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: (props: Record<string, unknown>) => <img alt={String(props.alt)} src={String(props.src)} />,
 }));
-vi.mock("@/lib/actions/favorites", () => ({ toggleFavorite: vi.fn(), isFavorite: vi.fn() }));
+vi.mock("@/lib/actions/favorites", () => ({ toggleFavorite: vi.fn() }));
 vi.mock("@/features/auth/AuthModal", () => ({ default: () => null }));
 
 const getMovieDetails = vi.fn();

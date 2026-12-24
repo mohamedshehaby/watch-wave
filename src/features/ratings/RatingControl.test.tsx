@@ -4,14 +4,21 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import RatingControl from "@/features/ratings/RatingControl";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { getRating, setRating } from "@/lib/actions/ratings";
+import { setRating } from "@/lib/actions/ratings";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
 const saveFailedToast = vi.hoisted(() => vi.fn());
 vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => saveFailedToast }));
-vi.mock("@/lib/actions/ratings", () => ({ getRating: vi.fn(), setRating: vi.fn() }));
+// The control reads its part of the page's one shared read (features/library/titleState.ts).
+const getRating = vi.hoisted(() => vi.fn());
+vi.mock("@/features/library/titleState", () => ({
+  loadTitleState: async (_client: unknown, mediaType: string, tmdbId: number) => ({
+    rating: await getRating(mediaType, tmdbId),
+  }),
+}));
+vi.mock("@/lib/actions/ratings", () => ({ setRating: vi.fn() }));
 
 // HeroUI v3's Popover renders through React Aria's overlay portal, which needs
 // window.matchMedia and ResizeObserver, which jsdom lacks. This stand-in

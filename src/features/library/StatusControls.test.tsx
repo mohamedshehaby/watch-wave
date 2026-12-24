@@ -3,12 +3,19 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import StatusControls from "./StatusControls";
-import { getWatchStatus, setWatchStatus } from "@/lib/actions/watchStatus";
+import { setWatchStatus } from "@/lib/actions/watchStatus";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
-vi.mock("@/lib/actions/watchStatus", () => ({ getWatchStatus: vi.fn(), setWatchStatus: vi.fn() }));
+// The control reads its part of the page's one shared read (features/library/titleState.ts).
+const getWatchStatus = vi.hoisted(() => vi.fn());
+vi.mock("@/features/library/titleState", () => ({
+  loadTitleState: async (_client: unknown, mediaType: string, tmdbId: number) => ({
+    status: await getWatchStatus(mediaType, tmdbId),
+  }),
+}));
+vi.mock("@/lib/actions/watchStatus", () => ({ setWatchStatus: vi.fn() }));
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
 const saveFailedToast = vi.hoisted(() => vi.fn());
 vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => saveFailedToast }));

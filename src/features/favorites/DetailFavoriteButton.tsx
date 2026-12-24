@@ -3,7 +3,7 @@ import React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import FavoriteButton from "@/features/favorites/FavoriteButton";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { isFavorite } from "@/lib/actions/favorites";
+import { loadTitleState } from "@/features/library/titleState";
 import type { MediaType } from "@/lib/types";
 
 interface DetailFavoriteButtonProps {
@@ -23,7 +23,8 @@ function DetailFavoriteButton(props: DetailFavoriteButtonProps) {
   const queryKey = ["favorite", user?.id, props.mediaType, props.tmdbId];
   const { data } = useQuery({
     queryKey,
-    queryFn: () => isFavorite(props.mediaType, props.tmdbId),
+    queryFn: async () =>
+      (await loadTitleState(queryClient, props.mediaType, props.tmdbId, user?.id ?? ""))?.favorite ?? false,
     enabled: Boolean(user),
   });
   // A disabled query still returns cached data: nothing of a signed-out visitor's is known.

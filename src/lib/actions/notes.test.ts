@@ -7,7 +7,7 @@ const m = vi.hoisted(() => ({
 vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: m.currentUserId }));
 vi.mock("@/lib/db", () => ({ default: { titleNote: m.note } }));
 
-import { getNote, getNotesPage, setNote } from "@/lib/actions/notes";
+import { getNotesPage, setNote } from "@/lib/actions/notes";
 
 const media = { mediaType: "movie", tmdbId: 603, title: "The Matrix", posterPath: "/p.jpg" } as const;
 const key = { userId_mediaType_tmdbId: { userId: "user1", mediaType: "movie", tmdbId: 603 } };
@@ -23,23 +23,20 @@ beforeEach(() => {
 });
 
 describe("signed out", () => {
-  it("the mutation and the note read answer unauthenticated and the page is empty, without touching the db", async () => {
+  it("the mutation answers unauthenticated and the page is empty, without touching the db", async () => {
     m.currentUserId.mockResolvedValue(null);
     await expect(setNote({ ...media, expectedUserId: "user1", body: "hi" })).resolves.toEqual({ error: "unauthenticated" });
     await expect(setNote({ ...media, expectedUserId: "user1", body: "" })).resolves.toEqual({ error: "unauthenticated" });
-    // Not "no note": the page would offer to write over the one the user has.
-    await expect(getNote("movie", 603, "user1")).resolves.toEqual({ error: "unauthenticated" });
     await expect(getNotesPage(1, "x")).resolves.toEqual({ items: [], total: 0, pageSize: 20 });
     untouched();
   });
 });
 
 describe("signed in as someone else than the editor was opened as", () => {
-  it("neither saves, deletes nor reads, whatever id the client sends", async () => {
+  it("neither saves nor deletes, whatever id the client sends", async () => {
     m.currentUserId.mockResolvedValue("user2");
     await expect(setNote({ ...media, expectedUserId: "user1", body: "private to user1" })).resolves.toEqual({ error: "unauthenticated" });
     await expect(setNote({ ...media, expectedUserId: "user1", body: "" })).resolves.toEqual({ error: "unauthenticated" });
-    await expect(getNote("movie", 603, "user1")).resolves.toEqual({ error: "unauthenticated" });
     untouched();
   });
 });
@@ -87,20 +84,6 @@ describe("setNote", () => {
   ])("throws on %j before reading the session", async (bad) => {
     await expect(setNote({ ...media, expectedUserId: "user1", body: "x", ...bad } as never)).rejects.toThrow();
     expect(m.currentUserId).not.toHaveBeenCalled();
-  });
-});
-
-describe("getNote", () => {
-  it("reads only the user's own text", async () => {
-    m.note.findUnique.mockResolvedValue({ body: "mine" });
-    await expect(getNote("movie", 603, "user1")).resolves.toEqual({ body: "mine" });
-    expect(m.note.findUnique).toHaveBeenCalledWith({ where: key, select: { body: true } });
-  });
-
-  it("is null for a malformed key, without a read", async () => {
-    await expect(getNote("movie", 1.5, "user1")).resolves.toEqual({ body: null });
-    await expect(getNote("person" as never, 1, "user1")).resolves.toEqual({ body: null });
-    untouched();
   });
 });
 

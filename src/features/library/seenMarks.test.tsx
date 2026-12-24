@@ -16,7 +16,6 @@ vi.mock("next/image", () => ({
 }));
 vi.mock("@/lib/actions/watchStatus", () => ({
   getSeenKeys: vi.fn(),
-  getWatchStatus: vi.fn(),
   setWatchStatus: vi.fn(),
 }));
 vi.mock("@/lib/actions/favorites", () => ({ toggleFavorite: vi.fn() }));

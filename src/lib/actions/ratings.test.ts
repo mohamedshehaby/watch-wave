@@ -24,7 +24,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-import { getRating, getRatingMap, getRatingSeeds, getRatingsPage, setRating } from "@/lib/actions/ratings";
+import { getRatingMap, getRatingSeeds, getRatingsPage, setRating } from "@/lib/actions/ratings";
 
 const media = { mediaType: "movie", tmdbId: 969681, title: "T", posterPath: "/p.jpg" } as const;
 const key = { userId_mediaType_tmdbId: { userId: "user1", mediaType: "movie", tmdbId: 969681 } };
@@ -103,41 +103,6 @@ describe("setRating", () => {
     await expect(setRating({ ...media, title: "", value: 5 })).rejects.toThrow();
     await expect(setRating({ ...media, mediaType: "person" as "movie", value: 5 })).rejects.toThrow();
     expect(mockUpsert).not.toHaveBeenCalled();
-  });
-});
-
-describe("getRating", () => {
-  it("returns null when signed out, without touching the db", async () => {
-    mockCurrentUserId.mockResolvedValue(null);
-    await expect(getRating("movie", 969681)).resolves.toBeNull();
-    expect(mockFindUnique).not.toHaveBeenCalled();
-  });
-
-  it("returns the stored value", async () => {
-    mockFindUnique.mockResolvedValue({ value: 7 });
-    await expect(getRating("movie", 969681)).resolves.toBe(7);
-    expect(mockFindUnique).toHaveBeenCalledWith({ where: key, select: { value: true } });
-  });
-
-  it("returns null when there is no row", async () => {
-    mockFindUnique.mockResolvedValue(null);
-    await expect(getRating("movie", 969681)).resolves.toBeNull();
-  });
-
-  it.each([
-    ["person", 1],
-    ["movie", "1"],
-    ["movie", 0],
-    ["movie", 1.5],
-    ["movie", 2147483648],
-    [{ not: "x" }, 1],
-    ["movie", { gt: 0 }],
-  ])("refuses (%j, %j) before the session and the database", async (mediaType, tmdbId) => {
-    mockFindUnique.mockClear();
-    mockCurrentUserId.mockClear();
-    await expect(getRating(mediaType as never, tmdbId as never)).rejects.toThrow();
-    expect(mockCurrentUserId).not.toHaveBeenCalled();
-    expect(mockFindUnique).not.toHaveBeenCalled();
   });
 });
 

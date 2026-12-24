@@ -18,7 +18,6 @@ import {
   getWatchedKeys,
   getSeenKeys,
   getWatchlistHead,
-  getWatchStatus,
   getWatchStatusCounts,
   getWatchStatusPage,
   setWatchStatus,
@@ -105,33 +104,6 @@ describe("setWatchStatus", () => {
   it("rejects an unknown status", async () => {
     await expect(setWatchStatus({ ...media, status: "rated" as never })).rejects.toThrow();
     expectDbUntouched();
-  });
-});
-
-describe("getWatchStatus", () => {
-  it("returns null when signed out, without touching the db", async () => {
-    mockCurrentUserId.mockResolvedValue(null);
-    expect(await getWatchStatus("movie", 969681)).toBeNull();
-    expectDbUntouched();
-  });
-
-  it("throws on bad input even when signed out", async () => {
-    mockCurrentUserId.mockResolvedValue(null);
-    await expect(getWatchStatus("movie", -1)).rejects.toThrow();
-    await expect(getWatchStatus("person" as never, 1)).rejects.toThrow();
-  });
-
-  it("returns null when no row exists", async () => {
-    findUnique.mockResolvedValue(null);
-    expect(await getWatchStatus("movie", 969681)).toBeNull();
-  });
-
-  it("maps WATCHED to 'watched' and WATCHLIST to 'watchlist'", async () => {
-    findUnique.mockResolvedValueOnce({ status: "WATCHED" });
-    expect(await getWatchStatus("movie", 969681)).toBe("watched");
-    findUnique.mockResolvedValueOnce({ status: "WATCHLIST" });
-    expect(await getWatchStatus("movie", 969681)).toBe("watchlist");
-    expect(findUnique).toHaveBeenCalledWith({ where: key, select: { status: true } });
   });
 });
 

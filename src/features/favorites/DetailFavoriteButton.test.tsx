@@ -9,7 +9,11 @@ const { useCurrentUser, isFavorite, toggleFavorite } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser }));
-vi.mock("@/lib/actions/favorites", () => ({ isFavorite, toggleFavorite }));
+vi.mock("@/lib/actions/favorites", () => ({ toggleFavorite }));
+// The heart reads its part of the page's one shared read (features/library/titleState.ts).
+vi.mock("@/features/library/titleState", () => ({
+  loadTitleState: async (_client: unknown, mediaType: string, tmdbId: number) => ({ favorite: await isFavorite(mediaType, tmdbId) }),
+}));
 vi.mock("@/features/auth/AuthModal", () => ({ default: () => null }));
 vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));

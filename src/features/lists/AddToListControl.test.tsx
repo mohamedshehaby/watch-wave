@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AddToListControl from "@/features/lists/AddToListControl";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { createList, getListsForTitle, setListMembership } from "@/lib/actions/customLists";
+import { createList, setListMembership } from "@/lib/actions/customLists";
 import type { ListForTitle } from "@/lib/customLists";
 
 const { mockDanger } = vi.hoisted(() => ({ mockDanger: vi.fn() }));
@@ -12,8 +12,14 @@ const { mockDanger } = vi.hoisted(() => ({ mockDanger: vi.fn() }));
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
 const saveFailedToast = vi.hoisted(() => vi.fn());
 vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => saveFailedToast }));
+// The control reads its part of the page's one shared read (features/library/titleState.ts).
+const getListsForTitle = vi.hoisted(() => vi.fn());
+vi.mock("@/features/library/titleState", () => ({
+  loadTitleState: async (_client: unknown, mediaType: string, tmdbId: number) => ({
+    lists: await getListsForTitle(mediaType, tmdbId),
+  }),
+}));
 vi.mock("@/lib/actions/customLists", () => ({
-  getListsForTitle: vi.fn(),
   setListMembership: vi.fn(),
   createList: vi.fn(),
 }));
