@@ -80,9 +80,16 @@ export function useEpisodeWatches(showId: number) {
   const season = useMutation(
     // The action takes at most SEASON_CHUNK numbers a call; a soap's season can list over a thousand.
     options(async (v: Edit) => {
-      let result = await setSeasonWatched({ showId, ...v, episodeNumbers: v.episodeNumbers.slice(0, SEASON_CHUNK) });
-      for (let from = SEASON_CHUNK; from < v.episodeNumbers.length && !("error" in result); from += SEASON_CHUNK) {
-        result = await setSeasonWatched({ showId, ...v, episodeNumbers: v.episodeNumbers.slice(from, from + SEASON_CHUNK) });
+      const send = (from: number) =>
+        setSeasonWatched({ showId, ...v, episodeNumbers: v.episodeNumbers.slice(from, from + SEASON_CHUNK) });
+      let result = await send(0);
+      try {
+        for (let from = SEASON_CHUNK; from < v.episodeNumbers.length && !("error" in result); from += SEASON_CHUNK) {
+          result = await send(from);
+        }
+      } finally {
+        // A later chunk failing leaves the earlier ones written: the router cache is stale either way.
+        if (!("error" in result)) unrefreshed.add(showId);
       }
       return result;
     }),

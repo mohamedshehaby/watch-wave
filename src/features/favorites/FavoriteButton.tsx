@@ -18,6 +18,7 @@ import type { MediaType } from "@/lib/types";
 const AuthModal = dynamic(
   () =>
     import("@/features/auth/AuthModal").catch(() => {
+      authModalOwner = null; // if the full load is cancelled, the next heart click must still work
       window.location.assign(localizeHref(paths.auth(), toLocale(document.documentElement.lang)));
       return { default: () => null };
     }),

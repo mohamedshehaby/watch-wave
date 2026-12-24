@@ -75,7 +75,7 @@ const MINUTE = 60 * 1000;
  * - 900 Tuner relay leases / hour: a row is not one request but one lease of `TUNER_LIMITS.lease` (20)
  *   relay requests bought by a server instance (`src/lib/tunerLimits.ts`), so 18,000 requests an hour
  *   (5 a second, two HLS streams with separate audio) cost at most 900 inserts, not one per segment.
- * - 600 episode writes / hour: only a call that adds rows counts ("Mark season watched" is one call, a tick
+ * - 600 episode writes / hour: only a call that adds rows counts ("Mark season watched" is one call per 500 episodes, a tick
  *   is one). Ten a minute for a whole hour is more than a person catching up on a long show clicks; it holds
  *   a scripted account to 600 calls of at most 500 rows.
  * - 5 "your password was changed" notices per email / hour: its own key, so three anonymous forgot-password
