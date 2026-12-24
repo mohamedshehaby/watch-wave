@@ -9,6 +9,7 @@ import { TmdbError } from "@/lib/tmdb/client";
 import { getPerson, getPersonFilmography } from "@/lib/tmdb/people";
 import ExternalLinks from "@/features/common/ExternalLinks";
 import { getPersonExternalIds } from "@/lib/tmdb/externalIds";
+import { PersonJsonLd } from "@/features/common/JsonLd";
 
 async function PersonFilmography({ id }: { id: string }) {
   const filmography = await getPersonFilmography(id).catch((e: unknown) => {
@@ -54,6 +55,7 @@ async function PersonView({ id }: { id: string }) {
       <Suspense fallback={<ListSkeleton itemsNumber={8} />}>
         <PersonFilmography id={id} />
       </Suspense>
+      <PersonJsonLd person={person} />
     </Container>
   );
 }

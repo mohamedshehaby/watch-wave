@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Container from "@/components/Container";
-import { languageAlternates } from "@/lib/metadata";
+import { buildMetadata, SHARE_IMAGE_PATH, siteUrl } from "@/lib/metadata";
+import { toLocale } from "@/i18n/href";
 import { paths } from "@/app/paths";
 import ListSkeleton from "@/components/ListSkeleton";
 import BillboardSkeleton from "@/components/BillboardSkeleton";
@@ -19,11 +20,18 @@ import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
-// Title and description are the layout's; the home page adds only its language versions.
+// The bare site name as the title, the site description in the page's language, the app icon as the
+// share image (a static file in public/, so its URL has a dot and the locale rewrite leaves it alone),
+// and the language versions.
 export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
-  const { locale } = await params;
-  const languages = languageAlternates(paths.home());
-  return languages ? { alternates: { canonical: languages[locale] ?? languages["x-default"], languages } } : {};
+  const locale = toLocale((await params).locale);
+  const t = await getTranslations({ locale, namespace: "common.site" });
+  return buildMetadata({
+    description: t("description"),
+    squareImage: `${siteUrl()}${SHARE_IMAGE_PATH}`,
+    path: paths.home(),
+    locale,
+  });
 }
 
 const movieRows = [

@@ -9,7 +9,7 @@
   },
   "listSeparator": ", ",
   "site": {
-    "description": "A user-friendly platform where movie and TV show enthusiasts can easily access information about their favorite entertainment content."
+    "description": "Track the movies and series you watch: a watchlist, ratings, episode progress, where to stream each title and what airs next."
   },
   "nav": {
     "label": "Main",
@@ -79,6 +79,7 @@
     "message": "This page could not be found."
   },
   "errors": {
+    "page": "Could not load this page right now.",
     "people": "Could not load popular people right now."
   },
   "toast": {

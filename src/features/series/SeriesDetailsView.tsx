@@ -31,6 +31,7 @@ import { getTvContentRating } from "@/lib/tmdb/certifications";
 import { getTvExternalIds } from "@/lib/tmdb/externalIds";
 import { getTvImages } from "@/lib/tmdb/gallery";
 import { getTvKeywords } from "@/lib/tmdb/keywords";
+import { SeriesJsonLd } from "@/features/common/JsonLd";
 
 async function SeriesVideos({ id }: { id: string }) {
   return <VideoGrid videos={await getTvShowVideos(id)} />;
@@ -166,6 +167,7 @@ async function SeriesDetailsView({ id }: { id: string }) {
           <SeriesKeywords id={id} />
         </Suspense>
       </Container>
+      <SeriesJsonLd show={show} />
     </div>
   );
 }
