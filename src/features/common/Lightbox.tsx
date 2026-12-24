@@ -116,7 +116,11 @@ function Lightbox({ images, title }: { images: ImageInfo[]; title: string }) {
                   />
                 </svg>
               </Modal.CloseTrigger>
-              <span dir="ltr" className="text-sm text-ink/60">{`${index + 1} / ${images.length}`}</span>
+              <span aria-hidden dir="ltr" className="text-sm text-ink/60">{`${index + 1} / ${images.length}`}</span>
+              {/* What a screen reader hears when the picture changes: focus stays on the arrow button. */}
+              <span aria-live="polite" aria-atomic="true" className="sr-only">
+                {t("position", { position: index + 1, total: images.length })}
+              </span>
             </Modal.Header>
 
             <Modal.Body className="flex h-full w-full flex-1 flex-col gap-3 px-6 py-2">

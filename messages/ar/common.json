@@ -63,6 +63,7 @@
     "submit": "بحث"
   },
   "home": {
+    "heading": "أفلام ومسلسلات على Watch Wave",
     "trendingThisWeek": "الرائج هذا الأسبوع",
     "recentlyViewed": "ما تصفّحتَه مؤخرًا",
     "nowPlayingMovies": "أفلام تُعرض الآن",
@@ -70,6 +71,11 @@
     "onTheAirSeries": "مسلسلات تُعرض حاليًا",
     "popularSeries": "المسلسلات الأكثر شعبية",
     "airingTodaySeries": "مسلسلات تُعرض اليوم"
+  },
+  "carousel": {
+    "label": "أعمال مميّزة",
+    "pause": "إيقاف العرض التلقائي مؤقتًا",
+    "play": "تشغيل العرض التلقائي"
   },
   "actions": {
     "seeAll": "عرض الكل",

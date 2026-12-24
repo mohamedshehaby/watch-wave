@@ -104,6 +104,19 @@ describe("Lightbox", () => {
     expect(screen.getByText("1 / 3", { selector: "span" })).toBeInTheDocument();
   });
 
+  it("announces the position politely when the picture changes", () => {
+    render(<Lightbox images={images} title="Dune" />);
+    fireEvent.click(screen.getByRole("button", { name: "Open image 1 of 3" }));
+    const status = screen.getByText("Image 1 of 3");
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status).toHaveAttribute("aria-atomic", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Next image" }));
+    // The same node, so a screen reader hears the change.
+    expect(status).toHaveTextContent("Image 2 of 3");
+    // The visible "2 / 3" would be read as "2 slash 3": it is left to sighted readers.
+    expect(screen.getByText("2 / 3", { selector: "span" })).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("steps with the previous/next buttons too", () => {
     render(<Lightbox images={images} title="Dune" />);
     fireEvent.click(screen.getByRole("button", { name: "Open image 1 of 3" }));

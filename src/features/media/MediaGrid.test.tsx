@@ -68,4 +68,14 @@ describe("MediaGrid", () => {
     const heading = screen.getByRole("heading", { level: 2, name: "Because you liked The Matrix" });
     expect(heading.querySelector("bdi")).toHaveTextContent("The Matrix");
   });
+
+  it("draws the title as the page's h1 when asked, and as an h2 otherwise", async () => {
+    const { unmount } = render(await MediaGrid({ title: "Popular Movies", headingLevel: "h1", fetchItems: () => Promise.resolve(page) }));
+    const h1 = screen.getByRole("heading", { level: 1, name: "Popular Movies" });
+    const classes = h1.className;
+    unmount();
+    render(await MediaGrid({ title: "Popular Movies", fetchItems: () => Promise.resolve(page) }));
+    // Same classes either way, so the page looks the same.
+    expect(screen.getByRole("heading", { level: 2, name: "Popular Movies" }).className).toBe(classes);
+  });
 });

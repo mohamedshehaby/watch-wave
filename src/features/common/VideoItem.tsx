@@ -8,18 +8,19 @@ import { useTranslations } from "next-intl";
 function VideoItem({ video }: { video: { key: string; name: string } }) {
   const { isOpen, open, setOpen } = useOverlayState();
   const t = useTranslations("common.a11y");
+  const tVideo = useTranslations("details.client.video");
 
   return (
+    <>
     <div
-      onClick={open}
-      className="relative brightness-75 group hover:brightness-100 cursor-pointer transition w-full  aspect-video shrink-0 bg-black/50 rounded-md overflow-hidden"
+      className="relative brightness-75 group hover:brightness-100 focus-within:brightness-100 cursor-pointer transition w-full  aspect-video shrink-0 bg-black/50 rounded-md overflow-hidden"
     >
       <div className="w-full h-full">
         <Image
           fill
           className="object-cover"
           src={`https://img.youtube.com/vi/${video.key}/hqdefault.jpg`}
-          alt={video.name}
+          alt=""
         />
       </div>
 
@@ -27,6 +28,16 @@ function VideoItem({ video }: { video: { key: string; name: string } }) {
         <FaYoutube className="group-hover:text-red-700  text-white" size="40" />
       </div>
 
+      {/* The opener is a real button over the tile, and the name is on it, so the thumbnail's alt is empty. */}
+      <button
+        type="button"
+        aria-label={tVideo("play", { name: video.name })}
+        onClick={open}
+        className="absolute inset-0 cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-white"
+      />
+    </div>
+
+      {/* A sibling, not a child of the tile: a click inside the dialog must not reach the opener. */}
       <Modal.Backdrop
         variant="blur"
         isDismissable
@@ -66,6 +77,7 @@ function VideoItem({ video }: { video: { key: string; name: string } }) {
             </Modal.Header>
             <Modal.Body className="flex h-full w-full flex-1 flex-col gap-3 px-6 py-2 lg:py-6">
               <iframe
+                title={video.name}
                 src={`https://www.youtube.com/embed/${video.key}`}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
@@ -75,7 +87,7 @@ function VideoItem({ video }: { video: { key: string; name: string } }) {
           </Modal.Dialog>
         </Modal.Container>
       </Modal.Backdrop>
-    </div>
+    </>
   );
 }
 

@@ -49,7 +49,11 @@
       "dialog": "صور \u2068{title}\u2069",
       "imageAlt": "\u2068{title}\u2069: الصورة {position}",
       "previous": "الصورة السابقة",
-      "next": "الصورة التالية"
+      "next": "الصورة التالية",
+      "position": "الصورة {position} من {total}"
+    },
+    "video": {
+      "play": "تشغيل \u2068{name}\u2069"
     },
     "favorite": {
       "add": "إضافة إلى المفضّلة",

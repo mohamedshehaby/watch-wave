@@ -63,6 +63,7 @@
     "submit": "Search"
   },
   "home": {
+    "heading": "Movies and TV shows on Watch Wave",
     "trendingThisWeek": "Trending This Week",
     "recentlyViewed": "Recently Viewed",
     "nowPlayingMovies": "Now Playing Movies",
@@ -70,6 +71,11 @@
     "onTheAirSeries": "On The Air Series",
     "popularSeries": "Popular Series",
     "airingTodaySeries": "Airing Today Series"
+  },
+  "carousel": {
+    "label": "Featured titles",
+    "pause": "Pause the slideshow",
+    "play": "Play the slideshow"
   },
   "actions": {
     "seeAll": "See All",

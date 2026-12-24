@@ -96,7 +96,7 @@ async function SeriesDetailsView({ id }: { id: string }) {
     <div className="flex flex-col gap-8 ">
       <RecordRecentlyViewed media={show} />
       <div className="relative">
-        <Billboard media={show} className="h-[80dvh] " />
+        <Billboard media={show} titleAs="h1" priority className="h-[80dvh] " />
         <HeroLibraryControls
           mediaType="tv"
           tmdbId={show.id}
