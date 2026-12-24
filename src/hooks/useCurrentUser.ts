@@ -3,7 +3,7 @@ import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { useIsHydrated } from "@/hooks/useIsHydrated";
 import { SESSION_REFRESHED_KEY, hasSignedOutHint, sessionRefreshDue, signedOutHint } from "@/lib/authHint";
 
-/** Keeps the 30-day session rolling (see authHint.ts). Fire and forget; a failure is tried again on the next page load. */
+/** Keeps the 30-day session rolling (see authHint.ts). Fire and forget; a failed fetch waits for the next day's, harmless against 30 days. */
 function keepSessionAlive() {
   try {
     if (!sessionRefreshDue(localStorage.getItem(SESSION_REFRESHED_KEY), Date.now())) return;

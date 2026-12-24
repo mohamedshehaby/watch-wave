@@ -8,9 +8,11 @@
  * request. No cookie means unknown, so the server is asked: a session that predates this code is never
  * mistaken for signed out. Every `/api/auth/*` response deletes it (`clearSignedOutHint`, in the route), so
  * any sign-in, whichever page or provider it goes through, is followed by a real lookup.
- * ponytail: a lookup that started signed out and answers after a sign-in finished in another tab leaves a
- * wrong hint, and that browser looks signed out for up to SIGNED_OUT_MAX_AGE (signing in again clears it).
- * If that ever matters, have the route write a "signed in" cookie instead and compare.
+ * A lookup that started signed out can answer after a sign-in and write the hint again: the sign-in forms
+ * delete it once more just before their full page load (LoginForm, CreateAccountForm), when no lookup is left.
+ * ponytail: the same late answer in ANOTHER tab is not covered, and that browser looks signed out for up to
+ * SIGNED_OUT_MAX_AGE (signing in again clears it). If that ever matters, have the route write a "signed in"
+ * cookie instead and compare.
  */
 export const SIGNED_OUT_COOKIE = "ww_signed_out";
 export const SIGNED_OUT_MAX_AGE = 60 * 60; // seconds

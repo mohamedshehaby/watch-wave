@@ -3,6 +3,7 @@
 import React, { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { clearSignedOutHint } from "@/lib/authHint";
 import { signIn } from "next-auth/react";
 import * as actions from "@/lib/actions";
 import type { CreateAccountFormState } from "@/lib/actions/createAccount";
@@ -44,6 +45,7 @@ async function submit(prev: FormState, formData: FormData): Promise<FormState> {
     redirect: false,
   }).catch(() => null);
   if (!signedIn?.ok) return { errors: {}, created: true };
+  document.cookie = clearSignedOutHint(); // as in LoginForm: no stale "signed out" answer survives the sign-in
   // Full load, not router.push: useCurrentUser caches "signed out" with staleTime Infinity.
   // /welcome offers the preferences once; both of its buttons end at the home page.
   window.location.assign(localizeHref(paths.welcome(), locale));
