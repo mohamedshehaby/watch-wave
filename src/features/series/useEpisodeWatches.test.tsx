@@ -93,6 +93,15 @@ describe("useEpisodeWatches", () => {
     await waitFor(() => expect(["1:1", "1:2", "1:3"].some((k) => result.current.watched.has(k))).toBe(false));
   });
 
+  it("sends a season of more than 500 episodes in chunks the action accepts", async () => {
+    vi.mocked(setSeasonWatched).mockResolvedValue({ count: 500 });
+    const { result } = await readyHook();
+    const numbers = Array.from({ length: 1225 }, (_, i) => i + 1);
+    act(() => result.current.setSeason(1, numbers, true));
+    await waitFor(() => expect(setSeasonWatched).toHaveBeenCalledTimes(3));
+    expect(vi.mocked(setSeasonWatched).mock.calls.map(([input]) => input.episodeNumbers.length)).toEqual([500, 500, 225]);
+  });
+
   it("keeps other seasons when a season is toggled", async () => {
     vi.mocked(getWatchedEpisodes).mockResolvedValue([
       { seasonNumber: 1, episodeNumber: 2 },

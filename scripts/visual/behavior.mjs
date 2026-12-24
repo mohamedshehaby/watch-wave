@@ -118,7 +118,7 @@ await test('5. auth validation messages render for bad email/password', D, async
 await test('6. auth toggles between Sign in and Create account forms', D, async (page) => {
   await page.goto(base + '/auth', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1500);
-  const heading = page.locator('h2').first();
+  const heading = page.locator('h1').first();
   if ((await heading.innerText()).trim() !== 'Sign in') throw new Error('initial heading is not "Sign in"');
   if ((await page.locator('form:not([role="search"]) input').count()) !== 2) throw new Error('login form should have 2 inputs');
   await page.getByRole('button', { name: /^Create account$/ }).click();
@@ -1086,7 +1086,12 @@ await test('62. the cached detail pages answer a cacheable Cache-Control (produc
     '/ar/movies/13',
   ];
   for (const path of paths) {
-    const value = await cacheControl(path);
+    // After a restart a cached page answers STALE with no Cache-Control until its regeneration finishes.
+    let value = '';
+    for (let tries = 0; tries < 10 && !value.includes('s-maxage=86400'); tries++) {
+      if (tries) await page.waitForTimeout(1000);
+      value = await cacheControl(path);
+    }
     if (!value.includes('s-maxage=86400')) throw new Error(`${path} Cache-Control: ${value}`);
   }
   return `${paths.join(', ')}: s-maxage=86400`;

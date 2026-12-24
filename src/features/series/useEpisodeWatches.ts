@@ -14,6 +14,7 @@ import { episodeKey } from "./episodeKey";
 const unrefreshed = new Set<number>();
 
 type Watched = { seasonNumber: number; episodeNumber: number }[];
+const SEASON_CHUNK = 500; // setSeasonWatched's zod cap
 type Edit = { seasonNumber: number; episodeNumbers: number[]; watched: boolean };
 
 export function useEpisodeWatches(showId: number) {
@@ -77,7 +78,14 @@ export function useEpisodeWatches(showId: number) {
     ),
   );
   const season = useMutation(
-    options((v: Edit) => setSeasonWatched({ showId, ...v })),
+    // The action takes at most SEASON_CHUNK numbers a call; a soap's season can list over a thousand.
+    options(async (v: Edit) => {
+      let result = await setSeasonWatched({ showId, ...v, episodeNumbers: v.episodeNumbers.slice(0, SEASON_CHUNK) });
+      for (let from = SEASON_CHUNK; from < v.episodeNumbers.length && !("error" in result); from += SEASON_CHUNK) {
+        result = await setSeasonWatched({ showId, ...v, episodeNumbers: v.episodeNumbers.slice(from, from + SEASON_CHUNK) });
+      }
+      return result;
+    }),
   );
 
   const watched = new Set((data ?? []).map((w) => episodeKey(w.seasonNumber, w.episodeNumber)));

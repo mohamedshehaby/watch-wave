@@ -21,6 +21,7 @@ interface BillboardProps {
 const OVERVIEW_MAX = 200;
 
 function Billboard({ media, className, href, titleAs: Title = "p", priority = false, tabbable = true }: BillboardProps) {
+  const overview = media.overview ?? ""; // TMDB sends null for some titles, whatever the type says
   // w1280, not TMDB's original (often 3840 wide): images are unoptimized, so this is the file every
   // screen downloads. ponytail: one size for all; a <picture> with w780 for phones if it matters.
   const src = backdropUrl(media.backdropPath, "w1280");
@@ -48,9 +49,7 @@ function Billboard({ media, className, href, titleAs: Title = "p", priority = fa
       <div className=" items-center flex flex-col-reverse lg:flex-row gap-2 lg:gap-8  backdrop-blur-3xl backdrop-saturate-[180%] bottom-0 bg-[#282828]/50 blur-img w-full py-1 lg:py-4 pt-2 lg:pt-8  ps-4 md:ps-16 ">
         <div className="text-center lg:text-start">
           <p className="text-white text-xs  lg:text-base w-full lg:w-[80%] drop-shadow-xl">
-            {media.overview.length > OVERVIEW_MAX
-              ? media.overview.substring(0, OVERVIEW_MAX) + "..."
-              : media.overview}
+            {overview.length > OVERVIEW_MAX ? overview.substring(0, OVERVIEW_MAX) + "..." : overview}
           </p>
           {media.genres.map((genre, index) => (
             <span

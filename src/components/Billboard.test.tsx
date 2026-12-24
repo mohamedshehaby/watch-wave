@@ -37,6 +37,11 @@ describe("Billboard", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Test Movie" })).toBeInTheDocument();
   });
 
+  it("renders a title whose overview TMDB sent as null", () => {
+    render(<Billboard media={{ ...media, overview: null as unknown as string }} />);
+    expect(screen.getByText("Test Movie")).toBeInTheDocument();
+  });
+
   it("adds an ellipsis only to an overview it cut", () => {
     const { rerender } = render(<Billboard media={media} />);
     expect(screen.getByText("Short.")).toBeInTheDocument();
