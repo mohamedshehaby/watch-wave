@@ -1,6 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { useIsHydrated } from "@/hooks/useIsHydrated";
+import { SESSION_REFRESHED_KEY, hasSignedOutHint, sessionRefreshDue, signedOutHint } from "@/lib/authHint";
+
+/** Keeps the 30-day session rolling (see authHint.ts). Fire and forget; a failure is tried again on the next page load. */
+function keepSessionAlive() {
+  try {
+    if (!sessionRefreshDue(localStorage.getItem(SESSION_REFRESHED_KEY), Date.now())) return;
+    localStorage.setItem(SESSION_REFRESHED_KEY, String(Date.now()));
+    void fetch("/api/auth/session").catch(() => {});
+  } catch {
+    // No storage (private mode, blocked): the session simply lasts its 30 days.
+  }
+}
+
+/** The page view's one auth request, and none at all for a browser the server has just called signed out. */
+async function readCurrentUser() {
+  if (hasSignedOutHint(document.cookie)) return null;
+  const user = await getCurrentUser();
+  if (user) keepSessionAlive();
+  else document.cookie = signedOutHint();
+  return user;
+}
 
 export function useCurrentUser() {
   const isHydrated = useIsHydrated();
@@ -11,9 +32,7 @@ export function useCurrentUser() {
     error,
   } = useQuery({
     queryKey: ["user"],
-    queryFn: () => {
-      return getCurrentUser();
-    },
+    queryFn: readCurrentUser,
     staleTime: Infinity,
   });
 

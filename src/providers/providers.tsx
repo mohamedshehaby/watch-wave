@@ -1,6 +1,5 @@
 "use client";
 import React from "react";
-import { SessionProvider } from "next-auth/react";
 import { Spinner, Toast } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import ReactQueryProvider from "@/providers/ReactQueryProvider";
@@ -59,15 +58,13 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   React.useLayoutEffect(() => paintTheme(readThemeChoice()), []);
 
   return (
-    <>
-      <SessionProvider>
-        <ReactQueryProvider>
-          <AriaRouterProvider>
-            <ToastProvider />
-            {children}
-          </AriaRouterProvider>
-        </ReactQueryProvider>
-      </SessionProvider>
-    </>
+    // No next-auth SessionProvider: nothing reads `useSession`, and it fetched /api/auth/session on every page
+    // view and tab focus. `signIn`/`signOut` work without it; the session is kept rolling by useCurrentUser.
+    <ReactQueryProvider>
+      <AriaRouterProvider>
+        <ToastProvider />
+        {children}
+      </AriaRouterProvider>
+    </ReactQueryProvider>
   );
 }
