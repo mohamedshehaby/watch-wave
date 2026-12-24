@@ -32,7 +32,7 @@ export default async function lists({ page, base, test }) {
     if (res.status() !== 200) throw new Error(`${path} returned ${res.status()}`);
   };
   // Arm the wait for the server-action POST whose body carries every `needle` before acting, then act.
-  // getListsForTitle / getCurrentUser are next-action POSTs too, but carry neither a name nor "member".
+  // getTitleState / getCurrentUser are next-action POSTs too, but carry neither a name nor "member".
   const withAction = async (needles, action) => {
     const done = page.waitForResponse((r) => {
       const q = r.request();

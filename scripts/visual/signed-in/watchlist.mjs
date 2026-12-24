@@ -18,7 +18,7 @@ export default async function watchlistChecks({ page, base, test }) {
     return res;
   };
   // Click, then wait for the setWatchStatus POST itself (next-action, body carries the tmdb id and a status
-  // field; getWatchStatus and the session lookup are also next-action POSTs but have no status field),
+  // field; getTitleState and the session lookup are also next-action POSTs but have no status field),
   // then for the buttons to leave their pending/disabled state. The optimistic flip alone proves nothing.
   const clickAndSettle = async (loc, id = '969681') => {
     const posted = page.waitForResponse(
@@ -36,7 +36,7 @@ export default async function watchlistChecks({ page, base, test }) {
   };
   const reset = async () => {
     await open(MOVIE);
-    // Status buttons render null until getWatchStatus resolves; wait for one, or count() below can be vacuous.
+    // Status buttons render null until getTitleState resolves; wait for one, or count() below can be vacuous.
     await add().or(btn('Remove from watchlist')).waitFor({ timeout: 15000 });
     for (const name of ['Remove from watchlist', 'Mark as unwatched']) {
       const b = btn(name);
@@ -143,7 +143,7 @@ export default async function watchlistChecks({ page, base, test }) {
       return `link gone; Watched count ${n}`;
     });
 
-    // The detail page is cached (ISR) and carries no user state, so the heart learns it from isFavorite()
+    // The detail page is cached (ISR) and carries no user state, so the heart learns it from getTitleState()
     // in the browser. 680 is a title no other harness file touches.
     await test('W8: the hero heart on a cached movie page adds, survives a reload, lists on /favorites and removes', async () => {
       const HEART = '/movies/680';

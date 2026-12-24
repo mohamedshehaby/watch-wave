@@ -24,7 +24,7 @@ export default async function ratings({ page, base, test }) {
     await trigger.click();
     await dialog().waitFor({ timeout: 5000 });
   };
-  // Run `action`, wait for the setRating POST for this id and value (getRating/getCurrentUser POSTs do not carry "value").
+  // Run `action`, wait for the setRating POST for this id and value (getTitleState/getCurrentUser POSTs do not carry "value").
   const withWrite = async (id, value, action) => {
     const done = page.waitForResponse((r) => {
       const q = r.request();
