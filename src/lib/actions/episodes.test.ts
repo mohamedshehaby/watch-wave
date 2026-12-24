@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockUserId, createMany, deleteMany, updateMany, findMany, transaction } = vi.hoisted(() => ({
+const { mockUserId, createMany, deleteMany, updateMany, findMany, transaction, allow, logFailure } = vi.hoisted(() => ({
+  allow: vi.fn(),
+  logFailure: vi.fn(),
   mockUserId: vi.fn(),
   createMany: vi.fn(),
   deleteMany: vi.fn(),
@@ -10,6 +12,8 @@ const { mockUserId, createMany, deleteMany, updateMany, findMany, transaction } 
 }));
 
 vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: mockUserId }));
+vi.mock("@/lib/authTokens", () => ({ allowEpisodeWrite: allow }));
+vi.mock("@/lib/authEmails", () => ({ logFailure }));
 vi.mock("@/lib/db", () => ({
   default: { episodeWatch: { createMany, deleteMany, updateMany, findMany }, $transaction: transaction },
 }));
@@ -35,6 +39,7 @@ const season = { showId: 1399, seasonNumber: 1 };
 beforeEach(() => {
   vi.clearAllMocks();
   mockUserId.mockResolvedValue("u1");
+  allow.mockResolvedValue(true);
   transaction.mockImplementation((ops: Promise<unknown>[]) => Promise.all(ops));
   createMany.mockResolvedValue({ count: 0 });
   updateMany.mockResolvedValue({ count: 0 });
@@ -151,5 +156,68 @@ describe("signed out", () => {
     expect(await getWatchedEpisodes(1399)).toEqual([]);
     expect(await getLastWatchedPerShow(6)).toEqual([]);
     for (const m of [createMany, deleteMany, updateMany, findMany, transaction]) expect(m).not.toHaveBeenCalled();
+  });
+});
+
+describe("episode writes are bounded and throttled", () => {
+  const many = { ...season, episodeNumbers: [1, 2, 3], watched: true };
+
+  it("counts one attempt per write that adds rows, for the user", async () => {
+    await setEpisodeWatched({ ...ep, watched: true });
+    await setSeasonWatched(many);
+    expect(allow.mock.calls).toEqual([["u1"], ["u1"]]);
+  });
+
+  it("never counts or refuses un-ticking, an empty season or a signed-out call", async () => {
+    allow.mockResolvedValue(false);
+    expect(await setEpisodeWatched({ ...ep, watched: false })).toEqual({ watched: false });
+    expect(await setSeasonWatched({ ...many, watched: false })).toEqual({ count: 0 });
+    expect(await setSeasonWatched({ ...many, episodeNumbers: [] })).toEqual({ count: 0 });
+    mockUserId.mockResolvedValue(null);
+    expect(await setEpisodeWatched({ ...ep, watched: true })).toEqual({ error: "unauthenticated" });
+    expect(allow).not.toHaveBeenCalled();
+  });
+
+  it("throws past the limit without writing, so the client rolls back and shows the save-failed toast", async () => {
+    allow.mockResolvedValue(false);
+    await expect(setEpisodeWatched({ ...ep, watched: true })).rejects.toThrow("episode write refused");
+    await expect(setSeasonWatched(many)).rejects.toThrow("episode write refused");
+    expect(createMany).not.toHaveBeenCalled();
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the throttle throws: no write, and only the error's name and code are logged", async () => {
+    allow.mockRejectedValue(new Error("db down: u1"));
+    const thrown = await setSeasonWatched(many).catch((e: Error) => e);
+    expect((thrown as Error).message).toBe("episode write failed");
+    expect(logFailure).toHaveBeenCalledWith("episode write throttle", expect.any(Error));
+    expect(createMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses ids and numbers Postgres could not hold, before the session", async () => {
+    mockUserId.mockClear();
+    const bad = [
+      { ...ep, showId: 2147483648 },
+      { ...ep, seasonNumber: 2147483648 },
+      { ...ep, episodeNumber: 2147483648 },
+      { ...ep, episodeNumber: 1.5 },
+    ];
+    for (const input of bad) await expect(setEpisodeWatched({ ...input, watched: true })).rejects.toThrow();
+    await expect(setSeasonWatched({ ...many, showId: 2147483648 })).rejects.toThrow();
+    await expect(setSeasonWatched({ ...many, episodeNumbers: [1, 2147483648] })).rejects.toThrow();
+    await expect(setSeasonWatched({ ...many, episodeNumbers: Array.from({ length: 501 }, (_, i) => i + 1) })).rejects.toThrow();
+    await expect(getWatchedEpisodes(2147483648)).rejects.toThrow();
+    expect(mockUserId).not.toHaveBeenCalled();
+    expect(allow).not.toHaveBeenCalled();
+  });
+
+  it("still takes a year-numbered season and a daily show's episode number (Guiding Light S1 E15762)", async () => {
+    expect(await setEpisodeWatched({ showId: 2147483647, seasonNumber: 2024, episodeNumber: 9000, watched: true })).toEqual({ watched: true });
+    const key = { showId: 875, seasonNumber: 1, episodeNumber: 15762 };
+    expect(await setEpisodeWatched({ ...key, watched: true })).toEqual({ watched: true });
+    expect(await setEpisodeWatched({ ...key, watched: false })).toEqual({ watched: false });
+    await expect(
+      setSeasonWatched({ showId: 875, seasonNumber: 1, episodeNumbers: [15761, 15762], watched: true }),
+    ).resolves.toHaveProperty("count");
   });
 });

@@ -106,4 +106,50 @@ describe("LoginForm", () => {
     await screen.findByRole("alert");
     expect(mockLanding).not.toHaveBeenCalled();
   });
+
+  describe("checks before asking the server", () => {
+    const mount = () => {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <LoginForm />
+        </QueryClientProvider>,
+      );
+      return userEvent.setup();
+    };
+
+    // "ada" never gets this far: the browser's own type="email" check stops the submit, as it always did.
+    it.each(["", "ada@example"])("refuses the email %j with the email message", async (email) => {
+      const user = mount();
+      if (email) await user.type(screen.getByLabelText("Email"), email);
+      await user.type(screen.getByLabelText("Password"), "a-test-value");
+      await user.click(screen.getByRole("button", { name: "Login" }));
+      expect(await screen.findByText("Email must be a valid email address")).toBeTruthy();
+      expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).toBe("true");
+      expect(mockSignIn).not.toHaveBeenCalled();
+    });
+
+    it.each(["", "short"])("refuses the password %j with the length message", async (password) => {
+      const user = mount();
+      await user.type(screen.getByLabelText("Email"), "ada@example.com");
+      if (password) await user.type(screen.getByLabelText("Password"), password);
+      await user.click(screen.getByRole("button", { name: "Login" }));
+      expect(await screen.findByText("Password must be at least 8 characters long")).toBeTruthy();
+      expect(mockSignIn).not.toHaveBeenCalled();
+    });
+
+    it("has no maximum: a password longer than new ones may be still reaches the server", async () => {
+      mockSignIn.mockResolvedValue({ error: "Invalid email or password" });
+      const user = mount();
+      await user.type(screen.getByLabelText("Email"), "ada@example.com");
+      await user.type(screen.getByLabelText("Password"), "x".repeat(100));
+      await user.click(screen.getByRole("button", { name: "Login" }));
+      await waitFor(() => expect(mockSignIn).toHaveBeenCalledWith("credentials", expect.objectContaining({ password: "x".repeat(100) })));
+    });
+
+    it("names each field's purpose for the browser and password managers", () => {
+      mount();
+      expect(screen.getByLabelText("Email").getAttribute("autocomplete")).toBe("email");
+      expect(screen.getByLabelText("Password").getAttribute("autocomplete")).toBe("current-password");
+    });
+  });
 });

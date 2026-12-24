@@ -6,15 +6,16 @@ const m = vi.hoisted(() => ({
   issueToken: vi.fn(),
   consumeToken: vi.fn(),
   allowAuthEmail: vi.fn(),
+  allowPasswordNotice: vi.fn(),
   findUserByEmail: vi.fn(),
 }));
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
 vi.mock("@/lib/db", () => ({ default: m.db }));
 vi.mock("@/lib/email", () => ({ sendEmail: m.sendEmail }));
 vi.mock("@/lib/auth/findUserByEmail", () => ({ findUserByEmail: m.findUserByEmail }));
-vi.mock("@/lib/authTokens", () => ({ issueToken: m.issueToken, consumeToken: m.consumeToken, allowAuthEmail: m.allowAuthEmail }));
+vi.mock("@/lib/authTokens", () => ({ issueToken: m.issueToken, consumeToken: m.consumeToken, allowAuthEmail: m.allowAuthEmail, allowPasswordNotice: m.allowPasswordNotice }));
 
-import { confirmEmailVerification, processPasswordResetRequest, sendVerificationEmail } from "./authEmails";
+import { confirmEmailVerification, processPasswordResetRequest, sendPasswordChangedNotice, sendVerificationEmail } from "./authEmails";
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -124,6 +125,50 @@ describe("processPasswordResetRequest", () => {
     expect(arabic.subject).toBe("تسجيل الدخول إلى Watch Wave");
     expect(arabic.text).toContain("عبر Google");
     expect(arabic.text).toContain("\n\nhttps://watch.example/ar/auth\n\n");
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("sendPasswordChangedNotice", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch.example/");
+    m.allowPasswordNotice.mockResolvedValue(true);
+  });
+
+  it("tells the owner, with the way back in, under its own throttle", async () => {
+    await sendPasswordChangedNotice("ada@example.com");
+    expect(m.allowPasswordNotice).toHaveBeenCalledWith("ada@example.com");
+    expect(m.allowAuthEmail).not.toHaveBeenCalled();
+    expect(m.sendEmail.mock.calls[0][0]).toEqual({
+      to: "ada@example.com",
+      subject: "Your Watch Wave password was changed",
+      text: "The password for your Watch Wave account was just set or changed.\n\nIf this was you, there is nothing to do. If it wasn't, choose a new password now:\n\nhttps://watch.example/auth/forgot",
+    });
+    vi.unstubAllEnvs();
+  });
+
+  it("writes in Arabic and links to the Arabic page for an Arabic visitor", async () => {
+    await sendPasswordChangedNotice("ada@example.com", "ar");
+    const sent = m.sendEmail.mock.calls[0][0];
+    expect(sent.subject).toBe("تغيّرت كلمة مرورك على Watch Wave");
+    expect(sent.text.endsWith("https://watch.example/ar/auth/forgot")).toBe(true);
+    vi.unstubAllEnvs();
+  });
+
+  it("sends nothing when throttled or when the account has no address", async () => {
+    m.allowPasswordNotice.mockResolvedValue(false);
+    await sendPasswordChangedNotice("ada@example.com");
+    await sendPasswordChangedNotice(null);
+    expect(m.sendEmail).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
+  it("never throws: a failure is logged by name and code only", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    m.allowPasswordNotice.mockRejectedValue(new Error("db down: ada@example.com"));
+    await expect(sendPasswordChangedNotice("ada@example.com")).resolves.toBeUndefined();
+    expect(JSON.stringify(err.mock.calls)).not.toContain("ada@example.com");
+    err.mockRestore();
     vi.unstubAllEnvs();
   });
 });

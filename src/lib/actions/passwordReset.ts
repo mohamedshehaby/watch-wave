@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import { clearSignInFailures, consumeToken, hashToken, isWellFormedToken } from "@/lib/authTokens";
-import { clientIp, logFailure, processPasswordResetRequest, sendVerificationEmail } from "@/lib/authEmails";
+import { clientIp, logFailure, processPasswordResetRequest, sendPasswordChangedNotice, sendVerificationEmail } from "@/lib/authEmails";
 import { toLocale } from "@/i18n/href";
 import { passwordSchema } from "@/lib/authSchemas";
 import db from "@/lib/db";
@@ -43,6 +43,8 @@ export async function requestPasswordReset(_prev: EmailRequestState, formData: F
 const INVALID_LINK = "invalidLink";
 
 export async function resetPassword(_prev: ResetPasswordState, formData: FormData): Promise<ResetPasswordState> {
+  // The form's hidden `locale` field, as in requestPasswordReset: the language of the notice email.
+  const emailLocale = toLocale(formData.get("locale"));
   const password = passwordSchema.safeParse(formData.get("password"));
   if (!password.success) return { errors: { password: password.error.issues.map((i) => i.message) } };
 
@@ -79,6 +81,8 @@ export async function resetPassword(_prev: ResetPasswordState, formData: FormDat
   // A user locked out by someone else's guessing recovers through the reset. Best effort, after the commit:
   // a failure only leaves the old failures counted until their window ends.
   if (reset.email) await clearSignInFailures(reset.email).catch((err) => logFailure("sign-in counter clear", err));
+  const { email } = reset;
+  after(() => sendPasswordChangedNotice(email, emailLocale));
   return { done: true, errors: {} };
 }
 

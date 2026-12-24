@@ -31,6 +31,7 @@ function ForgotPasswordForm() {
         name="email"
         label={t("fields.email")}
         type="email"
+        autoComplete="email"
         required
         isInvalid={!!state.error}
         errorMessage={errorText(state.error)}

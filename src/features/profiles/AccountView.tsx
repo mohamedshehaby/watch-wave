@@ -105,7 +105,7 @@ async function AccountView() {
           <SecuritySection email={user.email ?? ""} hasPassword={user.hasPassword} />
           <YourDataSection />
           <SettingsCard danger description={t("danger.description")} id="danger-zone" title={t("danger.title")}>
-            <AccountDangerZone email={user.email ?? ""} />
+            <AccountDangerZone email={user.email ?? ""} hasPassword={user.hasPassword} />
           </SettingsCard>
         </div>
       </div>

@@ -37,10 +37,11 @@ vi.mock("@heroui/react", async (orig) => {
 import AccountDangerZone from "./AccountDangerZone";
 import { paths } from "@/app/paths";
 
-function setup() {
+// Without a password (Google only) unless a test says otherwise: the typed email alone confirms.
+function setup(hasPassword = false) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <AccountDangerZone email="Ada@Example.com" />
+      <AccountDangerZone email="Ada@Example.com" hasPassword={hasPassword} />
     </QueryClientProvider>,
   );
   return userEvent.setup();
@@ -160,5 +161,55 @@ describe("AccountDangerZone", () => {
     await openDialog(user);
     expect((screen.getByLabelText("Type your email to confirm") as HTMLInputElement).value).toBe("");
     expect(screen.queryByText("That email does not match this account.")).toBeNull();
+  });
+
+  describe("an account with a password", () => {
+    const confirmButton = (dialog: HTMLElement) =>
+      Array.from(dialog.querySelectorAll("button")).find((b) => b.textContent === "Delete account")!;
+
+    it("asks for no password when the account has none", async () => {
+      const user = setup(false);
+      await openDialog(user);
+      expect(screen.queryByLabelText("Current password")).toBeNull();
+    });
+
+    it("stays locked until both the email and the current password are typed, then sends both", async () => {
+      mockDelete.mockResolvedValue({ ok: true });
+      const user = setup(true);
+      const dialog = await openDialog(user);
+      await user.type(screen.getByLabelText("Type your email to confirm"), "ada@example.com");
+      expect(confirmButton(dialog).disabled).toBe(true);
+      const password = screen.getByLabelText("Current password");
+      expect(password.getAttribute("type")).toBe("password");
+      expect(password.getAttribute("autocomplete")).toBe("current-password");
+      await user.type(password, "a-test-value");
+      expect(confirmButton(dialog).disabled).toBe(false);
+      await user.click(confirmButton(dialog));
+      await waitFor(() => expect(mockDelete).toHaveBeenCalledWith({ confirmEmail: "ada@example.com", password: "a-test-value" }));
+      await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
+    });
+
+    it("refreshes when the server wants a password this tab did not know about (set in another tab)", async () => {
+      mockDelete.mockResolvedValue({ error: "wrongPassword" });
+      const user = setup(false);
+      await confirmWith(user);
+      await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
+      expect(mockSignOut).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["wrongPassword", "That is not your current password."],
+      ["tooManyAttempts", "Too many attempts. Try again later."],
+    ])("shows the %s message and does not sign out", async (error, text) => {
+      mockDelete.mockResolvedValue({ error });
+      const user = setup(true);
+      const dialog = await openDialog(user);
+      await user.type(screen.getByLabelText("Type your email to confirm"), "ada@example.com");
+      await user.type(screen.getByLabelText("Current password"), "a-test-value");
+      await user.click(confirmButton(dialog));
+      expect(await screen.findByText(text)).toBeTruthy();
+      expect(screen.queryByText("That email does not match this account.")).toBeNull();
+      expect(mockSignOut).not.toHaveBeenCalled();
+    });
   });
 });

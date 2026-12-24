@@ -8,7 +8,7 @@ import { AlertDialog, Button, FieldError, Input, Label, TextField } from "@herou
 import { paths } from "@/app/paths";
 import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { deleteList, renameList } from "@/lib/actions/customLists";
-import { LIST_NAME_MAX } from "@/lib/customLists";
+import { LIST_NAME_MAX } from "@/lib/customListLimits";
 
 export default function ListHeaderActions({ listId, name }: { listId: string; name: string }) {
   const router = useRouter();

@@ -140,6 +140,7 @@
       "errors": {
         "wrongPassword": "That is not your current password.",
         "passwordTooShort": "Password must be at least 8 characters long",
+        "passwordTooLong": "Password is too long. Keep it within 72 characters; letters outside the English alphabet and emoji count as two or more.",
         "tooManyAttempts": "Too many attempts. Try again later.",
         "noPassword": "This account has no password yet. Set one here.",
         "hasPassword": "This account already has a password. Enter it to change it.",

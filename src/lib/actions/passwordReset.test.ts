@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   issueToken: vi.fn(),
   consumeToken: vi.fn(),
   allowAuthEmail: vi.fn(),
+  allowPasswordNotice: vi.fn(),
   clearSignInFailures: vi.fn(),
   hash: vi.fn(),
   currentUserId: vi.fn(),
@@ -28,6 +29,7 @@ vi.mock("@/lib/authTokens", async (orig) => ({
   issueToken: m.issueToken,
   consumeToken: m.consumeToken,
   allowAuthEmail: m.allowAuthEmail,
+  allowPasswordNotice: m.allowPasswordNotice,
   clearSignInFailures: m.clearSignInFailures,
 }));
 vi.mock("bcrypt", () => ({ default: { hash: m.hash } }));
@@ -221,6 +223,27 @@ describe("resetPassword", () => {
     expect(data.passwordChangedAt).toBeInstanceOf(Date);
     expect(m.db.user.updateMany).toHaveBeenCalledWith({ where: { id: "u1", emailVerified: null }, data: { emailVerified: data.passwordChangedAt } });
     expect(m.db.authToken.deleteMany).toHaveBeenCalledWith({ where: { userId: "u1", purpose: "RESET_PASSWORD" } });
+  });
+
+  it("tells the owner by email after the response, in the language of the form's hidden locale field", async () => {
+    m.consumeToken.mockResolvedValue("u1");
+    m.allowPasswordNotice.mockResolvedValue(true);
+    const res = await resetPassword({ errors: {} }, form({ token: TOKEN, password: "a-new-password", locale: "ar" }));
+    expect(res).toEqual({ done: true, errors: {} });
+    expect(m.sendEmail).not.toHaveBeenCalled();
+    await runAfter();
+    expect(m.allowPasswordNotice).toHaveBeenCalledWith("Ada@Example.com");
+    expect(m.sendEmail).toHaveBeenCalledTimes(1);
+    expect(m.sendEmail.mock.calls[0][0]).toMatchObject({ to: "Ada@Example.com", subject: "تغيّرت كلمة مرورك على Watch Wave" });
+  });
+
+  it("sends no notice for a refused reset, and refuses a new password over 72 bytes", async () => {
+    const res = await resetPassword({ errors: {} }, form({ token: TOKEN, password: "a".repeat(73) }));
+    expect(res.errors.password).toEqual(["passwordTooLong"]);
+    expect(m.hash).not.toHaveBeenCalled();
+    m.consumeToken.mockResolvedValue(null);
+    await resetPassword({ errors: {} }, form({ token: TOKEN, password: "a-new-password" }));
+    expect(m.afterCallbacks).toHaveLength(0);
   });
 
   it("clears the account's sign-in throttle after the reset commits, so a locked-out user can recover", async () => {

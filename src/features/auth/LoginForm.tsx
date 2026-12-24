@@ -1,7 +1,5 @@
 import React from "react";
 import { Button, Spinner } from "@heroui/react";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { signIn } from "next-auth/react";
 import { Link } from "@/i18n/navigation";
@@ -12,20 +10,17 @@ import { useMutation } from "@tanstack/react-query";
 import LabeledTextField from "@/features/auth/LabeledTextField";
 import { PRIMARY_SUBMIT_BUTTON_CLASSES } from "@/features/auth/FormSubmitButton";
 import { getSignInLanding } from "@/lib/actions/preferences";
-import { TOO_MANY_ATTEMPTS } from "@/lib/authSchemas";
+import { TOO_MANY_ATTEMPTS } from "@/lib/authCodes";
 import { startPath } from "@/lib/preferences";
 import { useAuthError } from "@/features/auth/useAuthError";
 
 // Messages are codes: the form shows `auth.client.errors.<code>`.
 
-const LoginSchema = z.object({
-  email: z.email({ message: "emailInvalid" }),
-  password: z
-    .string()
-    .min(8, { message: "passwordTooShort" }),
-});
-
-type LoginSchemaType = z.infer<typeof LoginSchema>;
+// Checked with react-hook-form's own rules, not a schema library: this form is behind every card's heart
+// (the sign-in modal), so what it imports ships to every page. The server decides; these only save a round
+// trip. No maximum length here: the 72-byte rule is for new passwords only.
+type LoginSchemaType = { email: string; password: string };
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function LoginForm() {
   const locale = useLocale();
@@ -64,7 +59,7 @@ function LoginForm() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<LoginSchemaType>({ resolver: zodResolver(LoginSchema) });
+  } = useForm<LoginSchemaType>();
 
   const handleLogin: SubmitHandler<LoginSchemaType> = (data) => {
     void login(data);
@@ -77,17 +72,19 @@ function LoginForm() {
         onSubmit={handleSubmit(handleLogin)}
       >
         <LabeledTextField
-          {...register("email")}
+          {...register("email", { required: "emailInvalid", pattern: { value: EMAIL, message: "emailInvalid" } })}
           label={t("fields.email")}
           type="email"
+          autoComplete="email"
           required
           isInvalid={!!errors.email}
           errorMessage={errorText(errors.email?.message)}
         />
         <LabeledTextField
-          {...register("password")}
+          {...register("password", { required: "passwordTooShort", minLength: { value: 8, message: "passwordTooShort" } })}
           label={t("fields.password")}
           type="password"
+          autoComplete="current-password"
           required
           isInvalid={!!errors.password}
           errorMessage={errorText(errors.password?.message)}

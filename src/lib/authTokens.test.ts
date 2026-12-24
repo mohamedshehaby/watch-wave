@@ -11,9 +11,11 @@ vi.mock("@/lib/db", () => ({ default: db }));
 
 import {
   allowAuthEmail,
+  allowEpisodeWrite,
   allowExport,
   allowImportBatch,
   allowPasswordChange,
+  allowPasswordNotice,
   allowSignIn,
   allowSignUp,
   allowTunerLease,
@@ -400,5 +402,37 @@ describe("allowTunerLease", () => {
   it("throws on a database error, so the relay fails closed", async () => {
     db.authEmailRequest.createManyAndReturn.mockRejectedValue(new Error("db down"));
     await expect(allowTunerLease("user_1")).rejects.toThrow("db down");
+  });
+});
+
+describe("allowEpisodeWrite / allowPasswordNotice", () => {
+  it("counts episode writes per user, 600 an hour, under their own hashed key", async () => {
+    expect(AUTH_LIMITS.episodesPerUser).toEqual({ limit: 600, windowMs: 60 * 60 * 1000 });
+    db.authEmailRequest.count.mockResolvedValue(600);
+    expect(await allowEpisodeWrite("user_1")).toBe(true);
+    const key = `episodes-user:${hashToken("user_1")}`;
+    expect(db.authEmailRequest.createManyAndReturn).toHaveBeenCalledWith({ data: [{ key }], select: { id: true } });
+    expect(db.authEmailRequest.count.mock.calls[0][0].where.key).toBe(key);
+
+    db.authEmailRequest.count.mockResolvedValue(601);
+    expect(await allowEpisodeWrite("user_1")).toBe(false);
+    expect(db.authEmailRequest.deleteMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("throws on a database error, so an episode write fails closed", async () => {
+    db.authEmailRequest.createManyAndReturn.mockRejectedValue(new Error("db down"));
+    await expect(allowEpisodeWrite("user_1")).rejects.toThrow("db down");
+  });
+
+  it("counts password notices per address on a key of their own, apart from the reset-email budget", async () => {
+    db.authEmailRequest.count.mockResolvedValue(AUTH_LIMITS.passwordNoticePerEmail.limit);
+    expect(await allowPasswordNotice(" Ada@Example.com ")).toBe(true);
+    const key = `notice-email:${hashToken("ada@example.com")}`;
+    expect(db.authEmailRequest.createManyAndReturn).toHaveBeenCalledWith({ data: [{ key }], select: { id: true } });
+    expect(key).not.toBe(`email:${hashToken("ada@example.com")}`);
+    expect(AUTH_LIMITS.passwordNoticePerEmail.windowMs).toBeLessThanOrEqual(60 * 60 * 1000);
+
+    db.authEmailRequest.count.mockResolvedValue(AUTH_LIMITS.passwordNoticePerEmail.limit + 1);
+    expect(await allowPasswordNotice("ada@example.com")).toBe(false);
   });
 });

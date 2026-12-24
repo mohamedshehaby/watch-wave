@@ -184,6 +184,22 @@ describe("getFavorites(take)", () => {
       take: 3,
     });
   });
+
+  it.each([-1, 0, 1.5, "3", null, { gt: 0 }, 2147483648])("refuses take %j before the session and the database", async (take) => {
+    mockFindManyFavorite.mockClear();
+    mockGetServerSession.mockClear();
+    await expect(getFavorites(take as never)).rejects.toThrow();
+    expect(mockGetServerSession).not.toHaveBeenCalled();
+    expect(mockFindManyFavorite).not.toHaveBeenCalled();
+  });
+
+  it("still reads a large own library: thousands are fine (the home row asks for as many as it has low ratings)", async () => {
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
+    mockFindUniqueUser.mockResolvedValue({ id: "user1" });
+    mockFindManyFavorite.mockResolvedValue([]);
+    await getFavorites(25_000);
+    expect(mockFindManyFavorite).toHaveBeenLastCalledWith(expect.objectContaining({ take: 25_000 }));
+  });
 });
 
 describe("isFavorite", () => {

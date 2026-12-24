@@ -90,7 +90,7 @@ describe("SecuritySection: change password", () => {
     const user = setup();
     await submitChange(user);
     await waitFor(() => expect(assign).toHaveBeenCalledWith(paths.profiles()));
-    expect(m.change).toHaveBeenCalledWith({ current: "old-password", next: "new-password" });
+    expect(m.change).toHaveBeenCalledWith({ current: "old-password", next: "new-password", locale: "en" });
     expect(m.signIn).toHaveBeenCalledWith("credentials", { email: "ada@example.com", password: "new-password", redirect: false });
     expect(m.set).not.toHaveBeenCalled();
   });
@@ -119,6 +119,16 @@ describe("SecuritySection: change password", () => {
     expect(screen.queryByText("That is not your current password.")).toBeNull();
     expect(screen.getByLabelText(/^New password/)).toHaveAttribute("aria-invalid", "true");
     expect(m.signIn).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("puts passwordTooLong on the new field, in words a person can act on", async () => {
+    m.change.mockResolvedValue({ error: "passwordTooLong" });
+    const user = setup();
+    await submitChange(user);
+    expect(await screen.findByText(/^Password is too long\. Keep it within 72 characters/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^New password/)).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText(/^Current password/)).not.toHaveAttribute("aria-invalid", "true");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -161,7 +171,7 @@ describe("SecuritySection: set a password", () => {
     await user.type(screen.getByLabelText(/^New password/), "new-password");
     await user.click(screen.getByRole("button", { name: "Set password" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith(paths.profiles()));
-    expect(m.set).toHaveBeenCalledWith({ next: "new-password" });
+    expect(m.set).toHaveBeenCalledWith({ next: "new-password", locale: "en" });
     expect(m.change).not.toHaveBeenCalled();
     expect(m.signIn).toHaveBeenCalledWith("credentials", { email: "ada@example.com", password: "new-password", redirect: false });
   });

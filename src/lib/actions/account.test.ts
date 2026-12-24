@@ -15,7 +15,11 @@ const {
   mockHash,
   mockCompare,
   mockLogFailure,
+  mockNotice,
+  afterCallbacks,
 } = vi.hoisted(() => ({
+  mockNotice: vi.fn(),
+  afterCallbacks: [] as (() => unknown)[],
   mockTokenDeleteMany: vi.fn(),
   mockTransaction: vi.fn(),
   mockAllow: vi.fn(),
@@ -44,7 +48,8 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 vi.mock("@/lib/authTokens", () => ({ allowPasswordChange: mockAllow, clearSignInFailures: mockClear }));
-vi.mock("@/lib/authEmails", () => ({ logFailure: mockLogFailure }));
+vi.mock("@/lib/authEmails", () => ({ logFailure: mockLogFailure, sendPasswordChangedNotice: mockNotice }));
+vi.mock("next/server", () => ({ after: (fn: () => unknown) => afterCallbacks.push(fn) }));
 vi.mock("bcrypt", () => ({ default: { hash: mockHash, compare: mockCompare } }));
 
 import {
@@ -58,6 +63,7 @@ import {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  afterCallbacks.length = 0;
   mockTransaction.mockImplementation((ops: unknown[]) => Promise.all(ops));
   mockHash.mockResolvedValue("new-hash");
   mockClear.mockResolvedValue(undefined);
@@ -92,6 +98,37 @@ describe("changePassword", () => {
     expect(mockCompare).toHaveBeenCalledWith("old-password", "old-hash");
     expectPasswordWritten("u1");
     expect(mockClear).toHaveBeenCalledWith("Ada@Example.com");
+  });
+
+  it("tells the owner by email after the response, in the page's language (English for anything unknown)", async () => {
+    signedIn();
+    expect(await changePassword({ ...input, locale: "ar" })).toEqual({ ok: true });
+    // Deferred with after(): the answer never waits for the email.
+    expect(mockNotice).not.toHaveBeenCalled();
+    expect(afterCallbacks).toHaveLength(1);
+    await afterCallbacks[0]();
+    expect(mockNotice).toHaveBeenCalledWith("Ada@Example.com", "ar");
+
+    await changePassword({ ...input, locale: "xx" });
+    await afterCallbacks[1]();
+    expect(mockNotice).toHaveBeenLastCalledWith("Ada@Example.com", "en");
+  });
+
+  it("sends no notice when nothing was written", async () => {
+    signedIn();
+    mockCompare.mockResolvedValue(false);
+    await changePassword(input);
+    expect(afterCallbacks).toHaveLength(0);
+  });
+
+  it("answers passwordTooLong for a new password over 72 bytes, never for a long current one", async () => {
+    expect(await changePassword({ current: "old-password", next: "a".repeat(73) })).toEqual({ error: "passwordTooLong" });
+    expect(await changePassword({ current: "old-password", next: "م".repeat(37) })).toEqual({ error: "passwordTooLong" });
+    expect(mockCurrentUserId).not.toHaveBeenCalled();
+    // An account from before the maximum can hold a longer password: the current field has no length rule.
+    signedIn();
+    expect(await changePassword({ current: "x".repeat(200), next: "new-password" })).toEqual({ ok: true });
+    expect(mockCompare).toHaveBeenCalledWith("x".repeat(200), "old-hash");
   });
 
   it("still succeeds when clearing the sign-in counter fails", async () => {
@@ -274,6 +311,71 @@ describe("updateName", () => {
   });
 });
 
+describe("deleteAccount for an account with a password", () => {
+  function signedIn() {
+    mockCurrentUserId.mockResolvedValue("user1");
+    mockFindUnique.mockResolvedValue({ email: "ada@example.com", hashedPassword: "the-hash" });
+    mockAllow.mockResolvedValue(true);
+    mockCompare.mockResolvedValue(true);
+  }
+  const input = { confirmEmail: "ada@example.com", password: "the-password" };
+
+  it("deletes after the email, the throttle and one compare with the current password", async () => {
+    signedIn();
+    expect(await deleteAccount(input)).toEqual({ ok: true });
+    expect(mockAllow).toHaveBeenCalledWith("user1");
+    expect(mockCompare).toHaveBeenCalledWith("the-password", "the-hash");
+    expect(mockDelete).toHaveBeenCalledWith({ where: { id: "user1" } });
+  });
+
+  it.each([{ confirmEmail: "ada@example.com" }, { confirmEmail: "ada@example.com", password: "" }, input])(
+    "answers wrongPassword and deletes nothing when the password is missing or wrong (%j)",
+    async (bad) => {
+      signedIn();
+      mockCompare.mockResolvedValue(false);
+      expect(await deleteAccount(bad)).toEqual({ error: "wrongPassword" });
+      expect(mockDelete).not.toHaveBeenCalled();
+    },
+  );
+
+  it("accepts a current password longer than new ones may be", async () => {
+    signedIn();
+    expect(await deleteAccount({ ...input, password: "x".repeat(200) })).toEqual({ ok: true });
+  });
+
+  it("answers mismatch before spending an attempt", async () => {
+    signedIn();
+    expect(await deleteAccount({ ...input, confirmEmail: "bob@example.com" })).toEqual({ error: "mismatch" });
+    expect(mockAllow).not.toHaveBeenCalled();
+    expect(mockCompare).not.toHaveBeenCalled();
+  });
+
+  it("answers tooManyAttempts before bcrypt, on changePassword's budget", async () => {
+    signedIn();
+    mockAllow.mockResolvedValue(false);
+    expect(await deleteAccount(input)).toEqual({ error: "tooManyAttempts" });
+    expect(mockCompare).not.toHaveBeenCalled();
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the throttle throws: no compare, no delete, only name and code logged", async () => {
+    signedIn();
+    mockAllow.mockRejectedValue(new Error("db down: ada@example.com"));
+    await expect(deleteAccount(input)).rejects.toThrow("account delete check failed");
+    expect(mockCompare).not.toHaveBeenCalled();
+    expect(mockDelete).not.toHaveBeenCalled();
+    expect(mockLogFailure).toHaveBeenCalledWith("account delete check", expect.any(Error));
+  });
+
+  it("asks a Google-only account for no password and spends no attempt", async () => {
+    mockCurrentUserId.mockResolvedValue("user1");
+    mockFindUnique.mockResolvedValue({ email: "ada@example.com", hashedPassword: null });
+    expect(await deleteAccount({ confirmEmail: "ada@example.com" })).toEqual({ ok: true });
+    expect(mockAllow).not.toHaveBeenCalled();
+    expect(mockCompare).not.toHaveBeenCalled();
+  });
+});
+
 describe("deleteAccount", () => {
   it("returns unauthenticated without deleting", async () => {
     mockCurrentUserId.mockResolvedValue(null);
@@ -300,7 +402,7 @@ describe("hardening", () => {
     mockCurrentUserId.mockResolvedValue("user1");
     mockFindUnique.mockResolvedValue({ email: "a@b.com" });
     await deleteAccount({ confirmEmail: "a@b.com" });
-    expect(mockFindUnique).toHaveBeenCalledWith({ where: { id: "user1" }, select: { email: true } });
+    expect(mockFindUnique).toHaveBeenCalledWith({ where: { id: "user1" }, select: { email: true, hashedPassword: true } });
   });
   it("returns mismatch for a user with null email", async () => {
     mockCurrentUserId.mockResolvedValue("user1");

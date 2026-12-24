@@ -7,7 +7,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { createList } from "@/lib/actions/customLists";
-import { LIST_NAME_MAX, MAX_LISTS } from "@/lib/customLists";
+import { LIST_NAME_MAX, MAX_LISTS } from "@/lib/customListLimits";
 import type { LibraryMedia } from "@/lib/types";
 
 type Props = {

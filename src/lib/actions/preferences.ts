@@ -4,10 +4,10 @@ import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
 import {
   DEFAULT_PREFERENCES,
-  preferencesSchema,
   toPreferences,
   type Preferences,
 } from "@/lib/preferences";
+import { preferencesSchema } from "@/lib/preferencesSchema";
 import { getMovieGenres, getTvGenres } from "@/lib/tmdb/genres";
 import type { Unauthenticated } from "@/lib/types/library";
 

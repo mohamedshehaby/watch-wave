@@ -60,9 +60,13 @@ export function isPublicAddress(ip: string): boolean {
   // ::a.b.c.d (IPv4-compatible; covers `::` and `::1`), ::ffff:a.b.c.d (IPv4-mapped), 64:ff9b::a.b.c.d (NAT64).
   if (zeroTo(5) && (g[5] === 0 || g[5] === 0xffff)) return !PRIVATE_V4.check(v4, "ipv4");
   if (g[0] === 0x64 && g[1] === 0xff9b && zeroTo(6, 2)) return !PRIVATE_V4.check(v4, "ipv4");
-  if ((g[0] & 0xfe00) === 0xfc00) return false; // fc00::/7 unique local
-  if ((g[0] & 0xffc0) === 0xfe80) return false; // fe80::/10 link-local
-  if ((g[0] & 0xff00) === 0xff00) return false; // ff00::/8 multicast
+  // Everything else is refused unless it is global unicast (2000::/3). That alone covers unique local,
+  // link-local, multicast, IPv4-translated (::ffff:0:a.b.c.d) and the local NAT64 prefix (64:ff9b:1::/48).
+  if ((g[0] & 0xe000) !== 0x2000) return false;
+  // Inside 2000::/3, the ranges that tunnel to an IPv4 address or are never routed:
+  if (g[0] === 0x2002) return false; // 2002::/16 6to4 (embeds an IPv4 address, private ones included)
+  if (g[0] === 0x2001 && g[1] < 0x200) return false; // 2001::/23 protocol assignments: Teredo (2001::/32), ORCHID
+  if (g[0] === 0x2001 && g[1] === 0xdb8) return false; // 2001:db8::/32 documentation
   return true;
 }
 

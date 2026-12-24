@@ -55,6 +55,13 @@ describe("mapExternalLinks", () => {
     expect(mapExternalLinks({ id: 1 }, null).homepage).toBeNull();
   });
 
+  it("keeps a homepage only when it is an absolute http(s) URL", () => {
+    expect(mapExternalLinks({ id: 1 }, " http://example.com/a ").homepage).toBe("http://example.com/a");
+    for (const bad of ["javascript:alert(1)", "data:text/html,<p>x", "ftp://example.com", "mailto:a@b.c", "//example.com", "example.com", "/path"]) {
+      expect(mapExternalLinks({ id: 1 }, bad).homepage, bad).toBeNull();
+    }
+  });
+
   it("maps the recorded movie, series and person fixtures", () => {
     expect(mapExternalLinks(rawMovie).imdb).toBe(`https://www.imdb.com/title/${rawMovie.imdb_id}`);
     expect(mapExternalLinks(rawTv).imdb).toBe(`https://www.imdb.com/title/${rawTv.imdb_id}`);

@@ -10,32 +10,40 @@ import { confirmDropNoteDrafts, dropNoteDrafts } from "@/features/notes/noteDraf
 import { SettingsRow } from "@/features/profiles/SettingsCard";
 import { deleteAccount } from "@/lib/actions/account";
 
-function AccountDangerZone({ email }: { email: string }) {
+type DeleteError = Exclude<Extract<Awaited<ReturnType<typeof deleteAccount>>, { error: string }>["error"], "unauthenticated">;
+
+/** An account with a password must also type it to delete; a Google-only one confirms with its email alone. */
+function AccountDangerZone({ email, hasPassword }: { email: string; hasPassword: boolean }) {
   const [isOpen, setIsOpen] = React.useState(false);
   const [typed, setTyped] = React.useState("");
-  const [mismatch, setMismatch] = React.useState(false);
+  const [password, setPassword] = React.useState("");
+  const [error, setError] = React.useState<DeleteError | null>(null);
   const [failed, setFailed] = React.useState(false);
   const [pending, setPending] = React.useState(false);
   const router = useRouter();
   const locale = useLocale();
   const tMenu = useTranslations("common.userMenu");
   const t = useTranslations("account.client.danger");
+  // The password field's label and its two refusals are the security section's own words.
+  const tSecurity = useTranslations("account.client.security");
 
-  const matches = typed.trim().toLowerCase() === email.toLowerCase();
+  const matches = typed.trim().toLowerCase() === email.toLowerCase() && (!hasPassword || password.length > 0);
 
   function onOpenChange(open: boolean) {
     setIsOpen(open);
     setTyped("");
-    setMismatch(false);
+    setPassword("");
+    setError(null);
     setFailed(false);
   }
 
   async function confirm() {
     setPending(true);
     setFailed(false);
+    setError(null);
     let result: Awaited<ReturnType<typeof deleteAccount>>;
     try {
-      result = await deleteAccount({ confirmEmail: typed });
+      result = await deleteAccount(hasPassword ? { confirmEmail: typed, password } : { confirmEmail: typed });
     } catch {
       setFailed(true);
       setPending(false);
@@ -59,7 +67,9 @@ function AccountDangerZone({ email }: { email: string }) {
         router.refresh();
         return;
       }
-      setMismatch(true);
+      setError(result.error);
+      // The account gained a password elsewhere (set in another tab): the refresh brings the field, with its message.
+      if (result.error === "wrongPassword" && !hasPassword) router.refresh();
     } finally {
       setPending(false);
     }
@@ -102,10 +112,10 @@ function AccountDangerZone({ email }: { email: string }) {
               <p className="mb-4">{t("warning")}</p>
               <TextField
                 autoComplete="off"
-                isInvalid={mismatch}
+                isInvalid={error === "mismatch"}
                 onChange={(v) => {
                   setTyped(v);
-                  setMismatch(false);
+                  setError(null);
                 }}
                 type="email"
                 value={typed}
@@ -115,6 +125,28 @@ function AccountDangerZone({ email }: { email: string }) {
                 <Input dir="ltr" />
                 <FieldError>{t("mismatch")}</FieldError>
               </TextField>
+              {hasPassword && (
+                <TextField
+                  autoComplete="current-password"
+                  className="mt-4"
+                  isInvalid={error === "wrongPassword"}
+                  onChange={(v) => {
+                    setPassword(v);
+                    setError(null);
+                  }}
+                  type="password"
+                  value={password}
+                >
+                  <Label>{tSecurity("fields.current")}</Label>
+                  <Input dir="ltr" />
+                  <FieldError>{tSecurity("errors.wrongPassword")}</FieldError>
+                </TextField>
+              )}
+              {error === "tooManyAttempts" && (
+                <p className="mt-2 text-sm text-danger" role="alert">
+                  {tSecurity("errors.tooManyAttempts")}
+                </p>
+              )}
               {failed && (
                 <p className="mt-2 text-sm text-danger" role="alert">
                   {t("failed")}

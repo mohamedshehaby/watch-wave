@@ -75,6 +75,11 @@ const MINUTE = 60 * 1000;
  * - 900 Tuner relay leases / hour: a row is not one request but one lease of `TUNER_LIMITS.lease` (20)
  *   relay requests bought by a server instance (`src/lib/tunerLimits.ts`), so 18,000 requests an hour
  *   (5 a second, two HLS streams with separate audio) cost at most 900 inserts, not one per segment.
+ * - 600 episode writes / hour: only a call that adds rows counts ("Mark season watched" is one call, a tick
+ *   is one). Ten a minute for a whole hour is more than a person catching up on a long show clicks; it holds
+ *   a scripted account to 600 calls of at most 500 rows.
+ * - 5 "your password was changed" notices per email / hour: its own key, so three anonymous forgot-password
+ *   requests (the auth-email budget) cannot silence the notice a real change should send.
  * Every window must stay within THROTTLE_RETENTION_MS, which is what the pruning keeps.
  */
 export const AUTH_LIMITS = {
@@ -85,6 +90,8 @@ export const AUTH_LIMITS = {
   exportPerUser: { limit: 20, windowMs: HOUR },
   passwordPerUser: { limit: 10, windowMs: HOUR },
   tunerLeasePerUser: { limit: 900, windowMs: HOUR },
+  episodesPerUser: { limit: 600, windowMs: HOUR },
+  passwordNoticePerEmail: { limit: 5, windowMs: HOUR },
 } as const;
 const THROTTLE_RETENTION_MS = HOUR;
 
@@ -196,4 +203,14 @@ export function allowPasswordChange(userId: string): Promise<boolean> {
 /** Records one lease of Tuner relay requests for the user, or refuses it at the hourly limit. A database error throws. */
 export function allowTunerLease(userId: string): Promise<boolean> {
   return consume([{ key: userKey("tuner-user", userId), ...AUTH_LIMITS.tunerLeasePerUser }]);
+}
+
+/** Records one episode write that adds rows for the user, or refuses it at the hourly limit. A database error throws. */
+export function allowEpisodeWrite(userId: string): Promise<boolean> {
+  return consume([{ key: userKey("episodes-user", userId), ...AUTH_LIMITS.episodesPerUser }]);
+}
+
+/** Records one "your password was changed" notice for the address, or refuses it at the hourly limit. */
+export function allowPasswordNotice(email: string): Promise<boolean> {
+  return consume([{ key: emailKey("notice-email", email), ...AUTH_LIMITS.passwordNoticePerEmail }]);
 }
