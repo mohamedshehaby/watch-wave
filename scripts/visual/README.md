@@ -157,6 +157,28 @@ run `npx playwright install chromium` once.
    `next dev` never sends the header, so the check first reads the prerendered `/auth` as a control
    and reports `SKIPPED` (as a PASS line) when that has no `s-maxage` either.
 
+   Checks 63-74 came with the second audit round:
+   - 63-65, the hero. 63 drives the home carousel (takes about a minute): one `<h1>`, 20 slide
+     links of which one is a Tab stop, "Pause the slideshow"/"Play the slideshow", Tab from the
+     button to the slide on show, two quick ArrowRights then Tab away with the focus staying away
+     and autoplay resuming, 20 ArrowRights visiting 20 distinct titles, Enter opening the title, no
+     movement under `prefers-reduced-motion`, and on `/ar` slide links under `/ar` with ArrowLeft as
+     next. 64 opens a trailer on `/movies/969681` with Enter (frame titled, focus back on the
+     button after Escape) and reads the lightbox's "Image 2 of N" live region. 65 counts one
+     non-empty `<h1>` on two `?list=` pages, `/series/51025` and an Arabic list page.
+   - 66-68, the site shell: the six security headers on a page, an API route and `/tuner/`, with
+     `no-referrer` kept on the token URLs and the feed, and the relay keeping its own CSP; the skip
+     link (hidden, first Tab stop, visible on focus, Enter moves focus to `main#main`) with the
+     banner, named navigation and footer credits; and, at 390 px, the menu toggle's focus ring, the
+     page under the open menu being inert for 40 Tabs, and Escape returning focus.
+   - 69-71, the auth forms and the bundle: `autocomplete` tokens on sign-in, sign-up and forgot;
+     no script loaded by home, a detail page, `/search` or `/auth` contains zod's locale strings;
+     and sign-in shows both validation messages without posting.
+   - 72-74, metadata: JSON-LD that parses on movie, series and person pages in both languages; the
+     home share tags (`og:image` is the app icon, `summary` card) and a person's `h632` portrait;
+     and descriptions of at most 160 characters, with `/movies/999999999` still a 404 under the
+     root error boundary.
+
 5. When done, kill the server: `kill $(lsof -ti:3100)`.
 
 ## Re-baselining
@@ -401,6 +423,14 @@ check files exist.
   page (viewport reset to 1440x900 unless given) and may return a detail string. A throw is a FAIL;
   console errors fail a check, as in `behavior.mjs`. A check that needs a signed-out session opens its own
   context via `page.context().browser().newContext()`.
+- **Hero heart on a cached page.** `signed-in/watchlist.mjs` W8 opens `/movies/680` (a title no
+  other module touches; the page is ISR-cached and carries no user state), expects the empty heart
+  once the session-gated reads have landed, clicks it and waits for the `toggleFavorite` POST,
+  reloads and expects it filled from `isFavorite()`, finds the title on `/favorites`, then removes
+  it and reloads again. A `finally` removes the favorite if a step failed midway.
+- **Account deletion.** `signed-in/account.mjs` fills "Current password" in the delete dialog: an
+  account with a password cannot delete without it, and the button stays disabled until both
+  fields are filled.
 - **Home rows, Rated tab and hero layout.** `signed-in/home.mjs` checks the two "Because you liked"
   rows, their order, that a rated title leaves its row, home overflow at 390/768/1440 and the Rated
   tab; it writes its own `Rating` rows through Prisma (guarded by `seedAllowed`, dev branch only)
