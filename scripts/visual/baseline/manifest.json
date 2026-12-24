@@ -1,15 +1,16 @@
 {
-  "baseUrl": "http://localhost:3184",
-  "capturedAt": "2026-12-12T17:11:38.293Z",
+  "baseUrl": "http://localhost:3301",
+  "capturedAt": "2026-12-24T00:25:08.636Z",
   "pages": [
     {
       "slug": "home",
       "requestedPath": "/",
-      "finalUrl": "http://localhost:3184/",
+      "finalUrl": "http://localhost:3301/",
       "title": "Watch Wave",
       "imgCount": 44,
-      "linkCount": 36,
+      "linkCount": 59,
       "headings": [
+        "Movies and TV shows on Watch Wave",
         "Trending This Week",
         "Now Playing Movies",
         "Upcoming Movies",
@@ -29,10 +30,10 @@
     {
       "slug": "trending",
       "requestedPath": "/trending",
-      "finalUrl": "http://localhost:3184/trending",
+      "finalUrl": "http://localhost:3301/trending",
       "title": "Trending | Watch Wave",
       "imgCount": 20,
-      "linkCount": 26,
+      "linkCount": 29,
       "headings": [
         "Trending"
       ],
@@ -48,10 +49,10 @@
     {
       "slug": "movies-popular",
       "requestedPath": "/movies?list=popular",
-      "finalUrl": "http://localhost:3184/movies?list=popular",
+      "finalUrl": "http://localhost:3301/movies?list=popular",
       "title": "Popular Movies | Watch Wave",
       "imgCount": 20,
-      "linkCount": 26,
+      "linkCount": 29,
       "headings": [
         "Popular"
       ],
@@ -67,10 +68,10 @@
     {
       "slug": "movies-top_rated",
       "requestedPath": "/movies?list=top_rated",
-      "finalUrl": "http://localhost:3184/movies?list=top_rated",
+      "finalUrl": "http://localhost:3301/movies?list=top_rated",
       "title": "Top rated Movies | Watch Wave",
       "imgCount": 20,
-      "linkCount": 26,
+      "linkCount": 29,
       "headings": [
         "Top rated"
       ],
@@ -86,10 +87,10 @@
     {
       "slug": "series-popular",
       "requestedPath": "/series?list=popular",
-      "finalUrl": "http://localhost:3184/series?list=popular",
+      "finalUrl": "http://localhost:3301/series?list=popular",
       "title": "Popular Series | Watch Wave",
       "imgCount": 20,
-      "linkCount": 26,
+      "linkCount": 29,
       "headings": [
         "Popular"
       ],
@@ -105,10 +106,10 @@
     {
       "slug": "search-matrix",
       "requestedPath": "/search?q=matrix",
-      "finalUrl": "http://localhost:3184/search?q=matrix",
+      "finalUrl": "http://localhost:3301/search?q=matrix",
       "title": "Search results for “matrix” | Watch Wave",
-      "imgCount": 10,
-      "linkCount": 20,
+      "imgCount": 11,
+      "linkCount": 23,
       "headings": [
         "Search results for “matrix”"
       ],
@@ -124,10 +125,10 @@
     {
       "slug": "people",
       "requestedPath": "/people",
-      "finalUrl": "http://localhost:3184/people",
+      "finalUrl": "http://localhost:3301/people",
       "title": "Popular People | Watch Wave",
-      "imgCount": 20,
-      "linkCount": 26,
+      "imgCount": 19,
+      "linkCount": 29,
       "headings": [
         "Popular People"
       ],
@@ -143,10 +144,10 @@
     {
       "slug": "auth",
       "requestedPath": "/auth",
-      "finalUrl": "http://localhost:3184/auth",
+      "finalUrl": "http://localhost:3301/auth",
       "title": "Watch Wave",
       "imgCount": 0,
-      "linkCount": 7,
+      "linkCount": 10,
       "headings": [
         "Sign in"
       ],
@@ -162,10 +163,10 @@
     {
       "slug": "favorites-signed-out",
       "requestedPath": "/favorites",
-      "finalUrl": "http://localhost:3184/auth",
+      "finalUrl": "http://localhost:3301/auth",
       "title": "Watch Wave",
       "imgCount": 0,
-      "linkCount": 7,
+      "linkCount": 10,
       "headings": [
         "Sign in"
       ],
@@ -181,11 +182,12 @@
     {
       "slug": "movies-969681",
       "requestedPath": "/movies/969681",
-      "finalUrl": "http://localhost:3184/movies/969681",
+      "finalUrl": "http://localhost:3301/movies/969681",
       "title": "Spider-Man: Brand New Day | Watch Wave",
-      "imgCount": 137,
-      "linkCount": 67,
+      "imgCount": 138,
+      "linkCount": 70,
       "headings": [
+        "Spider-Man: Brand New Day",
         "Cast",
         "Trailers",
         "Images",
@@ -206,11 +208,12 @@
     {
       "slug": "series-51025",
       "requestedPath": "/series/51025",
-      "finalUrl": "http://localhost:3184/series/51025",
+      "finalUrl": "http://localhost:3301/series/51025",
       "title": "Paradise Hotel | Watch Wave",
       "imgCount": 31,
-      "linkCount": 36,
+      "linkCount": 39,
       "headings": [
+        "Paradise Hotel",
         "Seasons",
         "Trailers",
         "Images",
@@ -228,14 +231,14 @@
     {
       "slug": "people-287",
       "requestedPath": "/people/287",
-      "finalUrl": "http://localhost:3184/people/287",
+      "finalUrl": "http://localhost:3301/people/287",
       "title": "Brad Pitt | Watch Wave",
-      "imgCount": 15,
-      "linkCount": 23,
+      "imgCount": 16,
+      "linkCount": 26,
       "headings": [
         "Brad Pitt",
-        "Movies (114)",
-        "Series (41)"
+        "Movies (116)",
+        "Series (40)"
       ],
       "consoleErrors": [],
       "styles": {
@@ -249,10 +252,10 @@
     {
       "slug": "series-1399-season-1",
       "requestedPath": "/series/1399/season/1",
-      "finalUrl": "http://localhost:3184/series/1399/season/1",
+      "finalUrl": "http://localhost:3301/series/1399/season/1",
       "title": "Game of Thrones — Season 1 | Watch Wave",
       "imgCount": 11,
-      "linkCount": 17,
+      "linkCount": 20,
       "headings": [
         "Season 1",
         "Episodes"
@@ -269,10 +272,10 @@
     {
       "slug": "series-1399-season-1-episode-1",
       "requestedPath": "/series/1399/season/1/episode/1",
-      "finalUrl": "http://localhost:3184/series/1399/season/1/episode/1",
+      "finalUrl": "http://localhost:3301/series/1399/season/1/episode/1",
       "title": "Game of Thrones — S1E1 Winter Is Coming | Watch Wave",
       "imgCount": 25,
-      "linkCount": 21,
+      "linkCount": 24,
       "headings": [
         "Winter Is Coming",
         "Guest Stars",
@@ -290,10 +293,10 @@
     {
       "slug": "movies-genre-28",
       "requestedPath": "/movies/genre/28",
-      "finalUrl": "http://localhost:3184/movies/genre/28",
+      "finalUrl": "http://localhost:3301/movies/genre/28",
       "title": "Action Movies | Watch Wave",
       "imgCount": 20,
-      "linkCount": 26,
+      "linkCount": 29,
       "headings": [
         "Action Movies"
       ],
@@ -309,10 +312,10 @@
     {
       "slug": "series-genre-18",
       "requestedPath": "/series/genre/18",
-      "finalUrl": "http://localhost:3184/series/genre/18",
+      "finalUrl": "http://localhost:3301/series/genre/18",
       "title": "Drama Series | Watch Wave",
       "imgCount": 20,
-      "linkCount": 26,
+      "linkCount": 29,
       "headings": [
         "Drama Series"
       ],
@@ -328,11 +331,12 @@
     {
       "slug": "movies-634649",
       "requestedPath": "/movies/634649",
-      "finalUrl": "http://localhost:3184/movies/634649",
+      "finalUrl": "http://localhost:3301/movies/634649",
       "title": "Spider-Man: No Way Home | Watch Wave",
       "imgCount": 75,
-      "linkCount": 76,
+      "linkCount": 80,
       "headings": [
+        "Spider-Man: No Way Home",
         "Cast",
         "Trailers",
         "Images",
@@ -353,10 +357,10 @@
     {
       "slug": "keywords-9715",
       "requestedPath": "/keywords/9715",
-      "finalUrl": "http://localhost:3184/keywords/9715",
+      "finalUrl": "http://localhost:3301/keywords/9715",
       "title": "“superhero” titles | Watch Wave",
       "imgCount": 20,
-      "linkCount": 26,
+      "linkCount": 29,
       "headings": [
         "superhero Movies"
       ],
@@ -372,10 +376,10 @@
     {
       "slug": "networks-213",
       "requestedPath": "/networks/213",
-      "finalUrl": "http://localhost:3184/networks/213",
+      "finalUrl": "http://localhost:3301/networks/213",
       "title": "Netflix Series | Watch Wave",
       "imgCount": 21,
-      "linkCount": 26,
+      "linkCount": 29,
       "headings": [
         "Netflix Series"
       ],
