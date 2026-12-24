@@ -1092,6 +1092,339 @@ await test('62. the cached detail pages answer a cacheable Cache-Control (produc
   return `${paths.join(', ')}: s-maxage=86400`;
 });
 
+// Round 2. 63-65: the hero, the home carousel and the media viewers.
+await test('63. home carousel: one h1, a pause control, one Tab stop, arrow keys, reduced motion and the Arabic direction', D, async (page) => {
+  const real = () => page.evaluate(() => document.querySelector('.swiper').swiper.realIndex);
+  const info = () => page.evaluate(() => {
+    const el = document.activeElement;
+    const sw = document.querySelector('.swiper');
+    const r = el.getBoundingClientRect();
+    return {
+      tag: el.tagName, active: !!el.closest('.swiper-slide')?.classList.contains('swiper-slide-active'),
+      inSwiper: !!el.closest('.swiper'), scrollLeft: sw.scrollLeft, x: Math.round(r.x), w: Math.round(r.width),
+      href: el.getAttribute('href'), running: sw.swiper.autoplay.running,
+    };
+  });
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  const h1 = await page.locator('h1').count();
+  if (h1 !== 1) throw new Error(`home has ${h1} h1 elements`);
+  const links = await page.locator('.swiper-slide a[href]').count();
+  if (links !== 20) throw new Error(`${links} slide links, expected 20`);
+  const stops = await page.locator('.swiper-slide a[tabindex="0"]').count();
+  if (stops !== 1) throw new Error(`${stops} tabbable slide links, expected 1`);
+
+  // Pause and play. The mouse is moved off the carousel: hovering it also holds autoplay.
+  const pause = page.getByRole('button', { name: 'Pause the slideshow' });
+  await pause.click();
+  await page.mouse.move(700, 880);
+  const paused = await real();
+  await page.waitForTimeout(3500);
+  if ((await real()) !== paused) throw new Error('the carousel moved while paused');
+  await page.getByRole('button', { name: 'Play the slideshow' }).click();
+  await page.mouse.move(5, 895);
+  await page.waitForTimeout(3500);
+  if ((await real()) === paused) throw new Error('the carousel did not resume after Play');
+
+  // Tab from the button lands on the slide on show.
+  await pause.focus();
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(300);
+  const first = await info();
+  if (first.tag !== 'A' || !first.active) throw new Error(`Tab from the pause button landed on ${JSON.stringify(first)}`);
+  // Two quick arrow presses (Swiper refuses the second mid-transition), then Tab away: the carousel
+  // must not pull the focus back when autoplay next advances.
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(60);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(600);
+  await page.keyboard.press('Tab');
+  await page.evaluate(() => { window.__away = document.activeElement; });
+  const away = await info();
+  if (away.inSwiper || away.tag === 'BODY') throw new Error(`Tab did not leave the carousel: ${JSON.stringify(away)}`);
+  await page.waitForTimeout(3500);
+  const kept = await page.evaluate(() => document.activeElement === window.__away);
+  const later = await info();
+  if (!kept) throw new Error(`the carousel took the focus back: ${JSON.stringify(later)}`);
+  if (!later.running) throw new Error('autoplay did not resume after the focus left the carousel');
+
+  // Back on the slide link: 20 ArrowRights visit 20 distinct titles and wrap, the focus always on the shown slide.
+  await page.locator('.swiper-slide a[tabindex="0"]').focus();
+  const seen = [];
+  for (let i = 0; i < 21; i++) {
+    const at = await info();
+    if (at.tag !== 'A' || !at.active || at.scrollLeft !== 0 || at.x < 0 || at.x + at.w > 1440) throw new Error(`step ${i}: the focus is not on the shown slide: ${JSON.stringify(at)}`);
+    if (at.running) throw new Error(`step ${i}: autoplay runs under keyboard focus`);
+    seen.push(at.href);
+    if (i < 20) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(500); }
+  }
+  if (new Set(seen).size !== 20 || seen[20] !== seen[0]) throw new Error(`visited ${new Set(seen).size} distinct slides, wrapped: ${seen[20] === seen[0]}`);
+  await page.keyboard.press('Enter');
+  await page.waitForURL((u) => u.pathname === seen[0], { timeout: 15000 });
+
+  // Reduced motion: stopped after hydration, the button offers Play.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Play the slideshow' }).waitFor({ timeout: 5000 });
+  const still = await real();
+  await page.waitForTimeout(4000);
+  if ((await real()) !== still) throw new Error('the carousel moved under prefers-reduced-motion');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+  // Arabic: slide links stay under /ar and ArrowLeft is next.
+  await page.goto(base + '/ar', { waitUntil: 'networkidle' });
+  const escaped = await page.locator('.swiper-slide a[href]').evaluateAll((els) => els.filter((e) => !e.getAttribute('href').startsWith('/ar/')).length);
+  if (escaped) throw new Error(`${escaped} slide links leave /ar`);
+  await page.locator('.swiper-slide a[tabindex="0"]').focus();
+  const before = await real();
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(500);
+  const after = await real();
+  const onShown = await page.evaluate(() => !!document.activeElement.closest('.swiper-slide-active'));
+  if (after !== (before + 1) % 20 || !onShown) throw new Error(`/ar ArrowLeft: slide ${before} -> ${after}, focus on the shown slide: ${onShown}`);
+  return `1 h1, 20 slide links, 1 Tab stop; pause and play; focus stayed away after a refused arrow; 20 distinct slides by ArrowRight; Enter opened ${seen[0]}; still under reduced motion; /ar ArrowLeft ${before} -> ${after}`;
+});
+
+await test('64. a trailer opens by keyboard with a titled frame and returns focus; the lightbox announces its position', D, async (page) => {
+  await page.goto(base + '/movies/969681', { waitUntil: 'networkidle' });
+  const h1 = await page.locator('h1').allTextContents();
+  if (h1.length !== 1 || !h1[0].trim()) throw new Error('h1s: ' + JSON.stringify(h1));
+  const opener = page.locator('button[aria-label^="Play "]').first();
+  const label = await opener.getAttribute('aria-label');
+  const name = label.replace(/^Play /, '');
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.locator('[role="dialog"]');
+  await dialog.waitFor({ timeout: 5000 });
+  await page.waitForTimeout(1200); // as check 4: let the dialog take the focus before Escape
+  const title = await dialog.locator('iframe').getAttribute('title');
+  if (title !== name) throw new Error(`iframe title "${title}" is not "${name}"`);
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached', timeout: 5000 });
+  await page.waitForFunction((l) => document.activeElement?.getAttribute('aria-label') === l, label, { timeout: 5000 })
+    .catch(() => { throw new Error('focus did not return to the trailer button'); });
+  await page.getByRole('button', { name: /^Open image 1 of/ }).first().click();
+  const live = page.locator('[role="dialog"] [aria-live="polite"]');
+  await live.waitFor({ state: 'attached', timeout: 5000 });
+  const before = await live.textContent();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(300);
+  const after = await live.textContent();
+  if (before === after || !/^Image 2 of \d+$/.test(after)) throw new Error(`live region: "${before}" -> "${after}"`);
+  return `h1 "${h1[0]}"; "${name}" opened by Enter, frame titled, focus back; lightbox "${before}" -> "${after}"`;
+});
+
+await test('65. list and detail pages have exactly one h1', D, async (page) => {
+  const got = [];
+  for (const path of ['/movies?list=popular', '/series?list=popular', '/series/51025', '/ar/movies?list=top_rated']) {
+    await page.goto(base + path, { waitUntil: 'load' });
+    // A ?list= page's title is inside the streamed grid, which can arrive after the load event.
+    await page.locator('h1').first().waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
+    const h1 = await page.locator('h1').allTextContents();
+    if (h1.length !== 1 || !h1[0].trim()) throw new Error(`${path}: h1s ${JSON.stringify(h1)}`);
+    got.push(`${path} "${h1[0]}"`);
+  }
+  return got.join('; ');
+});
+
+// 66-68: the site shell.
+await test('66. security headers on a page, an API route, /tuner/ and the token URLs; handlers keep their own', D, async (page) => {
+  const get = async (path) => (await page.request.get(base + path, { maxRedirects: 0 })).headers();
+  for (const path of ['/', '/ar/people', '/api/health', '/tuner/', '/tuner/manifest.webmanifest']) {
+    const h = await get(path);
+    if (h['content-security-policy'] !== "frame-ancestors 'none'") throw new Error(`${path}: CSP is "${h['content-security-policy']}"`);
+    if (h['x-frame-options'] !== 'DENY') throw new Error(`${path}: X-Frame-Options is "${h['x-frame-options']}"`);
+    if (h['x-content-type-options'] !== 'nosniff') throw new Error(`${path}: X-Content-Type-Options is "${h['x-content-type-options']}"`);
+    if (h['referrer-policy'] !== 'strict-origin-when-cross-origin') throw new Error(`${path}: Referrer-Policy is "${h['referrer-policy']}"`);
+    if (!/^max-age=\d{8,}/.test(h['strict-transport-security'] || '')) throw new Error(`${path}: no Strict-Transport-Security`);
+    if (!/camera=\(\)/.test(h['permissions-policy'] || '')) throw new Error(`${path}: no Permissions-Policy`);
+  }
+  // The token pages keep the stricter policy, exactly (the signed-in harness compares with ===).
+  for (const path of ['/l/not-a-token', '/ar/u/not-a-token', '/auth/reset', '/cal/not-a-token']) {
+    const h = await get(path);
+    if (h['referrer-policy'] !== 'no-referrer') throw new Error(`${path}: Referrer-Policy is "${h['referrer-policy']}"`);
+    if (h['x-frame-options'] !== 'DENY') throw new Error(`${path}: X-Frame-Options is "${h['x-frame-options']}"`);
+    if (h['x-content-type-options'] !== 'nosniff') throw new Error(`${path}: X-Content-Type-Options is "${h['x-content-type-options']}"`);
+  }
+  // The relay answers with its own sandbox policy (or nothing while it is off), never the site-wide one.
+  const relay = await get('/api/tuner/proxy');
+  if (/frame-ancestors/.test(relay['content-security-policy'] || '')) throw new Error(`relay CSP is "${relay['content-security-policy']}"`);
+  if (relay['x-frame-options'] !== 'DENY') throw new Error('relay has no X-Frame-Options');
+  return '5 URLs carry all six headers; token URLs and the feed stay no-referrer; the relay keeps its own CSP';
+});
+
+await test('67. the skip link is the first Tab stop, appears on focus and moves focus to <main>', D, async (page) => {
+  const out = [];
+  for (const [path, text] of [['/people', 'Skip to main content'], ['/ar/people', 'تخطَّ إلى المحتوى الرئيسي']]) {
+    await page.goto(base + path, { waitUntil: 'load' });
+    const link = page.locator('a[href="#main"]');
+    const hidden = await link.boundingBox();
+    if (hidden && hidden.width > 2) throw new Error(`${path}: the skip link is visible before focus (${hidden.width}px wide)`);
+    await page.keyboard.press('Tab');
+    const first = await page.evaluate(() => ({ href: document.activeElement?.getAttribute('href'), text: document.activeElement?.textContent }));
+    if (first.href !== '#main' || first.text !== text) throw new Error(`${path}: first Tab stop is ${JSON.stringify(first)}`);
+    const shown = await link.boundingBox();
+    if (!shown || shown.width < 40 || shown.height < 20 || shown.y < 0 || shown.x < 0) throw new Error(`${path}: the focused skip link is not on screen: ${JSON.stringify(shown)}`);
+    await page.keyboard.press('Enter');
+    const target = await page.evaluate(() => `${document.activeElement?.tagName}#${document.activeElement?.id}`);
+    if (target !== 'MAIN#main') throw new Error(`${path}: Enter moved focus to ${target}`);
+    // The next Tab lands inside <main>, not back in the bar.
+    await page.keyboard.press('Tab');
+    if (!(await page.evaluate(() => !!document.activeElement?.closest('main')))) throw new Error(`${path}: Tab after the skip link left <main>`);
+    out.push(`${path} "${text}"`);
+  }
+  const landmarks = await page.evaluate(() => ({
+    banner: document.querySelectorAll('body header').length,
+    nav: document.querySelector('header > nav')?.getAttribute('aria-label'),
+    footer: document.querySelector('main + footer')?.textContent || '',
+  }));
+  if (landmarks.banner !== 1 || !landmarks.nav) throw new Error(`landmarks: ${JSON.stringify(landmarks)}`);
+  if (!/TMDB/.test(landmarks.footer) || !/JustWatch/.test(landmarks.footer)) throw new Error('the footer lacks the TMDB notice or the JustWatch credit');
+  return out.join(', ') + `; one <header> with <nav aria-label="${landmarks.nav}">; footer credits TMDB and JustWatch`;
+});
+
+await test('68. mobile menu: the toggle shows a focus ring, Tab never reaches the page under the open menu, Escape returns focus', M, async (page) => {
+  await page.goto(base + '/people', { waitUntil: 'networkidle' });
+  const toggle = page.locator('nav button[aria-controls="navbar-mobile-menu"]');
+  await page.keyboard.press('Tab'); // the skip link
+  await page.keyboard.press('Tab');
+  if (!(await toggle.evaluate((el) => el === document.activeElement))) throw new Error('the second Tab stop at 390px is not the menu toggle');
+  const ring = await toggle.evaluate((el) => getComputedStyle(el).boxShadow);
+  // --focus is #006fee in both themes.
+  if (!/rgb\(0, 111, 238\) 0px 0px 0px 2px/.test(ring)) throw new Error('the focused toggle has no 2px focus ring: ' + ring);
+  if ((await toggle.getAttribute('aria-pressed')) !== null) throw new Error('the toggle still sets aria-pressed');
+  await page.keyboard.press('Enter');
+  await page.locator('nav ul[data-open="true"]').waitFor({ timeout: 5000 });
+  const inert = await page.evaluate(() => ['main', 'main + footer', 'a[href="#main"]'].map((s) => document.querySelector(s)?.hasAttribute('inert')));
+  if (inert.some((v) => !v)) throw new Error(`not inert under the open menu (main, footer, skip link): ${inert}`);
+  let stops = 0;
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press('Tab');
+    const where = await page.evaluate(() => {
+      const el = document.activeElement;
+      return !el || el === document.body ? 'body' : el.closest('header') ? 'header' : el.closest('[data-rac], [role="dialog"], [role="menu"]') ? 'overlay' : `${el.tagName} outside the bar`;
+    });
+    if (where !== 'header' && where !== 'body') throw new Error(`Tab ${i + 1} reached ${where}`);
+    if (where === 'header') stops++;
+  }
+  await page.locator('#search-mobile').focus().catch(() => {});
+  await page.keyboard.press('Escape');
+  await page.locator('nav ul[data-open="true"]').waitFor({ state: 'detached', timeout: 5000 });
+  if (!(await toggle.evaluate((el) => el === document.activeElement))) throw new Error('Escape did not return focus to the toggle');
+  if (await page.evaluate(() => document.querySelector('main').hasAttribute('inert'))) throw new Error('<main> is still inert after the menu closed');
+  return `2px #006fee ring; 40 Tabs stayed in the bar and menu (${stops} stops); Escape refocused the toggle`;
+});
+
+// 69-71: the auth forms and the client bundle.
+await test('69. auth fields name their purpose (autocomplete) on sign-in, sign-up and forgot', D, async (page) => {
+  const token = async (label) => page.getByLabel(label, { exact: true }).getAttribute('autocomplete');
+  await page.goto(base + '/auth', { waitUntil: 'networkidle' });
+  const signIn = [await token('Email'), await token('Password')];
+  if (signIn.join() !== 'email,current-password') throw new Error(`sign-in: ${signIn}`);
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).waitFor({ timeout: 5000 });
+  const signUp = [await token('Name'), await token('Email'), await token('Password')];
+  if (signUp.join() !== 'name,email,new-password') throw new Error(`sign-up: ${signUp}`);
+  await page.goto(base + '/auth/forgot', { waitUntil: 'networkidle' });
+  const forgot = await token('Email');
+  if (forgot !== 'email') throw new Error(`forgot: ${forgot}`);
+  return 'email/current-password, name/email/new-password, email';
+});
+
+await test('70. no page script carries zod (its locale packs) on home, a detail page, /search or /auth', D, async (page) => {
+  const scripts = new Map();
+  page.on('response', (res) => {
+    if (res.url().includes('/_next/static/') && res.url().split('?')[0].endsWith('.js')) scripts.set(res.url(), res);
+  });
+  for (const path of ['/', '/movies/13', '/search?q=alien', '/auth']) {
+    await page.goto(base + path, { waitUntil: 'networkidle' });
+  }
+  if (scripts.size < 5) throw new Error(`only ${scripts.size} scripts seen`);
+  const withZod = [];
+  for (const [url, res] of scripts) {
+    const body = await res.text().catch(() => '');
+    // German and Japanese "invalid" from zod's locale packs: nothing else in the app says them.
+    if (body.includes('Ungültige') || body.includes('無効')) withZod.push(url.split('/').pop());
+  }
+  if (withZod.length) throw new Error(`zod is in ${withZod.join(', ')}`);
+  return `${scripts.size} scripts, none with zod`;
+});
+
+await test('71. sign-in checks the email and password length in the browser, with no request', D, async (page) => {
+  let posted = false;
+  page.on('request', (req) => {
+    if (req.method() === 'POST' && req.url().includes('/api/auth/callback/credentials')) posted = true;
+  });
+  await page.goto(base + '/auth', { waitUntil: 'networkidle' });
+  // Passes the browser's own type="email" check, fails the form's.
+  await page.getByLabel('Email', { exact: true }).fill('ada@example');
+  await page.getByLabel('Password', { exact: true }).fill('short');
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.getByText('Email must be a valid email address', { exact: true }).waitFor({ timeout: 5000 });
+  await page.getByText('Password must be at least 8 characters long', { exact: true }).waitFor({ timeout: 5000 });
+  await page.waitForTimeout(500);
+  if (posted) throw new Error('a sign-in request was sent for an invalid form');
+  return 'both messages, no request';
+});
+
+// 72-74: metadata, structured data and the root error boundary.
+await test('72. detail and person pages carry valid JSON-LD in both languages', D, async (page) => {
+  const read = async (path) => {
+    await page.goto(base + path, { waitUntil: 'load' });
+    const raw = await page.locator('script[type="application/ld+json"]').allTextContents();
+    return raw.map((text) => JSON.parse(text)); // a script that does not parse fails the check here
+  };
+  for (const [path, type, lang] of [['/movies/13', 'Movie', 'en'], ['/ar/movies/13', 'Movie', 'ar'], ['/series/1399', 'TVSeries', 'en']]) {
+    const docs = await read(path);
+    if (docs.length !== 1) throw new Error(`${path}: ${docs.length} JSON-LD scripts`);
+    const [doc] = docs;
+    if (doc['@type'] !== type || doc.inLanguage !== lang || !String(doc.url).endsWith(path) || !doc.name) throw new Error(`${path}: ${JSON.stringify({ type: doc['@type'], url: doc.url, inLanguage: doc.inLanguage })}`);
+  }
+  for (const path of ['/people/287', '/ar/people/287']) {
+    const docs = await read(path);
+    const person = docs.find((d) => d['@type'] === 'Person');
+    const crumbs = docs.find((d) => d['@type'] === 'BreadcrumbList');
+    if (!person || !String(person.url).endsWith(path)) throw new Error(`${path}: Person is ${JSON.stringify(person && person.url)}`);
+    if (!crumbs || crumbs.itemListElement.length !== 3) throw new Error(`${path}: breadcrumb has ${crumbs && crumbs.itemListElement.length} items`);
+  }
+  return 'Movie (en, ar), TVSeries, Person + 3-item BreadcrumbList (en, ar); every script parses';
+});
+
+await test('73. home has share tags in both languages and a person page shares its portrait', D, async (page) => {
+  const meta = (selector) => page.locator(selector).first().getAttribute('content', { timeout: 5000 });
+  const out = [];
+  for (const path of ['/', '/ar']) {
+    await page.goto(base + path, { waitUntil: 'load' });
+    const title = await meta('meta[property="og:title"]');
+    const description = await meta('meta[name="description"]');
+    const ogDescription = await meta('meta[property="og:description"]');
+    const image = await meta('meta[property="og:image"]');
+    const card = await meta('meta[name="twitter:card"]');
+    if (title !== 'Watch Wave') throw new Error(`${path}: og:title "${title}"`);
+    if (!description || description !== ogDescription) throw new Error(`${path}: description "${description}" vs og "${ogDescription}"`);
+    if (!String(image).endsWith('/icons/icon-512.png')) throw new Error(`${path}: og:image "${image}"`);
+    if (card !== 'summary') throw new Error(`${path}: twitter:card "${card}"`);
+    out.push(`${path} ${description.length} chars`);
+  }
+  await page.goto(base + '/people/287', { waitUntil: 'load' });
+  const portrait = await meta('meta[property="og:image"]');
+  if (!String(portrait).includes('/h632/')) throw new Error(`/people/287 og:image "${portrait}"`);
+  return out.join(', ') + '; /people/287 shares an h632 portrait';
+});
+
+await test('74. meta descriptions are at most 160 characters; an unknown movie is still a 404', D, async (page) => {
+  const out = [];
+  for (const path of ['/people/287', '/ar/people/287', '/movies/13', '/series/1399']) {
+    await page.goto(base + path, { waitUntil: 'load' });
+    const description = await page.locator('meta[name="description"]').first().getAttribute('content', { timeout: 5000 });
+    if (!description || description.length > 160) throw new Error(`${path}: description is ${description ? description.length : 0} characters`);
+    out.push(`${path} ${description.length}`);
+  }
+  // The root error boundary adds no Suspense, so notFound() keeps its status.
+  const missing = await page.request.get(base + '/movies/999999999');
+  if (missing.status() !== 404) throw new Error(`/movies/999999999 answered ${missing.status()}`);
+  return out.join(', ') + '; /movies/999999999 404';
+});
+
 // The Arabic release switch (src/i18n/release.ts) decides which half of check 59 applies.
 const arabicReleased = /ARABIC_RELEASED\s*=\s*true/.test(
   readFileSync(new URL('../../src/i18n/release.ts', import.meta.url), 'utf8'),
