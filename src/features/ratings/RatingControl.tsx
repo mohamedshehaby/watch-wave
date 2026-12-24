@@ -30,6 +30,7 @@ export default function RatingControl(props: LibraryMedia) {
     queryKey: key,
     queryFn: async () => (await loadTitleState(queryClient, mediaType, tmdbId, user?.id ?? ""))?.rating ?? null,
     enabled: !!user,
+    refetchOnWindowFocus: true, // see StatusControls
   });
 
   const { mutate, isPending } = useMutation({

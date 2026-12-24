@@ -50,6 +50,9 @@ export default function TitleNote(media: LibraryMedia) {
       return note.body;
     },
     enabled: !!user,
+    // Read again on coming back to the tab, so "Edit note" never opens a note another tab or device has since
+    // replaced. An editor that is already open keeps its draft: the draft lives in noteDrafts, not in this query.
+    refetchOnWindowFocus: true,
   });
 
   // Not useMutation's own isPending: coming back during a save must find the editor still locked.

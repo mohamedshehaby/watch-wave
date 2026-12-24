@@ -35,6 +35,8 @@ export default function StatusControls({
     queryKey,
     queryFn: async () => (await loadTitleState(queryClient, mediaType, tmdbId, user?.id ?? ""))?.status ?? null,
     enabled: Boolean(user),
+    // Read again on coming back to the tab (off by default): what the control shows is what its next write is based on.
+    refetchOnWindowFocus: true,
     initialData: initialStatus,
   });
 

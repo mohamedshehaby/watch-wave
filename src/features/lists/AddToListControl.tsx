@@ -36,6 +36,7 @@ export default function AddToListControl(media: LibraryMedia) {
     queryKey: key,
     queryFn: async () => (await loadTitleState(queryClient, mediaType, tmdbId, user?.id ?? ""))?.lists ?? [],
     enabled: !!user,
+    refetchOnWindowFocus: true, // see StatusControls
   });
 
   const { mutate, isPending } = useMutation({

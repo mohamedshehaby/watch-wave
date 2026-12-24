@@ -26,6 +26,7 @@ function DetailFavoriteButton(props: DetailFavoriteButtonProps) {
     queryFn: async () =>
       (await loadTitleState(queryClient, props.mediaType, props.tmdbId, user?.id ?? ""))?.favorite ?? false,
     enabled: Boolean(user),
+    refetchOnWindowFocus: true, // see StatusControls
   });
   // A disabled query still returns cached data: nothing of a signed-out visitor's is known.
   const known = user ? data : undefined;

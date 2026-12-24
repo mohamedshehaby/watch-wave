@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
 import type { TitleState } from "@/lib/actions/titleState";
 
 const m = vi.hoisted(() => ({ getTitleState: vi.fn(), useCurrentUser: vi.fn() }));
@@ -106,6 +106,26 @@ describe("a detail page's controls", () => {
     expect(await screen.findByRole("button", { name: "Mark as unwatched" })).toBeInTheDocument();
     expect(m.getTitleState).toHaveBeenCalledTimes(2);
     expect(client.getQueryData(["rating", "u1", "movie", 603])).toBe(10);
+  });
+
+  it("coming back to the tab reads all five again with one server action", async () => {
+    const client = newClient(); // staleTime 0: everything is stale, as after the app's 10 s
+    page(client);
+    await screen.findByRole("button", { name: "Remove from watchlist" });
+    await screen.findByText("Watch with Sam");
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(m.getTitleState).toHaveBeenCalledTimes(1);
+
+    // Marked Watched and the note rewritten elsewhere meanwhile.
+    m.getTitleState.mockResolvedValue({ ...state, status: "watched", note: { body: "Newer, from the phone" } });
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+
+    expect(await screen.findByRole("button", { name: "Mark as unwatched" })).toBeInTheDocument();
+    expect(await screen.findByText("Newer, from the phone")).toBeInTheDocument();
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(m.getTitleState).toHaveBeenCalledTimes(2);
+    focusManager.setFocused(undefined);
   });
 
   it("signed out: nothing is asked and nothing but the empty heart renders", () => {
