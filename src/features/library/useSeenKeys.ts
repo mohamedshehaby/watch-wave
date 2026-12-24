@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getSeenKeys } from "@/lib/actions/watchStatus";
-import { seenQueryKey, toSeenMap, type SeenMap } from "@/lib/seenKeys";
+import { SEEN_STALE_MS, seenQueryKey, toSeenMap, type SeenMap } from "@/lib/seenKeys";
 
 /**
  * The signed-in user's watched/watchlist keys: one read shared by every card on the page.
@@ -13,6 +13,9 @@ export function useSeenKeys(enabled = true): SeenMap | undefined {
     queryKey: seenQueryKey(user?.id ?? ""),
     queryFn: async () => toSeenMap(await getSeenKeys()),
     enabled: enabled && Boolean(user),
+    // Up to 20,000 keys: not something to read again on every navigation. This tab's own writes patch the
+    // cache (StatusControls) and an import invalidates every query; another tab or device catches up here.
+    staleTime: SEEN_STALE_MS,
   });
   // A disabled query still hands back cached data, so an opted-out card must be refused here.
   return enabled && user ? data : undefined;

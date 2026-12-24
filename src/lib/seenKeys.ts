@@ -5,6 +5,8 @@ import type { MediaType, WatchStateValue } from "@/lib/types";
  * so one file is always covered; past the cap the oldest titles simply carry no mark.
  */
 export const SEEN_KEYS_MAX = 10_000;
+/** How long the browser keeps the keys before a card mounting reads them again. */
+export const SEEN_STALE_MS = 30 * 60_000;
 
 /** What `getSeenKeys` sends: `"movie:603"` keys, the same shape `getWatchedKeys` uses. */
 export type SeenKeys = { watched: string[]; watchlist: string[] };
