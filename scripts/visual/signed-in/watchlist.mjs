@@ -143,6 +143,60 @@ export default async function watchlistChecks({ page, base, test }) {
       return `link gone; Watched count ${n}`;
     });
 
+    // The detail page is cached (ISR) and carries no user state, so the heart learns it from isFavorite()
+    // in the browser. 680 is a title no other harness file touches.
+    await test('W8: the hero heart on a cached movie page adds, survives a reload, lists on /favorites and removes', async () => {
+      const HEART = '/movies/680';
+      const heartOff = () => btn('Add to favorites').first();
+      const heartOn = () => btn('Remove from favorites').first();
+      // Click, then wait for the toggleFavorite POST itself (its body carries the id and "want").
+      const toggle = async (loc) => {
+        const posted = page.waitForResponse(
+          (r) => {
+            const q = r.request();
+            const body = q.postData() || '';
+            return q.method() === 'POST' && 'next-action' in q.headers() && body.includes('680') && body.includes('"want"');
+          },
+          { timeout: 15000 },
+        );
+        posted.catch(() => {});
+        await loc.click();
+        await posted;
+      };
+      // The heart is "Add to favorites" in the cached HTML; it is the real state only once the status
+      // controls (same session-gated reads) are up and the isFavorite read has had time to land.
+      const settled = async () => {
+        await add().or(btn('Remove from watchlist')).first().waitFor({ timeout: 20000 });
+        await page.waitForTimeout(1500);
+      };
+      try {
+        const res = await open(HEART);
+        const cache = res.headers()['cache-control'] || '';
+        if (res.status() !== 200) throw new Error(`${HEART} returned ${res.status()}`);
+        await settled();
+        if (await heartOn().count()) await toggle(heartOn()); // left over from an aborted run
+        await shown(heartOff());
+        await toggle(heartOff());
+        await shown(heartOn());
+        await page.reload({ waitUntil: 'load' });
+        await shown(heartOn());
+        await open('/favorites');
+        await page.locator(`a[href="${HEART}"]`).first().waitFor({ timeout: 20000 });
+        await open(HEART);
+        await shown(heartOn());
+        await toggle(heartOn());
+        await shown(heartOff());
+        await page.reload({ waitUntil: 'load' });
+        await settled();
+        if (await heartOn().count()) throw new Error('still a favorite after removing it and reloading');
+        return `empty, added, filled after reload, on /favorites, removed (Cache-Control: ${cache || 'none'})`;
+      } finally {
+        await open(HEART).catch(() => {});
+        await settled().catch(() => {});
+        if (await heartOn().count().catch(() => 0)) await toggle(heartOn()).catch(() => {});
+      }
+    });
+
     await test('W7: signed out sees no toggles and is sent to /auth', async () => {
       const ctx = await page.context().browser().newContext({ viewport: { width: 1440, height: 900 } });
       try {

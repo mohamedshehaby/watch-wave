@@ -87,6 +87,25 @@ export default async function accountChecks({ page, base, test }) {
     return 'menu items present, Account -> /profiles';
   });
 
+  // Tuner is a prebuilt bundle served from this origin, so the site-wide security headers apply to it.
+  // A header that blocked its scripts or its session call would show as a console error (which fails
+  // a check) or as a bounce to /auth.
+  await test('account: the avatar button is named for the user, and Live TV (/tuner/) boots signed in', async () => {
+    await page.goto(base + '/', { waitUntil: 'load' });
+    const name = await avatar().getAttribute('aria-label');
+    if (name !== 'Account menu for E2E Tester') throw new Error(`avatar button is named "${name}"`);
+    const session = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/tuner/session', { timeout: 20000 });
+    session.catch(() => {});
+    const res = await page.goto(base + '/tuner/', { waitUntil: 'load' });
+    if (res.status() !== 200) throw new Error(`/tuner/ returned ${res.status()}`);
+    const answer = await session;
+    if (answer.status() !== 200) throw new Error(`/api/tuner/session returned ${answer.status()}`);
+    await page.waitForFunction(() => document.querySelector('#root')?.childElementCount > 0, null, { timeout: 15000 });
+    await page.waitForTimeout(2000);
+    if (new URL(page.url()).pathname !== '/tuner/') throw new Error(`Tuner left for ${new URL(page.url()).pathname}`);
+    return 'named "Account menu for E2E Tester"; /tuner/ 200, session 200, app rendered and stayed';
+  });
+
   await test('account: sign-up signs in, delete signs out', async () => {
     const ctx = await page.context().browser().newContext({ viewport: { width: 1440, height: 900 } });
     try {
