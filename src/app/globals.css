@@ -1,5 +1,71 @@
+/*
+ * Tailwind plus HeroUI's styles, imported selectively: only the components the app renders. This block is
+ * node_modules/@heroui/styles/dist/index.css (what `@import "@heroui/styles"` used to pull in, all 84 components)
+ * with the component list cut down; everything else is the same files in the same layers and order.
+ *
+ * A NEWLY USED HEROUI COMPONENT NEEDS ITS LINE ADDED BELOW, or it renders unstyled. Keep the order of
+ * node_modules/@heroui/styles/dist/components/index.css (shared primitives first; that file says order matters).
+ * A component also needs the files of the HeroUI components it is built from (Modal: close-button; Toast: button,
+ * close-button, spinner; Dropdown: menu-item, menu-section...). src/app/heroUiStyles.test.ts works the list out
+ * from the `@heroui/react` imports under src/ and fails when a line is missing or is no longer needed.
+ */
+@layer theme, base, components, utilities;
+
 @import "tailwindcss";
-@import "@heroui/styles";
+@import "tw-animate-css"; /* a dependency of @heroui/styles: its enter/exit animation utilities */
+
+@import "@heroui/styles/base/base.css" layer(base);
+@import "@heroui/styles/base/scrollbar.css" layer(base);
+
+@import "@heroui/styles/components/close-button.css" layer(components);
+@import "@heroui/styles/components/description.css" layer(components);
+@import "@heroui/styles/components/field-error.css" layer(components);
+@import "@heroui/styles/components/label.css" layer(components);
+@import "@heroui/styles/components/breadcrumbs.css" layer(components);
+@import "@heroui/styles/components/link.css" layer(components);
+@import "@heroui/styles/components/pagination.css" layer(components);
+@import "@heroui/styles/components/tabs.css" layer(components);
+@import "@heroui/styles/components/button.css" layer(components);
+@import "@heroui/styles/components/button-group.css" layer(components);
+@import "@heroui/styles/components/dropdown.css" layer(components);
+@import "@heroui/styles/components/list-box-item.css" layer(components);
+@import "@heroui/styles/components/list-box-section.css" layer(components);
+@import "@heroui/styles/components/list-box.css" layer(components);
+@import "@heroui/styles/components/menu-item.css" layer(components);
+@import "@heroui/styles/components/menu-section.css" layer(components);
+@import "@heroui/styles/components/tag-group.css" layer(components);
+@import "@heroui/styles/components/tag.css" layer(components);
+@import "@heroui/styles/components/switch.css" layer(components);
+@import "@heroui/styles/components/badge.css" layer(components);
+@import "@heroui/styles/components/chip.css" layer(components);
+@import "@heroui/styles/components/table.css" layer(components);
+@import "@heroui/styles/components/alert.css" layer(components);
+@import "@heroui/styles/components/empty-state.css" layer(components);
+@import "@heroui/styles/components/skeleton.css" layer(components);
+@import "@heroui/styles/components/progress-bar.css" layer(components);
+@import "@heroui/styles/components/spinner.css" layer(components);
+@import "@heroui/styles/components/toast.css" layer(components);
+@import "@heroui/styles/components/checkbox-group.css" layer(components);
+@import "@heroui/styles/components/checkbox.css" layer(components);
+@import "@heroui/styles/components/input.css" layer(components);
+@import "@heroui/styles/components/textfield.css" layer(components);
+@import "@heroui/styles/components/search-field.css" layer(components);
+@import "@heroui/styles/components/textarea.css" layer(components);
+@import "@heroui/styles/components/card.css" layer(components);
+@import "@heroui/styles/components/surface.css" layer(components);
+@import "@heroui/styles/components/avatar.css" layer(components);
+@import "@heroui/styles/components/alert-dialog.css" layer(components);
+@import "@heroui/styles/components/modal.css" layer(components);
+@import "@heroui/styles/components/popover.css" layer(components);
+@import "@heroui/styles/components/tooltip.css" layer(components);
+@import "@heroui/styles/components/combo-box.css" layer(components);
+@import "@heroui/styles/components/select.css" layer(components);
+@import "@heroui/styles/components/autocomplete.css" layer(components);
+@import "@heroui/styles/components/scroll-shadow.css" layer(components);
+
+@import "@heroui/styles/themes/default" layer(theme);
+@import "@heroui/styles/utilities";
+@import "@heroui/styles/variants";
 
 /*
  * Extra design tokens. The `nextui-*` shadows reproduce the elevation ramp the
@@ -243,18 +309,6 @@
 /* The outline button's hairline (`--border`) is 1.2:1 in light: "Following" had no visible edge. */
 .light .button--outline {
     border-color: rgb(17 24 28 / 0.5);
-}
-
-.swiper-pagination-bullet {
-    background: var(--ink) !important;
-    opacity: 0.5 !important;
-    width: 16px !important;
-    height: 4px !important;
-    border-radius: 4px !important;
-}
-
-.swiper-pagination-bullet-active {
-    background: rgb(230, 10, 21) !important;
 }
 
 
