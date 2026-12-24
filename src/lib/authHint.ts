@@ -1,7 +1,8 @@
 /**
  * What the browser remembers about the session, so that a page view does not have to ask the server.
- * Hints only: the server decides who is signed in on every request, and a wrong hint can only cost or
- * save a `getCurrentUser()` call.
+ * Hints only: the server decides who is signed in on every request. A missing hint costs one
+ * `getCurrentUser()` call; a wrong "signed out" one hides the avatar menu and every library control in that
+ * browser until it expires (the pages themselves still work, and signing in again deletes it).
  *
  * `ww_signed_out=1` (a cookie JavaScript can read; the session cookie is HttpOnly) is written when the
  * server has just answered "signed out". While it is there `useCurrentUser` answers signed out without a
@@ -25,10 +26,10 @@ export const clearSignedOutHint = () => `${SIGNED_OUT_COOKIE}=; Path=/; Max-Age=
 /**
  * next-auth re-issues the session cookie (30 more days) only when `/api/auth/session` is fetched, which
  * its `SessionProvider` did on every page view and tab focus. The provider is gone, so a signed-in browser
- * fetches it at most once per SESSION_REFRESH_MS instead; without this an active user would be signed out
- * 30 days after signing in.
+ * fetches it at most once per SESSION_REFRESH_MS instead (checked on each page load and each return to the
+ * tab); without this an active user would be signed out 30 days after signing in.
  */
 export const SESSION_REFRESHED_KEY = "ww:session-refreshed";
 export const SESSION_REFRESH_MS = 24 * 60 * 60 * 1000;
-/** `last` is what localStorage holds: null, a timestamp, or anything else. */
-export const sessionRefreshDue = (last: string | null, now: number) => !(now - Number(last) < SESSION_REFRESH_MS);
+/** `last` is what localStorage holds: null, a timestamp (in the future if the clock was once ahead: due), or anything else. */
+export const sessionRefreshDue = (last: string | null, now: number) => !(Math.abs(now - Number(last)) < SESSION_REFRESH_MS);

@@ -53,6 +53,8 @@ describe("the hint rules", () => {
     expect(sessionRefreshDue("nonsense", now)).toBe(true);
     expect(sessionRefreshDue(String(now - SESSION_REFRESH_MS), now)).toBe(true);
     expect(sessionRefreshDue(String(now - SESSION_REFRESH_MS + 1), now)).toBe(false);
+    // The clock was once set ahead: not "never due".
+    expect(sessionRefreshDue(String(now + 400 * SESSION_REFRESH_MS), now)).toBe(true);
   });
 });
 
@@ -125,11 +127,38 @@ describe("useCurrentUser", () => {
     expect(hasSignedOutHint(document.cookie)).toBe(false);
   });
 
-  it("works without storage: the user is still returned", async () => {
-    vi.stubGlobal("localStorage", { getItem: () => { throw new Error("blocked"); } });
+  it("a tab that is never reloaded gets its daily refresh when it is returned to, and only while signed in", async () => {
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    const { client, result } = hook();
+    await waitFor(() => expect(result.current.user).toEqual({ id: "u1" }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(fetchMock).toHaveBeenCalledTimes(1); // not due yet
+    store.set(SESSION_REFRESHED_KEY, String(Date.now() - SESSION_REFRESH_MS - 1));
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    getCurrentUser.mockResolvedValue(null);
+    await client.invalidateQueries({ queryKey: ["user"] });
+    await waitFor(() => expect(result.current.user).toBeNull());
+    store.set(SESSION_REFRESHED_KEY, String(Date.now() - SESSION_REFRESH_MS - 1));
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("without storage the session is still refreshed, once per page load", async () => {
+    const blocked = () => { throw new Error("blocked"); };
+    vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked });
+    // Earlier tests refreshed in this module's lifetime: a day later.
+    const later = Date.now() + SESSION_REFRESH_MS + 1;
+    vi.spyOn(Date, "now").mockReturnValue(later);
     getCurrentUser.mockResolvedValue({ id: "u1" });
     const { result } = hook();
     await waitFor(() => expect(result.current.user).toEqual({ id: "u1" }));
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
   });
 });
