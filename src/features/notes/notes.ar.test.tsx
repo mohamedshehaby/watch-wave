@@ -15,7 +15,8 @@ vi.mock("@/lib/queries/apiAuth", () => ({ getCurrentUser: async () => ({ id: "u1
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: () => ({ user: { id: "u1" }, isLoading: false, error: null }) }));
 vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => vi.fn() }));
 const m = vi.hoisted(() => ({ page: vi.fn(), getNote: vi.fn(), setNote: vi.fn() }));
-vi.mock("@/lib/actions/notes", () => ({ getNotesPage: m.page, getNote: m.getNote, setNote: m.setNote }));
+vi.mock("@/lib/actions/notes", () => ({ getNotesPage: m.page, setNote: m.setNote }));
+vi.mock("@/features/library/titleState", () => ({ loadTitleState: async () => ({ note: await m.getNote() }) }));
 
 import NotesView from "@/features/notes/NotesView";
 import TitleNote from "@/features/notes/TitleNote";

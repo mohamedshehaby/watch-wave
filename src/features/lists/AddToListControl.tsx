@@ -11,7 +11,8 @@ import { paths } from "@/app/paths";
 import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import NewListForm from "@/features/lists/NewListForm";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { getListsForTitle, setListMembership } from "@/lib/actions/customLists";
+import { loadTitleState } from "@/features/library/titleState";
+import { setListMembership } from "@/lib/actions/customLists";
 import { MAX_LIST_ITEMS, type ListForTitle } from "@/lib/customListLimits";
 import type { LibraryMedia } from "@/lib/types";
 
@@ -33,8 +34,9 @@ export default function AddToListControl(media: LibraryMedia) {
 
   const { data: lists } = useQuery({
     queryKey: key,
-    queryFn: () => getListsForTitle(mediaType, tmdbId),
+    queryFn: async () => (await loadTitleState(queryClient, mediaType, tmdbId, user?.id ?? ""))?.lists ?? [],
     enabled: !!user,
+    refetchOnWindowFocus: true, // see StatusControls
   });
 
   const { mutate, isPending } = useMutation({

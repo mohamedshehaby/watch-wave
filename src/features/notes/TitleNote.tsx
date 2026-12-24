@@ -10,7 +10,8 @@ import Heading from "@/components/Heading";
 import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { isEdited, setNoteDraft, useNoteDraft } from "@/features/notes/noteDrafts";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { getNote, setNote } from "@/lib/actions/notes";
+import { loadTitleState } from "@/features/library/titleState";
+import { setNote } from "@/lib/actions/notes";
 import { NOTE_MAX, cleanNote } from "@/lib/notes";
 import type { LibraryMedia } from "@/lib/types";
 
@@ -43,12 +44,15 @@ export default function TitleNote(media: LibraryMedia) {
   const { data: note } = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const result = await getNote(mediaType, tmdbId, userId);
-      // A failed refetch keeps the note already shown.
-      if ("error" in result) throw new Error(result.error);
-      return result.body;
+      const note = (await loadTitleState(queryClient, mediaType, tmdbId, userId))?.note;
+      // Signed out, or signed in as someone else: a failed refetch keeps the note already shown.
+      if (!note || "error" in note) throw new Error("unauthenticated");
+      return note.body;
     },
     enabled: !!user,
+    // Read again on coming back to the tab, so "Edit note" never opens a note another tab or device has since
+    // replaced. An editor that is already open keeps its draft: the draft lives in noteDrafts, not in this query.
+    refetchOnWindowFocus: true,
   });
 
   // Not useMutation's own isPending: coming back during a save must find the editor still locked.

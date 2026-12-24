@@ -9,7 +9,8 @@ import { useTranslations } from "next-intl";
 import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import RatingStars from "@/features/ratings/RatingStars";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { getRating, setRating } from "@/lib/actions/ratings";
+import { loadTitleState } from "@/features/library/titleState";
+import { setRating } from "@/lib/actions/ratings";
 import type { LibraryMedia } from "@/lib/types";
 
 const TRIGGER_CLASSES =
@@ -27,8 +28,9 @@ export default function RatingControl(props: LibraryMedia) {
 
   const { data: rating } = useQuery({
     queryKey: key,
-    queryFn: () => getRating(mediaType, tmdbId),
+    queryFn: async () => (await loadTitleState(queryClient, mediaType, tmdbId, user?.id ?? ""))?.rating ?? null,
     enabled: !!user,
+    refetchOnWindowFocus: true, // see StatusControls
   });
 
   const { mutate, isPending } = useMutation({

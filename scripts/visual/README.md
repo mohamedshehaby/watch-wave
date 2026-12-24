@@ -426,7 +426,7 @@ check files exist.
 - **Hero heart on a cached page.** `signed-in/watchlist.mjs` W8 opens `/movies/680` (a title no
   other module touches; the page is ISR-cached and carries no user state), expects the empty heart
   once the session-gated reads have landed, clicks it and waits for the `toggleFavorite` POST,
-  reloads and expects it filled from `isFavorite()`, finds the title on `/favorites`, then removes
+  reloads and expects it filled from `getTitleState()`, finds the title on `/favorites`, then removes
   it and reloads again. A `finally` removes the favorite if a step failed midway.
 - **Account deletion.** `signed-in/account.mjs` fills "Current password" in the delete dialog: an
   account with a password cannot delete without it, and the button stays disabled until both

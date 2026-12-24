@@ -1,0 +1,164 @@
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderHook, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  SESSION_REFRESHED_KEY, SESSION_REFRESH_MS, SIGNED_OUT_COOKIE, clearSignedOutHint, hasSignedOutHint, sessionRefreshDue, signedOutHint,
+} from "@/lib/authHint";
+
+const getCurrentUser = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/queries/apiAuth", () => ({ getCurrentUser }));
+
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+
+const fetchMock = vi.fn(async () => new Response("{}"));
+const store = new Map<string, string>();
+
+function hook() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return { client, ...renderHook(() => useCurrentUser(), { wrapper }) };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  store.clear();
+  document.cookie = clearSignedOutHint();
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => void store.set(key, value),
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("the hint rules", () => {
+  it("finds the signed-out cookie among others, and only with the value 1", () => {
+    expect(hasSignedOutHint("")).toBe(false);
+    expect(hasSignedOutHint(`a=b; ${SIGNED_OUT_COOKIE}=1; c=d`)).toBe(true);
+    expect(hasSignedOutHint(`${SIGNED_OUT_COOKIE}=`)).toBe(false);
+    expect(hasSignedOutHint(`x${SIGNED_OUT_COOKIE}=1`)).toBe(false);
+  });
+
+  it("the cookie the route sends deletes the one the browser wrote", () => {
+    document.cookie = signedOutHint();
+    expect(hasSignedOutHint(document.cookie)).toBe(true);
+    document.cookie = clearSignedOutHint();
+    expect(hasSignedOutHint(document.cookie)).toBe(false);
+  });
+
+  it("a session refresh is due when none is recorded, the record is unreadable, or a day has passed", () => {
+    const now = 1_800_000_000_000;
+    expect(sessionRefreshDue(null, now)).toBe(true);
+    expect(sessionRefreshDue("nonsense", now)).toBe(true);
+    expect(sessionRefreshDue(String(now - SESSION_REFRESH_MS), now)).toBe(true);
+    expect(sessionRefreshDue(String(now - SESSION_REFRESH_MS + 1), now)).toBe(false);
+    // The clock was once set ahead: not "never due".
+    expect(sessionRefreshDue(String(now + 400 * SESSION_REFRESH_MS), now)).toBe(true);
+  });
+});
+
+describe("useCurrentUser", () => {
+  it("holds the loading state on the first render, whatever is known (React #418)", () => {
+    document.cookie = signedOutHint();
+    const { result } = hook();
+    expect(result.current).toEqual({ user: undefined, isLoading: true, error: null });
+  });
+
+  it("signed out: asks the server once, then remembers it and asks no more", async () => {
+    getCurrentUser.mockResolvedValue(null);
+    const first = hook();
+    await waitFor(() => expect(first.result.current).toEqual({ user: null, isLoading: false, error: null }));
+    expect(getCurrentUser).toHaveBeenCalledTimes(1);
+    expect(hasSignedOutHint(document.cookie)).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // The next page view: a new query cache.
+    const second = hook();
+    await waitFor(() => expect(second.result.current).toEqual({ user: null, isLoading: false, error: null }));
+    expect(getCurrentUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again once the hint is gone, which is what any /api/auth response does", async () => {
+    document.cookie = signedOutHint();
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    const before = hook();
+    await waitFor(() => expect(before.result.current.isLoading).toBe(false));
+    expect(getCurrentUser).not.toHaveBeenCalled();
+
+    document.cookie = clearSignedOutHint();
+    const after = hook();
+    await waitFor(() => expect(after.result.current.user).toEqual({ id: "u1" }));
+    expect(hasSignedOutHint(document.cookie)).toBe(false);
+  });
+
+  it("a control that learns the session ended refetches, and the hint follows the answer", async () => {
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    const { client, result } = hook();
+    await waitFor(() => expect(result.current.user).toEqual({ id: "u1" }));
+    getCurrentUser.mockResolvedValue(null);
+    await client.invalidateQueries({ queryKey: ["user"] });
+    await waitFor(() => expect(result.current.user).toBeNull());
+    expect(hasSignedOutHint(document.cookie)).toBe(true);
+  });
+
+  it("signed in: one request a page view, plus the session refresh at most once a day", async () => {
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    const first = hook();
+    await waitFor(() => expect(first.result.current.user).toEqual({ id: "u1" }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/session");
+
+    const second = hook();
+    await waitFor(() => expect(second.result.current.user).toEqual({ id: "u1" }));
+    expect(getCurrentUser).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    store.set(SESSION_REFRESHED_KEY, String(Date.now() - SESSION_REFRESH_MS - 1));
+    const nextDay = hook();
+    await waitFor(() => expect(nextDay.result.current.user).toEqual({ id: "u1" }));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("a failed lookup is an error, never a remembered sign-out", async () => {
+    getCurrentUser.mockRejectedValue(new Error("db down"));
+    const { result } = hook();
+    await waitFor(() => expect(result.current.error).toBeInstanceOf(Error));
+    expect(hasSignedOutHint(document.cookie)).toBe(false);
+  });
+
+  it("a tab that is never reloaded gets its daily refresh when it is returned to, and only while signed in", async () => {
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    const { client, result } = hook();
+    await waitFor(() => expect(result.current.user).toEqual({ id: "u1" }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(fetchMock).toHaveBeenCalledTimes(1); // not due yet
+    store.set(SESSION_REFRESHED_KEY, String(Date.now() - SESSION_REFRESH_MS - 1));
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    getCurrentUser.mockResolvedValue(null);
+    await client.invalidateQueries({ queryKey: ["user"] });
+    await waitFor(() => expect(result.current.user).toBeNull());
+    store.set(SESSION_REFRESHED_KEY, String(Date.now() - SESSION_REFRESH_MS - 1));
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("without storage the session is still refreshed, once per page load", async () => {
+    const blocked = () => { throw new Error("blocked"); };
+    vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked });
+    // Earlier tests refreshed in this module's lifetime: a day later.
+    const later = Date.now() + SESSION_REFRESH_MS + 1;
+    vi.spyOn(Date, "now").mockReturnValue(later);
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    const { result } = hook();
+    await waitFor(() => expect(result.current.user).toEqual({ id: "u1" }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  });
+});

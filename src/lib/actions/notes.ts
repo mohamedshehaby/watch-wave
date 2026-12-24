@@ -6,7 +6,7 @@ import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
 import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
 import { NOTE_MAX, cleanNote, cleanNotesQuery } from "@/lib/notes";
-import type { LibraryMedia, MediaType, Unauthenticated } from "@/lib/types";
+import type { LibraryMedia, Unauthenticated } from "@/lib/types";
 
 const PAGE_SIZE = 20;
 // Far past any real library; keeps the OFFSET a valid integer for whatever ?page= says.
@@ -54,27 +54,6 @@ export async function setNote(
     update: { title, posterPath, body },
   });
   return { body };
-}
-
-/**
- * A null body means there is no note. Signed out, or signed in as anyone but `expectedUserId` (see setNote), is
- * an error instead of the usual empty answer: "no note" would invite the user to write over the one they have.
- */
-export async function getNote(
-  mediaType: MediaType,
-  tmdbId: number,
-  expectedUserId: string,
-): Promise<{ body: string | null } | Unauthenticated> {
-  const key = keySchema.safeParse({ mediaType, tmdbId });
-  if (!key.success) return { body: null };
-  const userId = await currentUserId();
-  if (!userId || userId !== expectedUserId) return { error: "unauthenticated" };
-
-  const row = await db.titleNote.findUnique({
-    where: { userId_mediaType_tmdbId: { userId, ...key.data } },
-    select: { body: true },
-  });
-  return { body: row?.body ?? null };
 }
 
 export type NoteRow = Pick<TitleNote, "mediaType" | "tmdbId" | "title" | "posterPath" | "body" | "updatedAt">;

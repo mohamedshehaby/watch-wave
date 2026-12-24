@@ -1,6 +1,7 @@
 import React from "react";
 import { Button, Spinner } from "@heroui/react";
 import { SubmitHandler, useForm } from "react-hook-form";
+import { clearSignedOutHint } from "@/lib/authHint";
 import { signIn } from "next-auth/react";
 import { Link } from "@/i18n/navigation";
 import { paths } from "@/app/paths";
@@ -47,6 +48,9 @@ function LoginForm() {
       }
       // The user's start page and language (/profiles#preferences); any failure is the home page in this language.
       const landing = await getSignInLanding().catch(() => null);
+      // A lookup that started signed out can answer after the sign-in and write the hint again. Every action
+      // queued before this point has answered, so deleting it here is final.
+      document.cookie = clearSignedOutHint();
       // Full load, not router.push: useCurrentUser caches the signed-out user with staleTime Infinity.
       window.location.assign(
         localizeHref(landing ? startPath(landing.startPage) : paths.home(), landing?.language ?? locale),

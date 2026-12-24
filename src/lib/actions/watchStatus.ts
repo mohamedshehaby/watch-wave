@@ -8,14 +8,13 @@ import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
 import { findWhere, rowsByTitle } from "@/lib/queries/libraryRows";
 import { SEEN_KEYS_MAX, type SeenKeys } from "@/lib/seenKeys";
 import { SERVICES_SCAN_MAX } from "@/lib/whereToWatch";
-import type { LibraryMedia, MediaType, Unauthenticated, WatchStateValue } from "@/lib/types";
+import type { LibraryMedia, Unauthenticated, WatchStateValue } from "@/lib/types";
 import { Prisma, type WatchState, type WatchStatus } from "@prisma/client";
 
 const PAGE_SIZE = 20;
 
-// Both directions are named so the mapping is never inferred from casing.
+// Named, so the mapping is never inferred from casing.
 const TO_DB = { watchlist: "WATCHLIST", watched: "WATCHED" } as const satisfies Record<WatchStateValue, WatchState>;
-const FROM_DB = { WATCHLIST: "watchlist", WATCHED: "watched" } as const satisfies Record<WatchState, WatchStateValue>;
 
 const mediaTypeSchema = z.enum(["movie", "tv"]);
 const tmdbIdSchema = z.number().int().positive();
@@ -65,19 +64,6 @@ export async function setWatchStatus(
     update: { status: TO_DB[status], title: media.title, posterPath: media.posterPath },
   });
   return { status };
-}
-
-export async function getWatchStatus(mediaType: MediaType, tmdbId: number): Promise<WatchStateValue | null> {
-  const type = mediaTypeSchema.parse(mediaType);
-  const id = tmdbIdSchema.parse(tmdbId);
-  const userId = await currentUserId();
-  if (!userId) return null;
-
-  const row = await db.watchStatus.findUnique({
-    where: { userId_mediaType_tmdbId: { userId, mediaType: type, tmdbId: id } },
-    select: { status: true },
-  });
-  return row ? FROM_DB[row.status] : null;
 }
 
 export async function getWatchStatusPage(

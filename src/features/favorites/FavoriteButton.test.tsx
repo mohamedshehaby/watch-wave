@@ -84,6 +84,16 @@ describe("FavoriteButton", () => {
     expect(saveFailedToast).not.toHaveBeenCalled();
   });
 
+  it("a second heart clicked while the sign-in dialog is open or loading does not stack another", async () => {
+    mockToggle.mockResolvedValue({ error: "unauthenticated" });
+    renderButton();
+    renderButton({ tmdbId: 2 });
+    for (const heart of screen.getAllByRole("button", { name: "Add to favorites" })) fireEvent.click(heart);
+    await waitFor(() => expect(mockToggle).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByTestId("auth-modal")).toBeInTheDocument());
+    expect(screen.getAllByTestId("auth-modal")).toHaveLength(1);
+  });
+
   it("marks itself aria-disabled while pending and ignores a second click", async () => {
     mockToggle.mockReturnValue(new Promise(() => {}));
     renderButton();

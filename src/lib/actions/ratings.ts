@@ -6,7 +6,7 @@ import db from "@/lib/db";
 import { RATED_SORTS, parseLibraryFind, type LibraryFind, type LibrarySort } from "@/lib/libraryFind";
 import { INT4_MAX, posterPathSchema, takeSchema, titleSchema } from "@/lib/librarySchemas";
 import { findWhere, rowsByTitle } from "@/lib/queries/libraryRows";
-import type { LibraryMedia, MediaType, Unauthenticated } from "@/lib/types";
+import type { LibraryMedia, Unauthenticated } from "@/lib/types";
 import { Prisma, type Rating } from "@prisma/client";
 
 const PAGE_SIZE = 20;
@@ -50,19 +50,6 @@ export async function setRating(
     update: { value, title: media.title, posterPath: media.posterPath },
   });
   return { value };
-}
-
-const ratingKeySchema = setRatingSchema.pick({ mediaType: true, tmdbId: true });
-
-export async function getRating(mediaType: MediaType, tmdbId: number): Promise<number | null> {
-  const key = ratingKeySchema.parse({ mediaType, tmdbId });
-  const userId = await currentUserId();
-  if (!userId) return null;
-  const row = await db.rating.findUnique({
-    where: { userId_mediaType_tmdbId: { userId, ...key } },
-    select: { value: true },
-  });
-  return row?.value ?? null;
 }
 
 /** One page of the Rated tab, newest first by default, plus how many ratings `find` matches (all, without one). */

@@ -31,7 +31,6 @@ import {
   deleteList,
   getListPage,
   getLists,
-  getListsForTitle,
   renameList,
   setListMembership,
   setListSharing,
@@ -70,7 +69,6 @@ describe("signed out", () => {
   });
 
   it("reads answer an empty result without touching the db", async () => {
-    await expect(getListsForTitle("movie", 969681)).resolves.toEqual([]);
     await expect(getLists()).resolves.toEqual([]);
     await expect(getListPage(LIST, 1)).resolves.toBeNull();
     for (const fn of allMocks()) expect(fn).not.toHaveBeenCalled();
@@ -298,34 +296,6 @@ describe("setListSharing", () => {
     m.list.findFirst.mockResolvedValue(null);
     await expect(setListSharing({ listId: LIST, enabled: true })).resolves.toEqual({ error: "notFound" });
     await expect(setListSharing({ listId: LIST, enabled: false })).resolves.toEqual({ error: "notFound" });
-  });
-});
-
-describe("getListsForTitle", () => {
-  it("returns every list of the user with its count and whether it holds the title", async () => {
-    m.list.findMany.mockResolvedValue([
-      { id: "a", name: "A", _count: { items: 2 }, items: [{ id: "i" }] },
-      { id: "b", name: "B", _count: { items: 0 }, items: [] },
-    ]);
-    await expect(getListsForTitle("tv", 51025)).resolves.toEqual([
-      { id: "a", name: "A", itemCount: 2, hasTitle: true },
-      { id: "b", name: "B", itemCount: 0, hasTitle: false },
-    ]);
-    expect(m.list.findMany).toHaveBeenCalledWith({
-      where: { userId: "user1" },
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      select: {
-        id: true,
-        name: true,
-        _count: { select: { items: true } },
-        items: { where: { mediaType: "tv", tmdbId: 51025 }, select: { id: true }, take: 1 },
-      },
-    });
-  });
-
-  it("rejects a bad media type or id", async () => {
-    await expect(getListsForTitle("person" as "movie", 1)).rejects.toThrow();
-    await expect(getListsForTitle("movie", -1)).rejects.toThrow();
   });
 });
 

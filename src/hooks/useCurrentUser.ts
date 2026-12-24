@@ -1,6 +1,49 @@
 import { useQuery } from "@tanstack/react-query";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { useIsHydrated } from "@/hooks/useIsHydrated";
+import { SESSION_REFRESHED_KEY, hasSignedOutHint, sessionRefreshDue, signedOutHint } from "@/lib/authHint";
+
+// What the last lookup answered, for the tab-return check below, and this page load's own record of the last
+// refresh, for a browser whose storage throws (private mode, blocked): there it is once per page load.
+let signedIn = false;
+let refreshedAt = 0;
+let watching = false;
+
+/** Keeps the 30-day session rolling (see authHint.ts). Fire and forget; a failed fetch waits for the next day's, harmless against 30 days. */
+function keepSessionAlive() {
+  const now = Date.now();
+  let last: string | null = String(refreshedAt);
+  try {
+    last = localStorage.getItem(SESSION_REFRESHED_KEY);
+  } catch {}
+  if (!sessionRefreshDue(last, now)) return;
+  refreshedAt = now;
+  try {
+    localStorage.setItem(SESSION_REFRESHED_KEY, String(now));
+  } catch {}
+  void fetch("/api/auth/session").catch(() => {});
+}
+
+/** A tab that is never reloaded (client navigation only, an installed app) still gets its daily refresh. */
+function watchTabReturn() {
+  if (watching) return;
+  watching = true;
+  document.addEventListener("visibilitychange", () => {
+    if (signedIn && document.visibilityState === "visible") keepSessionAlive();
+  });
+}
+
+/** The page view's one auth request, and none at all for a browser the server has just called signed out. */
+async function readCurrentUser() {
+  if (hasSignedOutHint(document.cookie)) return (signedIn = false), null;
+  const user = await getCurrentUser();
+  signedIn = Boolean(user);
+  if (user) {
+    keepSessionAlive();
+    watchTabReturn();
+  } else document.cookie = signedOutHint();
+  return user;
+}
 
 export function useCurrentUser() {
   const isHydrated = useIsHydrated();
@@ -11,9 +54,7 @@ export function useCurrentUser() {
     error,
   } = useQuery({
     queryKey: ["user"],
-    queryFn: () => {
-      return getCurrentUser();
-    },
+    queryFn: readCurrentUser,
     staleTime: Infinity,
   });
 

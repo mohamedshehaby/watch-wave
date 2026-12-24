@@ -5,13 +5,20 @@ import type { ReactNode } from "react";
 import TitleNote from "@/features/notes/TitleNote";
 import { setNoteDraft } from "@/features/notes/noteDrafts";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { getNote, setNote } from "@/lib/actions/notes";
+import { setNote } from "@/lib/actions/notes";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
 const saveFailedToast = vi.hoisted(() => vi.fn());
 vi.mock("@/features/common/saveFailedToast", () => ({ useSaveFailedToast: () => saveFailedToast }));
-vi.mock("@/lib/actions/notes", () => ({ getNote: vi.fn(), setNote: vi.fn() }));
+// The control reads its part of the page's one shared read (features/library/titleState.ts).
+const getNote = vi.hoisted(() => vi.fn());
+vi.mock("@/features/library/titleState", () => ({
+  loadTitleState: async (_client: unknown, mediaType: string, tmdbId: number, userId: string) => ({
+    note: await getNote(mediaType, tmdbId, userId),
+  }),
+}));
+vi.mock("@/lib/actions/notes", () => ({ setNote: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 // The overlay needs browser APIs jsdom lacks; the fields and buttons stay real.
 vi.mock("@heroui/react", async (importOriginal) => {

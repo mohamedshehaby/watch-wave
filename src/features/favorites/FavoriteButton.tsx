@@ -1,14 +1,30 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "@/i18n/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { FaHeart, FaRegHeart } from "react-icons/fa6";
+import { paths } from "@/app/paths";
+import { localizeHref, toLocale } from "@/i18n/href";
 import { cn } from "@/lib/utils";
 import { toggleFavorite } from "@/lib/actions/favorites";
 import { useSaveFailedToast } from "@/features/common/saveFailedToast";
-import AuthModal from "@/features/auth/AuthModal";
 import type { MediaType } from "@/lib/types";
+
+// Every card has a heart, and the sign-in form (four forms and their validation) is needed only after a
+// signed-out click: its code is fetched then, not with the page.
+// If that fetch fails (a flaky network), the sign-in page itself, by a full load, instead of an error page.
+const AuthModal = dynamic(
+  () =>
+    import("@/features/auth/AuthModal").catch(() => {
+      window.location.assign(localizeHref(paths.auth(), toLocale(document.documentElement.lang)));
+      return { default: () => null };
+    }),
+  { ssr: false },
+);
+// The heart whose sign-in dialog is open or on its way: a second heart clicked meanwhile must not stack another.
+let authModalOwner: object | null = null;
 
 interface FavoriteButtonProps {
   mediaType: MediaType;
@@ -47,6 +63,21 @@ function FavoriteButton({
     setIsFavorite(initialIsFavorite);
   }
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  // Mounted on first need and kept, so closing it animates and hands focus back as before.
+  const [wantsAuthModal, setWantsAuthModal] = useState(false);
+  const [self] = useState(() => ({}));
+  const setAuthModal = (open: boolean) => {
+    if (open && authModalOwner && authModalOwner !== self) return;
+    authModalOwner = open ? self : null;
+    if (open) setWantsAuthModal(true);
+    setIsAuthModalOpen(open);
+  };
+  useEffect(
+    () => () => {
+      if (authModalOwner === self) authModalOwner = null;
+    },
+    [self],
+  );
 
   const { mutate, isPending } = useMutation({
     mutationKey: ["favorites"],
@@ -61,7 +92,7 @@ function FavoriteButton({
     onSuccess: (result, _vars, context) => {
       if ("error" in result) {
         setIsFavorite(context.previous);
-        setIsAuthModalOpen(true);
+        setAuthModal(true);
         return;
       }
       setIsFavorite(result.isFavorite);
@@ -93,7 +124,7 @@ function FavoriteButton({
       >
         {isFavorite ? <FaHeart className="text-accent" /> : <FaRegHeart />}
       </button>
-      <AuthModal isOpen={isAuthModalOpen} onOpenChange={setIsAuthModalOpen} />
+      {wantsAuthModal && <AuthModal isOpen={isAuthModalOpen} onOpenChange={setAuthModal} />}
     </>
   );
 }

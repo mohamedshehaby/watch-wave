@@ -6,7 +6,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FaBookmark, FaCircleCheck, FaRegBookmark, FaRegCircleCheck } from "react-icons/fa6";
 import { useSaveFailedToast } from "@/features/common/saveFailedToast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { getWatchStatus, setWatchStatus } from "@/lib/actions/watchStatus";
+import { loadTitleState } from "@/features/library/titleState";
+import { setWatchStatus } from "@/lib/actions/watchStatus";
 import { seenKey, seenQueryKey, withSeen, type SeenMap } from "@/lib/seenKeys";
 import type { LibraryMedia, WatchStateValue } from "@/lib/types";
 
@@ -32,8 +33,10 @@ export default function StatusControls({
 
   const { data: status } = useQuery({
     queryKey,
-    queryFn: () => getWatchStatus(mediaType, tmdbId),
+    queryFn: async () => (await loadTitleState(queryClient, mediaType, tmdbId, user?.id ?? ""))?.status ?? null,
     enabled: Boolean(user),
+    // Read again on coming back to the tab (off by default): what the control shows is what its next write is based on.
+    refetchOnWindowFocus: true,
     initialData: initialStatus,
   });
 

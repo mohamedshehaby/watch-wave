@@ -10,6 +10,7 @@ vi.mock("@/lib/actions/preferences", () => ({ getSignInLanding: mockLanding }));
 
 import LoginForm from "./LoginForm";
 import { paths } from "@/app/paths";
+import { hasSignedOutHint, signedOutHint } from "@/lib/authHint";
 
 const assign = vi.fn();
 
@@ -72,8 +73,10 @@ describe("LoginForm", () => {
 
   it("signs in without a redirect and loads home on success", async () => {
     mockSignIn.mockResolvedValue({ ok: true, error: null });
+    document.cookie = signedOutHint(); // as a lookup that started signed out leaves it
     await submit();
     await waitFor(() => expect(assign).toHaveBeenCalledWith(paths.home()));
+    expect(hasSignedOutHint(document.cookie)).toBe(false);
     expect(mockSignIn).toHaveBeenCalledWith(
       "credentials",
       expect.objectContaining({ email: "ada@example.com", redirect: false }),

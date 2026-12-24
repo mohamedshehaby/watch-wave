@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { paths } from "@/app/paths";
 import { localizeHref } from "@/i18n/href";
+import { clearSignedOutHint } from "@/lib/authHint";
 import { SettingsCard, SettingsRow } from "@/features/profiles/SettingsCard";
 import LabeledTextField from "@/features/auth/LabeledTextField";
 import { confirmDropNoteDrafts } from "@/features/notes/noteDrafts";
@@ -47,6 +48,7 @@ function PasswordForm({ email, hasPassword }: Props) {
       // The write ended every session signed in before it, this one included: sign in again with the new
       // password, then a full load (useCurrentUser caches with staleTime Infinity). Pending until it lands.
       const signedIn = await signIn("credentials", { email, password: next, redirect: false }).catch(() => null);
+      document.cookie = clearSignedOutHint(); // as in LoginForm: no "signed out" answer survives the sign-in
       window.location.assign(localizeHref(signedIn && !signedIn.error ? paths.profiles() : paths.auth(), locale));
       return;
     }
