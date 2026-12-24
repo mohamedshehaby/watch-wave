@@ -4,13 +4,15 @@
     "close": "Close",
     "removeTag": "Remove tag",
     "scrollTabsPrevious": "Scroll tabs left",
-    "scrollTabsNext": "Scroll tabs right"
+    "scrollTabsNext": "Scroll tabs right",
+    "skipToContent": "Skip to main content"
   },
   "listSeparator": ", ",
   "site": {
     "description": "A user-friendly platform where movie and TV show enthusiasts can easily access information about their favorite entertainment content."
   },
   "nav": {
+    "label": "Main",
     "trending": "Trending",
     "movies": "Movies",
     "series": "Tv Shows",
@@ -32,6 +34,7 @@
   },
   "userMenu": {
     "label": "Profile Actions",
+    "trigger": "Account menu for {name}",
     "signedInAs": "Signed in as",
     "signedInAsEmail": "Signed in as {email}",
     "userFallback": "User",
@@ -48,6 +51,10 @@
     "liveTv": "Live TV",
     "logOut": "Log Out",
     "unsavedNote": "You have an unsaved note. Sign out and lose it?"
+  },
+  "footer": {
+    "tmdb": "This product uses the <tmdb>TMDB</tmdb> API but is not endorsed or certified by TMDB.",
+    "justWatch": "Streaming availability is provided by <justwatch>JustWatch</justwatch>."
   },
   "search": {
     "placeholder": "Search...",

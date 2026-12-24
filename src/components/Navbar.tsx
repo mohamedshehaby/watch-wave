@@ -100,6 +100,8 @@ function NavbarLinks({ inMenu = false }: { inMenu?: boolean }) {
 function Navbar() {
   const t = useTranslations("common.nav");
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
+  const headerRef = React.useRef<HTMLElement>(null);
+  const toggleRef = React.useRef<HTMLButtonElement>(null);
 
   // v2's NavbarMenu locked body scroll and closed on Escape.
   React.useEffect(() => {
@@ -108,32 +110,48 @@ function Navbar() {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
+    // The menu covers the page, so Tab must not walk into what is under it: the layout's skip link, <main>
+    // and footer (the bar's siblings) are inert while it is open. Not the toast region, which is one too.
+    const covered = Array.from(headerRef.current?.parentElement?.children ?? []).filter(
+      (element) => element.matches('main, footer, a[href="#main"]') && !element.hasAttribute("inert"),
+    );
+    for (const element of covered) element.setAttribute("inert", "");
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsMenuOpen(false);
+      if (event.key !== "Escape") return;
+      setIsMenuOpen(false);
+      // Focus may be on a menu link that is about to unmount.
+      toggleRef.current?.focus();
     };
     document.addEventListener("keydown", onKeyDown);
 
     return () => {
       document.body.style.overflow = previousOverflow;
+      for (const element of covered) element.removeAttribute("inert");
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [isMenuOpen]);
 
   return (
-    <nav
+    // The banner landmark; the navigation landmark is the bar inside it, which also holds the mobile menu.
+    <header
       className="sticky top-0 inset-x-0 z-40 flex h-auto w-full items-center justify-center border-b border-ink/15 bg-background/70 backdrop-blur-lg backdrop-saturate-150 data-[menu-open=true]:border-none data-[menu-open=true]:backdrop-blur-xl"
       data-menu-open={isMenuOpen}
+      ref={headerRef}
       style={{ "--navbar-height": "4rem" } as React.CSSProperties}
     >
-      <header className="relative z-40 flex h-[var(--navbar-height)] w-full max-w-[1024px] flex-row flex-nowrap items-center justify-between gap-4 px-6">
-        <ul className="flex h-full grow-0 flex-row flex-nowrap items-center justify-center gap-4 sm:hidden">
+      <nav
+        aria-label={t("label")}
+        className="relative z-40 flex h-[var(--navbar-height)] w-full max-w-[1024px] flex-row flex-nowrap items-center justify-between gap-4 px-6"
+      >
+        <div className="flex h-full grow-0 flex-row flex-nowrap items-center justify-center gap-4 sm:hidden">
           <button
             aria-controls={MOBILE_MENU_ID}
             aria-expanded={isMenuOpen}
-            aria-pressed={isMenuOpen}
-            className="group flex h-full w-6 items-center justify-center rounded-[8px] outline-hidden"
+            className="group flex h-full w-6 items-center justify-center rounded-[8px] outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
             data-open={isMenuOpen}
             onClick={() => setIsMenuOpen((open) => !open)}
+            ref={toggleRef}
             type="button"
           >
             <span className="sr-only">
@@ -141,7 +159,7 @@ function Navbar() {
             </span>
             <span className="pointer-events-none flex h-full w-full flex-col items-center justify-center text-inherit transition-opacity before:block before:h-px before:w-6 before:-translate-y-1 before:rotate-0 before:bg-current before:transition-transform before:duration-150 before:content-[''] after:block after:h-px after:w-6 after:translate-y-1 after:rotate-0 after:bg-current after:transition-transform after:duration-150 after:content-[''] group-data-[open=true]:before:translate-y-px group-data-[open=true]:before:rotate-45 group-data-[open=true]:after:translate-y-0 group-data-[open=true]:after:-rotate-45" />
           </button>
-        </ul>
+        </div>
 
         <ul className="hidden h-full grow shrink basis-0 flex-row flex-nowrap items-center justify-start gap-4 sm:flex">
           <NavbarLinks />
@@ -162,30 +180,31 @@ function Navbar() {
 
           <NavbarAuthAvatar />
         </div>
-      </header>
 
-      {/* v2 rendered the mobile menu as a sibling of <header>, inside <nav>. */}
-      {isMenuOpen && (
-        <ul
-          className="fixed inset-x-0 bottom-0 top-[var(--navbar-height)] z-30 flex h-[calc(100vh-var(--navbar-height))] w-screen max-w-full flex-col gap-2 overflow-y-auto bg-background/70 in-[.light]:bg-background/95 px-6 pt-2 backdrop-blur-xl backdrop-saturate-150"
-          data-open={isMenuOpen}
-          id={MOBILE_MENU_ID}
-        >
-          <li className="box-border list-none py-2">
-            <SearchBox id="search-mobile" className="w-full" />
-          </li>
-          <NavbarLinks inMenu />
-          {ARABIC_RELEASED && (
+        {/* Inside <nav> (its links are navigation, and the harness selects `nav ul[data-open]`). It is
+            `fixed`, so it takes no part in the bar's row; the header's backdrop filter is what it is fixed to. */}
+        {isMenuOpen && (
+          <ul
+            className="fixed inset-x-0 bottom-0 top-[var(--navbar-height)] z-30 flex h-[calc(100vh-var(--navbar-height))] w-screen max-w-full flex-col gap-2 overflow-y-auto bg-background/70 in-[.light]:bg-background/95 px-6 pt-2 backdrop-blur-xl backdrop-saturate-150"
+            data-open={isMenuOpen}
+            id={MOBILE_MENU_ID}
+          >
             <li className="box-border list-none py-2">
-              <LanguageSwitcher />
+              <SearchBox id="search-mobile" className="w-full" />
             </li>
-          )}
-          <li className="box-border list-none py-2">
-            <ThemeSwitcher showLabel />
-          </li>
-        </ul>
-      )}
-    </nav>
+            <NavbarLinks inMenu />
+            {ARABIC_RELEASED && (
+              <li className="box-border list-none py-2">
+                <LanguageSwitcher />
+              </li>
+            )}
+            <li className="box-border list-none py-2">
+              <ThemeSwitcher showLabel />
+            </li>
+          </ul>
+        )}
+      </nav>
+    </header>
   );
 }
 

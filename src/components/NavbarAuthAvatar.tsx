@@ -52,7 +52,12 @@ function NavbarAuthAvatar() {
 
   return (
     <Dropdown isOpen={isOpen} onOpenChange={setIsOpen}>
-      <Dropdown.Trigger className="shrink-0 rounded-full">
+      {/* Named for what it opens; the image's alt alone read as just the user's name. The alt stays: the
+          signed-in harness finds this button by it. */}
+      <Dropdown.Trigger
+        aria-label={t("trigger", { name: user?.name || t("userFallback") })}
+        className="shrink-0 rounded-full"
+      >
         <Avatar
           className="size-8 shrink-0 ring-2 ring-accent ring-offset-2 ring-offset-background transition-transform"
           size="sm"

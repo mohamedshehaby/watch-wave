@@ -4,13 +4,15 @@
     "close": "إغلاق",
     "removeTag": "إزالة",
     "scrollTabsPrevious": "تمرير علامات التبويب إلى اليمين",
-    "scrollTabsNext": "تمرير علامات التبويب إلى اليسار"
+    "scrollTabsNext": "تمرير علامات التبويب إلى اليسار",
+    "skipToContent": "تخطَّ إلى المحتوى الرئيسي"
   },
   "listSeparator": "، ",
   "site": {
     "description": "منصّة سهلة الاستخدام تتيح لعشّاق الأفلام والمسلسلات الوصول إلى كل ما يهمّهم عن أعمالهم المفضّلة."
   },
   "nav": {
+    "label": "التنقّل الرئيسي",
     "trending": "الرائج",
     "movies": "الأفلام",
     "series": "المسلسلات",
@@ -32,6 +34,7 @@
   },
   "userMenu": {
     "label": "خيارات الحساب",
+    "trigger": "قائمة حساب \u2068{name}\u2069",
     "signedInAs": "مسجّل الدخول بحساب",
     "signedInAsEmail": "مسجّل الدخول بحساب \u2068{email}\u2069",
     "userFallback": "مستخدم",
@@ -48,6 +51,10 @@
     "liveTv": "البث المباشر",
     "logOut": "تسجيل الخروج",
     "unsavedNote": "لديك ملاحظة غير محفوظة. هل تريد تسجيل الخروج وفقدانها؟"
+  },
+  "footer": {
+    "tmdb": "يستخدم هذا المنتج واجهة <tmdb>TMDB</tmdb> البرمجية، لكنه غير مدعوم أو معتمد من TMDB.",
+    "justWatch": "بيانات توفّر البث مقدَّمة من <justwatch>JustWatch</justwatch>."
   },
   "search": {
     "placeholder": "بحث...",

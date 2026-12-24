@@ -20,13 +20,37 @@ const nextConfig = {
     // ],
   },
 
-  // These URLs carry a token: never leak it in a Referer (the pages also set the meta tag). A shared
+  // Security headers for every response, then the token URLs' stricter rules. Static on purpose: a
+  // script-restricting CSP needs a nonce per request, which would undo the cached pages (and there is no
+  // proxy to set one). `frame-ancestors`/`X-Frame-Options` stop other sites framing the account page's
+  // one-click switches. Permissions-Policy denies only what nothing here uses: the YouTube embed is
+  // delegated autoplay, encrypted-media, picture-in-picture and fullscreen, and Tuner uses the last two.
+  // The token URLs carry a token: never leak it in a Referer (the pages also set the meta tag). A shared
   // list's link is also kept out of search results, though not out of robots.txt, so chat previews work.
   async headers() {
     const noReferrer = { key: "Referrer-Policy", value: "no-referrer" };
     const sharedList = [noReferrer, { key: "X-Robots-Tag", value: "noindex, nofollow" }];
     // Headers match the URL as requested (before the locale rewrite below), so Arabic needs its own rules.
+    // When two rules set one key the later rule wins, so the two site-wide rules stay first.
     return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+        ],
+      },
+      // Not on the calendar feed or Tuner's relay: their handlers set their own Referrer-Policy, nosniff and
+      // (the relay) a sandbox CSP, and which side wins a same-key clash is the host's choice, not ours.
+      {
+        source: "/:path((?!cal/|api/tuner/proxy(?:/|$)).*)",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
       { source: "/auth/reset", headers: [noReferrer] },
       { source: "/auth/verify", headers: [noReferrer] },
       { source: "/l/:token", headers: sharedList },

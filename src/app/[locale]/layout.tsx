@@ -7,6 +7,7 @@ import "../globals.css";
 import Providers, { ThemeScript } from "@/providers/providers";
 import React from "react";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import { isLocale } from "@/i18n/href";
 import { isRtl, routing } from "@/i18n/routing";
 import { clientMessages, messages } from "@/i18n/messages";
@@ -41,6 +42,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
   const rtl = isRtl(locale);
+  const t = await getTranslations({ locale, namespace: "common.a11y" });
 
   return (
     // Dark is what the server renders for everyone; THEME_SCRIPT swaps the class, `data-theme` and `color-scheme`
@@ -53,8 +55,19 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
       <body className={rtl ? arabic.className : inter.className}>
         <NextIntlClientProvider messages={clientMessages(messages[locale])}>
           <Providers>
+            {/* First in the tab order, hidden until focused. A plain anchor: it is a fragment on this page. */}
+            <a
+              className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:text-foreground focus:shadow-lg focus:ring-2 focus:ring-focus focus:outline-hidden"
+              href="#main"
+            >
+              {t("skipToContent")}
+            </a>
             <Navbar />
-            <main>{children}</main>
+            {/* tabIndex so the skip link moves focus here in every browser; it changes no layout. */}
+            <main className="outline-hidden" id="main" tabIndex={-1}>
+              {children}
+            </main>
+            <Footer locale={locale} />
           </Providers>
         </NextIntlClientProvider>
       </body>
