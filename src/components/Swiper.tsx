@@ -51,6 +51,10 @@ function Swiper({ medias }: { medias: MediaSummary[] }) {
   useEffect(() => {
     if (!followFocus.current) return;
     followFocus.current = false;
+    // Never take the focus from somewhere else on the page. Body counts as ours: the loop can drop
+    // the focus there when it moves the slide's element.
+    const focused = document.activeElement;
+    if (focused && focused !== document.body && !root.current?.contains(focused)) return;
     root.current?.querySelector<HTMLElement>('.swiper-slide a[tabindex="0"]')?.focus({ preventScroll: true });
   }, [active]);
 
@@ -69,9 +73,11 @@ function Swiper({ medias }: { medias: MediaSummary[] }) {
       onKeyDown={(event) => {
         if (!swiper || (event.key !== forward && event.key !== back)) return;
         event.preventDefault();
-        followFocus.current = event.target instanceof Element && event.target.closest(".swiper-slide") !== null;
-        if (event.key === forward) swiper.slideNext();
-        else swiper.slidePrev();
+        // Swiper refuses a step while one is still running (a second press, a held key) and answers
+        // false. Follow only a step that happens, or the flag would wait for autoplay's next one.
+        const moved = event.key === forward ? swiper.slideNext() : swiper.slidePrev();
+        const onSlide = event.target instanceof Element && event.target.closest(".swiper-slide") !== null;
+        followFocus.current = onSlide && moved === true;
       }}
       onFocus={(event) => setHeld(event.target instanceof Element && event.target.closest(".swiper-slide") !== null)}
       onBlur={() => setHeld(false)}

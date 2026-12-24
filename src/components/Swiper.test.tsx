@@ -12,8 +12,8 @@ vi.mock("next/image", () => ({
 vi.mock("swiper/modules", () => ({ A11y: {}, Autoplay: {}, EffectCoverflow: {} }));
 
 // Swiper's own autoplay, reduced to what the carousel drives: it starts on init, as the real one does.
-const slideNext = vi.fn();
-const slidePrev = vi.fn();
+const slideNext = vi.fn(() => true);
+const slidePrev = vi.fn(() => true);
 let emitRealIndex: (realIndex: number) => void = () => {};
 const autoplay = {
   running: true,
@@ -116,5 +116,36 @@ describe("Swiper", () => {
     button.focus();
     act(() => emitRealIndex(1));
     expect(button).toHaveFocus();
+  });
+
+  it("does not wait to pull the focus back after an arrow key that Swiper refused", () => {
+    reduceMotion(false);
+    render(<Swiper medias={[media(1), media(2)]} />);
+    const first = screen.getByRole("link", { name: "Movie 1" });
+    const button = screen.getByRole("button", { name: "Pause the slideshow" });
+    first.focus();
+    // Mid-transition (a second press, a held key) Swiper does not move and answers false.
+    slideNext.mockReturnValueOnce(false);
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    button.focus();
+    act(() => emitRealIndex(1));
+    expect(button).toHaveFocus();
+  });
+
+  it("leaves the focus alone when it has left the carousel before the slide changes", () => {
+    reduceMotion(false);
+    render(
+      <>
+        <Swiper medias={[media(1), media(2)]} />
+        <button type="button">See All</button>
+      </>,
+    );
+    const first = screen.getByRole("link", { name: "Movie 1" });
+    const outside = screen.getByRole("button", { name: "See All" });
+    first.focus();
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    outside.focus();
+    act(() => emitRealIndex(1));
+    expect(outside).toHaveFocus();
   });
 });
