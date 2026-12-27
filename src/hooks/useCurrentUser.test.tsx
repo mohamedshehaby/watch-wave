@@ -30,7 +30,10 @@ beforeEach(() => {
     setItem: (key: string, value: string) => void store.set(key, value),
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks(); // the clock, where a test moved it
+});
 
 describe("the hint rules", () => {
   it("finds the signed-out cookie among others, and only with the value 1", () => {
@@ -147,18 +150,58 @@ describe("useCurrentUser", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("a record from the future (the clock was once ahead) is due, and is replaced", async () => {
+    store.set(SESSION_REFRESHED_KEY, String(Date.now() + 400 * SESSION_REFRESH_MS));
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    const { result } = hook();
+    await waitFor(() => expect(result.current.user).toEqual({ id: "u1" }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(Number(store.get(SESSION_REFRESHED_KEY))).toBeLessThanOrEqual(Date.now());
+  });
+
+  // The module is one page load for this whole file, and the record a refresh leaves in its memory when storage
+  // did not keep it outlives the test. So each of the two tests below runs days away from the other's record.
   it("without storage the session is still refreshed, once per page load", async () => {
     const blocked = () => { throw new Error("blocked"); };
     vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked });
-    // Earlier tests refreshed in this module's lifetime: a day later.
-    const later = Date.now() + SESSION_REFRESH_MS + 1;
-    vi.spyOn(Date, "now").mockReturnValue(later);
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 2 * SESSION_REFRESH_MS);
     getCurrentUser.mockResolvedValue({ id: "u1" });
     const { result } = hook();
     await waitFor(() => expect(result.current.user).toEqual({ id: "u1" }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     document.dispatchEvent(new Event("visibilitychange"));
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    vi.restoreAllMocks();
+  });
+
+  it("storage that can be read but not written: once per page load too, not on every return to the tab", async () => {
+    const start = Date.now() + 4 * SESSION_REFRESH_MS;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start);
+    // A full quota, or an old private mode: the old record stays readable and can never be replaced.
+    store.set(SESSION_REFRESHED_KEY, String(start - 2 * SESSION_REFRESH_MS));
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: () => { throw new Error("QuotaExceededError"); },
+    });
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    const { result } = hook();
+    await waitFor(() => expect(result.current.user).toEqual({ id: "u1" }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    document.dispatchEvent(new Event("visibilitychange"));
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // The next page view of the same page load (a client-side navigation).
+    const next = hook();
+    await waitFor(() => expect(next.result.current.user).toEqual({ id: "u1" }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // The tab is still open a day later: its daily refresh, once.
+    clock.mockReturnValue(start + SESSION_REFRESH_MS - 1);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    clock.mockReturnValue(start + SESSION_REFRESH_MS);
+    document.dispatchEvent(new Event("visibilitychange"));
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
