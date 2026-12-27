@@ -13,6 +13,7 @@ vi.mock("next-auth/react", () => ({ signIn: mockSignIn }));
 import CreateAccountForm from "./CreateAccountForm";
 import { paths } from "@/app/paths";
 import { messages } from "@/i18n/messages";
+import { hasSignedOutHint, signedInSince, signedOutHint } from "@/lib/authHint";
 
 const assign = vi.fn();
 
@@ -53,6 +54,8 @@ describe("CreateAccountForm submit", () => {
   it("signs in with the submitted credentials and goes to /welcome on success", async () => {
     mockCreateAccount.mockResolvedValue({ errors: {}, success: true });
     mockSignIn.mockResolvedValue({ ok: true });
+    document.cookie = signedOutHint(); // as a lookup that started signed out leaves it
+    const before = Date.now();
     await fillAndSubmit();
     await waitFor(() => expect(assign).toHaveBeenCalledWith(paths.welcome()));
     expect(mockSignIn).toHaveBeenCalledWith(
@@ -60,6 +63,9 @@ describe("CreateAccountForm submit", () => {
       expect.objectContaining({ email: "ada@example.com", redirect: false }),
     );
     expect(mockCreateAccount.mock.calls[0][2]).toBe("en");
+    // No "signed out" answer survives the sign-in: the hint is gone and the sign-in is noted (authHint.ts).
+    expect(hasSignedOutHint(document.cookie)).toBe(false);
+    expect(signedInSince(before)).toBe(true);
   });
 
   it("on an Arabic page, asks for the email in Arabic and lands on the Arabic welcome page", async () => {

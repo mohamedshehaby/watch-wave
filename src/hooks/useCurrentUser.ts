@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { useIsHydrated } from "@/hooks/useIsHydrated";
-import { SESSION_REFRESHED_KEY, hasSignedOutHint, sessionRefreshDue, signedOutHint } from "@/lib/authHint";
+import { SESSION_REFRESHED_KEY, hasSignedOutHint, sessionRefreshDue, signedInSince, signedOutHint } from "@/lib/authHint";
 
 // What the last lookup answered, for the tab-return check below, and this page load's own record of a refresh
 // that storage did not keep (blocked, an old private mode, a full quota, where the old record can stay
@@ -38,7 +38,11 @@ function watchTabReturn() {
 /** The page view's one auth request, and none at all for a browser the server has just called signed out. */
 async function readCurrentUser() {
   if (hasSignedOutHint(document.cookie)) return (signedIn = false), null;
-  const user = await getCurrentUser();
+  const asked = Date.now();
+  let user = await getCurrentUser();
+  // "Signed out", but this browser signed in (in another tab) after the question was asked: the answer is out
+  // of date, and as the hint it would hide the session for an hour. Ask once more; that answer is taken as it is.
+  if (!user && signedInSince(asked)) user = await getCurrentUser();
   signedIn = Boolean(user);
   if (user) {
     keepSessionAlive();

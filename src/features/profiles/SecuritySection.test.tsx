@@ -38,6 +38,7 @@ vi.mock("@heroui/react", async (orig) => {
 
 import SecuritySection from "./SecuritySection";
 import { paths } from "@/app/paths";
+import { hasSignedOutHint, signedInSince, signedOutHint } from "@/lib/authHint";
 
 const assign = vi.fn();
 const FAILED =
@@ -87,12 +88,17 @@ describe("SecuritySection: change password", () => {
   it("signs in again with the new password, then loads /profiles in full", async () => {
     m.change.mockResolvedValue({ ok: true });
     m.signIn.mockResolvedValue({ error: null });
+    document.cookie = signedOutHint(); // as a lookup that the password write signed out leaves it
+    const before = Date.now();
     const user = setup();
     await submitChange(user);
     await waitFor(() => expect(assign).toHaveBeenCalledWith(paths.profiles()));
     expect(m.change).toHaveBeenCalledWith({ current: "old-password", next: "new-password", locale: "en" });
     expect(m.signIn).toHaveBeenCalledWith("credentials", { email: "ada@example.com", password: "new-password", redirect: false });
     expect(m.set).not.toHaveBeenCalled();
+    // No "signed out" answer survives the sign-in: the hint is gone and the sign-in is noted (authHint.ts).
+    expect(hasSignedOutHint(document.cookie)).toBe(false);
+    expect(signedInSince(before)).toBe(true);
   });
 
   it.each([
