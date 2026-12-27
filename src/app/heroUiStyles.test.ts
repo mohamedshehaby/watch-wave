@@ -6,6 +6,9 @@ import { describe, expect, it } from "vitest";
 // unstyled and nothing else fails. This works out the files the app needs from its `@heroui/react` imports: each
 // imported name -> its module in @heroui/react -> every HeroUI module that one imports (Modal renders CloseButton,
 // Toast renders Button and Spinner) -> the `*Variants` those modules take from @heroui/styles -> the css file.
+// It reads names only from `import { … }` and `export { … } from`, in either quote style. Any other way of reaching
+// the package (`import * as`, `export *`, a subpath such as "@heroui/react/button", a dynamic import) hides which
+// components are used, so a file that has one fails the test by name instead of being skipped.
 const ROOT = process.cwd();
 const REACT = path.join(ROOT, "node_modules/@heroui/react/dist");
 const STYLES = path.join(ROOT, "node_modules/@heroui/styles/dist");
@@ -25,16 +28,28 @@ const names = (list: string) =>
     .map((part) => part.trim().replace(/^type\s+/, ""))
     .filter(Boolean);
 
-/** Every name a non-test file under src/ imports from "@heroui/react". */
-function importedNames(): Set<string> {
+/** Every quoted mention of the package (subpaths included), and the statements among them whose names can be read. */
+const MENTION = /(["'])@heroui\/react(?:\/[^"']*)?\1/g;
+const NAMED = /(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*(["'])@heroui\/react\2/g;
+
+/** The names a source text takes from "@heroui/react", or null when it reaches the package in a form this cannot analyse. */
+function heroUiNames(text: string): string[] | null {
+  const statements = Array.from(text.matchAll(NAMED));
+  if ((text.match(MENTION) ?? []).length !== statements.length) return null;
+  return statements.flatMap((match) => names(match[1]).map((name) => name.split(/\s+as\s+/)[0]));
+}
+
+/** Every name a non-test file under src/ takes from "@heroui/react", and the files whose use of it cannot be read. */
+function scan() {
   const found = new Set<string>();
+  const unreadable: string[] = [];
   for (const file of walk(path.join(ROOT, "src"))) {
     if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
-    for (const match of Array.from(readFileSync(file, "utf8").matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*"@heroui\/react"/g))) {
-      for (const name of names(match[1])) found.add(name.split(/\s+as\s+/)[0]);
-    }
+    const taken = heroUiNames(readFileSync(file, "utf8"));
+    if (taken) for (const name of taken) found.add(name);
+    else unreadable.push(path.relative(ROOT, file));
   }
-  return found;
+  return { found, unreadable };
 }
 
 /** The component css files (without ".css") those names need. */
@@ -75,7 +90,32 @@ const styleImports = (file: string, pattern: RegExp) =>
 
 describe("HeroUI component styles in globals.css", () => {
   const imported = styleImports(path.join(ROOT, "src/app/globals.css"), /@import "@heroui\/styles\/components\/([a-z-]+)\.css" layer\(components\);/g);
-  const needed = neededStyles(importedNames());
+  const { found, unreadable } = scan();
+  const needed = neededStyles(found);
+
+  it("reads named imports and re-exports, in either quote style", () => {
+    expect(heroUiNames('import { Button, type ButtonProps, Modal as Dialog } from "@heroui/react";')).toEqual(["Button", "ButtonProps", "Modal"]);
+    expect(heroUiNames("import {\n  Chip,\n  Tabs,\n} from '@heroui/react'")).toEqual(["Chip", "Tabs"]);
+    expect(heroUiNames("export { Switch as Toggle } from '@heroui/react';\nexport type { SwitchProps } from \"@heroui/react\";")).toEqual(["Switch", "SwitchProps"]);
+    // Not an import: the package named in backticks in a comment, as AriaRouterProvider.tsx does.
+    expect(heroUiNames("// `@heroui/react` gets the router here\nconst x = 1;")).toEqual([]);
+  });
+
+  it.each([
+    "import * as HeroUI from '@heroui/react';",
+    'import * as HeroUI from "@heroui/react";',
+    "export * from '@heroui/react';",
+    'export * as HeroUI from "@heroui/react";',
+    'import { Button } from "@heroui/react/button";',
+    'const HeroUI = await import("@heroui/react");',
+    'import { Chip } from "@heroui/react";\nimport * as HeroUI from "@heroui/react";',
+  ])("refuses a form that hides which components are used: %s", (source) => {
+    expect(heroUiNames(source)).toBeNull();
+  });
+
+  it("can read every @heroui/react import under src/ (a file listed here must import its components by name)", () => {
+    expect(unreadable).toEqual([]);
+  });
 
   it("finds the components the app uses (the scan itself still works)", () => {
     expect(needed.size).toBeGreaterThan(20);
