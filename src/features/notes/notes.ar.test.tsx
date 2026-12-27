@@ -46,7 +46,7 @@ describe("notes in Arabic", () => {
   });
 
   it("the editor: Arabic labels, a counter that reads left to right, the limit and the sign-in link", async () => {
-    m.getNote.mockResolvedValue({ body: null });
+    m.getNote.mockResolvedValue({ body: null, updatedAt: null });
     m.setNote.mockResolvedValue({ error: "unauthenticated" });
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -65,5 +65,33 @@ describe("notes in Arabic", () => {
     expect(screen.getByRole("link", { name: "سجّل الدخول إليه في علامة تبويب جديدة" })).toHaveAttribute("target", "_blank");
     // A failed save never loses the text.
     expect(box).toHaveValue("مرحبا");
+  });
+
+  it("the editor: a note changed elsewhere, the other version setting its own direction, and the two choices", async () => {
+    m.getNote.mockResolvedValue({ body: "قديمة", updatedAt: "2026-12-20T10:00:00.000Z" });
+    m.setNote.mockResolvedValue({ error: "conflict", body: "Newer, from the phone", updatedAt: "2026-12-21T08:30:00.250Z" });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TitleNote mediaType="movie" tmdbId={603} title="The Matrix" posterPath={null} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "تعديل ملاحظتك" }));
+    const box = screen.getByRole("textbox", { name: "ملاحظتك" });
+    fireEvent.change(box, { target: { value: "ملاحظتي" } });
+    fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    expect(await screen.findByText("النسخة الأخرى")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "تغيّرت هذه الملاحظة في مكان آخر بعد أن فتحتها، لذا لم يُحفظ تعديلك. ما كتبته ما زال في خانة الملاحظة.",
+    );
+    expect(screen.getByText("Newer, from the phone")).toHaveAttribute("dir", "auto");
+    expect(screen.getByRole("button", { name: "حفظ نسختي على أي حال" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "تجاهل نسختي" })).toBeInTheDocument();
+    expect(box).toHaveValue("ملاحظتي");
+
+    // Deleted elsewhere: its own sentence, and nothing to show beside the text.
+    m.setNote.mockResolvedValue({ error: "conflict", body: null, updatedAt: null });
+    fireEvent.click(screen.getByRole("button", { name: "حفظ نسختي على أي حال" }));
+    expect(await screen.findByText(/^حُذفت هذه الملاحظة في مكان آخر/)).toBeInTheDocument();
+    expect(screen.queryByText("النسخة الأخرى")).toBeNull();
   });
 });

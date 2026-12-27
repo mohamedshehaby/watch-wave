@@ -5,6 +5,7 @@ import { currentUserId } from "@/lib/auth/currentUserId";
 import type { ListForTitle } from "@/lib/customListLimits";
 import db from "@/lib/db";
 import { INT4_MAX } from "@/lib/librarySchemas";
+import type { StoredNote } from "@/lib/notes";
 import type { MediaType, Unauthenticated, WatchStateValue } from "@/lib/types";
 
 const schema = z.object({
@@ -19,8 +20,11 @@ export type TitleState = {
   /** Every list of the user's, in creation order, so a toggle never reorders the hero checklist. */
   lists: ListForTitle[];
   favorite: boolean;
-  /** Refused when the session is not the account the page was opened as: a private note is never shown under another one. */
-  note: { body: string | null } | Unauthenticated;
+  /**
+   * With its version, which a save sends back (setNote). Refused when the session is not the account the
+   * page was opened as: a private note is never shown under another one.
+   */
+  note: StoredNote | Unauthenticated;
 };
 
 /**
@@ -54,7 +58,9 @@ export async function getTitleState(
       },
     }),
     db.favorite.count({ where: { userId, ...title } }),
-    userId === key.expectedUserId ? db.titleNote.findUnique({ where: own, select: { body: true } }) : null,
+    userId === key.expectedUserId
+      ? db.titleNote.findUnique({ where: own, select: { body: true, updatedAt: true } })
+      : null,
   ]);
 
   return {
@@ -62,6 +68,9 @@ export async function getTitleState(
     rating: rating?.value ?? null,
     lists: lists.map((l) => ({ id: l.id, name: l.name, itemCount: l._count.items, hasTitle: l.items.length > 0 })),
     favorite: favorites > 0,
-    note: userId === key.expectedUserId ? { body: note?.body ?? null } : { error: "unauthenticated" },
+    note:
+      userId === key.expectedUserId
+        ? { body: note?.body ?? null, updatedAt: note?.updatedAt.toISOString() ?? null }
+        : { error: "unauthenticated" },
   };
 }

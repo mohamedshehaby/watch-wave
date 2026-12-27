@@ -8,17 +8,19 @@ import { AlertDialog, Button, Description, FieldError, TextArea, TextField } fro
 import { paths } from "@/app/paths";
 import Heading from "@/components/Heading";
 import { useSaveFailedToast } from "@/features/common/saveFailedToast";
-import { isEdited, setNoteDraft, useNoteDraft } from "@/features/notes/noteDrafts";
+import { isEdited, rebaseNoteDraft, setNoteDraft, useNoteDraft } from "@/features/notes/noteDrafts";
+import Biography from "@/features/people/Biography";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { loadTitleState } from "@/features/library/titleState";
 import { setNote } from "@/lib/actions/notes";
-import { NOTE_MAX, cleanNote } from "@/lib/notes";
+import { NOTE_MAX, cleanNote, type StoredNote } from "@/lib/notes";
 import type { LibraryMedia } from "@/lib/types";
 
 /**
  * "Your note" on a detail page. Renders nothing signed out or until the note has loaded. Not optimistic:
  * the editor, with everything typed in it, stays open until the server confirms the save, and is still open
- * when the user comes back to the page (noteDrafts).
+ * when the user comes back to the page (noteDrafts). A save over a note changed in another tab or on another
+ * device is refused by the server: the text stays, the other version is shown beside it and the user chooses.
  */
 export default function TitleNote(media: LibraryMedia) {
   const { mediaType, tmdbId } = media;
@@ -43,11 +45,11 @@ export default function TitleNote(media: LibraryMedia) {
 
   const { data: note } = useQuery({
     queryKey: key,
-    queryFn: async () => {
+    queryFn: async (): Promise<StoredNote> => {
       const note = (await loadTitleState(queryClient, mediaType, tmdbId, userId))?.note;
       // Signed out, or signed in as someone else: a failed refetch keeps the note already shown.
       if (!note || "error" in note) throw new Error("unauthenticated");
-      return note.body;
+      return note;
     },
     enabled: !!user,
     // Read again on coming back to the tab, so "Edit note" never opens a note another tab or device has since
@@ -59,18 +61,29 @@ export default function TitleNote(media: LibraryMedia) {
   const isPending = useIsMutating({ mutationKey: key }) > 0;
   const { mutate } = useMutation({
     mutationKey: key,
-    mutationFn: (body: string) => setNote({ ...media, body, expectedUserId: userId }),
+    // `version` is the draft's, the note the user was looking at when the editor opened. Never the query's:
+    // a refetch moves that one on to a note the user has not seen, and the save would go straight over it.
+    mutationFn: ({ body, version }: { body: string; version: string | null }) =>
+      setNote({ ...media, body, expectedUserId: userId, expectedUpdatedAt: version }),
     onMutate: () => setSignedOut(false),
     onError: () => saveFailedToast(),
-    onSuccess: async (result) => {
-      if ("error" in result) {
+    onSuccess: async (result, { body }) => {
+      if ("error" in result && result.error !== "conflict") {
         // Not the usual ["user"] refetch: the section could disappear. The toast is for a user who has left.
         saveFailedToast();
         if (result.error === "unauthenticated") setSignedOut(true);
         return;
       }
+      const stored: StoredNote = { body: result.body, updatedAt: result.updatedAt };
       await queryClient.cancelQueries({ queryKey: key });
-      queryClient.setQueryData(key, result.body);
+      queryClient.setQueryData(key, stored);
+      // Refused: the note changed elsewhere after the editor opened. Unless what is stored is the very text
+      // sent (an earlier try whose answer was lost, a delete of a note already deleted): that is saved.
+      if ("error" in result && (stored.body ?? "") !== body) {
+        saveFailedToast();
+        rebaseNoteDraft(draftKey, stored);
+        return;
+      }
       close();
       router.refresh(); // so Back to /notes is not stale
     },
@@ -78,27 +91,29 @@ export default function TitleNote(media: LibraryMedia) {
 
   if (!draft && (!user || note === undefined)) return null;
 
+  const stored = note?.body ?? "";
+
   if (!draft) {
     return (
       <section className="flex flex-col items-start gap-3">
         <Heading as="h2">{t("note.heading")}</Heading>
-        {note && (
+        {stored && (
           <p className="max-w-prose whitespace-pre-wrap text-ink/80 wrap-anywhere" dir="auto">
-            {note}
+            {stored}
           </p>
         )}
         <Button
-          aria-label={note ? t("note.editLabel") : undefined}
+          aria-label={stored ? t("note.editLabel") : undefined}
           autoFocus={moveFocus}
           onPress={() => {
-            setNoteDraft(draftKey, { opened: note ?? "", text: note ?? "" });
+            setNoteDraft(draftKey, { opened: stored, version: note?.updatedAt ?? null, text: stored });
             setMoveFocus(true);
             setSignedOut(false);
           }}
           size="sm"
           variant="secondary"
         >
-          {note ? t("note.edit") : t("note.add")}
+          {stored ? t("note.edit") : t("note.add")}
         </Button>
       </section>
     );
@@ -106,6 +121,7 @@ export default function TitleNote(media: LibraryMedia) {
 
   const body = cleanNote(draft.text);
   const tooLong = body.length > NOTE_MAX;
+  const save = (text: string) => mutate({ body: text, version: draft.version });
 
   return (
     <section className="flex flex-col gap-3">
@@ -116,7 +132,7 @@ export default function TitleNote(media: LibraryMedia) {
         onSubmit={(e) => {
           e.preventDefault();
           if (isPending || tooLong) return;
-          if (isEdited(draft)) mutate(body);
+          if (isEdited(draft)) save(body);
           else close();
         }}
       >
@@ -136,6 +152,20 @@ export default function TitleNote(media: LibraryMedia) {
           <Description>{t("editor.counter", { count: String(body.length), max: String(NOTE_MAX) })}</Description>
           <FieldError>{t("editor.tooLong", { max: String(NOTE_MAX) })}</FieldError>
         </TextField>
+        {/* Always mounted: a live region only announces changes to itself. Empty, it must not add a gap. */}
+        <div className="empty:-mt-3" role="status">
+          {draft.conflict && (
+            <p className="text-sm text-danger">
+              {t(draft.version ? "editor.conflict.changed" : "editor.conflict.deleted")}
+            </p>
+          )}
+        </div>
+        {draft.conflict && draft.version && (
+          <div className="flex flex-col gap-1 rounded-lg border border-ink/15 p-3">
+            <p className="text-sm font-medium">{t("editor.conflict.other")}</p>
+            <Biography text={draft.opened} />
+          </div>
+        )}
         {signedOut && (
           <p className="text-sm text-danger" role="alert">
             {t.rich("editor.signedOut", {
@@ -148,13 +178,14 @@ export default function TitleNote(media: LibraryMedia) {
           </p>
         )}
         <div className="flex flex-wrap gap-2">
+          {/* After a refusal the draft is judged and saved against the stored note, so these two are the choice. */}
           <Button isPending={isPending} size="sm" type="submit">
-            {t("editor.save")}
+            {t(draft.conflict ? "editor.conflict.saveMine" : "editor.save")}
           </Button>
           <Button isPending={isPending} onPress={close} size="sm" variant="tertiary">
-            {t("editor.cancel")}
+            {t(draft.conflict ? "editor.conflict.discardMine" : "editor.cancel")}
           </Button>
-          {note && (
+          {stored && (
             <Button
               className="ms-auto"
               isPending={isPending}
@@ -184,7 +215,7 @@ export default function TitleNote(media: LibraryMedia) {
               <Button
                 onPress={() => {
                   setConfirming(false);
-                  mutate("");
+                  save("");
                 }}
                 variant="danger"
               >

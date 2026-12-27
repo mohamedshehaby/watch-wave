@@ -24,7 +24,7 @@ const state: TitleState = {
   rating: 8,
   lists: [{ id: "a", name: "Weekend picks", itemCount: 3, hasTitle: true }],
   favorite: true,
-  note: { body: "Watch with Sam" },
+  note: { body: "Watch with Sam", updatedAt: "2026-12-20T10:00:00.000Z" },
 };
 const media = { mediaType: "movie" as const, tmdbId: 603, title: "The Matrix", posterPath: null };
 const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -89,7 +89,7 @@ describe("a detail page's controls", () => {
     expect(client.getQueryData(["watchStatus", "movie", 603])).toBe("watchlist");
     expect(client.getQueryData(["rating", "u1", "movie", 603])).toBe(8);
     expect(client.getQueryData(["favorite", "u1", "movie", 603])).toBe(true);
-    expect(client.getQueryData(["titleNote", "u1", "movie", 603])).toBe("Watch with Sam");
+    expect(client.getQueryData(["titleNote", "u1", "movie", 603])).toEqual(state.note);
   });
 
   it("one control reading again does not write over the others", async () => {
@@ -117,7 +117,7 @@ describe("a detail page's controls", () => {
     expect(m.getTitleState).toHaveBeenCalledTimes(1);
 
     // Marked Watched and the note rewritten elsewhere meanwhile.
-    m.getTitleState.mockResolvedValue({ ...state, status: "watched", note: { body: "Newer, from the phone" } });
+    m.getTitleState.mockResolvedValue({ ...state, status: "watched", note: { body: "Newer, from the phone", updatedAt: "2026-12-21T08:30:00.250Z" } });
     focusManager.setFocused(false);
     focusManager.setFocused(true);
 

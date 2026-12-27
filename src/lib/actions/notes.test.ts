@@ -1,8 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Prisma } from "@prisma/client";
 
 const m = vi.hoisted(() => ({
   currentUserId: vi.fn(),
-  note: { upsert: vi.fn(), deleteMany: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), count: vi.fn() },
+  note: {
+    create: vi.fn(),
+    updateMany: vi.fn(),
+    deleteMany: vi.fn(),
+    findUnique: vi.fn(),
+    findMany: vi.fn(),
+    count: vi.fn(),
+  },
 }));
 vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: m.currentUserId }));
 vi.mock("@/lib/db", () => ({ default: { titleNote: m.note } }));
@@ -10,13 +18,28 @@ vi.mock("@/lib/db", () => ({ default: { titleNote: m.note } }));
 import { getNotesPage, setNote } from "@/lib/actions/notes";
 
 const media = { mediaType: "movie", tmdbId: 603, title: "The Matrix", posterPath: "/p.jpg" } as const;
-const key = { userId_mediaType_tmdbId: { userId: "user1", mediaType: "movie", tmdbId: 603 } };
+const own = { userId: "user1", mediaType: "movie", tmdbId: 603 };
+// The version the editor opened with, and a newer one written elsewhere since.
+const V1 = "2026-12-20T10:00:00.000Z";
+const V2 = "2026-12-21T08:30:00.250Z";
+/** A save from an editor opened on no note (`null`) or on the note with that version. */
+const save = (body: string, expectedUpdatedAt: string | null = null, more: object = {}) =>
+  setNote({ ...media, expectedUserId: "user1", body, expectedUpdatedAt, ...more });
+const p2002 = () => new Prisma.PrismaClientKnownRequestError("Unique constraint failed", { code: "P2002", clientVersion: "6" });
 const untouched = () => {
   for (const fn of Object.values(m.note)) expect(fn).not.toHaveBeenCalled();
 };
+const writes = [m.note.create, m.note.updateMany, m.note.deleteMany];
+const nothingWritten = () => {
+  for (const fn of writes) expect(fn).not.toHaveBeenCalled();
+};
 
 beforeEach(() => {
+  vi.useRealTimers();
   m.currentUserId.mockResolvedValue("user1");
+  m.note.create.mockResolvedValue({ updatedAt: new Date(V1) });
+  m.note.updateMany.mockResolvedValue({ count: 1 });
+  m.note.deleteMany.mockResolvedValue({ count: 1 });
   m.note.findUnique.mockResolvedValue(null);
   m.note.findMany.mockResolvedValue([]);
   m.note.count.mockResolvedValue(0);
@@ -25,8 +48,9 @@ beforeEach(() => {
 describe("signed out", () => {
   it("the mutation answers unauthenticated and the page is empty, without touching the db", async () => {
     m.currentUserId.mockResolvedValue(null);
-    await expect(setNote({ ...media, expectedUserId: "user1", body: "hi" })).resolves.toEqual({ error: "unauthenticated" });
-    await expect(setNote({ ...media, expectedUserId: "user1", body: "" })).resolves.toEqual({ error: "unauthenticated" });
+    await expect(save("hi")).resolves.toEqual({ error: "unauthenticated" });
+    await expect(save("hi", V1)).resolves.toEqual({ error: "unauthenticated" });
+    await expect(save("", V1)).resolves.toEqual({ error: "unauthenticated" });
     await expect(getNotesPage(1, "x")).resolves.toEqual({ items: [], total: 0, pageSize: 20 });
     untouched();
   });
@@ -35,43 +59,40 @@ describe("signed out", () => {
 describe("signed in as someone else than the editor was opened as", () => {
   it("neither saves nor deletes, whatever id the client sends", async () => {
     m.currentUserId.mockResolvedValue("user2");
-    await expect(setNote({ ...media, expectedUserId: "user1", body: "private to user1" })).resolves.toEqual({ error: "unauthenticated" });
-    await expect(setNote({ ...media, expectedUserId: "user1", body: "" })).resolves.toEqual({ error: "unauthenticated" });
+    await expect(save("private to user1")).resolves.toEqual({ error: "unauthenticated" });
+    await expect(save("private to user1", V1)).resolves.toEqual({ error: "unauthenticated" });
+    await expect(save("", V1)).resolves.toEqual({ error: "unauthenticated" });
     untouched();
   });
 });
 
 describe("setNote", () => {
-  it("upserts the user's row with the trimmed text, line breaks kept", async () => {
-    await expect(setNote({ ...media, expectedUserId: "user1", body: "  Sam said:\n\n  watch it \n" })).resolves.toEqual({ body: "Sam said:\n\n  watch it" });
-    expect(m.note.upsert).toHaveBeenCalledWith({
-      where: key,
-      create: { userId: "user1", ...media, body: "Sam said:\n\n  watch it" },
-      update: { title: "The Matrix", posterPath: "/p.jpg", body: "Sam said:\n\n  watch it" },
+  it("creates the user's row with the trimmed text, line breaks kept, and answers its version", async () => {
+    await expect(save("  Sam said:\n\n  watch it \n")).resolves.toEqual({ body: "Sam said:\n\n  watch it", updatedAt: V1 });
+    expect(m.note.create).toHaveBeenCalledExactlyOnceWith({
+      data: { ...own, title: "The Matrix", posterPath: "/p.jpg", body: "Sam said:\n\n  watch it" },
+      select: { updatedAt: true },
     });
   });
 
-  it.each(["", "  \n ", "\0 \0"])("deletes the user's row for an empty note (%j)", async (body) => {
-    await expect(setNote({ ...media, expectedUserId: "user1", body })).resolves.toEqual({ body: null });
-    expect(m.note.deleteMany).toHaveBeenCalledWith({ where: { userId: "user1", mediaType: "movie", tmdbId: 603 } });
-    expect(m.note.upsert).not.toHaveBeenCalled();
-  });
-
   it("takes 2000 characters after trimming and refuses 2001, never cutting", async () => {
-    await expect(setNote({ ...media, expectedUserId: "user1", body: ` ${"a".repeat(2000)} ` })).resolves.toEqual({ body: "a".repeat(2000) });
-    m.note.upsert.mockClear();
-    await expect(setNote({ ...media, expectedUserId: "user1", body: "a".repeat(2001) })).resolves.toEqual({ error: "tooLong" });
+    await expect(save(` ${"a".repeat(2000)} `)).resolves.toEqual({ body: "a".repeat(2000), updatedAt: V1 });
+    m.note.create.mockClear();
+    await expect(save("a".repeat(2001))).resolves.toEqual({ error: "tooLong" });
+    await expect(save("a".repeat(2001), V1)).resolves.toEqual({ error: "tooLong" });
     untouched();
   });
 
   it("never sends Postgres a NUL or a lone surrogate, in the text or the title", async () => {
-    await setNote({ ...media, expectedUserId: "user1", title: "The\0 Matrix\ud800", body: "a\0b\udc00" });
-    expect(m.note.upsert.mock.calls[0][0].create).toMatchObject({ title: "The Matrix�", body: "ab�" });
+    await save("a\0b\udc00", null, { title: "The\0 Matrix\ud800" });
+    expect(m.note.create.mock.calls[0][0].data).toMatchObject({ title: "The Matrix\ufffd", body: "ab\ufffd" });
+    await save("a\0b\udc00", V1, { title: "The\0 Matrix\ud800" });
+    expect(m.note.updateMany.mock.calls[0][0].data).toMatchObject({ title: "The Matrix\ufffd", body: "ab\ufffd" });
   });
 
   it("repairs a title whose 300-character cut halves an emoji", async () => {
-    await setNote({ ...media, expectedUserId: "user1", title: "a".repeat(299) + "🎬", body: "x" });
-    expect(m.note.upsert.mock.calls[0][0].create.title).toBe("a".repeat(299) + "\ufffd");
+    await save("x", null, { title: "a".repeat(299) + "🎬" });
+    expect(m.note.create.mock.calls[0][0].data.title).toBe("a".repeat(299) + "\ufffd");
   });
 
   it.each([
@@ -81,9 +102,123 @@ describe("setNote", () => {
     { title: "" },
     { body: 5 },
     { expectedUserId: undefined },
+    { expectedUpdatedAt: undefined },
+    { expectedUpdatedAt: "yesterday" },
+    { expectedUpdatedAt: 1766224800000 },
+    // As a Prisma filter this would match every version.
+    { expectedUpdatedAt: { not: null } },
+    { expectedUpdatedAt: { gte: V1 } },
   ])("throws on %j before reading the session", async (bad) => {
-    await expect(setNote({ ...media, expectedUserId: "user1", body: "x", ...bad } as never)).rejects.toThrow();
+    await expect(save("x", V1, bad)).rejects.toThrow();
     expect(m.currentUserId).not.toHaveBeenCalled();
+    untouched();
+  });
+});
+
+// Every write carries its own version check, so no save can land on a note the editor never saw.
+describe("setNote: the version the editor opened with", () => {
+  describe("an edit", () => {
+    it("updates only the row that still has that version, in one statement with no read before it", async () => {
+      vi.useFakeTimers({ now: new Date(V2) });
+      await expect(save("mine", V1)).resolves.toEqual({ body: "mine", updatedAt: V2 });
+      expect(m.note.updateMany).toHaveBeenCalledExactlyOnceWith({
+        where: { ...own, updatedAt: new Date(V1) },
+        data: { title: "The Matrix", posterPath: "/p.jpg", body: "mine", updatedAt: new Date(V2) },
+      });
+      expect(m.note.findUnique).not.toHaveBeenCalled();
+      expect(m.note.create).not.toHaveBeenCalled();
+    });
+
+    it("answers a version later than the one it replaced even when the server's clock is behind it", async () => {
+      vi.useFakeTimers({ now: new Date("2026-12-20T09:59:59.000Z") });
+      await expect(save("mine", V1)).resolves.toEqual({ body: "mine", updatedAt: "2026-12-20T10:00:00.001Z" });
+    });
+
+    it("writes nothing over a note changed elsewhere, and answers the stored one", async () => {
+      m.note.updateMany.mockResolvedValue({ count: 0 });
+      m.note.findUnique.mockResolvedValue({ body: "theirs", updatedAt: new Date(V2) });
+      await expect(save("mine", V1)).resolves.toEqual({ error: "conflict", body: "theirs", updatedAt: V2 });
+      expect(m.note.updateMany).toHaveBeenCalledTimes(1);
+      expect(m.note.create).not.toHaveBeenCalled();
+      expect(m.note.deleteMany).not.toHaveBeenCalled();
+      expect(m.note.findUnique).toHaveBeenCalledExactlyOnceWith({
+        where: { userId_mediaType_tmdbId: own },
+        select: { body: true, updatedAt: true },
+      });
+    });
+
+    it("does not bring back a note deleted elsewhere", async () => {
+      m.note.updateMany.mockResolvedValue({ count: 0 });
+      await expect(save("mine", V1)).resolves.toEqual({ error: "conflict", body: null, updatedAt: null });
+      expect(m.note.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a first note", () => {
+    it("creates without reading first, so the unique key is what refuses a second one", async () => {
+      await save("mine");
+      expect(m.note.create).toHaveBeenCalledTimes(1);
+      expect(m.note.findUnique).not.toHaveBeenCalled();
+      expect(m.note.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("writes nothing over a note added elsewhere meanwhile, and answers the stored one", async () => {
+      m.note.create.mockRejectedValue(p2002());
+      m.note.findUnique.mockResolvedValue({ body: "theirs", updatedAt: new Date(V2) });
+      await expect(save("mine")).resolves.toEqual({ error: "conflict", body: "theirs", updatedAt: V2 });
+      expect(m.note.updateMany).not.toHaveBeenCalled();
+      expect(m.note.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it("lets any other database error through", async () => {
+      m.note.create.mockRejectedValue(new Error("connection lost"));
+      await expect(save("mine")).rejects.toThrow("connection lost");
+      expect(m.note.findUnique).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a delete", () => {
+    it.each(["", "  \n ", "\0 \0"])("deletes only the row that still has that version (%j)", async (body) => {
+      await expect(save(body, V1)).resolves.toEqual({ body: null, updatedAt: null });
+      expect(m.note.deleteMany).toHaveBeenCalledExactlyOnceWith({ where: { ...own, updatedAt: new Date(V1) } });
+      expect(m.note.findUnique).not.toHaveBeenCalled();
+      expect(m.note.updateMany).not.toHaveBeenCalled();
+      expect(m.note.create).not.toHaveBeenCalled();
+    });
+
+    it("does not delete a note changed elsewhere, and answers the stored one", async () => {
+      m.note.deleteMany.mockResolvedValue({ count: 0 });
+      m.note.findUnique.mockResolvedValue({ body: "theirs", updatedAt: new Date(V2) });
+      await expect(save("", V1)).resolves.toEqual({ error: "conflict", body: "theirs", updatedAt: V2 });
+      expect(m.note.deleteMany).toHaveBeenCalledTimes(1);
+    });
+
+    it("says so when the note was already deleted elsewhere", async () => {
+      m.note.deleteMany.mockResolvedValue({ count: 0 });
+      await expect(save("", V1)).resolves.toEqual({ error: "conflict", body: null, updatedAt: null });
+    });
+  });
+
+  describe("an empty note where none was expected", () => {
+    it("has nothing to write", async () => {
+      await expect(save("")).resolves.toEqual({ body: null, updatedAt: null });
+      nothingWritten();
+    });
+
+    it("does not delete a note added elsewhere meanwhile, and answers the stored one", async () => {
+      m.note.findUnique.mockResolvedValue({ body: "theirs", updatedAt: new Date(V2) });
+      await expect(save("")).resolves.toEqual({ error: "conflict", body: "theirs", updatedAt: V2 });
+      nothingWritten();
+    });
+  });
+
+  it("saving with the version a conflict answered goes through", async () => {
+    m.note.updateMany.mockResolvedValueOnce({ count: 0 });
+    m.note.findUnique.mockResolvedValue({ body: "theirs", updatedAt: new Date(V2) });
+    const refused = await save("mine", V1);
+    if (!("error" in refused) || refused.error !== "conflict") throw new Error("expected a conflict");
+    await expect(save("mine", refused.updatedAt)).resolves.toMatchObject({ body: "mine" });
+    expect(m.note.updateMany.mock.calls[1][0].where).toEqual({ ...own, updatedAt: new Date(V2) });
   });
 });
 
