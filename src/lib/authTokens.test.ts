@@ -386,17 +386,49 @@ describe("allowImportBatch / allowExport", () => {
 });
 
 describe("allowTunerLease", () => {
-  it("counts leases per user under its own key, within the retention window", async () => {
-    db.authEmailRequest.count.mockResolvedValue(AUTH_LIMITS.tunerLeasePerUser.limit);
-    expect(await allowTunerLease("user_1")).toBe(true);
-    const key = `tuner-user:${hashToken("user_1")}`;
-    expect(db.authEmailRequest.createManyAndReturn).toHaveBeenCalledWith({ data: [{ key }], select: { id: true } });
-    expect(db.authEmailRequest.count.mock.calls[0][0].where.key).toBe(key);
-    expect(AUTH_LIMITS.tunerLeasePerUser.windowMs).toBeLessThanOrEqual(60 * 60 * 1000);
+  const userKey = `tuner-user:${hashToken("user_1")}`;
+  const counted = () => db.authEmailRequest.count.mock.calls.map(([args]) => args.where.key);
 
+  it("counts a lease under the user's key and under the whole site's, within the retention window", async () => {
+    db.authEmailRequest.count.mockImplementation(({ where }) =>
+      Promise.resolve(where.key === userKey ? AUTH_LIMITS.tunerLeasePerUser.limit : AUTH_LIMITS.tunerLeaseGlobal.limit),
+    );
+    expect(await allowTunerLease("user_1")).toBe(true);
+    // One insert for both rows: the site-wide key names nobody, so it is the same for every account.
+    expect(db.authEmailRequest.createManyAndReturn).toHaveBeenCalledTimes(1);
+    expect(db.authEmailRequest.createManyAndReturn).toHaveBeenCalledWith({ data: [{ key: userKey }, { key: "tuner-all" }], select: { id: true } });
+    expect(counted()).toEqual([userKey, "tuner-all"]);
+    expect(db.authEmailRequest.deleteMany).not.toHaveBeenCalled();
+    expect(AUTH_LIMITS.tunerLeasePerUser.windowMs).toBeLessThanOrEqual(60 * 60 * 1000);
+    expect(AUTH_LIMITS.tunerLeaseGlobal.windowMs).toBeLessThanOrEqual(60 * 60 * 1000);
+
+    await allowTunerLease("user_2");
+    expect(db.authEmailRequest.createManyAndReturn.mock.calls[1][0].data).toEqual([{ key: `tuner-user:${hashToken("user_2")}` }, { key: "tuner-all" }]);
+  });
+
+  it("refuses past the user's limit and takes both of its rows back, so the site's count is not charged", async () => {
     db.authEmailRequest.count.mockResolvedValue(AUTH_LIMITS.tunerLeasePerUser.limit + 1);
     expect(await allowTunerLease("user_1")).toBe(false);
+    expect(counted()).toEqual([userKey]); // refused before the site-wide count is read
     expect(db.authEmailRequest.deleteMany).toHaveBeenCalledTimes(1);
+    expect(db.authEmailRequest.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["r0", "r1"] } } });
+  });
+
+  it("refuses a user under their own limit once the whole site is past its ceiling", async () => {
+    db.authEmailRequest.count.mockImplementation(({ where }) =>
+      Promise.resolve(where.key === userKey ? 1 : AUTH_LIMITS.tunerLeaseGlobal.limit + 1),
+    );
+    expect(await allowTunerLease("user_1")).toBe(false);
+    expect(counted()).toEqual([userKey, "tuner-all"]);
+    expect(db.authEmailRequest.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["r0", "r1"] } } });
+  });
+
+  it("sizes the site's ceiling in whole users and whole streams", async () => {
+    const { TUNER_LIMITS } = await vi.importActual<typeof import("./tunerLimits")>("./tunerLimits");
+    const { limit } = AUTH_LIMITS.tunerLeaseGlobal;
+    expect(limit).toBe(4 * AUTH_LIMITS.tunerLeasePerUser.limit); // four accounts at their own limit
+    expect(limit * TUNER_LIMITS.lease).toBe(72_000); // relay requests an hour, 20 a second
+    expect((limit * TUNER_LIMITS.lease) / (120 * 60)).toBe(10); // live HLS streams with separate audio at 2 s segments
   });
 
   it("throws on a database error, so the relay fails closed", async () => {
