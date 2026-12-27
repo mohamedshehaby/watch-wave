@@ -1,16 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { breadcrumbJsonLd, movieJsonLd, personJsonLd, serializeJsonLd, seriesJsonLd } from "@/lib/jsonLd";
+import {
+  breadcrumbJsonLd,
+  episodeJsonLd,
+  movieJsonLd,
+  personJsonLd,
+  seasonJsonLd,
+  serializeJsonLd,
+  seriesJsonLd,
+} from "@/lib/jsonLd";
 import { mapMovieDetails } from "@/lib/tmdb/movies";
 import { mapPerson } from "@/lib/tmdb/people";
+import { mapEpisodeDetails, mapSeasonDetails } from "@/lib/tmdb/seasons";
 import { mapTvShowDetails } from "@/lib/tmdb/series";
 import rawMovie from "@/lib/tmdb/__fixtures__/movie-details-969681.json";
 import rawPerson from "@/lib/tmdb/__fixtures__/person-287.json";
 import rawShow from "@/lib/tmdb/__fixtures__/tv-details-1399.json";
+import rawEpisode from "@/lib/tmdb/__fixtures__/tv-episode-1399-1-1.json";
+import rawSeason from "@/lib/tmdb/__fixtures__/tv-season-1399-1.json";
 
 const BASE = "https://example.test";
 const movie = mapMovieDetails(rawMovie as never);
 const show = mapTvShowDetails(rawShow as never);
 const person = mapPerson(rawPerson as never);
+const season = mapSeasonDetails(rawSeason as never);
+const episode = mapEpisodeDetails(rawEpisode as never);
 
 describe("movieJsonLd", () => {
   it("describes the movie from its details, with TMDB's rating and vote count", () => {
@@ -72,6 +85,97 @@ describe("seriesJsonLd", () => {
   });
 });
 
+describe("seasonJsonLd", () => {
+  it("describes the season from its details and names the series it belongs to", () => {
+    const ld = seasonJsonLd(show, season, "en", BASE);
+    expect(ld).toEqual({
+      "@context": "https://schema.org",
+      "@type": "TVSeason",
+      name: "Season 1",
+      url: `${BASE}/series/1399/season/1`,
+      inLanguage: "en",
+      description: rawSeason.overview,
+      image: `https://image.tmdb.org/t/p/w500${rawSeason.poster_path}`,
+      datePublished: rawSeason.air_date,
+      seasonNumber: 1,
+      numberOfEpisodes: rawSeason.episodes.length,
+      partOfSeries: { "@type": "TVSeries", name: show.title, url: `${BASE}/series/1399` },
+    });
+  });
+
+  it("uses the Arabic URLs and language on an Arabic page", () => {
+    expect(seasonJsonLd(show, season, "ar", BASE)).toMatchObject({
+      url: `${BASE}/ar/series/1399/season/1`,
+      inLanguage: "ar",
+      partOfSeries: { url: `${BASE}/ar/series/1399` },
+    });
+  });
+
+  it("leaves out what TMDB does not have: an announced season has no date, poster, overview or episodes", () => {
+    const bare = seasonJsonLd(
+      show,
+      { ...season, overview: " ", posterPath: null, airDate: null, episodeCount: 0 },
+      "en",
+      BASE,
+    );
+    expect(Object.keys(bare).sort()).toEqual(
+      ["@context", "@type", "inLanguage", "name", "partOfSeries", "seasonNumber", "url"].sort(),
+    );
+    expect(JSON.stringify(bare)).not.toContain("null");
+    expect(seasonJsonLd(show, { ...season, overview: null as never }, "en", BASE)).not.toHaveProperty("description");
+  });
+
+  it("describes season 0 (Specials) like any other season, number included", () => {
+    const specials = seasonJsonLd(show, { ...season, name: "Specials", seasonNumber: 0 }, "en", BASE);
+    expect(specials).toMatchObject({ name: "Specials", seasonNumber: 0, url: `${BASE}/series/1399/season/0` });
+  });
+});
+
+describe("episodeJsonLd", () => {
+  it("describes the episode and names its season and series, each with its page", () => {
+    const ld = episodeJsonLd(show, season, episode, "en", BASE);
+    expect(ld).toEqual({
+      "@context": "https://schema.org",
+      "@type": "TVEpisode",
+      name: "Winter Is Coming",
+      url: `${BASE}/series/1399/season/1/episode/1`,
+      inLanguage: "en",
+      description: rawEpisode.overview,
+      image: `https://image.tmdb.org/t/p/original${rawEpisode.still_path}`,
+      datePublished: rawEpisode.air_date,
+      episodeNumber: 1,
+      partOfSeason: { "@type": "TVSeason", name: "Season 1", seasonNumber: 1, url: `${BASE}/series/1399/season/1` },
+      partOfSeries: { "@type": "TVSeries", name: show.title, url: `${BASE}/series/1399` },
+    });
+  });
+
+  it("uses the Arabic URLs and language on an Arabic page", () => {
+    expect(episodeJsonLd(show, season, episode, "ar", BASE)).toMatchObject({
+      url: `${BASE}/ar/series/1399/season/1/episode/1`,
+      inLanguage: "ar",
+      partOfSeason: { url: `${BASE}/ar/series/1399/season/1` },
+      partOfSeries: { url: `${BASE}/ar/series/1399` },
+    });
+  });
+
+  it("leaves out a blank overview, still and air date, and never claims a rating (there is no vote count)", () => {
+    const bare = episodeJsonLd(show, season, { ...episode, overview: "", stillPath: null, airDate: null }, "en", BASE);
+    expect(Object.keys(bare).sort()).toEqual(
+      ["@context", "@type", "episodeNumber", "inLanguage", "name", "partOfSeason", "partOfSeries", "url"].sort(),
+    );
+    expect(JSON.stringify(bare)).not.toContain("null");
+    expect(episodeJsonLd(show, season, episode, "en", BASE)).not.toHaveProperty("aggregateRating");
+  });
+
+  it("keeps season 0 in the URLs and the season's number for a special", () => {
+    const ld = episodeJsonLd(show, { ...season, name: "Specials", seasonNumber: 0 }, episode, "en", BASE);
+    expect(ld).toMatchObject({
+      url: `${BASE}/series/1399/season/0/episode/1`,
+      partOfSeason: { name: "Specials", seasonNumber: 0, url: `${BASE}/series/1399/season/0` },
+    });
+  });
+});
+
 describe("personJsonLd", () => {
   it("describes the person, without a job title", () => {
     const ld = personJsonLd(person, "en", BASE);
@@ -102,6 +206,14 @@ describe("breadcrumbJsonLd", () => {
       { "@type": "ListItem", position: 1, name: "Watch Wave", item: `${BASE}/ar` },
       { "@type": "ListItem", position: 2, name: "People", item: `${BASE}/ar/people` },
     ]);
+  });
+});
+
+describe("the season and episode scripts", () => {
+  it("escape TMDB text that would close the script element", () => {
+    const text = serializeJsonLd(episodeJsonLd(show, { ...season, name: "</script>" }, { ...episode, overview: "<!-- x" }, "en", BASE));
+    expect(text).not.toContain("<");
+    expect(JSON.parse(text).partOfSeason.name).toBe("</script>");
   });
 });
 

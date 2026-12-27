@@ -1372,7 +1372,7 @@ await test('71. sign-in checks the email and password length in the browser, wit
 });
 
 // 72-74: metadata, structured data and the root error boundary.
-await test('72. detail and person pages carry valid JSON-LD in both languages', D, async (page) => {
+await test('72. detail, season, episode and person pages carry valid JSON-LD in both languages', D, async (page) => {
   const read = async (path) => {
     await page.goto(base + path, { waitUntil: 'load' });
     const raw = await page.locator('script[type="application/ld+json"]').allTextContents();
@@ -1391,7 +1391,34 @@ await test('72. detail and person pages carry valid JSON-LD in both languages', 
     if (!person || !String(person.url).endsWith(path)) throw new Error(`${path}: Person is ${JSON.stringify(person && person.url)}`);
     if (!crumbs || crumbs.itemListElement.length !== 3) throw new Error(`${path}: breadcrumb has ${crumbs && crumbs.itemListElement.length} items`);
   }
-  return 'Movie (en, ar), TVSeries, Person + 3-item BreadcrumbList (en, ar); every script parses';
+  // Season and episode pages: the thing itself and the trail its own breadcrumbs show (series > season
+  // [> episode]). Every crumb must be a real page; its origin is siteUrl(), so the path is asked of this server.
+  const crumbStatus = new Map();
+  for (const [path, type, lang, length] of [
+    ['/series/1399/season/1', 'TVSeason', 'en', 2], ['/ar/series/1399/season/1', 'TVSeason', 'ar', 2],
+    ['/series/1399/season/1/episode/1', 'TVEpisode', 'en', 3], ['/ar/series/1399/season/1/episode/1', 'TVEpisode', 'ar', 3],
+    ['/series/1399/season/0', 'TVSeason', 'en', 2], // Specials: described like any other season
+  ]) {
+    const docs = await read(path);
+    if (docs.length !== 2) throw new Error(`${path}: ${docs.length} JSON-LD scripts`);
+    const thing = docs.find((d) => d['@type'] === type);
+    const trail = docs.find((d) => d['@type'] === 'BreadcrumbList');
+    const seasonPath = path.replace(/\/episode\/\d+$/, '');
+    const seriesPath = seasonPath.replace(/\/season\/\d+$/, '');
+    const seasonNumber = Number(seasonPath.split('/').pop());
+    if (!thing || thing.inLanguage !== lang || !String(thing.url).endsWith(path) || !thing.name) throw new Error(`${path}: ${JSON.stringify(thing && { url: thing.url, inLanguage: thing.inLanguage, name: thing.name })}`);
+    if (thing.partOfSeries?.['@type'] !== 'TVSeries' || !String(thing.partOfSeries.url).endsWith(seriesPath)) throw new Error(`${path}: partOfSeries ${JSON.stringify(thing.partOfSeries)}`);
+    if (type === 'TVSeason' && thing.seasonNumber !== seasonNumber) throw new Error(`${path}: seasonNumber ${thing.seasonNumber}`);
+    if (type === 'TVEpisode' && (thing.episodeNumber !== 1 || thing.partOfSeason?.seasonNumber !== seasonNumber || !String(thing.partOfSeason.url).endsWith(seasonPath))) throw new Error(`${path}: episode ${thing.episodeNumber}, partOfSeason ${JSON.stringify(thing.partOfSeason)}`);
+    const items = trail ? trail.itemListElement : [];
+    if (items.length !== length || !String(items[length - 1].item).endsWith(path)) throw new Error(`${path}: breadcrumb ${JSON.stringify(items.map((i) => i.item))}`);
+    for (const { name, item } of items) {
+      const crumb = new URL(item).pathname;
+      if (!crumbStatus.has(crumb)) crumbStatus.set(crumb, (await page.request.get(base + crumb)).status());
+      if (!name || crumbStatus.get(crumb) !== 200) throw new Error(`${path}: crumb "${name}" ${crumb} answered ${crumbStatus.get(crumb)}`);
+    }
+  }
+  return `Movie (en, ar), TVSeries, Person + 3-item BreadcrumbList (en, ar), TVSeason + 2 crumbs (en, ar, season 0), TVEpisode + 3 crumbs (en, ar); ${crumbStatus.size} crumb pages answer 200; every script parses`;
 });
 
 await test('73. home has share tags in both languages and a person page shares its portrait', D, async (page) => {

@@ -1,10 +1,10 @@
 import { paths } from "@/app/paths";
 import { localizeHref } from "@/i18n/href";
 import type { Locale } from "@/i18n/routing";
-import { posterUrl, profileUrl } from "@/lib/tmdb/images";
+import { posterUrl, profileUrl, stillUrl } from "@/lib/tmdb/images";
 import type { MovieDetails } from "@/lib/types/movie";
 import type { Person } from "@/lib/types/person";
-import type { TvShowDetails } from "@/lib/types/series";
+import type { Episode, Season, TvShowDetails } from "@/lib/types/series";
 
 // schema.org structured data, built only from what a page already fetched. Pure: `base` is `siteUrl()`.
 // A field TMDB left blank is left out (never null or ""), and a rating is only ever TMDB's own average
@@ -69,6 +69,54 @@ export function seriesJsonLd(show: TvShowDetails, locale: Locale, base: string):
       url: pageUrl(base, paths.person(c.id), locale),
     })),
     aggregateRating: aggregateRating(show.rating, show.voteCount),
+  });
+}
+
+const seriesRef = (show: TvShowDetails, locale: Locale, base: string) =>
+  compact({ "@type": "TVSeries", name: show.title, url: pageUrl(base, paths.seriesDetails(show.id), locale) });
+
+// Season 0 (TMDB's "Specials") is a page like any other season, so it is described the same way, number included.
+export function seasonJsonLd(show: TvShowDetails, season: Season, locale: Locale, base: string): JsonLd {
+  return compact({
+    "@context": "https://schema.org",
+    "@type": "TVSeason",
+    name: season.name,
+    url: pageUrl(base, paths.season(show.id, season.seasonNumber), locale),
+    inLanguage: locale,
+    description: season.overview?.trim(),
+    image: posterUrl(season.posterPath, "w500"),
+    datePublished: season.airDate,
+    seasonNumber: season.seasonNumber,
+    numberOfEpisodes: season.episodeCount || undefined,
+    partOfSeries: seriesRef(show, locale, base),
+  });
+}
+
+// No aggregateRating: `Episode` carries TMDB's average but not its vote count.
+export function episodeJsonLd(
+  show: TvShowDetails,
+  season: Season,
+  episode: Episode,
+  locale: Locale,
+  base: string,
+): JsonLd {
+  return compact({
+    "@context": "https://schema.org",
+    "@type": "TVEpisode",
+    name: episode.name,
+    url: pageUrl(base, paths.episode(show.id, season.seasonNumber, episode.episodeNumber), locale),
+    inLanguage: locale,
+    description: episode.overview?.trim(),
+    image: stillUrl(episode.stillPath, "original"),
+    datePublished: episode.airDate,
+    episodeNumber: episode.episodeNumber,
+    partOfSeason: compact({
+      "@type": "TVSeason",
+      name: season.name,
+      seasonNumber: season.seasonNumber,
+      url: pageUrl(base, paths.season(show.id, season.seasonNumber), locale),
+    }),
+    partOfSeries: seriesRef(show, locale, base),
   });
 }
 
