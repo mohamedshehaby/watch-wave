@@ -11,8 +11,17 @@ export const SITE_NAME = "Watch Wave";
 export const DEFAULT_DESCRIPTION =
   "Track the movies and series you watch: a watchlist, ratings, episode progress, where to stream each title and what airs next.";
 
-/** The site's share image for pages with no artwork of their own: the app icon, square, so the card is `summary`. */
-export const SHARE_IMAGE_PATH = "/icons/icon-512.png";
+/**
+ * The site's own share image, for the home page: the wave mark over the name on the dark page colour, with
+ * nothing to translate, so one file serves both languages. It is a file in public/ (its URL has a dot, so
+ * the locale rewrite leaves it alone) and is never localized. `node scripts/visual/share-image.mjs` draws
+ * it again; a unit test reads the file's real size against SHARE_IMAGE_SIZE.
+ */
+export const SHARE_IMAGE_PATH = "/share.png";
+export const SHARE_IMAGE_SIZE = { width: 1200, height: 630 };
+
+/** The site's share image as `buildMetadata`'s `wideImage`. */
+export const shareImage = () => ({ url: `${siteUrl()}${SHARE_IMAGE_PATH}`, ...SHARE_IMAGE_SIZE });
 
 const DESCRIPTION_MAX = 160;
 
@@ -73,8 +82,13 @@ export interface BuildMetadataInput {
   /** A TMDB backdrop path such as "/abc.jpg", not a full URL. */
   image?: string | null;
   /**
-   * An absolute URL of an image that is not a wide backdrop (a person's portrait, the site icon), used
-   * when there is no `image`. The twitter card stays `summary`: a large card would crop it.
+   * An absolute URL of a wide image of our own, with its size in pixels (the home page: `shareImage()`),
+   * used when there is no `image`. Shared like a backdrop, as a large card, plus `og:image:width`/`height`.
+   */
+  wideImage?: { url: string; width: number; height: number } | null;
+  /**
+   * An absolute URL of an image that is not wide (a person's portrait), used when there is neither an
+   * `image` nor a `wideImage`. The twitter card stays `summary`: a large card would crop it.
    */
   squareImage?: string | null;
   /**
@@ -109,15 +123,25 @@ export function localeRobots(locale: string): Metadata["robots"] | undefined {
  * through this so the "<Name> | Watch Wave" title pattern, the description
  * fallback and the openGraph/twitter shape stay identical across the app.
  */
-export function buildMetadata({ title, description, image, squareImage, path, locale }: BuildMetadataInput): Metadata {
+export function buildMetadata({
+  title,
+  description,
+  image,
+  wideImage,
+  squareImage,
+  path,
+  locale,
+}: BuildMetadataInput): Metadata {
   const fullTitle = title === undefined ? SITE_NAME : `${title} | ${SITE_NAME}`;
   const trimmed = description ? metaDescription(description) : "";
   // The fallback sentence is English. A page in another language leaves the description out instead,
   // so the layout's translated site description applies.
   const fallback = locale === undefined || locale === routing.defaultLocale ? DEFAULT_DESCRIPTION : undefined;
   const text = trimmed.length > 0 ? trimmed : fallback;
-  const wideUrl = backdropUrl(image ?? null, "w780");
-  const imageUrl = wideUrl ?? (squareImage || null);
+  const backdrop = backdropUrl(image ?? null, "w780");
+  // A backdrop or our own wide image makes a large card; a portrait only a small one.
+  const wide = backdrop ? { url: backdrop } : (wideImage ?? null);
+  const shared = wide ?? (squareImage ? { url: squareImage } : null);
 
   const languages = path !== undefined && locale !== undefined ? languageAlternates(path) : undefined;
   const localized = languages !== undefined;
@@ -135,13 +159,13 @@ export function buildMetadata({ title, description, image, squareImage, path, lo
       description: text,
       siteName: SITE_NAME,
       type: "website",
-      images: imageUrl ? [{ url: imageUrl }] : undefined,
+      images: shared ? [shared] : undefined,
     },
     twitter: {
-      card: wideUrl ? "summary_large_image" : "summary",
+      card: wide ? "summary_large_image" : "summary",
       title: fullTitle,
       description: text,
-      images: imageUrl ? [imageUrl] : undefined,
+      images: shared ? [shared.url] : undefined,
     },
   };
 }

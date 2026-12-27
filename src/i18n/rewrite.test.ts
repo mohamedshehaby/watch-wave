@@ -2,6 +2,7 @@
 import { pathToRegexp } from "next/dist/compiled/path-to-regexp";
 import { describe, expect, it } from "vitest";
 import nextConfig from "../../next.config.js";
+import { SHARE_IMAGE_PATH } from "@/lib/metadata";
 
 describe("the locale rewrite", () => {
   it("leaves Next's forwarded server action paths alone", async () => {
@@ -12,6 +13,11 @@ describe("the locale rewrite", () => {
     // Next forwards an action to `/[locale]/...`, the literal route pattern.
     expect(source.test("/[locale]")).toBe(false);
     expect(source.test("/[locale]/favorites")).toBe(false);
+  });
+
+  it("leaves the share image alone: a file in public/, one URL for both languages", async () => {
+    const rules = (await nextConfig.rewrites?.()) as { beforeFiles: { source: string }[] };
+    expect(pathToRegexp(rules.beforeFiles[1].source).test(SHARE_IMAGE_PATH)).toBe(false);
   });
 
   it("leaves Tuner alone and serves its document at /tuner and /tuner/", async () => {
