@@ -3,6 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { Prisma, type CustomListItem } from "@prisma/client";
+import { toLocale } from "@/i18n/href";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
 import {
@@ -17,7 +18,8 @@ import {
 } from "@/lib/customLists";
 import { parseLibraryFind, type LibraryFind } from "@/lib/libraryFind";
 import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
-import { findWhere, rowsByTitle } from "@/lib/queries/libraryRows";
+import { isRaw, rawCount, rawRows, typeWhere } from "@/lib/queries/libraryRows";
+import { rememberTitleNames } from "@/lib/titleNames";
 import type { LibraryMedia, Unauthenticated } from "@/lib/types";
 
 const mediaTypeSchema = z.enum(["movie", "tv"]);
@@ -51,6 +53,7 @@ export async function createList(input: {
       data: { userId, name, nameKey: listNameKey(name), ...(add && { items: { create: add } }) },
       select: { id: true, name: true },
     });
+    if (add) rememberTitleNames([add]);
     return { list };
   } catch (e) {
     if (isDuplicate(e)) return { error: "duplicate" };
@@ -127,6 +130,7 @@ export async function setListMembership(
     // A concurrent add of the same title won the insert race: the title is in the list either way.
     if (!isDuplicate(e)) throw e;
   }
+  rememberTitleNames([media]);
   return { member: true };
 }
 
@@ -185,6 +189,7 @@ export async function getListPage(
   listId: string,
   page: number,
   find: LibraryFind = {},
+  locale?: string,
 ): Promise<{
   list: { id: string; name: string; shareToken: string | null };
   items: CustomListItem[];
@@ -204,18 +209,16 @@ export async function getListPage(
   });
   if (!list) return null;
 
-  const where = { listId: list.id, list: { userId }, ...findWhere(safeFind) };
+  const where = { listId: list.id, list: { userId }, ...typeWhere(safeFind.type) };
+  const from = Prisma.sql`"CustomListItem" r WHERE r."listId" = (SELECT "id" FROM "CustomList" WHERE "id" = ${list.id} AND "userId" = ${userId})`;
   const slice = { skip: (safePage - 1) * LIST_PAGE_SIZE, take: LIST_PAGE_SIZE };
   const dir = safeFind.sort === "oldest" ? "asc" : "desc";
+  const orderBy = [{ addedAt: dir }, { id: dir }] satisfies Prisma.CustomListItemOrderByWithRelationInput[];
   const [items, total] = await Promise.all([
-    safeFind.sort === "title"
-      ? rowsByTitle<CustomListItem>(
-          Prisma.sql`"CustomListItem" WHERE "listId" = (SELECT "id" FROM "CustomList" WHERE "id" = ${list.id} AND "userId" = ${userId})`,
-          safeFind,
-          slice,
-        )
-      : db.customListItem.findMany({ where, orderBy: [{ addedAt: dir }, { id: dir }], ...slice }),
-    db.customListItem.count({ where }),
+    isRaw(safeFind)
+      ? rawRows<CustomListItem>(from, safeFind, toLocale(locale), orderBy, slice)
+      : db.customListItem.findMany({ where, orderBy, ...slice }),
+    safeFind.q ? rawCount(from, safeFind) : db.customListItem.count({ where }),
   ]);
   return { list, items, total, pageSize: LIST_PAGE_SIZE };
 }

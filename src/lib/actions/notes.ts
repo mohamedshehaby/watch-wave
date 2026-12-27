@@ -1,11 +1,13 @@
 "use server";
 
 import { z } from "zod";
-import type { TitleNote } from "@prisma/client";
+import { Prisma, type TitleNote } from "@prisma/client";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
 import { posterPathSchema, titleSchema } from "@/lib/librarySchemas";
 import { NOTE_MAX, cleanNote, cleanNotesQuery } from "@/lib/notes";
+import { containsPattern, titleMatches } from "@/lib/queries/libraryRows";
+import { rememberTitleNames } from "@/lib/titleNames";
 import type { LibraryMedia, Unauthenticated } from "@/lib/types";
 
 const PAGE_SIZE = 20;
@@ -53,12 +55,16 @@ export async function setNote(
     create: { userId, ...media, body },
     update: { title, posterPath, body },
   });
+  rememberTitleNames([media]);
   return { body };
 }
 
 export type NoteRow = Pick<TitleNote, "mediaType" | "tmdbId" | "title" | "posterPath" | "body" | "updatedAt">;
 
-/** One page of the user's notes, newest edited first; `q` matches the title or the text, ignoring case. */
+/**
+ * One page of the user's notes, newest edited first; `q` matches the text or the title, ignoring case: the stored
+ * title or TMDB's in any language (titleMatches, the library pages' rule). Without `q` it is two Prisma queries.
+ */
 export async function getNotesPage(
   page: number,
   q?: string,
@@ -68,18 +74,26 @@ export async function getNotesPage(
   const userId = await currentUserId();
   if (!userId) return { items: [], total: 0, pageSize: PAGE_SIZE };
 
-  // Prisma's `contains` is an ILIKE that leaves the pattern characters live, so escape them.
-  const match = { contains: query.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" as const };
-  const where = query ? { userId, OR: [{ title: match }, { body: match }] } : { userId };
+  const skip = (safePage - 1) * PAGE_SIZE;
+  if (query) {
+    const matching = Prisma.sql`"TitleNote" r WHERE r."userId" = ${userId} AND (${titleMatches(query)} OR r."body" ILIKE ${containsPattern(query)})`;
+    const [items, [{ total }]] = await Promise.all([
+      db.$queryRaw<NoteRow[]>`
+        SELECT r."mediaType", r."tmdbId", r."title", r."posterPath", r."body", r."updatedAt" FROM ${matching}
+        ORDER BY r."updatedAt" DESC, r."id" DESC LIMIT ${PAGE_SIZE}::bigint OFFSET ${skip}::bigint`,
+      db.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS "total" FROM ${matching}`,
+    ]);
+    return { items, total, pageSize: PAGE_SIZE };
+  }
   const [items, total] = await Promise.all([
     db.titleNote.findMany({
-      where,
+      where: { userId },
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-      skip: (safePage - 1) * PAGE_SIZE,
+      skip,
       take: PAGE_SIZE,
       select: { mediaType: true, tmdbId: true, title: true, posterPath: true, body: true, updatedAt: true },
     }),
-    db.titleNote.count({ where }),
+    db.titleNote.count({ where: { userId } }),
   ]);
   return { items, total, pageSize: PAGE_SIZE };
 }

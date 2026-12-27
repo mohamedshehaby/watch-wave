@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import React from "react";
 import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
@@ -43,7 +43,8 @@ async function WatchlistView({
 }) {
   const user = await getCurrentUser();
   if (!user) redirect(await localized(paths.auth()));
-  const t = await getTranslations("library.watchlist");
+  // The reads take the page's language: a search matches either language, title order follows this one.
+  const [t, locale] = await Promise.all([getTranslations("library.watchlist"), getLocale()]);
   const heading = t("heading");
   // The Watchlist tab only; Watched and Rated are unchanged.
   const prefs = tab === "watchlist" ? withServices(prefsOf(user)) : null;
@@ -70,7 +71,7 @@ async function WatchlistView({
     // left out (unknown is not "available"). The tab count stays the whole Watchlist.
     const [counts, head, ratingMap] = await Promise.all([
       getWatchStatusCounts(),
-      getWatchlistHead(SERVICES_SCAN_MAX, find),
+      getWatchlistHead(SERVICES_SCAN_MAX, find, locale),
       getRatingMap(),
     ]);
     const scanned = await mapSettled(
@@ -114,7 +115,7 @@ async function WatchlistView({
   if (tab === "rated") {
     const [counts, { items, total, pageSize }, ratingMap] = await Promise.all([
       getWatchStatusCounts(),
-      getRatingsPage(page, find),
+      getRatingsPage(page, find, locale),
       // Filtered, the page's total is no longer the tab's count.
       filtered ? getRatingMap() : null,
     ]);
@@ -133,7 +134,7 @@ async function WatchlistView({
 
   const [counts, { items, total, pageSize }, ratingMap] = await Promise.all([
     getWatchStatusCounts(),
-    getWatchStatusPage(tab, page, find),
+    getWatchStatusPage(tab, page, find, locale),
     getRatingMap(),
   ]);
   if (items.length === 0 && total > 0) {

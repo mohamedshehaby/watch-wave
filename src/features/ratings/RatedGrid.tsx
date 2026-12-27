@@ -1,8 +1,9 @@
 import React from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import MediaCard from "@/features/media/MediaCard";
 import type { Rating } from "@prisma/client";
 import { getDetailsSettled } from "@/lib/tmdb/details";
+import { rememberShownTitles } from "@/lib/titleNames";
 import RatingBadge from "./RatingBadge";
 
 export default async function RatedGrid({ rows }: { rows: Rating[] }) {
@@ -14,6 +15,7 @@ export default async function RatedGrid({ rows }: { rows: Rating[] }) {
     media,
     value: row.value,
   }));
+  rememberShownTitles(items.map(({ media }) => media), await getLocale());
 
   if (items.length === 0) return EMPTY;
 

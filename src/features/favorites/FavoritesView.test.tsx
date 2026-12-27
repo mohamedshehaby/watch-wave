@@ -40,7 +40,7 @@ describe("FavoritesView", () => {
     getFavorites.mockResolvedValue(rows);
     getLibraryCounts.mockResolvedValue({ favorites: all });
     render(await FavoritesView({ find }));
-    expect(getFavorites).toHaveBeenCalledWith(undefined, find);
+    expect(getFavorites).toHaveBeenCalledWith(undefined, find, "en");
     // The page's title, and its only h1.
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["My Favorites"]);
     expect(screen.queryAllByTestId("toolbar")).toHaveLength(toolbar ? 1 : 0);

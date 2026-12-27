@@ -68,7 +68,7 @@ describe("ListView", () => {
     getCurrentUser.mockResolvedValue({ id: "u1" });
     getListPage.mockResolvedValue(page([row, row], 2));
     render(await ListView({ id: ID, page: 1 }));
-    expect(getListPage).toHaveBeenCalledWith(ID, 1, {});
+    expect(getListPage).toHaveBeenCalledWith(ID, 1, {}, "en");
     expect(screen.getByRole("heading", { level: 1, name: "Weekend picks" })).toBeInTheDocument();
     expect(screen.getByTestId("actions")).toHaveTextContent("Weekend picks");
     expect(screen.getByTestId("grid")).toHaveTextContent(`${ID}:2`);

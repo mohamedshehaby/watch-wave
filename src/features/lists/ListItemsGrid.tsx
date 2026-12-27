@@ -1,13 +1,15 @@
 import React from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import type { CustomListItem } from "@prisma/client";
 import MediaCard from "@/features/media/MediaCard";
 import RemoveFromListButton from "@/features/lists/RemoveFromListButton";
 import { getDetailsSettled } from "@/lib/tmdb/details";
+import { rememberShownTitles } from "@/lib/titleNames";
 import type { MediaType } from "@/lib/types";
 
 async function ListItemsGrid({ listId, items: rows }: { listId: string; items: CustomListItem[] }) {
   const items = await getDetailsSettled(rows, "list item");
+  rememberShownTitles(items.map(({ media }) => media), await getLocale());
 
   if (items.length === 0) {
     const t = await getTranslations("lists.list");

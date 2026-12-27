@@ -40,3 +40,6 @@ vi.mock("@/i18n/navigation", async () => {
 });
 // English unless a test says otherwise: vi.mocked(locale).mockResolvedValueOnce("ar").
 vi.mock("next/root-params", () => ({ locale: vi.fn(async () => "en") }));
+// after() needs a request, so in unit tests it schedules nothing; a test that wants the callbacks mocks
+// next/server itself (see src/lib/titleNames.test.ts).
+vi.mock("next/server", () => ({ after: () => {} }));

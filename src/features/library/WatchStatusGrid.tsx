@@ -1,8 +1,9 @@
 import React from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import MediaCard from "@/features/media/MediaCard";
 import { getRowDetails, mapSettled } from "@/lib/tmdb/details";
 import { getWhereToWatch } from "@/lib/tmdb/providers";
+import { rememberShownTitles } from "@/lib/titleNames";
 import type { WatchPrefs } from "@/lib/whereToWatch";
 import type { WatchStatus } from "@prisma/client";
 
@@ -35,6 +36,8 @@ async function WatchStatusGrid({
     },
     (row) => `watch status ${row.mediaType}:${row.tmdbId}`,
   );
+
+  rememberShownTitles(items.map(({ value }) => value.media), await getLocale());
 
   if (items.length === 0) {
     const t = await getTranslations("library.watchlist");

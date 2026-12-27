@@ -68,7 +68,7 @@ describe("WatchlistView", () => {
     getRatingsPage.mockResolvedValue({ items: [row, { mediaType: "tv", tmdbId: 2 }], total: 2, pageSize: 20 });
     render(await WatchlistView({ tab: "rated", page: 1 }));
     expect(getRatingsPage).toHaveBeenCalledTimes(1);
-    expect(getRatingsPage).toHaveBeenCalledWith(1, {});
+    expect(getRatingsPage).toHaveBeenCalledWith(1, {}, "en");
     expect(getRatingMap).not.toHaveBeenCalled();
     expect(screen.getByTestId("rated-grid")).toHaveTextContent("2");
     expect(screen.getByTestId("tabs").textContent).toContain('"rated":2');
@@ -89,7 +89,7 @@ describe("WatchlistView", () => {
     expect(screen.getByTestId("tabs").textContent).toContain('"watchlist":12');
     expect(screen.getByTestId("tabs").textContent).toContain('"watched":48');
     expect(screen.getByTestId("grid")).toHaveTextContent("2");
-    expect(getWatchStatusPage).toHaveBeenCalledWith("watchlist", 1, {});
+    expect(getWatchStatusPage).toHaveBeenCalledWith("watchlist", 1, {}, "en");
     expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
   });
 
@@ -140,7 +140,7 @@ describe("WatchlistView", () => {
     getWatchStatusCounts.mockResolvedValue({ watchlist: 0, watched: 0 });
     getRatingsPage.mockResolvedValue({ items: [row], total: 41, pageSize: 20 });
     render(await WatchlistView({ tab: "rated", page: 3 }));
-    expect(getRatingsPage).toHaveBeenCalledWith(3, {});
+    expect(getRatingsPage).toHaveBeenCalledWith(3, {}, "en");
     expect(screen.getByTestId("pagination")).toHaveTextContent("3");
     expect(screen.getByTestId("tabs").textContent).toContain('"rated":41');
   });
@@ -188,7 +188,7 @@ describe("WatchlistView", () => {
       setup({ items: [row], total: 12, pageSize: 20 }, { watchlist: 12, watched: 0 });
       render(await WatchlistView({ tab: "watchlist", page: 1, services: "mine" }));
       expect(toggle()).toMatchObject({ on: false, hasServices: false });
-      expect(getWatchStatusPage).toHaveBeenCalledWith("watchlist", 1, {});
+      expect(getWatchStatusPage).toHaveBeenCalledWith("watchlist", 1, {}, "en");
       expect(getWatchlistHead).not.toHaveBeenCalled();
       expect(JSON.parse(screen.getByTestId("grid").dataset.prefs!)).toBeNull();
     });
@@ -208,7 +208,7 @@ describe("WatchlistView", () => {
       getWatchlistHead.mockResolvedValue(rows(5));
       offers((id) => id % 2 === 1);
       render(await WatchlistView({ tab: "watchlist", page: 1, services: "mine" }));
-      expect(getWatchlistHead).toHaveBeenCalledWith(200, {});
+      expect(getWatchlistHead).toHaveBeenCalledWith(200, {}, "en");
       expect(getWatchStatusPage).not.toHaveBeenCalled();
       expect(getWhereToWatch).toHaveBeenCalledWith("movie", 1, prefs);
       expect(screen.getByTestId("grid").dataset.ids).toBe("1,3,5");
@@ -272,7 +272,7 @@ describe("WatchlistView", () => {
     it("passes the search to the page read and the match count to the toolbar; tab counts stay whole", async () => {
       setup({ items: [row], total: 1, pageSize: 20 }, { watchlist: 12, watched: 48 });
       render(await WatchlistView({ tab: "watched", page: 1, find }));
-      expect(getWatchStatusPage).toHaveBeenCalledWith("watched", 1, find);
+      expect(getWatchStatusPage).toHaveBeenCalledWith("watched", 1, find, "en");
       expect(toolbar()).toEqual({ target: { page: "watchlist", tab: "watched" }, find, matches: 1 });
       expect(screen.getByTestId("tabs").textContent).toContain('"watched":48');
     });
@@ -304,7 +304,7 @@ describe("WatchlistView", () => {
       getRatingMap.mockResolvedValue({ "movie:1": 8, "tv:2": 7 });
       getRatingsPage.mockResolvedValue({ items: [row], total: 1, pageSize: 20 });
       render(await WatchlistView({ tab: "rated", page: 1, find: { q: "x", sort: "rating" } }));
-      expect(getRatingsPage).toHaveBeenCalledWith(1, { q: "x", sort: "rating" });
+      expect(getRatingsPage).toHaveBeenCalledWith(1, { q: "x", sort: "rating" }, "en");
       expect(screen.getByTestId("tabs").textContent).toContain('"rated":2');
       expect(toolbar().matches).toBe(1);
     });
@@ -330,7 +330,7 @@ describe("WatchlistView", () => {
 
       it("searches before the scan, words the count as matches and keeps both in every link", async () => {
         render(await open(heads(3), true));
-        expect(getWatchlistHead).toHaveBeenCalledWith(200, find);
+        expect(getWatchlistHead).toHaveBeenCalledWith(200, find, "en");
         expect(screen.getByText("3 of your 3 matching titles")).toBeInTheDocument();
         expect(toolbar().target).toEqual({ page: "watchlist", tab: "watchlist", services: "mine" });
         const services = JSON.parse(screen.getByTestId("services-toggle").textContent!);

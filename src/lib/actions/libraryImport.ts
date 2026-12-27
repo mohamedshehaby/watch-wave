@@ -21,6 +21,7 @@ import { TmdbError } from "@/lib/tmdb/client";
 import { mapSettled } from "@/lib/tmdb/details";
 import { findByImdbId, findByTmdbId } from "@/lib/tmdb/externalIds";
 import { searchMovies } from "@/lib/tmdb/search";
+import { rememberTitleNames, type TitleName } from "@/lib/titleNames";
 import type { ImportCandidate, MediaType, Unauthenticated } from "@/lib/types";
 
 type Lookup = { status: "matched"; candidate: ImportCandidate } | { status: "notFound" | "ambiguous" | "episode" | "failed" };
@@ -107,9 +108,13 @@ export async function importRows(input: {
   const lookups = await lookUp(rows);
   const now = new Date();
   const matched: MatchedRow[] = [];
+  // The batch's lookups were made in English, so TMDB's English title is already here: only the other
+  // language is fetched, after the response, at most once per matched title (100 a batch).
+  const english: TitleName[] = [];
   lookups.forEach((lookup, i) => {
     if (lookup.status !== "matched") return;
     const { candidate } = lookup;
+    if (candidate.title) english.push({ mediaType: candidate.mediaType, tmdbId: candidate.tmdbId, locale: "en", title: candidate.title });
     matched.push({
       row: rows[i].row,
       mediaType: candidate.mediaType,
@@ -121,6 +126,7 @@ export async function importRows(input: {
     });
   });
   const saved = matched.length ? await save(userId, target, matched) : [];
+  rememberTitleNames(matched, english);
   let next = 0;
   return {
     results: lookups.map((lookup, i) => (lookup.status === "matched" ? saved[next++] : { row: rows[i].row, status: lookup.status })),
