@@ -26,6 +26,17 @@ const HOUR_S = 3600;
  *   channel list and is streamed through unchanged.
  * - `bytesPerHour` 4 GiB is one stream at 8.9 Mbit/s around the clock; `byteBurst` 2 GiB is what a user
  *   who was idle may pull at once (a high-bitrate film's first half hour) before that rate applies.
+ *
+ * Time. The upstream is a host the visitor named, so the relay does not wait on it for long (`pinnedFetch`
+ * applies both to each connection, so to every redirect hop):
+ * - `connectMs` 8 s for the connection to be up, the TLS handshake included. A reachable host takes well
+ *   under a second; 8 s leaves room for a lost SYN's retransmissions (1, 3 and 7 s after the first), ends
+ *   before hls.js (Tuner's player) stops waiting for a first byte (10 s), so the player gets the relay's
+ *   502 and not its own timeout, and six of them (a full redirect chain) still fit in the function's 60 s.
+ * - `idleMs` 15 s with no byte from the upstream, before the headers or in the middle of the body: more
+ *   than two 6 s live segments and than the 10 s hls.js waits for a first byte, so a stream that is only
+ *   slow to start is not cut; a quarter of the function's 60 s, so a dead one does not hold a connection
+ *   for all of it. A body nobody reads (a paused player) counts as idle too.
  */
 export const TUNER_LIMITS = {
   perSecond: 4,
@@ -36,6 +47,8 @@ export const TUNER_LIMITS = {
   manifestBytes: 2 * MIB,
   bytesPerHour: 4096 * MIB,
   byteBurst: 2048 * MIB,
+  connectMs: 8_000,
+  idleMs: 15_000,
 } as const;
 
 type State = {

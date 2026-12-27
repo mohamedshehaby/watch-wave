@@ -10,8 +10,16 @@ import { constants, createBrotliDecompress, createGunzip, createInflate } from "
  * window; `node:http` takes a `lookup`, so the name is never resolved again. Redirects are not followed
  * (`fetchPublic` does that by hand, guarding every hop). TLS still verifies the certificate against the
  * URL's hostname. An IP-literal URL never calls `lookup`; the guard checked the literal itself.
+ *
+ * The host is one a visitor named, so the request does not wait on it for long. Two timeouts, both on this
+ * one request and so on every redirect hop (each hop is its own call), both ending in a destroyed socket:
+ * - `connectMs` for the connection to be up: TCP, and for https the TLS handshake, however it trickles;
+ * - `idleMs` of silence on the socket after that, before the headers or in the middle of the body. It is
+ *   the socket's own timer, so it also fires when nobody reads the body (the player paused, or the
+ *   response was dropped): an abandoned response cannot keep its upstream connection.
+ * Before the headers either one rejects (the relay answers 502); after them the body errors (a cut stream).
  */
-export type PinnedInit = { headers: Record<string, string>; signal?: AbortSignal };
+export type PinnedInit = { headers: Record<string, string>; signal?: AbortSignal; connectMs: number; idleMs: number };
 export type PinnedFetch = (url: URL, init: PinnedInit, addresses: string[]) => Promise<Response>;
 
 // Lenient at the end of input, as fetch() is: an empty or cut compressed body ends the stream instead of
@@ -39,6 +47,8 @@ function decodersFor(header: string | undefined): NodeJS.ReadWriteStream[] {
 }
 // A Response cannot carry a body with these.
 const NO_BODY = [204, 205, 304];
+// What a timed-out request fails with: a name and a code for the log, and no URL in the message.
+const timedOut = (code: "TUNER_CONNECT_TIMEOUT" | "TUNER_IDLE_TIMEOUT") => Object.assign(new Error("upstream timed out"), { name: "TimeoutError", code });
 
 export const pinnedFetch: PinnedFetch = (url, init, addresses) =>
   new Promise((resolve, reject) => {
@@ -54,7 +64,7 @@ export const pinnedFetch: PinnedFetch = (url, init, addresses) =>
     // opened through a pinned lookup), but a frozen serverless instance wakes up holding dead sockets.
     const request = (url.protocol === "https:" ? https : http).request(
       url,
-      { agent: false, headers: { "accept-encoding": "gzip, deflate, br", ...init.headers }, signal: init.signal, lookup },
+      { agent: false, headers: { "accept-encoding": "gzip, deflate, br", ...init.headers }, signal: init.signal, lookup, timeout: init.idleMs },
       (res) => {
         try {
           const headers = new Headers();
@@ -74,6 +84,11 @@ export const pinnedFetch: PinnedFetch = (url, init, addresses) =>
         }
       },
     );
+    // Node only reports an idle socket; ending the request is up to the caller.
+    request.on("timeout", () => request.destroy(timedOut("TUNER_IDLE_TIMEOUT")));
+    const connecting = setTimeout(() => request.destroy(timedOut("TUNER_CONNECT_TIMEOUT")), init.connectMs);
+    request.on("socket", (socket) => socket.once(url.protocol === "https:" ? "secureConnect" : "connect", () => clearTimeout(connecting)));
+    request.on("close", () => clearTimeout(connecting));
     request.on("error", reject);
     request.end();
   });

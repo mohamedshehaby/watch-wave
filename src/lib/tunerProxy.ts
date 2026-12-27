@@ -1,6 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { BlockList, isIP, isIPv4 } from "node:net";
-import { pinnedFetch, type PinnedFetch } from "@/lib/tunerFetch";
+import { pinnedFetch, type PinnedFetch, type PinnedInit } from "@/lib/tunerFetch";
 
 /**
  * The pure rules of `GET /api/tuner/proxy`, the relay Tuner (served from /tuner/) loads streams and
@@ -100,11 +100,12 @@ export function parseTarget(raw: string | null): URL | null {
 /**
  * Fetches a visitor-supplied URL, following redirects by hand so the guard runs on every hop (a public
  * host may redirect to a private one). Throws `ProxyRefusal` when a hop is not public http(s) or there
- * are more than `MAX_REDIRECTS`; answers the final response and its URL (a manifest's base).
+ * are more than `MAX_REDIRECTS`; answers the final response and its URL (a manifest's base). Every hop
+ * gets the same `init`, so the connect and idle timeouts in it apply to each connection.
  */
 export async function fetchPublic(
   target: URL,
-  init: { headers: Record<string, string>; signal?: AbortSignal },
+  init: PinnedInit,
   resolve: Resolve = resolveAll,
   doFetch: PinnedFetch = pinnedFetch,
 ): Promise<{ response: Response; url: URL }> {

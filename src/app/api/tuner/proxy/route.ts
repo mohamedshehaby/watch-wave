@@ -32,9 +32,11 @@ const NO_BODY = [204, 205, 304];
  * third-party video through this deployment). In order: relay on (503), same-origin (403), signed in
  * (401), the user's request and byte limits (429 `rateLimited` with Retry-After; a throttle that fails
  * refuses too), an absolute http(s) `url` (400), the SSRF guard on every redirect hop (403), then the
- * fetch, pinned to the addresses the guard checked (502 on failure, never the upstream error text). The
- * body is counted against the user's byte budget and cut past `TUNER_LIMITS.responseBytes`. The rules are
- * in `src/lib/tunerProxy.ts`, the limits in `src/lib/tunerLimits.ts`, the transport in `src/lib/tunerFetch.ts`.
+ * fetch, pinned to the addresses the guard checked (502 on failure, never the upstream error text). An
+ * upstream that does not connect within `TUNER_LIMITS.connectMs`, or sends nothing for `idleMs`, is such a
+ * failure on any redirect hop; once the headers are out, a stall cuts the stream instead. The body is
+ * counted against the user's byte budget and cut past `TUNER_LIMITS.responseBytes`. The rules are in
+ * `src/lib/tunerProxy.ts`, the limits in `src/lib/tunerLimits.ts`, the transport in `src/lib/tunerFetch.ts`.
  */
 export async function GET(request: Request): Promise<Response> {
   if (process.env.TUNER_PROXY !== "1") return refuse(503, "relayOff");
@@ -62,6 +64,8 @@ export async function GET(request: Request): Promise<Response> {
     const { response, url } = await fetchPublic(target, {
       headers: upstreamHeaders(params, request.headers.get("range")),
       signal: request.signal, // the player went away: stop pulling a live stream
+      connectMs: TUNER_LIMITS.connectMs,
+      idleMs: TUNER_LIMITS.idleMs,
     });
     const headers = responseHeaders(response.headers);
     let body: ReadableStream<Uint8Array> | null = NO_BODY.includes(response.status) ? null : response.body;

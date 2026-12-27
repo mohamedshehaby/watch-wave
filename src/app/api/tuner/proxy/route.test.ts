@@ -13,9 +13,10 @@ vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: mockCurrentUserId })
 vi.mock("@/lib/authTokens", () => ({ allowTunerLease: mockLease }));
 vi.mock("@/lib/tunerFetch", () => ({ pinnedFetch: upstream }));
 
-import { GET as proxy } from "@/app/api/tuner/proxy/route";
+import { GET as proxy, maxDuration } from "@/app/api/tuner/proxy/route";
 import { GET as session } from "@/app/api/tuner/session/route";
 import { TUNER_LIMITS, resetTunerLimits } from "@/lib/tunerLimits";
+import { MAX_REDIRECTS } from "@/lib/tunerProxy";
 
 const SECURITY = {
   "content-security-policy": "sandbox; default-src 'none'",
@@ -175,6 +176,45 @@ describe("GET /api/tuner/proxy", () => {
     expect(Object.fromEntries(res.headers)).toMatchObject(SECURITY);
     expect(console.warn).toHaveBeenCalledWith("/api/tuner/proxy failed", { name: "TypeError", code: "ECONNREFUSED" });
     expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toMatch(/password|93\.184/);
+  });
+
+  describe("upstream timeouts", () => {
+    const timeouts = { connectMs: TUNER_LIMITS.connectMs, idleMs: TUNER_LIMITS.idleMs };
+
+    it("gives every redirect hop the connect and idle timeouts", async () => {
+      upstream
+        .mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: "https://93.184.216.35/b" } }))
+        .mockResolvedValueOnce(new Response("ok"));
+      expect((await proxy(req("https://93.184.216.34/a"))).status).toBe(200);
+      expect(upstream.mock.calls.map(([url, init]) => [String(url), init.connectMs, init.idleMs])).toEqual([
+        ["https://93.184.216.34/a", timeouts.connectMs, timeouts.idleMs],
+        ["https://93.184.216.35/b", timeouts.connectMs, timeouts.idleMs],
+      ]);
+    });
+
+    it("lets a full redirect chain time out on every connection within the function's own limit", () => {
+      expect(TUNER_LIMITS.connectMs * (MAX_REDIRECTS + 1)).toBeLessThan(maxDuration * 1000);
+      expect(TUNER_LIMITS.idleMs).toBeLessThan(maxDuration * 1000);
+    });
+
+    // What `pinnedFetch` rejects with (src/lib/tunerFetch.test.ts runs the real timers against a real socket).
+    it.each(["TUNER_CONNECT_TIMEOUT", "TUNER_IDLE_TIMEOUT"])("is 502 when the upstream fails with %s, on the first hop or a later one", async (code) => {
+      const timedOut = () => Object.assign(new Error("upstream timed out"), { name: "TimeoutError", code });
+      upstream.mockRejectedValueOnce(timedOut());
+      const first = await proxy(req("https://93.184.216.34/get.php?username=u&password=p"));
+      expect(first.status).toBe(502);
+      expect(await first.json()).toEqual({ error: "upstream" });
+      expect(Object.fromEntries(first.headers)).toMatchObject(SECURITY);
+      expect(console.warn).toHaveBeenCalledWith("/api/tuner/proxy failed", { name: "TimeoutError", code });
+
+      upstream
+        .mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: "https://93.184.216.35/b" } }))
+        .mockRejectedValueOnce(timedOut());
+      const later = await proxy(req("https://93.184.216.34/a"));
+      expect(later.status).toBe(502);
+      expect(await later.json()).toEqual({ error: "upstream" });
+      expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toMatch(/password|93\.184/);
+    });
   });
 
   describe("limits", () => {

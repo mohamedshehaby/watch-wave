@@ -93,7 +93,7 @@ describe("parseTarget", () => {
 describe("fetchPublic", () => {
   const dns = async (host: string) => (host === "evil.example" ? ["10.0.0.5"] : ["93.184.216.34"]);
   const redirect = (location: string, status = 302) => new Response(null, { status, headers: { location } });
-  const init = { headers: { "user-agent": "x" } };
+  const init = { headers: { "user-agent": "x" }, connectMs: 8_000, idleMs: 15_000 };
 
   it("fetches a public URL without following redirects itself", async () => {
     const doFetch = vi.fn(async () => new Response("ok"));
@@ -101,7 +101,7 @@ describe("fetchPublic", () => {
     expect(await response.text()).toBe("ok");
     expect(url.href).toBe("https://example.com/a");
     // The request is pinned to the addresses the guard checked (no second DNS lookup, no auto-redirect).
-    expect(doFetch).toHaveBeenCalledWith(new URL("https://example.com/a"), { headers: { "user-agent": "x" } }, ["93.184.216.34"]);
+    expect(doFetch).toHaveBeenCalledWith(new URL("https://example.com/a"), init, ["93.184.216.34"]);
   });
 
   it("pins an IP literal to itself and a redirect hop to that hop's addresses", async () => {
@@ -125,6 +125,8 @@ describe("fetchPublic", () => {
     const { url } = await fetchPublic(new URL("https://example.com/a"), init, dns, doFetch);
     expect(url.href).toBe("https://example.com/live/index.m3u8");
     expect(doFetch).toHaveBeenCalledTimes(2);
+    // Each hop is its own connection, with the same headers and the same connect and idle timeouts.
+    expect(doFetch.mock.calls.map((call) => call[1])).toEqual([init, init]);
   });
 
   it.each(["http://127.0.0.1/admin", "http://169.254.169.254/", "http://evil.example/", "http://[::ffff:10.0.0.1]/", "file:///etc/passwd"])(

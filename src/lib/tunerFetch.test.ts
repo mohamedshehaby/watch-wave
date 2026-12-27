@@ -1,6 +1,6 @@
 // @vitest-environment node
 import http from "node:http";
-import type { AddressInfo } from "node:net";
+import net, { type AddressInfo } from "node:net";
 import { deflateSync, gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pinnedFetch } from "./tunerFetch";
@@ -21,11 +21,14 @@ beforeAll(async () => {
     if (req.url === "/many") return res.writeHead(200, { "content-encoding": Array(6).fill("gzip").join(",") }).end("????");
     if (req.url === "/moved") return res.writeHead(302, { location: "http://10.0.0.1/", "set-cookie": ["a=b", "c=d"] }).end();
     if (req.url === "/empty") return res.writeHead(204).end();
-    if (req.url === "/endless") {
+    if (req.url === "/endless" || req.url === "/flood") {
       res.writeHead(200);
-      const timer = setInterval(() => res.write("x".repeat(1024)), 5);
+      const timer = setInterval(() => res.write("x".repeat(req.url === "/flood" ? 256 * 1024 : 1024)), 5);
       return res.on("close", () => clearInterval(timer));
     }
+    if (req.url?.startsWith("/silent")) return; // accepts the request and never answers
+    if (req.url === "/stall") return void res.writeHead(200).write("abc"); // headers, three bytes, then nothing
+    if (req.url === "/late") return void setTimeout(() => res.writeHead(200).end("late"), 150);
     res.writeHead(206, { "content-type": "video/mp2t", "content-range": "bytes 0-2/10" }).end("abc");
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -33,7 +36,8 @@ beforeAll(async () => {
 });
 afterAll(() => new Promise((done) => server.close(done)));
 
-const init = { headers: { "user-agent": "Player", range: "bytes=0-2" } };
+// Timeouts no test here should reach; the timeout tests pass their own.
+const init = { headers: { "user-agent": "Player", range: "bytes=0-2" }, connectMs: 5_000, idleMs: 5_000 };
 
 describe("pinnedFetch", () => {
   it("connects to the pinned address, whatever the name resolves to, and keeps the Host", async () => {
@@ -101,5 +105,63 @@ describe("pinnedFetch", () => {
     abort.abort();
     await expect(second.text()).rejects.toThrow();
     await expect.poll(connections).toBe(0);
+  });
+
+  it("fails at once, without a request, when the caller has already gone", async () => {
+    const before = seen.length;
+    await expect(pinnedFetch(new URL(`${base}/seg.ts`), { ...init, signal: AbortSignal.abort() }, ["127.0.0.1"])).rejects.toThrow();
+    expect(seen).toHaveLength(before);
+  });
+});
+
+describe("pinnedFetch timeouts", () => {
+  const connections = (of: net.Server = server) => new Promise<number>((done) => of.getConnections((_, count) => done(count)));
+  const failure = (path: string, timeouts: { connectMs?: number; idleMs?: number }, origin = base) =>
+    pinnedFetch(new URL(`${origin}${path}`), { ...init, ...timeouts }, ["127.0.0.1"]).then(
+      () => null,
+      (error: Error & { code?: string }) => ({ name: error.name, code: error.code, message: error.message }),
+    );
+
+  it("gives up on a connection that never comes up (a TLS handshake nobody answers) and closes it", async () => {
+    // TCP connects at once on loopback; the server reads and says nothing, so the handshake never completes.
+    const mute = net.createServer((socket) => socket.on("error", () => {}).resume());
+    await new Promise<void>((done) => mute.listen(0, "127.0.0.1", done));
+    try {
+      const origin = `https://relay-pin.invalid:${(mute.address() as AddressInfo).port}`;
+      expect(await failure("/a?password=p", { connectMs: 60 }, origin)).toEqual({ name: "TimeoutError", code: "TUNER_CONNECT_TIMEOUT", message: "upstream timed out" });
+      await expect.poll(() => connections(mute)).toBe(0);
+    } finally {
+      await new Promise((done) => mute.close(done));
+    }
+  });
+
+  it("counts the connect timeout to the connection only, not to the answer", async () => {
+    const res = await pinnedFetch(new URL(`${base}/late`), { ...init, connectMs: 60 }, ["127.0.0.1"]);
+    expect(await res.text()).toBe("late");
+  });
+
+  it("gives up on an upstream that accepts the request and then says nothing, and closes the connection", async () => {
+    expect(await failure("/silent?password=p", { idleMs: 60 })).toEqual({ name: "TimeoutError", code: "TUNER_IDLE_TIMEOUT", message: "upstream timed out" });
+    await expect.poll(connections).toBe(0);
+  });
+
+  it("cuts a body that stalls, and closes the connection", async () => {
+    const res = await pinnedFetch(new URL(`${base}/stall`), { ...init, idleMs: 60 }, ["127.0.0.1"]);
+    await expect(res.text()).rejects.toThrow();
+    await expect.poll(connections).toBe(0);
+  });
+
+  it("leaves a body alone while bytes keep coming, however long it lasts", async () => {
+    const res = await pinnedFetch(new URL(`${base}/endless`), { ...init, idleMs: 60 }, ["127.0.0.1"]);
+    const reader = res.body!.getReader();
+    for (const until = Date.now() + 300; Date.now() < until; ) expect((await reader.read()).done).toBe(false);
+    await reader.cancel();
+    await expect.poll(connections).toBe(0);
+  });
+
+  it("ends a body nobody is reading, so a dropped response cannot hold its connection", async () => {
+    const res = await pinnedFetch(new URL(`${base}/flood`), { ...init, idleMs: 60 }, ["127.0.0.1"]);
+    await expect.poll(connections, { timeout: 5_000 }).toBe(0);
+    await expect(res.text()).rejects.toThrow();
   });
 });

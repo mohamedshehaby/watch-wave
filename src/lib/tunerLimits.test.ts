@@ -28,6 +28,12 @@ describe("TUNER_LIMITS", () => {
     expect(TUNER_LIMITS.manifestBytes).toBeLessThan(TUNER_LIMITS.responseBytes);
     expect(TUNER_LIMITS.responseBytes).toBeLessThan(TUNER_LIMITS.byteBurst);
   });
+
+  it("gives up on a connection before hls.js gives up on a first byte (10 s), and on silence a little later", () => {
+    expect(TUNER_LIMITS.connectMs).toBeLessThan(10_000);
+    expect(TUNER_LIMITS.idleMs).toBeGreaterThan(TUNER_LIMITS.connectMs);
+    expect(TUNER_LIMITS.idleMs).toBeGreaterThan(2 * 6_000); // two 6 s live segments
+  });
 });
 
 describe("allowTunerRequest", () => {
