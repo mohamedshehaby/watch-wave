@@ -12,7 +12,7 @@
 @layer theme, base, components, utilities;
 
 @import "tailwindcss";
-@import "tw-animate-css"; /* a dependency of @heroui/styles: its enter/exit animation utilities */
+@import "tw-animate-css"; /* HeroUI's enter/exit animation utilities; in package.json at the exact version @heroui/styles depends on */
 
 @import "@heroui/styles/base/base.css" layer(base);
 @import "@heroui/styles/base/scrollbar.css" layer(base);
