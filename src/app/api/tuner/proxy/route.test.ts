@@ -4,12 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PinnedFetch } from "@/lib/tunerFetch";
 
 // The relay no longer calls fetch(): its transport is `pinnedFetch`, which these tests stand in for.
-const { mockCurrentUserId, mockLease, upstream } = vi.hoisted(() => ({
-  mockCurrentUserId: vi.fn(),
+const { mockAccount, mockLease, upstream } = vi.hoisted(() => ({
+  mockAccount: vi.fn(),
   mockLease: vi.fn(),
   upstream: vi.fn<PinnedFetch>(),
 }));
-vi.mock("@/lib/auth/currentUserId", () => ({ currentUserId: mockCurrentUserId }));
+vi.mock("@/lib/auth/currentUserId", () => ({ currentAccount: mockAccount }));
 vi.mock("@/lib/authTokens", () => ({ allowTunerLease: mockLease }));
 vi.mock("@/lib/tunerFetch", () => ({ pinnedFetch: upstream }));
 
@@ -32,7 +32,7 @@ beforeEach(() => {
   vi.stubEnv("TUNER_PROXY", "1");
   resetTunerLimits();
   mockLease.mockResolvedValue(true);
-  mockCurrentUserId.mockResolvedValue("user1");
+  mockAccount.mockResolvedValue({ id: "user1", emailVerified: true });
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -43,7 +43,7 @@ afterEach(() => {
 
 describe("GET /api/tuner/session", () => {
   it("is 401 signed out", async () => {
-    mockCurrentUserId.mockResolvedValue(null);
+    mockAccount.mockResolvedValue(null);
     const res = await session();
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: "unauthenticated" });
@@ -60,6 +60,13 @@ describe("GET /api/tuner/session", () => {
       expect(await (await session()).json()).toEqual({ userId: "user1", relay: false });
     }
   });
+
+  it("says the relay is off to an account whose email is not verified, so the bundle never tries it", async () => {
+    mockAccount.mockResolvedValue({ id: "user1", emailVerified: false });
+    const res = await session();
+    expect(res.status).toBe(200); // still signed in: Tuner loads and plays what the browser reaches directly
+    expect(await res.json()).toEqual({ userId: "user1", relay: false });
+  });
 });
 
 describe("GET /api/tuner/proxy", () => {
@@ -68,7 +75,7 @@ describe("GET /api/tuner/proxy", () => {
     const res = await proxy(req("https://93.184.216.34/a", { "sec-fetch-site": "cross-site" }));
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "relayOff" });
-    expect(mockCurrentUserId).not.toHaveBeenCalled();
+    expect(mockAccount).not.toHaveBeenCalled();
     expect(upstream).not.toHaveBeenCalled();
   });
 
@@ -76,16 +83,50 @@ describe("GET /api/tuner/proxy", () => {
     const res = await proxy(req("https://93.184.216.34/a", { "sec-fetch-site": site }));
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ error: "forbidden" });
-    expect(mockCurrentUserId).not.toHaveBeenCalled();
+    expect(mockAccount).not.toHaveBeenCalled();
     expect(upstream).not.toHaveBeenCalled();
   });
 
   it("is 401 signed out", async () => {
-    mockCurrentUserId.mockResolvedValue(null);
+    mockAccount.mockResolvedValue(null);
     const res = await proxy(req("https://93.184.216.34/a", { "sec-fetch-site": "same-origin" }));
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: "unauthenticated" });
     expect(upstream).not.toHaveBeenCalled();
+  });
+
+  describe("an account whose email is not verified", () => {
+    beforeEach(() => mockAccount.mockResolvedValue({ id: "user1", emailVerified: false }));
+
+    it("is 403 unverified, before any limit is charged and before the url is read", async () => {
+      for (const target of ["https://93.184.216.34/a", "not a url", "http://127.0.0.1/"]) {
+        const res = await proxy(req(target, { "sec-fetch-site": "same-origin" }));
+        expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({ error: "unverified" });
+        expect(Object.fromEntries(res.headers)).toMatchObject(SECURITY);
+      }
+      expect(mockLease).not.toHaveBeenCalled();
+      expect(upstream).not.toHaveBeenCalled();
+      // Nothing was taken from the bucket either: once verified, the whole burst is still there.
+      mockAccount.mockResolvedValue({ id: "user1", emailVerified: true });
+      upstream.mockImplementation(async () => new Response("x"));
+      vi.useFakeTimers({ now: Date.now() });
+      try {
+        for (let i = 0; i < TUNER_LIMITS.burst; i++) expect((await proxy(req("https://93.184.216.34/a"))).status).toBe(200);
+        expect((await proxy(req("https://93.184.216.34/a"))).status).toBe(429);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("comes after the relay switch, the same-origin check and the signed-in check", async () => {
+      expect((await proxy(req("https://93.184.216.34/a", { "sec-fetch-site": "cross-site" }))).status).toBe(403);
+      expect(mockAccount).not.toHaveBeenCalled(); // `forbidden`, decided without reading the account
+      mockAccount.mockResolvedValue(null);
+      expect(await (await proxy(req("https://93.184.216.34/a"))).json()).toEqual({ error: "unauthenticated" });
+      vi.stubEnv("TUNER_PROXY", "");
+      expect(await (await proxy(req("https://93.184.216.34/a"))).json()).toEqual({ error: "relayOff" });
+    });
   });
 
   it.each([null, "", "file:///etc/passwd", "ftp://example.com/a", "/relative"])("is 400 for the url %s", async (target) => {
@@ -240,7 +281,7 @@ describe("GET /api/tuner/proxy", () => {
     });
 
     it("is not reached signed out or cross-site", async () => {
-      mockCurrentUserId.mockResolvedValue(null);
+      mockAccount.mockResolvedValue(null);
       expect((await proxy(req("https://93.184.216.34/a"))).status).toBe(401);
       expect((await proxy(req("https://93.184.216.34/a", { "sec-fetch-site": "cross-site" }))).status).toBe(403);
       expect(mockLease).not.toHaveBeenCalled();

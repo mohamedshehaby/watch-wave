@@ -14,12 +14,21 @@ export function predatesPasswordChange(issuedAt: number | undefined, passwordCha
   return issuedAt === undefined || issuedAt < Math.floor(passwordChangedAt.getTime() / 1000);
 }
 
-export const currentUserId = cache(async (): Promise<string | null> => {
+/** The signed-in account as its one lookup reads it: the id, and whether the email has been verified. */
+export type CurrentAccount = { id: string; emailVerified: boolean };
+
+/**
+ * `currentUserId()` with the one more column a caller may need from the same row, so asking costs no second
+ * query. Tuner's relay asks: sign-up is open, so it serves only an account whose email is verified.
+ */
+export const currentAccount = cache(async (): Promise<CurrentAccount | null> => {
   const session = await getServerSession(authOptions);
   const id = session?.user?.id;
   if (!id) return null;
   // Still read the row: null when the account was deleted while this JWT lives on.
-  const user = await db.user.findUnique({ where: { id }, select: { id: true, passwordChangedAt: true } });
+  const user = await db.user.findUnique({ where: { id }, select: { id: true, passwordChangedAt: true, emailVerified: true } });
   if (!user || predatesPasswordChange(session.issuedAt, user.passwordChangedAt)) return null;
-  return user.id;
+  return { id: user.id, emailVerified: !!user.emailVerified };
 });
+
+export const currentUserId = cache(async (): Promise<string | null> => (await currentAccount())?.id ?? null);

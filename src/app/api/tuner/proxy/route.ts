@@ -1,4 +1,4 @@
-import { currentUserId } from "@/lib/auth/currentUserId";
+import { currentAccount } from "@/lib/auth/currentUserId";
 import { TUNER_LIMITS, allowTunerRequest, capStream, readUpTo, spendTunerBytes } from "@/lib/tunerLimits";
 import {
   ProxyRefusal,
@@ -30,7 +30,8 @@ const NO_BODY = [204, 205, 304];
  * The stream relay for Tuner (/tuner/): fetches a playlist, manifest or segment for a signed-in visitor,
  * because most IPTV hosts are http-only or send no CORS headers. Off unless `TUNER_PROXY=1` (it carries
  * third-party video through this deployment). In order: relay on (503), same-origin (403), signed in
- * (401), the user's request and byte limits (429 `rateLimited` with Retry-After; a throttle that fails
+ * (401), a verified email (403 `unverified`; the same row lookup, and nothing is charged before it),
+ * the user's request and byte limits (429 `rateLimited` with Retry-After; a throttle that fails
  * refuses too), an absolute http(s) `url` (400), the SSRF guard on every redirect hop (403), then the
  * fetch, pinned to the addresses the guard checked (502 on failure, never the upstream error text). An
  * upstream that does not connect within `TUNER_LIMITS.connectMs`, or sends nothing for `idleMs`, is such a
@@ -43,8 +44,11 @@ export async function GET(request: Request): Promise<Response> {
   // No header (an older browser, a media element in some engines) is allowed; a cross-site page is not.
   const site = request.headers.get("sec-fetch-site");
   if (site !== null && site !== "same-origin" && site !== "none") return refuse(403, "forbidden");
-  const userId = await currentUserId();
-  if (!userId) return refuse(401, "unauthenticated");
+  const account = await currentAccount();
+  if (!account) return refuse(401, "unauthenticated");
+  // Sign-up is open, so an account alone proves nothing. Before any limit: this request charges none.
+  if (!account.emailVerified) return refuse(403, "unverified");
+  const userId = account.id;
 
   let wait: number;
   try {
