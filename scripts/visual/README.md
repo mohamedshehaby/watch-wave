@@ -404,6 +404,18 @@ re-baselined from one build; the navbar region differs on all `sm`-and-up shots
 (the ⌘K button is gone and the field is a touch wider), and list/genre/trending
 pages also carry live TMDB drift. Result: 60/60 PASS.
 
+## Share image
+
+`node scripts/visual/share-image.mjs` (from the repository root; no server) draws
+`public/share.png`, the home page's 1200x630 link-preview image: the wave mark read from
+`src/app/icon.svg` over the name "Watch Wave" on the dark page colour, with no tagline, so one
+file serves both languages. It is not a regression check and nothing runs it automatically: run
+it when the mark, the name or the page colour changes, look at the file and commit it. The name
+is set in the system UI font of the machine that runs it (the committed file was drawn on
+macOS), so a run elsewhere changes the typeface. `src/lib/metadata.test.ts` reads the committed
+file's real size against `SHARE_IMAGE_SIZE` and fails past 150 KB; behavior check 73 reads the
+tags and the served file.
+
 ## Signed-in checks
 
 `npm run visual:signed-in -- [baseUrl=http://localhost:3100]` seeds a test user, signs in
