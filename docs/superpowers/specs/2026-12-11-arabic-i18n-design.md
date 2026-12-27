@@ -168,7 +168,15 @@ Accepted limit: those five places show the title in the language it was saved in
 
 `importRows` runs in a server action, so imported rows always get English titles.
 
-**Accepted limit: "Find in your library" works on the snapshot.** `?q=` and `sort=title` on `/watchlist`, `/favorites` and `/lists/[id]` match and order the stored title, while the grid shows the title TMDB returns for the page's language. A row saved from an English page (and every imported row) is stored in English, a row saved from `/ar` in Arabic. So an Arabic search does not find a title stored in English even though its card shows the Arabic title, the same the other way round, and `sort=title` (collation `en-x-icu`) orders a mixed set with Latin before Arabic. The same holds for `/notes?q=` on the title half of its match (the note text is the user's own). Not fixed because the fix is a search of TMDB titles in the page's language (a request per row, on pages whose search is one database query) or storing both titles (a schema change and a backfill). Upgrade path if users notice: store `titleAr` beside `title` on the next write and search both.
+**"Find in your library" in either language (built 2026-12-27; it was an accepted limit before).** `?q=` and `sort=title` on `/watchlist`, `/favorites` and `/lists/[id]`, and the title half of `/notes?q=`, used to match and order the stored snapshot only, so an Arabic search did not find a title stored in English (every imported row is) and the reverse, while the card showed TMDB's title in the page's language.
+
+Chosen: one global table `TitleName` (`mediaType`, `tmdbId`, `locale`, `title`; no user data) holding TMDB's title per language, rather than a `titleAr` column on each of the five snapshot tables (five migrations and five backfills for the same public fact, stored once per user) or a TMDB search per row (a request per row on pages whose search is one database query).
+
+- Filled, always in `after()` so no write or page waits on it: by every library write that stores a snapshot (both languages), by an import batch (English reused from the batch's own lookups), by the library grids (the titles they just fetched, in the page's language), and once by `scripts/backfill-title-names.mjs`.
+- Searched in raw SQL only: a row matches when its stored title or any `TitleName` title for the same `(mediaType, tmdbId)` contains `q`. Prisma cannot join a table it has no relation to, so with `q` the rows and the count are both raw and share one condition (`titleMatches` in `src/lib/queries/libraryRows.ts`); there is no Prisma copy of the search to drift from it. Without `q` and without `sort=title` the queries are the Prisma ones from before.
+- `sort=title` orders by the name in the page's language when `TitleName` has one, else by the snapshot (`en-x-icu`, `id` tie-break). The locale is an explicit argument from the page, validated with `toLocale`.
+
+Still accepted: a title with no `TitleName` row for a language is matched and ordered by its snapshot alone until one of the writers above reaches it, and where TMDB has no Arabic title the `ar` name is the English or original one (what the Arabic card shows).
 
 ### 5.3 Matching by genre name
 
