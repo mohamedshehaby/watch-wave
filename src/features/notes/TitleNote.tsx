@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,6 +15,26 @@ import { loadTitleState } from "@/features/library/titleState";
 import { setNote } from "@/lib/actions/notes";
 import { NOTE_MAX, cleanNote, type StoredNote } from "@/lib/notes";
 import type { LibraryMedia } from "@/lib/types";
+
+/**
+ * Why a save was refused. Appearing, it takes the focus from the editor's buttons: Save has just become
+ * "Save mine anyway" under the user's finger, and Enter pressed again, or still held, must not choose it
+ * before the other version has been seen. Focus anywhere else (the text, the rest of the page, a draft
+ * restored on arrival) stays where it is.
+ */
+function Refusal({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  // A layout effect: done before the browser can hand the button its next key press.
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLButtonElement && ref.current?.closest("form")?.contains(active)) ref.current.focus();
+  }, []);
+  return (
+    <p className="text-sm text-danger" ref={ref} tabIndex={-1}>
+      {children}
+    </p>
+  );
+}
 
 /**
  * "Your note" on a detail page. Renders nothing signed out or until the note has loaded. Not optimistic:
@@ -91,29 +111,29 @@ export default function TitleNote(media: LibraryMedia) {
 
   if (!draft && (!user || note === undefined)) return null;
 
-  const stored = note?.body ?? "";
+  const storedText = note?.body ?? "";
 
   if (!draft) {
     return (
       <section className="flex flex-col items-start gap-3">
         <Heading as="h2">{t("note.heading")}</Heading>
-        {stored && (
+        {storedText && (
           <p className="max-w-prose whitespace-pre-wrap text-ink/80 wrap-anywhere" dir="auto">
-            {stored}
+            {storedText}
           </p>
         )}
         <Button
-          aria-label={stored ? t("note.editLabel") : undefined}
+          aria-label={storedText ? t("note.editLabel") : undefined}
           autoFocus={moveFocus}
           onPress={() => {
-            setNoteDraft(draftKey, { opened: stored, version: note?.updatedAt ?? null, text: stored });
+            setNoteDraft(draftKey, { opened: storedText, version: note?.updatedAt ?? null, text: storedText });
             setMoveFocus(true);
             setSignedOut(false);
           }}
           size="sm"
           variant="secondary"
         >
-          {stored ? t("note.edit") : t("note.add")}
+          {storedText ? t("note.edit") : t("note.add")}
         </Button>
       </section>
     );
@@ -155,9 +175,10 @@ export default function TitleNote(media: LibraryMedia) {
         {/* Always mounted: a live region only announces changes to itself. Empty, it must not add a gap. */}
         <div className="empty:-mt-3" role="status">
           {draft.conflict && (
-            <p className="text-sm text-danger">
+            // Keyed by the version it reports: a second refusal is a new one, and takes the focus again.
+            <Refusal key={draft.version}>
               {t(draft.version ? "editor.conflict.changed" : "editor.conflict.deleted")}
-            </p>
+            </Refusal>
           )}
         </div>
         {draft.conflict && draft.version && (
@@ -185,7 +206,7 @@ export default function TitleNote(media: LibraryMedia) {
           <Button isPending={isPending} onPress={close} size="sm" variant="tertiary">
             {t(draft.conflict ? "editor.conflict.discardMine" : "editor.cancel")}
           </Button>
-          {stored && (
+          {storedText && (
             <Button
               className="ms-auto"
               isPending={isPending}

@@ -354,6 +354,40 @@ describe("TitleNote: a note changed elsewhere after the editor opened", () => {
     expect(box().compareDocumentPosition(button("Save mine anyway")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  // Save turns into "Save mine anyway" in place, and a held Enter repeats a submit: without this, one long
+  // key press would save over the other version before it was ever seen.
+  it("a refusal takes the focus off the button that was pressed, and off Save mine anyway after a second one", async () => {
+    vi.mocked(getNote).mockResolvedValue(stored("old"));
+    vi.mocked(setNote).mockResolvedValueOnce(conflict("newer, from the phone"));
+    await openEditor("Edit your note");
+    type("mine");
+    button("Save").focus();
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(status()).not.toBeEmptyDOMElement());
+    const message = () => screen.getByText(/somewhere else after you opened it/);
+    expect(message()).toHaveFocus();
+    expect(message()).toHaveAttribute("tabindex", "-1");
+    // The choice is the next Tab stop, not the current one.
+    expect(button("Save mine anyway")).not.toHaveFocus();
+
+    vi.mocked(setNote).mockResolvedValueOnce(conflict("newest, from the tablet", SAVED));
+    button("Save mine anyway").focus();
+    fireEvent.click(button("Save mine anyway"));
+    await screen.findByText("newest, from the tablet");
+    expect(message()).toHaveFocus();
+  });
+
+  it("a refusal leaves the focus alone when it is in the text or outside the editor", async () => {
+    vi.mocked(getNote).mockResolvedValue(stored("old"));
+    vi.mocked(setNote).mockResolvedValueOnce(conflict("newer, from the phone"));
+    await openEditor("Edit your note");
+    type("mine");
+    box().focus();
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(status()).not.toBeEmptyDOMElement());
+    expect(box()).toHaveFocus();
+  });
+
   it("Save mine anyway sends the version just received, and wins", async () => {
     await refusedSave(conflict("newer, from the phone"));
     fireEvent.click(button("Save mine anyway"));
@@ -491,6 +525,8 @@ describe("TitleNote: a note changed elsewhere after the editor opened", () => {
     expect(box()).toHaveValue("mine");
     expect(status()).toHaveTextContent("This note was changed somewhere else");
     expect(screen.getByText("newer, from the phone")).toBeInTheDocument();
+    // Like any draft restored on arrival, it takes no focus.
+    expect(document.body).toHaveFocus();
     fireEvent.click(button("Save mine anyway"));
     await waitFor(() => expect(setNote).toHaveBeenLastCalledWith(sent("mine", V2)));
   });
