@@ -15,7 +15,7 @@ vi.mock("@/lib/tunerFetch", () => ({ pinnedFetch: upstream }));
 
 import { GET as proxy, maxDuration } from "@/app/api/tuner/proxy/route";
 import { GET as session } from "@/app/api/tuner/session/route";
-import { TUNER_LIMITS, resetTunerLimits } from "@/lib/tunerLimits";
+import { TUNER_LIMITS, resetTunerLimits, tunerInFlight } from "@/lib/tunerLimits";
 import { MAX_REDIRECTS } from "@/lib/tunerProxy";
 
 const SECURITY = {
@@ -260,7 +260,8 @@ describe("GET /api/tuner/proxy", () => {
 
   describe("limits", () => {
     const real = { ...TUNER_LIMITS };
-    const shrink = (limits: Partial<typeof real>) => Object.assign(TUNER_LIMITS, limits);
+    // The constants are literal types (`lease: 20`); a test gives one another number.
+    const shrink = (limits: Partial<Record<keyof typeof real, number>>) => Object.assign(TUNER_LIMITS, limits);
     afterEach(() => void Object.assign(TUNER_LIMITS, real));
 
     const refused = async (res: Response, retryAfter: string) => {
@@ -332,6 +333,163 @@ describe("GET /api/tuner/proxy", () => {
       const res = await proxy(req("https://93.184.216.34/get.php"));
       expect(res.headers.get("content-length")).toBe(String(list.length));
       expect(await res.text()).toBe(list); // not rewritten
+      expect(tunerInFlight("user1")).toBe(0);
+    });
+
+    describe("requests in flight", () => {
+      const TARGET = "https://93.184.216.34/live.ts";
+      const held = () => tunerInFlight("user1");
+      const video = (body: BodyInit | null, status = 200) => new Response(body, { status, headers: { "content-type": "video/mp2t" } });
+      /** An upstream body that stays open until the test ends it. */
+      const open = () => {
+        let controller!: ReadableStreamDefaultController<Uint8Array>;
+        const cancel = vi.fn();
+        const body = new ReadableStream<Uint8Array>({ start: (c) => void (controller = c), cancel });
+        return { body, cancel, end: () => controller.close(), fail: () => controller.error(new Error("reset")) };
+      };
+      /** A relay request whose upstream body is still open: one slot held. */
+      const streaming = async (signal?: AbortSignal) => {
+        const source = open();
+        upstream.mockResolvedValueOnce(video(source.body));
+        const res = await proxy(new Request(req(TARGET), { signal }));
+        expect(res.status).toBe(200);
+        return { ...source, res };
+      };
+
+      it("is 429 with Retry-After 1 past the cap, charging nothing, and lets the next one in once a response has ended", async () => {
+        shrink({ lease: 1 }); // every admitted request buys a lease, so a charge would show
+        const streams = [];
+        for (let i = 0; i < TUNER_LIMITS.inFlight; i++) streams.push(await streaming());
+        expect(held()).toBe(TUNER_LIMITS.inFlight);
+        expect(mockLease).toHaveBeenCalledTimes(TUNER_LIMITS.inFlight);
+
+        // Before the limits and before the url is read: a malformed url is still this 429.
+        await refused(await proxy(req("not a url")), "1");
+        await refused(await proxy(req(TARGET)), "1");
+        expect(mockLease).toHaveBeenCalledTimes(TUNER_LIMITS.inFlight);
+        expect(upstream).toHaveBeenCalledTimes(TUNER_LIMITS.inFlight);
+        expect(held()).toBe(TUNER_LIMITS.inFlight);
+
+        // Another user's slots are their own.
+        mockAccount.mockResolvedValueOnce({ id: "user2", emailVerified: true });
+        upstream.mockResolvedValueOnce(video("x"));
+        expect((await proxy(req(TARGET))).status).toBe(200);
+
+        streams[0].end();
+        await streams[0].res.arrayBuffer();
+        expect(held()).toBe(TUNER_LIMITS.inFlight - 1);
+        upstream.mockResolvedValueOnce(video("x"));
+        expect((await proxy(req(TARGET))).status).toBe(200);
+      });
+
+      it("comes after the verified check: an unverified account at the cap is still 403, and takes no slot", async () => {
+        for (let i = 0; i < TUNER_LIMITS.inFlight; i++) await streaming();
+        mockAccount.mockResolvedValue({ id: "user1", emailVerified: false });
+        expect(await (await proxy(req(TARGET))).json()).toEqual({ error: "unverified" });
+        resetTunerLimits();
+        expect(await (await proxy(req(TARGET))).json()).toEqual({ error: "unverified" });
+        expect(held()).toBe(0);
+      });
+
+      describe("gives the slot back", () => {
+        it("when the body has been read to its end, and not before", async () => {
+          const { res, end } = await streaming();
+          expect(held()).toBe(1);
+          end();
+          await res.arrayBuffer();
+          expect(held()).toBe(0);
+        });
+
+        it("when the client cancels the body", async () => {
+          const { res, cancel } = await streaming();
+          await res.body!.cancel();
+          expect(cancel).toHaveBeenCalledTimes(1);
+          expect(held()).toBe(0);
+        });
+
+        it("when the client goes away and nothing ever touches the body (Next drops such a response unread)", async () => {
+          const gone = new AbortController();
+          await streaming(gone.signal);
+          expect(held()).toBe(1);
+          gone.abort();
+          expect(held()).toBe(0);
+        });
+
+        it("when the client had already gone before the slot was taken", async () => {
+          await streaming(AbortSignal.abort());
+          expect(held()).toBe(0);
+        });
+
+        it("once, not twice: a client that goes away and whose body is then cancelled frees one slot", async () => {
+          const gone = new AbortController();
+          const first = await streaming(gone.signal);
+          await streaming();
+          gone.abort();
+          await first.res.body!.cancel();
+          expect(held()).toBe(1);
+        });
+
+        it("when the upstream fails in the middle of the body", async () => {
+          const { res, fail } = await streaming();
+          fail();
+          await expect(res.arrayBuffer()).rejects.toThrow("reset");
+          expect(held()).toBe(0);
+        });
+
+        it("when the response is cut at the byte cap", async () => {
+          shrink({ responseBytes: 10 });
+          upstream.mockResolvedValueOnce(video(new ReadableStream<Uint8Array>({ pull: (c) => c.enqueue(new Uint8Array(6)) })));
+          const res = await proxy(req(TARGET));
+          expect(held()).toBe(1);
+          await expect(res.arrayBuffer()).rejects.toThrow("tuner relay byte cap");
+          expect(held()).toBe(0);
+        });
+
+        it("when the upstream fails before its headers, on the first hop or after a redirect (502)", async () => {
+          upstream.mockRejectedValueOnce(new Error("refused"));
+          expect((await proxy(req(TARGET))).status).toBe(502);
+          upstream.mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: "https://93.184.216.35/b" } })).mockRejectedValueOnce(new Error("refused"));
+          expect((await proxy(req(TARGET))).status).toBe(502);
+          expect(held()).toBe(0);
+        });
+
+        it("when a guard refuses: the lease (429), a throttle that throws (429), the url (400), the SSRF guard (403), a redirect to a private address (403)", async () => {
+          expect((await proxy(req("not a url"))).status).toBe(400);
+          expect((await proxy(req("http://127.0.0.1/"))).status).toBe(403);
+          upstream.mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: "http://169.254.169.254/" } }));
+          expect((await proxy(req(TARGET))).status).toBe(403);
+          expect(held()).toBe(0);
+
+          resetTunerLimits();
+          mockLease.mockRejectedValueOnce(new Error("db down"));
+          expect((await proxy(req(TARGET))).status).toBe(429);
+          expect(held()).toBe(0);
+
+          resetTunerLimits();
+          mockLease.mockResolvedValue(false);
+          expect((await proxy(req(TARGET))).status).toBe(429);
+          expect((await proxy(req(TARGET))).status).toBe(429); // the remembered refusal
+          expect(held()).toBe(0);
+        });
+
+        it("when the answer is a rewritten manifest, or a manifest whose upstream fails while it is buffered", async () => {
+          const hls = { headers: { "content-type": "application/vnd.apple.mpegurl" } };
+          upstream.mockResolvedValueOnce(new Response("#EXTM3U\n#EXT-X-VERSION:3\nseg.ts\n", hls));
+          expect((await proxy(req("https://93.184.216.34/index.m3u8"))).status).toBe(200);
+          expect(held()).toBe(0); // nothing of the upstream is left to read: the slot does not wait for the client
+
+          const broken = new ReadableStream<Uint8Array>({ pull: (c) => c.error(new Error("reset")) });
+          upstream.mockResolvedValueOnce(new Response(broken, hls));
+          expect((await proxy(req("https://93.184.216.34/index.m3u8"))).status).toBe(502);
+          expect(held()).toBe(0);
+        });
+
+        it.each([204, 304])("when the upstream answers %i, which has no body", async (status) => {
+          upstream.mockResolvedValueOnce(new Response(null, { status }));
+          expect((await proxy(req(TARGET))).status).toBe(status);
+          expect(held()).toBe(0);
+        });
+      });
     });
   });
 });

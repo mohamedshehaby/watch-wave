@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { mockLease } = vi.hoisted(() => ({ mockLease: vi.fn() }));
 vi.mock("@/lib/authTokens", () => ({ allowTunerLease: mockLease }));
 
-import { TUNER_LIMITS, allowTunerRequest, capStream, readUpTo, resetTunerLimits, spendTunerBytes } from "./tunerLimits";
+import { TUNER_LIMITS, allowTunerRequest, capStream, readUpTo, resetTunerLimits, spendTunerBytes, takeTunerSlot, tunerInFlight } from "./tunerLimits";
 
 const T0 = 1_700_000_000_000;
 const bytes = (...sizes: number[]) =>
@@ -27,6 +27,12 @@ describe("TUNER_LIMITS", () => {
     expect(TUNER_LIMITS.burst % TUNER_LIMITS.lease).toBe(0);
     expect(TUNER_LIMITS.manifestBytes).toBeLessThan(TUNER_LIMITS.responseBytes);
     expect(TUNER_LIMITS.responseBytes).toBeLessThan(TUNER_LIMITS.byteBurst);
+  });
+
+  it("leaves room in flight for two streams with separate audio, their playlists and a little more", () => {
+    const perStream = 2 * 2; // a segment and a playlist reload, for the video and for the audio rendition
+    expect(TUNER_LIMITS.inFlight).toBeGreaterThan(2 * perStream);
+    expect(TUNER_LIMITS.inFlight).toBeLessThanOrEqual(3 * perStream);
   });
 
   it("gives up on a connection before hls.js gives up on a first byte (10 s), and on silence a little later", () => {
@@ -108,7 +114,84 @@ describe("allowTunerRequest", () => {
   });
 });
 
+describe("takeTunerSlot", () => {
+  const takeAll = (userId: string) => Array.from({ length: TUNER_LIMITS.inFlight }, () => takeTunerSlot(userId)!);
+
+  it("hands out `inFlight` slots a user, then none until one is given back", () => {
+    const slots = takeAll("u");
+    expect(slots.every((release) => typeof release === "function")).toBe(true);
+    expect(tunerInFlight("u")).toBe(TUNER_LIMITS.inFlight);
+    expect(takeTunerSlot("u")).toBeNull();
+    expect(tunerInFlight("u")).toBe(TUNER_LIMITS.inFlight); // a refusal takes nothing
+    slots[3]();
+    expect(tunerInFlight("u")).toBe(TUNER_LIMITS.inFlight - 1);
+    expect(takeTunerSlot("u")).not.toBeNull();
+    expect(takeTunerSlot("u")).toBeNull();
+  });
+
+  it("keeps users apart", () => {
+    takeAll("a");
+    expect(takeTunerSlot("a")).toBeNull();
+    expect(takeTunerSlot("b")).not.toBeNull();
+    expect(tunerInFlight("b")).toBe(1);
+  });
+
+  it("gives a slot back once, however many times its release is called", () => {
+    const [first, second] = takeAll("u");
+    first();
+    first();
+    first();
+    expect(tunerInFlight("u")).toBe(TUNER_LIMITS.inFlight - 1);
+    second();
+    expect(tunerInFlight("u")).toBe(TUNER_LIMITS.inFlight - 2);
+  });
+
+  it("forgets a user whose slots have all come back, and a late release cannot touch slots taken since", () => {
+    const stale = takeTunerSlot("u")!;
+    resetTunerLimits(); // stands in for anything that drops the entry while a release is still out
+    const fresh = takeAll("u");
+    stale();
+    expect(tunerInFlight("u")).toBe(TUNER_LIMITS.inFlight);
+    fresh.forEach((release) => release());
+    expect(tunerInFlight("u")).toBe(0);
+    expect(takeTunerSlot("u")).not.toBeNull();
+  });
+});
+
 describe("capStream", () => {
+  // `onEnd` is what gives the relay's slot back: once, on every way the upstream body can be over.
+  it("tells when the body is over: read to its end", async () => {
+    const onEnd = vi.fn();
+    const stream = capStream(bytes(4, 6), "u", 10, onEnd);
+    expect(await drain(stream)).toBe(10);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells when the body is over: the upstream failed", async () => {
+    const onEnd = vi.fn();
+    let fail!: (error: Error) => void;
+    const source = new ReadableStream<Uint8Array>({ start: (c) => void (fail = (error) => c.error(error)) });
+    const reader = capStream(source, "u", 10, onEnd).getReader();
+    const read = reader.read();
+    expect(onEnd).not.toHaveBeenCalled();
+    fail(new Error("reset"));
+    await expect(read).rejects.toThrow("reset");
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells when the body is over: cut at the cap, and cancelled by the client", async () => {
+    const cut = vi.fn();
+    const endless = () => new ReadableStream<Uint8Array>({ pull: (c) => c.enqueue(new Uint8Array(4)) });
+    await expect(drain(capStream(endless(), "u", 10, cut))).rejects.toThrow("tuner relay byte cap");
+    expect(cut).toHaveBeenCalledTimes(1);
+
+    const gone = vi.fn();
+    const stream = capStream(endless(), "u", 10, gone);
+    expect(gone).not.toHaveBeenCalled();
+    await stream.cancel("gone");
+    expect(gone).toHaveBeenCalledTimes(1);
+  });
+
   it("passes a body within the cap and charges it to the budget", async () => {
     await allowTunerRequest("u", T0);
     expect(await drain(capStream(bytes(4, 6), "u", 10))).toBe(10);
