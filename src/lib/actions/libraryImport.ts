@@ -20,6 +20,7 @@ import {
 import { TmdbError } from "@/lib/tmdb/client";
 import { mapSettled } from "@/lib/tmdb/details";
 import { findByImdbId, findByTmdbId } from "@/lib/tmdb/externalIds";
+import { withLookupSlot } from "@/lib/tmdb/lookupSlots";
 import { searchMovies } from "@/lib/tmdb/search";
 import { rememberTitleNames, type TitleName } from "@/lib/titleNames";
 import type { ImportCandidate, MediaType, Unauthenticated } from "@/lib/types";
@@ -51,7 +52,12 @@ async function matchLetterboxd(name: string, year?: number): Promise<Lookup> {
   return second.status === "none" ? { status: "notFound" } : second;
 }
 
-/** One TMDB lookup per distinct IMDb id, TMDB id or name+year, IMPORT_CONCURRENCY at a time; a throw is "failed", not "not found". */
+/**
+ * One TMDB lookup per distinct IMDb id, TMDB id or name+year, IMPORT_CONCURRENCY at a time; a throw is "failed",
+ * not "not found". Each lookup runs in a lookup slot: the page sends the next batch as soon as it has this one's
+ * answer, while this one's title names are still being fetched (rememberTitleNames below, after the response),
+ * and the two together must stay IMPORT_CONCURRENCY requests in flight.
+ */
 async function lookUp(rows: ImportRow[]): Promise<Lookup[]> {
   const unique = new Map<string, ImportRow>();
   for (const row of rows) if (!unique.has(lookupKey(row))) unique.set(lookupKey(row), row);
@@ -59,9 +65,11 @@ async function lookUp(rows: ImportRow[]): Promise<Lookup[]> {
     Array.from(unique.values()),
     async (row) => {
       try {
-        if ("imdbId" in row) return { find: await findByImdbId(row.imdbId) };
-        if ("tmdbId" in row) return { match: await matchTmdbId(row.mediaType, row.tmdbId) };
-        return { match: await matchLetterboxd(row.name, row.year) };
+        return await withLookupSlot<Fetched>(async () => {
+          if ("imdbId" in row) return { find: await findByImdbId(row.imdbId) };
+          if ("tmdbId" in row) return { match: await matchTmdbId(row.mediaType, row.tmdbId) };
+          return { match: await matchLetterboxd(row.name, row.year) };
+        });
       } catch (error) {
         return { error };
       }
@@ -109,7 +117,8 @@ export async function importRows(input: {
   const now = new Date();
   const matched: MatchedRow[] = [];
   // The batch's lookups were made in English, so TMDB's English title is already here: only the other
-  // language is fetched, after the response, at most once per matched title (100 a batch).
+  // language is fetched, after the response, at most once per matched title (100 a batch), in the lookup
+  // slots the next batch's lookups use too.
   const english: TitleName[] = [];
   lookups.forEach((lookup, i) => {
     if (lookup.status !== "matched") return;

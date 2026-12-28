@@ -7,6 +7,7 @@ import db from "@/lib/db";
 import { IMPORT_CONCURRENCY } from "@/lib/libraryImport";
 import { TmdbError, tmdbFetch } from "@/lib/tmdb/client";
 import { mapSettled } from "@/lib/tmdb/details";
+import { withLookupSlot } from "@/lib/tmdb/lookupSlots";
 
 /**
  * TMDB's title of a movie or series per language (table TitleName). A library row stores one title, in the
@@ -86,7 +87,8 @@ export async function storeTitleNames(keys: TitleKey[], known: TitleName[] = [])
     const fetched = await mapSettled(
       Array.from(wanted.values()),
       (name) =>
-        fetchTitle(name, name.locale).catch((error: unknown) => {
+        // In a lookup slot: an import batch's names are fetched while the next batch looks its rows up.
+        withLookupSlot(() => fetchTitle(name, name.locale)).catch((error: unknown) => {
           errors.push(error);
           return "";
         }),
