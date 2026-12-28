@@ -203,6 +203,7 @@ describe("responseHeaders", () => {
 
 describe("rewriteHls", () => {
   const via = (url: string, extra = "") => `/api/tuner/proxy?url=${encodeURIComponent(url)}${extra}`;
+  const ROOMY = 1e6; // a limit none of the small manifests here comes near
 
   it("rewrites a master playlist's variants and renditions against the final URL", () => {
     const master = [
@@ -214,7 +215,7 @@ describe("rewriteHls", () => {
       "https://cdn.example/high/index.m3u8?token=a&b=c",
       "",
     ].join("\n");
-    expect(rewriteHls(master, "https://origin.example/live/master.m3u8").split("\n")).toEqual([
+    expect(rewriteHls(master, "https://origin.example/live/master.m3u8", ROOMY).split("\n")).toEqual([
       "#EXTM3U",
       `#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="English",URI="${via("https://origin.example/live/audio/en.m3u8")}"`,
       '#EXT-X-STREAM-INF:BANDWIDTH=800000,AUDIO="aud"',
@@ -240,7 +241,7 @@ describe("rewriteHls", () => {
       "../other/seg-2.ts",
       "#EXT-X-ENDLIST",
     ].join("\n");
-    expect(rewriteHls(media, "http://origin.example/live/low/index.m3u8", extra).split("\n")).toEqual([
+    expect(rewriteHls(media, "http://origin.example/live/low/index.m3u8", ROOMY, extra).split("\n")).toEqual([
       "#EXTM3U",
       "#EXT-X-TARGETDURATION:6",
       `#EXT-X-KEY:METHOD=AES-128,URI="${via("http://origin.example/keys/1.key", extra)}",IV=0x1`,
@@ -251,6 +252,58 @@ describe("rewriteHls", () => {
       via("http://origin.example/live/other/seg-2.ts", extra),
       "#EXT-X-ENDLIST",
     ]);
+  });
+
+  // The rewrite multiplies: every URI comes back as a relay URL carrying the visitor's own header params.
+  describe("the limit on what it writes", () => {
+    const BASE = "http://origin.example/live/index.m3u8";
+    const tooLarge = { name: "RangeError", code: "TUNER_MANIFEST_TOO_LARGE", message: "rewritten manifest too large" };
+    const outcome = (text: string, limit: number, extra = "") => {
+      try {
+        return Buffer.byteLength(rewriteHls(text, BASE, limit, extra));
+      } catch (error) {
+        const { name, code, message } = error as Error & { code?: string };
+        return { name, code, message };
+      }
+    };
+
+    it("counts the answer in bytes, never under: the text, plus every URI it writes", () => {
+      const text = ["#EXTM3U", "#EXTINF:6,Ünïcödé – 名前", "seg-1.ts", '#EXT-X-MAP:URI="init.mp4"', ""].join("\n");
+      const extra = "&ua=Player";
+      const counted =
+        Buffer.byteLength(text) + via("http://origin.example/live/seg-1.ts", extra).length + via("http://origin.example/live/init.mp4", extra).length;
+      const written = outcome(text, counted, extra);
+      expect(written).toBeLessThanOrEqual(counted);
+      expect(written).toBeGreaterThan(counted - "seg-1.ts".length - "init.mp4".length - 1); // only the replaced URIs are counted twice
+      expect(outcome(text, counted - 1, extra)).toEqual(tooLarge);
+    });
+
+    // How many URIs it had written when it stopped: each one is encoded once.
+    const urisWritten = (text: string, limit: number, extra = "") => {
+      const encode = vi.spyOn(globalThis, "encodeURIComponent");
+      try {
+        expect(outcome(text, limit, extra)).toEqual(tooLarge);
+        return encode.mock.calls.length;
+      } finally {
+        encode.mockRestore();
+      }
+    };
+
+    it("gives up on a manifest of short lines under a long header param, long before it has written it all", () => {
+      const text = "#EXT-X-VERSION:3\n" + "a\n".repeat(200_000); // 400 KB that would come to 200 MiB
+      const extra = extraQuery(new URLSearchParams({ ua: "u".repeat(1000) }));
+      expect(urisWritten(text, 1024 * 1024, extra)).toBeLessThan(1_000); // of two hundred thousand
+    });
+
+    it("gives up inside one line that holds thousands of URI attributes, not once the line is built", () => {
+      const text = `#EXT-X-MEDIA:${'URI="a",'.repeat(50_000)}`; // one line, 400 KB
+      expect(urisWritten(text, 1024 * 1024)).toBeLessThan(15_000); // of fifty thousand
+      expect(outcome(text, 64 * 1024 * 1024)).toBeGreaterThan(1024 * 1024); // and it is the limit that stopped it
+    });
+
+    it("refuses a text that is already over the limit, with nothing to rewrite in it", () => {
+      expect(outcome("#EXTM3U\n#EXT-X-ENDLIST\n", 10)).toEqual(tooLarge);
+    });
   });
 });
 

@@ -15,7 +15,7 @@ vi.mock("@/lib/tunerFetch", () => ({ pinnedFetch: upstream }));
 
 import { GET as proxy, HEAD as head, maxDuration } from "@/app/api/tuner/proxy/route";
 import { GET as session } from "@/app/api/tuner/session/route";
-import { TUNER_LIMITS, resetTunerLimits, tunerInFlight } from "@/lib/tunerLimits";
+import { TUNER_LIMITS, resetTunerLimits, spendTunerBytes, tunerInFlight } from "@/lib/tunerLimits";
 import { MAX_REDIRECTS } from "@/lib/tunerProxy";
 
 const SECURITY = {
@@ -334,6 +334,33 @@ describe("GET /api/tuner/proxy", () => {
       expect(res.headers.get("content-length")).toBe(String(list.length));
       expect(await res.text()).toBe(list); // not rewritten
       expect(tunerInFlight("user1")).toBe(0);
+    });
+
+    // What the reviewers ran: 2 MiB of one-character lines under a 300-character `ua` came to 359 MiB.
+    it("is 502 for a manifest whose rewrite would pass the limit, charging nothing and logging no URL", async () => {
+      const hostile = "#EXT-X-VERSION:3\n" + "a\n".repeat(1_000_000);
+      expect(Buffer.byteLength(hostile)).toBeLessThan(TUNER_LIMITS.manifestBytes);
+      upstream.mockResolvedValueOnce(new Response(hostile, { headers: { "content-type": "application/vnd.apple.mpegurl" } }));
+      const res = await proxy(req("https://93.184.216.34/get.php?username=u&password=p", {}, `&ua=${"u".repeat(300)}`));
+      expect(res.status).toBe(502);
+      expect(await res.text()).toBe('{"error":"upstream"}');
+      expect(Object.fromEntries(res.headers)).toMatchObject(SECURITY);
+      expect(console.warn).toHaveBeenCalledWith("/api/tuner/proxy failed", { name: "RangeError", code: "TUNER_MANIFEST_TOO_LARGE" });
+      expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toMatch(/password|93\.184/);
+      expect(tunerInFlight("user1")).toBe(0);
+      // Nothing was taken from the byte budget: all of the burst is still there to spend.
+      expect(spendTunerBytes("user1", TUNER_LIMITS.byteBurst - 1)).toBe(true);
+    });
+
+    it("still rewrites a manifest that stays under the limit, however long its header params", async () => {
+      shrink({ rewrittenBytes: 4_000 });
+      const hls = { headers: { "content-type": "application/vnd.apple.mpegurl" } };
+      const manifest = "#EXTM3U\n#EXT-X-VERSION:3\nseg-1.ts\nseg-2.ts\n";
+      upstream.mockImplementation(async () => new Response(manifest, hls));
+      const fits = await proxy(req("https://93.184.216.34/index.m3u8", {}, `&ua=${"u".repeat(1_000)}`));
+      expect(fits.status).toBe(200);
+      expect((await fits.text()).split("\n")).toHaveLength(5);
+      expect((await proxy(req("https://93.184.216.34/index.m3u8", {}, `&ua=${"u".repeat(2_000)}`))).status).toBe(502);
     });
 
     describe("requests in flight", () => {

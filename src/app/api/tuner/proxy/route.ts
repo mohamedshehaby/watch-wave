@@ -43,6 +43,7 @@ const NO_BODY = [204, 205, 304];
  * 9. the fetch, pinned to the addresses the guard checked (502 `upstream` on failure, never the upstream
  *    error text). An upstream that does not connect within `TUNER_LIMITS.connectMs`, or sends nothing for
  *    `idleMs`, is such a failure on any redirect hop; once the headers are out, a stall cuts the stream.
+ *    So is an HLS manifest whose rewrite would come to more than `TUNER_LIMITS.rewrittenBytes`.
  * The body is counted against the user's byte budget and cut past `TUNER_LIMITS.responseBytes`.
  *
  * The slot is given back on every way out: by the `finally` for an answer whose body is not the upstream's
@@ -102,8 +103,14 @@ export async function GET(request: Request): Promise<Response> {
       if ("text" in read) {
         headers.delete("content-length");
         headers.delete("content-range");
-        const text = read.text.includes("#EXT-X-") ? rewriteHls(read.text, url.href, extraQuery(params)) : read.text;
+        // Throws past the limit, which is the 502 below: the answer is never built, sent or charged.
+        const text = read.text.includes("#EXT-X-") ? rewriteHls(read.text, url.href, TUNER_LIMITS.rewrittenBytes, extraQuery(params)) : read.text;
         spendTunerBytes(userId, Buffer.byteLength(text));
+        // ponytail: this answer stays in memory until the client has taken it, while its slot goes back as
+        // soon as this handler returns (the `finally`). A client that reads slowly can so leave up to its
+        // byte budget of them waiting here: 128 at `rewrittenBytes` each. Returned as a body that reports
+        // when it has been read, as `capStream` does for a relayed one, it would hold its slot until then
+        // and the most would be `inFlight` of them.
         return new Response(text, { status: response.status, headers });
       }
       body = read.rest; // too large to be an HLS manifest: relayed as any other body

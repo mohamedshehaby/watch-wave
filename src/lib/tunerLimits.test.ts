@@ -5,6 +5,7 @@ const { mockLease } = vi.hoisted(() => ({ mockLease: vi.fn() }));
 vi.mock("@/lib/authTokens", () => ({ allowTunerLease: mockLease }));
 
 import { TUNER_LIMITS, allowTunerRequest, capStream, readUpTo, resetTunerLimits, spendTunerBytes, takeTunerSlot, tunerInFlight } from "./tunerLimits";
+import { extraQuery, rewriteHls } from "./tunerProxy";
 
 const T0 = 1_700_000_000_000;
 const bytes = (...sizes: number[]) =>
@@ -25,8 +26,28 @@ describe("TUNER_LIMITS", () => {
   it("sustains two HLS streams with separate audio at 2 s segments, and the lease outruns one instance", () => {
     expect(TUNER_LIMITS.perSecond).toBeGreaterThanOrEqual(2 * 2);
     expect(TUNER_LIMITS.burst % TUNER_LIMITS.lease).toBe(0);
-    expect(TUNER_LIMITS.manifestBytes).toBeLessThan(TUNER_LIMITS.responseBytes);
+    expect(TUNER_LIMITS.manifestBytes).toBeLessThan(TUNER_LIMITS.rewrittenBytes);
+    expect(TUNER_LIMITS.rewrittenBytes).toBeLessThan(TUNER_LIMITS.responseBytes);
     expect(TUNER_LIMITS.responseBytes).toBeLessThan(TUNER_LIMITS.byteBurst);
+  });
+
+  // The honest manifest that grows the most when rewritten: short relative segment names under a long
+  // playlist URL, from a playlist that names a browser's User-Agent, a Referer and an Origin.
+  it("lets a day of 6 s segments through the rewrite, whose answer is several times the manifest", () => {
+    const base = `https://cdn.example/${"p".repeat(360)}/index.m3u8?token=${"t".repeat(20)}`; // about 400 characters
+    const extra = extraQuery(
+      new URLSearchParams({
+        ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        ref: "https://player.example/watch/a-rather-long-title-of-a-film",
+        origin: "https://player.example",
+      }),
+    );
+    const segments = Array.from({ length: (24 * 3600) / 6 }, (_, i) => `#EXTINF:6.000,\nseg-${i}.ts`);
+    const day = ["#EXTM3U", "#EXT-X-TARGETDURATION:6", ...segments, "#EXT-X-ENDLIST", ""].join("\n");
+    expect(Buffer.byteLength(day)).toBeLessThan(TUNER_LIMITS.manifestBytes);
+    const written = Buffer.byteLength(rewriteHls(day, base, TUNER_LIMITS.rewrittenBytes, extra));
+    expect(written).toBeGreaterThan(TUNER_LIMITS.manifestBytes * 4);
+    expect(written).toBeLessThan(TUNER_LIMITS.rewrittenBytes);
   });
 
   it("leaves room in flight for two streams with separate audio, their playlists and a little more", () => {

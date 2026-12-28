@@ -179,9 +179,24 @@ export const isHlsManifest = (contentType: string, url: URL): boolean =>
  * Ported from Tuner's proxy: every URI of an HLS manifest (segment and playlist lines, and `URI="..."`
  * attributes of keys, maps and renditions) goes back through the relay, resolved against the final
  * upstream URL so relative paths keep working.
+ *
+ * The answer is larger than the manifest, by as much as the manifest's author likes: each URI comes back
+ * as a relay URL holding the upstream URL percent-encoded and `extra`, the visitor's own header params, so
+ * a line of one character can come back as thousands. So the rewrite counts what it writes, as it writes
+ * it (one line can hold any number of `URI="..."` attributes), and throws once the answer would be more
+ * than `limit` bytes. The count is the text plus every URI written, so it is never under the answer.
  */
-export function rewriteHls(text: string, baseUrl: string, extra = ""): string {
-  const proxied = (uri: string) => `${PROXY_PATH}?url=${encodeURIComponent(new URL(uri, baseUrl).href)}${extra}`;
+export function rewriteHls(text: string, baseUrl: string, limit: number, extra = ""): string {
+  // A name and a code for the log, and nothing of the manifest or its URL.
+  const tooLarge = () => Object.assign(new RangeError("rewritten manifest too large"), { code: "TUNER_MANIFEST_TOO_LARGE" });
+  let bytes = Buffer.byteLength(text);
+  if (bytes > limit) throw tooLarge();
+  const proxied = (uri: string) => {
+    const via = `${PROXY_PATH}?url=${encodeURIComponent(new URL(uri, baseUrl).href)}${extra}`;
+    bytes += Buffer.byteLength(via);
+    if (bytes > limit) throw tooLarge();
+    return via;
+  };
   return text
     .split("\n")
     .map((line) => {
