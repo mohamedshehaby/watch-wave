@@ -2,8 +2,13 @@
 import http from "node:http";
 import net, { type AddressInfo } from "node:net";
 import { deflateSync, gzipSync } from "node:zlib";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { pinnedFetch } from "./tunerFetch";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+// `capStream` is from the limits module, whose lease is bought in the database: not in these tests.
+vi.mock("@/lib/authTokens", () => ({ allowTunerLease: vi.fn() }));
+
+import { pinnedFetch, type PinnedInit } from "./tunerFetch";
+import { capStream } from "./tunerLimits";
 
 // A real server on loopback, reached under a name that does not exist: only the pin can get there.
 let server: http.Server;
@@ -163,5 +168,41 @@ describe("pinnedFetch timeouts", () => {
     const res = await pinnedFetch(new URL(`${base}/flood`), { ...init, idleMs: 60 }, ["127.0.0.1"]);
     await expect.poll(connections, { timeout: 5_000 }).toBe(0);
     await expect(res.text()).rejects.toThrow();
+  });
+});
+
+// The relay's slot comes back when `capStream` reports that the upstream body is over. Its own tests feed
+// it hand-made streams; these feed it what the relay does: the transport's bodies, a socket and a decoder.
+describe("a pinnedFetch body under capStream", () => {
+  const relayed = async (path: string, extra: Partial<PinnedInit> = {}) => {
+    const onEnd = vi.fn();
+    const res = await pinnedFetch(new URL(`${base}${path}`), { ...init, ...extra }, ["127.0.0.1"]);
+    return { onEnd, body: capStream(res.body!, "nobody", 1e9, onEnd) };
+  };
+  const once = (onEnd: () => void) => vi.waitFor(() => expect(onEnd).toHaveBeenCalledTimes(1), { timeout: 4_000 });
+
+  it("reports the end of a body read to its end, plain or decoded", async () => {
+    for (const path of ["/seg.ts", "/gzip"]) {
+      const { onEnd, body } = await relayed(path);
+      await new Response(body).arrayBuffer();
+      await once(onEnd);
+    }
+  });
+
+  it("reports the end of a body nobody reads, once the idle timer has ended it", async () => {
+    for (const path of ["/flood", "/stall"]) {
+      const { onEnd } = await relayed(path, { idleMs: 150 });
+      expect(onEnd).not.toHaveBeenCalled();
+      await once(onEnd);
+    }
+  });
+
+  it("reports the end of a body whose client went away while nothing was reading it", async () => {
+    const gone = new AbortController();
+    const { onEnd } = await relayed("/endless", { signal: gone.signal });
+    await new Promise((done) => setTimeout(done, 50)); // the stream has taken its one chunk ahead and waits
+    expect(onEnd).not.toHaveBeenCalled();
+    gone.abort();
+    await once(onEnd);
   });
 });
