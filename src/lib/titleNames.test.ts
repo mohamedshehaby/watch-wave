@@ -55,8 +55,20 @@ describe("saveTitleNames", () => {
     ]);
     expect(written()).toEqual({
       text: upsert(2),
-      values: ["movie", 550, "en", "Fight Club", "movie", 550, "ar", "نادي القتال"],
+      values: ["movie", 550, "ar", "نادي القتال", "movie", 550, "en", "Fight Club"],
     });
+  });
+
+  it("writes in key order whatever order the names came in, so two writers lock the rows in one order", async () => {
+    await saveTitleNames([
+      { ...WIRE, locale: "en", title: "The Wire" },
+      { ...FIGHT, locale: "en", title: "Fight Club" },
+      { mediaType: "movie", tmdbId: 13, locale: "en", title: "Forrest Gump" },
+      { ...FIGHT, locale: "ar", title: "نادي القتال" },
+    ]);
+    expect(rows().map(([mediaType, tmdbId, locale]) => `${mediaType}:${tmdbId}:${locale}`)).toEqual([
+      "movie:13:en", "movie:550:ar", "movie:550:en", "tv:1438:en",
+    ]);
   });
 
   it("keeps the last name per title and language, trimmed and cut at 300 characters", async () => {
@@ -97,10 +109,10 @@ describe("storeTitleNames", () => {
       ["/tv/1438", { language: "ar-SA" }],
     ]);
     expect(rows()).toEqual([
-      ["movie", 550, "en", "Fight Club"],
       ["movie", 550, "ar", "نادي القتال"],
-      ["tv", 1438, "en", "The Wire"],
+      ["movie", 550, "en", "Fight Club"],
       ["tv", 1438, "ar", "ذا واير"],
+      ["tv", 1438, "en", "The Wire"],
     ]);
   });
 
@@ -109,8 +121,8 @@ describe("storeTitleNames", () => {
     await storeTitleNames([FIGHT], [{ ...FIGHT, locale: "en", title: "Fight Club" }]);
     expect(m.tmdbFetch.mock.calls).toEqual([["/movie/550", { language: "ar-SA" }]]);
     expect(rows()).toEqual([
-      ["movie", 550, "en", "Fight Club"],
       ["movie", 550, "ar", "نادي القتال"],
+      ["movie", 550, "en", "Fight Club"],
     ]);
   });
 

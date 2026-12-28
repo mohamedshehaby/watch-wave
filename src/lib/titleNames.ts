@@ -19,6 +19,8 @@ export type TitleName = TitleKey & { locale: Locale; title: string };
 
 const TITLE_MAX = 300; // titleSchema's cut
 const idOf = (name: TitleKey & { locale?: Locale }) => `${name.mediaType}:${name.tmdbId}:${name.locale ?? ""}`;
+const byKey = (a: TitleName, b: TitleName) =>
+  a.mediaType.localeCompare(b.mediaType) || a.tmdbId - b.tmdbId || a.locale.localeCompare(b.locale);
 
 // Name and code only: a TmdbError's message is a URL, a database error's can quote the statement.
 const describe = (error: unknown) =>
@@ -28,7 +30,7 @@ const describe = (error: unknown) =>
       ? `${error.name}${"code" in error && typeof error.code === "string" ? ` ${error.code}` : ""}`
       : "unknown error";
 
-/** One statement for all of them. A name already stored with the same text is left alone (no write). */
+/** One statement for all of them. A name already stored with the same text is not rewritten. */
 export async function saveTitleNames(names: TitleName[]): Promise<void> {
   // The last name per key wins: ON CONFLICT DO UPDATE refuses to touch one row twice in a statement.
   const unique = new Map<string, TitleName>();
@@ -37,7 +39,11 @@ export async function saveTitleNames(names: TitleName[]): Promise<void> {
     if (title && (name.mediaType === "movie" || name.mediaType === "tv")) unique.set(idOf(name), { ...name, title });
   }
   if (!unique.size) return;
-  const values = Array.from(unique.values(), (n) => Prisma.sql`(${n.mediaType}, ${n.tmdbId}::int, ${n.locale}, ${n.title}, CURRENT_TIMESTAMP)`);
+  // Always in key order (the backfill script's order too): ON CONFLICT DO UPDATE locks every row it meets,
+  // changed or not, so two statements naming the same titles in different orders could deadlock.
+  const values = Array.from(unique.values())
+    .sort(byKey)
+    .map((n) => Prisma.sql`(${n.mediaType}, ${n.tmdbId}::int, ${n.locale}, ${n.title}, CURRENT_TIMESTAMP)`);
   await db.$executeRaw`
     INSERT INTO "TitleName" ("mediaType", "tmdbId", "locale", "title", "updatedAt")
     VALUES ${Prisma.join(values)}
@@ -47,8 +53,8 @@ export async function saveTitleNames(names: TitleName[]): Promise<void> {
 }
 
 /**
- * TMDB's title in one language. The same request the detail page of that language makes (`getMovieDetails`,
- * `getTvShowDetails`), so it is usually answered from that page's entry in the 24h data cache.
+ * TMDB's title in one language. The same request (URL and options) the detail page of that language makes
+ * (`getMovieDetails`, `getTvShowDetails`), so the two share one entry in the 24h data cache.
  */
 async function fetchTitle({ mediaType, tmdbId }: TitleKey, locale: Locale): Promise<string> {
   const movie = mediaType === "movie";
