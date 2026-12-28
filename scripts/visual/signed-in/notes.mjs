@@ -176,6 +176,9 @@ export default async function notes({ page, base, test }) {
       await page.waitForTimeout(500);
       page.off('request', count);
       if (sent) throw new Error('Enter right after the refusal sent a save');
+      // The message is the announcement. A toast would still be up by now (it stays 4 s), and it is an alert
+      // that says "Try again" where the choice is "Save mine anyway".
+      if (await page.getByText('Could not save. Try again.').count()) throw new Error('the refusal also fired the "Could not save" toast');
       // The choice is one Tab away, and works from the keyboard.
       await page.keyboard.press('Tab');
       await focused('Save mine anyway');
@@ -185,7 +188,7 @@ export default async function notes({ page, base, test }) {
       if (!(await hasNote())) throw new Error('no note after a reload');
       const stored = await page.locator('section').filter({ has: button('Edit your note') }).locator('p').innerText();
       if (stored !== mine) throw new Error(`stored as ${JSON.stringify(stored)}`);
-      return 'refused with the text kept, the other tab\'s note shown and the focus on the message; Enter sent nothing; Tab, Enter saved with the version received; reloaded as mine';
+      return 'refused with the text kept, the other tab\'s note shown, the focus on the message and no toast; Enter sent nothing; Tab, Enter saved with the version received; reloaded as mine';
     });
 
     await test('notes: saves that follow each other in one tab are never refused (edit, edit, delete, add, edit)', async () => {
