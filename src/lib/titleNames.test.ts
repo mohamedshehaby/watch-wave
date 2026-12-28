@@ -206,6 +206,15 @@ describe("rememberShownTitles (a library grid)", () => {
     ]);
   });
 
+  it("a page in title order stores nothing: these names are the keys that order sorts by", () => {
+    // Storing them would move exactly the rows just shown (an Arabic name sorts after every Latin snapshot),
+    // so the next page, read at the same offset, would start that many rows late.
+    rememberShownTitles([{ mediaType: "movie", id: 550, title: "نادي القتال" }], "ar", true);
+    expect(m.after).not.toHaveBeenCalled();
+    rememberShownTitles([{ mediaType: "movie", id: 550, title: "نادي القتال" }], "ar", false);
+    expect(m.after).toHaveBeenCalledTimes(1);
+  });
+
   it("an unknown locale is English, and an empty grid schedules nothing", async () => {
     rememberShownTitles([], "ar");
     expect(m.after).not.toHaveBeenCalled();

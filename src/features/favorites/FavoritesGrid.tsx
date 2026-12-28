@@ -18,6 +18,8 @@ async function FavoritesGrid({
   }
 
   const items = await getDetailsSettled(favorites, "favorite");
+  // In every order, title order included: /favorites has no pages, so storing the names it shows cannot make a
+  // next page skip rows (what `titleOrder` prevents in the paginated grids).
   rememberShownTitles(items.map(({ media }) => media), await getLocale());
 
   if (items.length === 0) {

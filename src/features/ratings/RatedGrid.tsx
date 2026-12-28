@@ -6,7 +6,14 @@ import { getDetailsSettled } from "@/lib/tmdb/details";
 import { rememberShownTitles } from "@/lib/titleNames";
 import RatingBadge from "./RatingBadge";
 
-export default async function RatedGrid({ rows }: { rows: Rating[] }) {
+export default async function RatedGrid({
+  rows,
+  titleOrder = false,
+}: {
+  rows: Rating[];
+  /** The page is in title order (`sort=title`): the titles shown are then not stored, see rememberShownTitles. */
+  titleOrder?: boolean;
+}) {
   const t = await getTranslations("details.rated");
   const EMPTY = <p className="text-ink/60">{t("empty")}</p>;
   if (rows.length === 0) return EMPTY;
@@ -15,7 +22,7 @@ export default async function RatedGrid({ rows }: { rows: Rating[] }) {
     media,
     value: row.value,
   }));
-  rememberShownTitles(items.map(({ media }) => media), await getLocale());
+  rememberShownTitles(items.map(({ media }) => media), await getLocale(), titleOrder);
 
   if (items.length === 0) return EMPTY;
 

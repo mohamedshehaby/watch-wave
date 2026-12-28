@@ -34,11 +34,20 @@ vi.mock("@/features/library/LibraryToolbar", () => ({
   default: (p: Record<string, unknown>) => <div data-testid="toolbar">{JSON.stringify(p)}</div>,
 }));
 vi.mock("@/features/ratings/RatedGrid", () => ({
-  default: ({ rows }: { rows: unknown[] }) => <div data-testid="rated-grid">{rows.length}</div>,
+  default: ({ rows, titleOrder }: { rows: unknown[]; titleOrder?: boolean }) => (
+    <div data-testid="rated-grid" data-title-order={String(titleOrder ?? false)}>
+      {rows.length}
+    </div>
+  ),
 }));
 vi.mock("@/features/library/WatchStatusGrid", () => ({
-  default: ({ items, prefs }: { items: { tmdbId?: number }[]; prefs?: unknown }) => (
-    <div data-testid="grid" data-prefs={JSON.stringify(prefs ?? null)} data-ids={items.map((i) => i.tmdbId).join(",")}>
+  default: ({ items, prefs, titleOrder }: { items: { tmdbId?: number }[]; prefs?: unknown; titleOrder?: boolean }) => (
+    <div
+      data-testid="grid"
+      data-prefs={JSON.stringify(prefs ?? null)}
+      data-ids={items.map((i) => i.tmdbId).join(",")}
+      data-title-order={String(titleOrder ?? false)}
+    >
       {items.length}
     </div>
   ),
@@ -183,6 +192,36 @@ describe("WatchlistView", () => {
     vi.mocked(getLocale).mockResolvedValueOnce("ar");
     await WatchlistView({ tab: "watchlist", page: 1, services: "mine", find });
     expect(getWatchlistHead).toHaveBeenCalledWith(200, find, "ar");
+  });
+
+  it.each([
+    ["title order", { sort: "title" }, "true"],
+    ["a search in title order", { q: "a", sort: "title" }, "true"],
+    ["a search", { q: "a" }, "false"],
+    ["oldest first", { sort: "oldest" }, "false"],
+    ["no filter", {}, "false"],
+  ] as const)("tells every grid when its page is in title order (%s)", async (_, find, expected) => {
+    // A grid in title order must not store the names it shows (rememberShownTitles): paging would skip rows.
+    const titleOrder = (testId: string) => screen.getByTestId(testId).dataset.titleOrder;
+    setup({ items: [row], total: 1, pageSize: 20 }, { watchlist: 1, watched: 1 });
+    const watched = render(await WatchlistView({ tab: "watched", page: 1, find }));
+    expect(titleOrder("grid")).toBe(expected);
+    watched.unmount();
+
+    getRatingsPage.mockResolvedValue({ items: [row], total: 1, pageSize: 20 });
+    const rated = render(await WatchlistView({ tab: "rated", page: 1, find }));
+    expect(titleOrder("rated-grid")).toBe(expected);
+    rated.unmount();
+
+    // "On my services" pages the scanned head, which is read in the same order.
+    getCurrentUser.mockResolvedValue({ id: "u1", watchRegion: "GB", watchProviderIds: [8] });
+    getWatchlistHead.mockResolvedValue([row]);
+    getWhereToWatch.mockResolvedValue({
+      providers: { link: null, flatrate: [], rent: [], buy: [] },
+      yours: [{ id: 8, name: "Netflix", logoPath: null, priority: 1 }],
+    });
+    render(await WatchlistView({ tab: "watchlist", page: 1, services: "mine", find }));
+    expect(titleOrder("grid")).toBe(expected);
   });
 
   describe("On my services", () => {

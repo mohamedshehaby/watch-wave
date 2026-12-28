@@ -19,8 +19,8 @@ vi.mock("@/features/library/LibraryToolbar", () => ({
   default: (p: Record<string, unknown>) => <div data-testid="toolbar">{JSON.stringify(p)}</div>,
 }));
 vi.mock("@/features/lists/ListItemsGrid", () => ({
-  default: ({ items, listId }: { items: unknown[]; listId: string }) => (
-    <div data-testid="grid">{`${listId}:${items.length}`}</div>
+  default: ({ items, listId, titleOrder }: { items: unknown[]; listId: string; titleOrder?: boolean }) => (
+    <div data-testid="grid" data-title-order={String(titleOrder ?? false)}>{`${listId}:${items.length}`}</div>
   ),
 }));
 vi.mock("@/features/lists/ListHeaderActions", () => ({
@@ -83,6 +83,20 @@ describe("ListView", () => {
     getListPage.mockResolvedValue(page([row], 1));
     await ListView({ id: ID, page: 1, find: { sort: "title" } });
     expect(getListPage).toHaveBeenCalledWith(ID, 1, { sort: "title" }, "ar");
+  });
+
+  it.each([
+    ["title order", { sort: "title" }, "true"],
+    ["a search in title order", { q: "a", sort: "title" }, "true"],
+    ["a search", { q: "a" }, "false"],
+    ["oldest first", { sort: "oldest" }, "false"],
+    ["no filter", {}, "false"],
+  ] as const)("tells the grid when its page is in title order (%s)", async (_, find, expected) => {
+    // A grid in title order must not store the names it shows (rememberShownTitles): paging would skip rows.
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    getListPage.mockResolvedValue(page([row], 1));
+    render(await ListView({ id: ID, page: 1, find }));
+    expect(screen.getByTestId("grid").dataset.titleOrder).toBe(expected);
   });
 
   it("gives the share control the list's id, name and current share token", async () => {

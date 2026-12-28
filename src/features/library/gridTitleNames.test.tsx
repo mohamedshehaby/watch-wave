@@ -48,5 +48,18 @@ describe("a library grid remembers the titles it shows", () => {
       ["tv", 1438, "ذا واير"],
     ]);
     expect(locale).toBe("ar");
+    // Any order but the title's: the names are stored.
+    expect(m.remember.mock.calls[0][2] ?? false).toBe(false);
+  });
+
+  // FavoritesGrid is not here: /favorites has no pages, so nothing can be skipped.
+  it.each([
+    ["WatchStatusGrid", () => WatchStatusGrid({ items: rows as unknown as WatchStatus[], titleOrder: true })],
+    ["RatedGrid", () => RatedGrid({ rows: rows as unknown as Rating[], titleOrder: true })],
+    ["ListItemsGrid", () => ListItemsGrid({ listId: "l1", items: rows as unknown as CustomListItem[], titleOrder: true })],
+  ])("%s: says so when its page is in title order, where the names must not be stored", async (_, grid) => {
+    render(await grid());
+    expect(m.remember).toHaveBeenCalledTimes(1);
+    expect(m.remember.mock.calls[0][2]).toBe(true);
   });
 });

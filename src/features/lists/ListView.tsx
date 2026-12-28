@@ -42,7 +42,8 @@ async function ListView({ id, page, find = {} }: { id: string; page: number; fin
       ) : (
         <>
           <LibraryToolbar target={target} find={find} matches={total} />
-          {total > 0 && <ListItemsGrid listId={list.id} items={items} />}
+          {/* In title order the grid must not store the names it shows: they are that order's keys. */}
+          {total > 0 && <ListItemsGrid listId={list.id} items={items} titleOrder={find.sort === "title"} />}
           {pages > 1 && <Pagination total={pages} />}
         </>
       )}

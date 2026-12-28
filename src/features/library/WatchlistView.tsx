@@ -49,6 +49,8 @@ async function WatchlistView({
   // The Watchlist tab only; Watched and Rated are unchanged.
   const prefs = tab === "watchlist" ? withServices(prefsOf(user)) : null;
   const filtered = isFiltered(find);
+  // A page in title order must not store the names it shows: they are that order's keys (rememberShownTitles).
+  const titleOrder = find.sort === "title";
   // `services` survives only where it does something.
   const target = { page: "watchlist", tab, services: prefs ? services : undefined } as const;
   const toggle = (on: boolean) =>
@@ -104,7 +106,7 @@ async function WatchlistView({
           </p>
         ) : (
           <>
-            <WatchStatusGrid items={items} ratingMap={ratingMap} prefs={prefs} />
+            <WatchStatusGrid items={items} ratingMap={ratingMap} prefs={prefs} titleOrder={titleOrder} />
             {pages > 1 && <Pagination total={pages} />}
           </>
         )}
@@ -126,7 +128,7 @@ async function WatchlistView({
       <Shell heading={heading}>
         <WatchlistTabBar tab={tab} counts={{ ...counts, rated }} />
         {rated > 0 && <LibraryToolbar target={target} find={find} matches={total} />}
-        {(total > 0 || rated === 0) && <RatedGrid rows={items} />}
+        {(total > 0 || rated === 0) && <RatedGrid rows={items} titleOrder={titleOrder} />}
         {pages > 1 && <Pagination total={pages} />}
       </Shell>
     );
@@ -153,7 +155,7 @@ async function WatchlistView({
         <p className="py-16 text-center text-ink/60">{emptyText}</p>
       ) : (
         <>
-          <WatchStatusGrid items={items} ratingMap={ratingMap} prefs={prefs} />
+          <WatchStatusGrid items={items} ratingMap={ratingMap} prefs={prefs} titleOrder={titleOrder} />
           {pages > 1 && <Pagination total={pages} />}
         </>
       )}

@@ -7,9 +7,18 @@ import { getDetailsSettled } from "@/lib/tmdb/details";
 import { rememberShownTitles } from "@/lib/titleNames";
 import type { MediaType } from "@/lib/types";
 
-async function ListItemsGrid({ listId, items: rows }: { listId: string; items: CustomListItem[] }) {
+async function ListItemsGrid({
+  listId,
+  items: rows,
+  titleOrder = false,
+}: {
+  listId: string;
+  items: CustomListItem[];
+  /** The page is in title order (`sort=title`): the titles shown are then not stored, see rememberShownTitles. */
+  titleOrder?: boolean;
+}) {
   const items = await getDetailsSettled(rows, "list item");
-  rememberShownTitles(items.map(({ media }) => media), await getLocale());
+  rememberShownTitles(items.map(({ media }) => media), await getLocale(), titleOrder);
 
   if (items.length === 0) {
     const t = await getTranslations("lists.list");

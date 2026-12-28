@@ -105,8 +105,18 @@ export async function storeTitleNames(keys: TitleKey[], known: TitleName[] = [])
 /**
  * What a library grid calls with the details it just fetched: their titles are TMDB's in the page's language,
  * so browsing fills TitleName for existing rows with one statement and no extra TMDB request.
+ *
+ * `titleOrder`: the grid is one page of a list ordered by title (`sort=title`). Then nothing is stored: these
+ * names are the keys that order sorts by (rawRows in src/lib/queries/libraryRows.ts), so storing them would move
+ * exactly the rows just shown (an Arabic name sorts after every Latin snapshot), and the next page, read at the
+ * same offset, would start that many rows late: rows nobody was shown. Every other order fills the table.
  */
-export function rememberShownTitles(shown: { mediaType: string; id: number; title: string }[], locale: string): void {
+export function rememberShownTitles(
+  shown: { mediaType: string; id: number; title: string }[],
+  locale: string,
+  titleOrder = false,
+): void {
+  if (titleOrder) return;
   const safe = toLocale(locale);
   rememberTitleNames(
     [],
