@@ -118,3 +118,13 @@ export async function GET(request: Request): Promise<Response> {
     if (!relaying) release();
   }
 }
+
+/**
+ * The relay answers GET only. Without this, Next answers a HEAD by running GET and dropping its body unread
+ * and uncancelled, with no abort either: a real GET to the upstream, and a slot that comes back only when
+ * the idle timer ends the unread body, or never when the body was short enough to arrive whole (a body
+ * nobody reads does not report its end). Tuner's players never send one.
+ */
+export function HEAD(): Response {
+  return new Response(null, { status: 405, headers: { ...SECURITY_HEADERS, Allow: "GET" } });
+}

@@ -13,7 +13,7 @@ vi.mock("@/lib/auth/currentUserId", () => ({ currentAccount: mockAccount }));
 vi.mock("@/lib/authTokens", () => ({ allowTunerLease: mockLease }));
 vi.mock("@/lib/tunerFetch", () => ({ pinnedFetch: upstream }));
 
-import { GET as proxy, maxDuration } from "@/app/api/tuner/proxy/route";
+import { GET as proxy, HEAD as head, maxDuration } from "@/app/api/tuner/proxy/route";
 import { GET as session } from "@/app/api/tuner/session/route";
 import { TUNER_LIMITS, resetTunerLimits, tunerInFlight } from "@/lib/tunerLimits";
 import { MAX_REDIRECTS } from "@/lib/tunerProxy";
@@ -490,6 +490,34 @@ describe("GET /api/tuner/proxy", () => {
           expect(held()).toBe(0);
         });
       });
+    });
+  });
+
+  describe("HEAD", () => {
+    it("is 405: the relay answers GET only, without reading the account, taking a slot or fetching", () => {
+      const res = head();
+      expect(res.status).toBe(405);
+      expect(res.headers.get("allow")).toBe("GET");
+      expect(res.body).toBeNull();
+      expect(Object.fromEntries(res.headers)).toMatchObject(SECURITY);
+      expect(mockAccount).not.toHaveBeenCalled();
+      expect(upstream).not.toHaveBeenCalled();
+    });
+
+    // Why it is refused: Next answers a HEAD the route does not implement by running GET and dropping the
+    // body, which it neither reads nor cancels, and the request is not aborted either.
+    it("would otherwise keep a slot for good: a relayed body nobody reads, cancels or aborts never reports its end", async () => {
+      const whole = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(4));
+          controller.enqueue(new Uint8Array(4));
+          controller.close(); // the upstream has sent everything
+        },
+      });
+      upstream.mockResolvedValueOnce(new Response(whole, { headers: { "content-type": "video/mp2t" } }));
+      expect((await proxy(req("https://93.184.216.34/seg.ts"))).status).toBe(200);
+      await new Promise((done) => setTimeout(done, 20));
+      expect(tunerInFlight("user1")).toBe(1);
     });
   });
 });
