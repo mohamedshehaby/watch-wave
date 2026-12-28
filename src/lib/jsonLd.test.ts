@@ -207,6 +207,23 @@ describe("breadcrumbJsonLd", () => {
       { "@type": "ListItem", position: 2, name: "People", item: `${BASE}/ar/people` },
     ]);
   });
+
+  it("leaves out a crumb whose name is blank (an episode TMDB has no name for), so no item is nameless", () => {
+    const ld = breadcrumbJsonLd(
+      [
+        { name: "Game of Thrones", path: "/series/1399" },
+        { name: "Season 1", path: "/series/1399/season/1" },
+        { name: " ", path: "/series/1399/season/1/episode/1" },
+      ],
+      "ar",
+      BASE,
+    );
+    expect(ld.itemListElement).toEqual([
+      { "@type": "ListItem", position: 1, name: "Game of Thrones", item: `${BASE}/ar/series/1399` },
+      { "@type": "ListItem", position: 2, name: "Season 1", item: `${BASE}/ar/series/1399/season/1` },
+    ]);
+    expect(breadcrumbJsonLd([{ name: null as never, path: "/" }], "en", BASE).itemListElement).toEqual([]);
+  });
 });
 
 describe("the season and episode scripts", () => {

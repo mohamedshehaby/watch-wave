@@ -135,17 +135,22 @@ export function personJsonLd(person: Person, locale: Locale, base: string): Json
   });
 }
 
-/** A trail of real pages, first to last; `path` is a locale-free `paths.*` href. */
+/**
+ * A trail of real pages, first to last; `path` is a locale-free `paths.*` href. A crumb with a blank name
+ * (an episode TMDB has no name for) is left out: an item must have its name.
+ */
 export function breadcrumbJsonLd(trail: { name: string; path: string }[], locale: Locale, base: string): JsonLd {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: trail.map((crumb, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      name: crumb.name,
-      item: pageUrl(base, crumb.path, locale),
-    })),
+    itemListElement: trail
+      .filter((crumb) => crumb.name?.trim())
+      .map((crumb, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: crumb.name,
+        item: pageUrl(base, crumb.path, locale),
+      })),
   };
 }
 
