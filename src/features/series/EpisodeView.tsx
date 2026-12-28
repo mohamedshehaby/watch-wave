@@ -1,10 +1,10 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import React, { Suspense } from "react";
-import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { notFound } from "next/navigation";
 import { FaStar } from "react-icons/fa6";
 import Container from "@/components/Container";
+import HeroPicture from "@/components/HeroPicture";
 import Breadcrumbs from "@/features/common/Breadcrumbs";
 import CastRow from "@/features/people/CastRow";
 import ImageGallery from "@/features/common/ImageGallery";
@@ -96,6 +96,9 @@ async function EpisodeView({
   // The season is fetched anyway and carries the English fallback, so the episode's blank text costs no request.
   const episode = withSeasonText(details, seasonDetails);
   const src = stillUrl(episode.stillPath, "original");
+  // Phones get 1280px, more pixels than their screen is wide; an original can be 3840 wide and over 2 MB.
+  // Wider screens keep the original: the picture is up to 1264px wide there, 2528 real pixels at 2x.
+  const phoneSrc = stillUrl(episode.stillPath, "w1280");
   const [t, tSeason, locale] = await Promise.all([
     getTranslations("series.episode"),
     getTranslations("series.season"),
@@ -116,8 +119,8 @@ async function EpisodeView({
 
       <section className="flex flex-col gap-6">
         <div className="relative aspect-video w-full overflow-hidden rounded-[14px] bg-surface-secondary shadow-nextui-md">
-          {src ? (
-            <Image fill sizes="100vw" priority alt={episode.name} className="object-cover" src={src} />
+          {src && phoneSrc ? (
+            <HeroPicture narrow={phoneSrc} wide={src} alt={episode.name} className="object-cover" priority />
           ) : (
             <span className="flex h-full w-full items-center justify-center px-4 text-center text-xl font-semibold text-ink-a50">
               {episode.name}
