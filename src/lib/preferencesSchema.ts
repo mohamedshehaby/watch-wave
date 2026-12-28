@@ -16,4 +16,5 @@ export const preferencesSchema = z.object({
   movieGenreIds: genreIds,
   tvGenreIds: genreIds,
   hideSpoilers: z.boolean(),
+  emailNewEpisodes: z.boolean(),
 });

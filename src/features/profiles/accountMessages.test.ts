@@ -49,6 +49,14 @@ describe("account messages", () => {
     for (const t of [en, ar]) expect([t("client.preferences.language.en"), t("client.preferences.language.ar")]).toEqual(["English", "العربية"]);
   });
 
+  // The switch's explanation points at VerifyEmailBanner's button by its label.
+  it("names the resend button, as labelled, where the new-episode switch says to verify first", () => {
+    for (const t of [en, ar]) {
+      expect(t("client.preferences.emailNewEpisodes.unverified")).toContain(t("client.verify.resend"));
+    }
+    expect(en("client.preferences.emailNewEpisodes.label")).toBe("Email me when a new episode airs");
+  });
+
   it("names the security buttons unlike any other button on the page", () => {
     const security = ["client.security.change.submit", "client.security.set.submit", "client.security.everywhere.button"] as const;
     expect(security.map((key) => en(key))).toEqual(["Change password", "Set password", "Sign out everywhere"]);

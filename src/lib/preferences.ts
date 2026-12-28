@@ -16,6 +16,8 @@ export type Preferences = {
   movieGenreIds: number[];
   tvGenreIds: number[];
   hideSpoilers: boolean;
+  /** Opted in to the daily new-episode email (src/lib/newEpisodeEmails.ts); off unless the user turns it on. */
+  emailNewEpisodes: boolean;
 };
 
 /** What a user with no row has. */
@@ -25,6 +27,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   movieGenreIds: [],
   tvGenreIds: [],
   hideSpoilers: false,
+  emailNewEpisodes: false,
 };
 
 /** A stored row (plain strings in the database) as Preferences; anything unknown falls back to the default. */
@@ -34,6 +37,7 @@ export function toPreferences(row: {
   movieGenreIds: number[];
   tvGenreIds: number[];
   hideSpoilers: boolean;
+  emailNewEpisodes: boolean;
 } | null): Preferences {
   if (!row) return DEFAULT_PREFERENCES;
   return {
@@ -42,6 +46,7 @@ export function toPreferences(row: {
     movieGenreIds: row.movieGenreIds,
     tvGenreIds: row.tvGenreIds,
     hideSpoilers: row.hideSpoilers,
+    emailNewEpisodes: row.emailNewEpisodes,
   };
 }
 
@@ -55,3 +60,12 @@ export function startPath(startPage: StartPage): string {
 }
 
 export const preferencesQueryKey = (userId: string) => ["preferences", userId] as const;
+
+/**
+ * Whether this account's address may be emailed, which the new-episode switch needs to turn on. An account
+ * with a password must have confirmed its address; one without signs in through a provider, which vouches
+ * for it. The account page shows VerifyEmailBanner exactly when this is false, and `CONFIRMED_EMAIL` in
+ * src/lib/newEpisodeEmails.ts is the same rule as a database filter: keep the two equal.
+ */
+export const emailConfirmed = (user: { emailVerified: Date | null; hasPassword: boolean }): boolean =>
+  user.emailVerified !== null || !user.hasPassword;

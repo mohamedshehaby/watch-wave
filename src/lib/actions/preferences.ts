@@ -13,7 +13,9 @@ import type { Unauthenticated } from "@/lib/types/library";
 
 // The signed-in user's UserPreferences row; every query is scoped by the session's user id.
 
-const select = { language: true, startPage: true, movieGenreIds: true, tvGenreIds: true, hideSpoilers: true } as const;
+const select = {
+  language: true, startPage: true, movieGenreIds: true, tvGenreIds: true, hideSpoilers: true, emailNewEpisodes: true,
+} as const;
 
 /** The user's preferences; the defaults signed out or with no row. */
 export async function getPreferences(): Promise<Preferences> {

@@ -28,12 +28,18 @@ const tvGenres = [{ id: 35, name: "Comedy" }];
 const assign = vi.fn();
 let client: QueryClient;
 
-function renderForm(initial: Preferences = DEFAULT_PREFERENCES, welcome = false) {
+function renderForm(initial: Preferences = DEFAULT_PREFERENCES, welcome = false, emailVerified = true) {
   client = new QueryClient();
   vi.spyOn(client, "invalidateQueries");
   render(
     <QueryClientProvider client={client}>
-      <PreferencesForm initial={initial} movieGenres={movieGenres} tvGenres={tvGenres} welcome={welcome} />
+      <PreferencesForm
+        emailVerified={emailVerified}
+        initial={initial}
+        movieGenres={movieGenres}
+        tvGenres={tvGenres}
+        welcome={welcome}
+      />
     </QueryClientProvider>,
   );
   return userEvent.setup();
@@ -47,12 +53,15 @@ beforeEach(() => {
 
 describe("PreferencesForm on /profiles", () => {
   it("shows the saved values", () => {
-    renderForm({ language: "ar", startPage: "upcoming", movieGenreIds: [28], tvGenreIds: [], hideSpoilers: true });
+    renderForm({
+      language: "ar", startPage: "upcoming", movieGenreIds: [28], tvGenreIds: [], hideSpoilers: true, emailNewEpisodes: true,
+    });
     expect(screen.getByLabelText("Language after sign-in")).toHaveValue("ar");
     expect(screen.getByLabelText("Start page")).toHaveValue("upcoming");
     expect(within(screen.getByTestId("genres-movie")).getByLabelText("Action")).toBeChecked();
     expect(within(screen.getByTestId("genres-movie")).getByLabelText("Drama")).not.toBeChecked();
     expect(screen.getByRole("switch", { name: "Hide spoilers" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Email me when a new episode airs" })).toBeChecked();
     expect(screen.queryByRole("button", { name: "Skip for now" })).toBeNull();
   });
 
@@ -63,10 +72,11 @@ describe("PreferencesForm on /profiles", () => {
     await user.click(screen.getByLabelText("Drama"));
     await user.click(screen.getByLabelText("Comedy"));
     await user.click(screen.getByRole("switch", { name: "Hide spoilers" }));
+    await user.click(screen.getByRole("switch", { name: "Email me when a new episode airs" }));
     await user.click(screen.getByRole("button", { name: "Save preferences" }));
     await waitFor(() => expect(m.success).toHaveBeenCalledWith("Saved your preferences."));
     expect(m.set).toHaveBeenCalledExactlyOnceWith({
-      language: "ar", startPage: "watchlist", movieGenreIds: [18], tvGenreIds: [35], hideSpoilers: true,
+      language: "ar", startPage: "watchlist", movieGenreIds: [18], tvGenreIds: [35], hideSpoilers: true, emailNewEpisodes: true,
     });
     expect(m.refresh).toHaveBeenCalledTimes(1);
     expect(client.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["preferences"] });
@@ -121,6 +131,48 @@ describe("PreferencesForm on /profiles", () => {
     expect(screen.getByLabelText("Drama")).toBeChecked();
     expect(m.success).not.toHaveBeenCalled();
     expect(m.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("the new-episode email switch", () => {
+  const NAME = "Email me when a new episode airs";
+  const EXPLAINED = /Verify your email address to turn this on/;
+
+  it("is off by default, usable with a verified address, and says nothing about verifying", () => {
+    renderForm();
+    const control = screen.getByRole("switch", { name: NAME });
+    expect(control).not.toBeChecked();
+    expect(control).toBeEnabled();
+    expect(screen.queryByText(EXPLAINED)).toBeNull();
+    expect(screen.getByText(/never the episode title or plot/)).toBeInTheDocument();
+  });
+
+  it("is shown but cannot be turned on without a verified address, and says why", async () => {
+    const user = renderForm(DEFAULT_PREFERENCES, false, false);
+    const control = screen.getByRole("switch", { name: NAME });
+    expect(control).toBeDisabled();
+    expect(screen.getByText(EXPLAINED)).toBeInTheDocument();
+    await user.click(control);
+    await user.click(screen.getByRole("button", { name: "Save preferences" }));
+    await waitFor(() => expect(m.set).toHaveBeenCalledWith(expect.objectContaining({ emailNewEpisodes: false })));
+  });
+
+  it("can still be turned off by an account that is no longer verified", async () => {
+    const user = renderForm({ ...DEFAULT_PREFERENCES, emailNewEpisodes: true }, false, false);
+    const control = screen.getByRole("switch", { name: NAME });
+    expect(control).toBeEnabled();
+    expect(screen.getByText(EXPLAINED)).toBeInTheDocument();
+    await user.click(control);
+    await user.click(screen.getByRole("button", { name: "Save preferences" }));
+    await waitFor(() => expect(m.set).toHaveBeenCalledWith(expect.objectContaining({ emailNewEpisodes: false })));
+  });
+
+  it("is not on /welcome, where no account is verified yet, and a save there leaves it off", async () => {
+    const user = renderForm(DEFAULT_PREFERENCES, true, false);
+    expect(screen.queryByRole("switch", { name: NAME })).toBeNull();
+    expect(screen.queryByText(EXPLAINED)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Save and continue" }));
+    await waitFor(() => expect(m.set).toHaveBeenCalledWith(expect.objectContaining({ emailNewEpisodes: false })));
   });
 });
 

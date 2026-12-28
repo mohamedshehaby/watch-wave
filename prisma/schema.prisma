@@ -43,6 +43,7 @@ model User {
   calendarFeed      CalendarFeed?
   publicProfile     PublicProfile?
   preferences       UserPreferences?
+  episodeNotices    EpisodeNotice[]
 }
 
 model Account {
@@ -271,8 +272,9 @@ model PublicProfile {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-// One row per user, written only by setPreferences; no row means the defaults. A table, not User columns,
-// because getCurrentUser() selects the whole user row.
+// One row per user, written only by setPreferences, the unsubscribe link's action (which turns
+// emailNewEpisodes off) and the new-episode job (which stamps episodesCheckedAt); no row means the
+// defaults. A table, not User columns, because getCurrentUser() selects the whole user row.
 model UserPreferences {
   userId        String   @id
   // Where sign-in lands: "en", "ar", or null for the language of the sign-in page.
@@ -283,6 +285,24 @@ model UserPreferences {
   movieGenreIds Int[]    @default([])
   tvGenreIds    Int[]    @default([])
   hideSpoilers  Boolean  @default(false)
+  // Opt-in: one email a day listing the followed series' episodes that have aired (/api/cron/new-episodes).
+  emailNewEpisodes Boolean @default(false)
+  // When that job last looked at this user. It takes the least recently checked first and each user at
+  // most once a UTC day, so a run repeated or overlapping the same day does not email twice.
+  episodesCheckedAt DateTime?
   updatedAt     DateTime @updatedAt
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// An episode the new-episode email has already told this user about, so no run announces it twice. Written
+// only by src/lib/newEpisodeEmails.ts, after the send succeeded.
+model EpisodeNotice {
+  userId        String
+  showId        Int
+  seasonNumber  Int
+  episodeNumber Int
+  sentAt        DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, showId, seasonNumber, episodeNumber])
 }

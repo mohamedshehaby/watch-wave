@@ -51,6 +51,10 @@ describe("the preferences form in Arabic", () => {
     expect(Array.from(start.querySelectorAll("option")).map((o) => o.textContent)).toEqual(["الرئيسية", "قائمة المشاهدة", "الحلقات القادمة"]);
     expect(screen.getByRole("switch", { name: "إخفاء حرق الأحداث" })).toBeInTheDocument();
     expect(screen.getByText(/إلى أن تختار «إظهار»/)).toBeInTheDocument();
+    // The default render has no verified address: the switch is there, disabled, with the reason.
+    expect(screen.getByRole("switch", { name: "أرسل لي بريدًا عند عرض حلقة جديدة" })).toBeDisabled();
+    expect(screen.getByText(/لا عنوان الحلقة ولا أحداثها/)).toBeInTheDocument();
+    expect(screen.getByText(/أكّد بريدك الإلكتروني لتفعيل هذا الخيار/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "حفظ التفضيلات" }));
     await waitFor(() => expect(m.success).toHaveBeenCalledWith("تم حفظ تفضيلاتك."));
   });

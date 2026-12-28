@@ -18,6 +18,7 @@ import WhereToWatchSettings from "@/features/profiles/WhereToWatchSettings";
 import { paths } from "@/app/paths";
 import { getCurrentUser } from "@/lib/queries/apiAuth";
 import { getLibraryCounts } from "@/lib/actions/account";
+import { emailConfirmed } from "@/lib/preferences";
 import { initials } from "@/lib/utils";
 
 async function AccountView() {
@@ -78,7 +79,7 @@ async function AccountView() {
             </div>
 
             {/* OAuth users are vouched for by their provider and never see this. */}
-            {user.hasPassword && !user.emailVerified && <VerifyEmailBanner />}
+            {!emailConfirmed(user) && <VerifyEmailBanner />}
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {stats.map((s) => (

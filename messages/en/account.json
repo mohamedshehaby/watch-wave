@@ -184,6 +184,11 @@
         "label": "Hide spoilers",
         "description": "Hides the description and blurs the image of episodes you have not watched, until you choose “Show”."
       },
+      "emailNewEpisodes": {
+        "label": "Email me when a new episode airs",
+        "description": "At most one email a day, the day after new episodes of the series you follow air. It names the series and the episode number, never the episode title or plot.",
+        "unverified": "Verify your email address to turn this on: use “Resend verification email” at the top of this page."
+      },
       "invalid": "Choose at most 10 genres of each kind.",
       "save": "Save preferences",
       "saved": "Saved your preferences.",

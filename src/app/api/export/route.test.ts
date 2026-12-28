@@ -178,15 +178,19 @@ describe("GET /api/export: the file", () => {
   it("exports the saved preferences by name, without the user id or the row's timestamp", async () => {
     db.userPreferences.findUnique.mockResolvedValue({
       userId: "user1", language: "ar", startPage: "upcoming", movieGenreIds: [18, 28], tvGenreIds: [35], hideSpoilers: true,
+      emailNewEpisodes: true,
       updatedAt: at("2026-12-01T00:00:00.000Z"),
     });
     const file = await (await GET(req())).json();
     expect(file.preferences).toEqual({
       language: "ar", startPage: "upcoming", movieGenreIds: [18, 28], tvGenreIds: [35], hideSpoilers: true,
+      emailNewEpisodes: true,
     });
     expect(db.userPreferences.findUnique).toHaveBeenCalledWith({
       where: { userId: "user1" },
-      select: { language: true, startPage: true, movieGenreIds: true, tvGenreIds: true, hideSpoilers: true },
+      select: {
+        language: true, startPage: true, movieGenreIds: true, tvGenreIds: true, hideSpoilers: true, emailNewEpisodes: true,
+      },
     });
   });
 

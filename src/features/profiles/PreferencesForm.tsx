@@ -34,12 +34,15 @@ function PreferencesForm({
   movieGenres,
   tvGenres,
   welcome = false,
+  emailVerified = false,
 }: {
   initial: Preferences;
   /** TMDB's catalogues in the page's language. */
   movieGenres: Genre[];
   tvGenres: Genre[];
   welcome?: boolean;
+  /** Whether the account's address may be emailed (`emailConfirmed`); the new-episode switch needs it to turn on. */
+  emailVerified?: boolean;
 }) {
   const router = useRouter();
   const locale = useLocale();
@@ -132,6 +135,28 @@ function PreferencesForm({
         </Switch.Content>
         <Description className="ps-0 pe-16">{t("hideSpoilers.description")}</Description>
       </Switch>
+      {/* Not on /welcome: an account that has just signed up is never verified yet, so it could not be turned on. */}
+      {!welcome && (
+        <div className="flex flex-col gap-2">
+          <Switch
+            className="w-full"
+            // Unverified, it cannot be turned on; one that is already on can still be turned off.
+            isDisabled={!emailVerified && !prefs.emailNewEpisodes}
+            isSelected={prefs.emailNewEpisodes}
+            onChange={(emailNewEpisodes) => set({ emailNewEpisodes })}
+          >
+            <Switch.Content className="w-full justify-between gap-4">
+              <span className="font-medium">{t("emailNewEpisodes.label")}</span>
+              <Switch.Control className="shrink-0">
+                <Switch.Thumb />
+              </Switch.Control>
+            </Switch.Content>
+            <Description className="ps-0 pe-16">{t("emailNewEpisodes.description")}</Description>
+          </Switch>
+          {/* Outside the switch: a disabled switch dims its own description, and this is the part to read. */}
+          {!emailVerified && <p className="pe-16 text-sm text-muted">{t("emailNewEpisodes.unverified")}</p>}
+        </div>
+      )}
       {invalid && (
         <p className="text-sm text-danger" role="alert">
           {t("invalid")}

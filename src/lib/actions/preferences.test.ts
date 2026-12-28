@@ -15,8 +15,12 @@ vi.mock("@/lib/tmdb/genres", () => ({ getMovieGenres: mockMovieGenres, getTvGenr
 import { getPreferences, getSignInLanding, setPreferences } from "@/lib/actions/preferences";
 import { DEFAULT_PREFERENCES, type Preferences } from "@/lib/preferences";
 
-const select = { language: true, startPage: true, movieGenreIds: true, tvGenreIds: true, hideSpoilers: true };
-const saved: Preferences = { language: "ar", startPage: "upcoming", movieGenreIds: [18, 28], tvGenreIds: [35], hideSpoilers: true };
+const select = {
+  language: true, startPage: true, movieGenreIds: true, tvGenreIds: true, hideSpoilers: true, emailNewEpisodes: true,
+};
+const saved: Preferences = {
+  language: "ar", startPage: "upcoming", movieGenreIds: [18, 28], tvGenreIds: [35], hideSpoilers: true, emailNewEpisodes: true,
+};
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -62,6 +66,7 @@ describe("setPreferences", () => {
     ["an unknown language", { ...saved, language: "fr" }],
     ["eleven genres", { ...saved, movieGenreIds: Array.from({ length: 11 }, (_, i) => i + 1) }],
     ["a negative id", { ...saved, tvGenreIds: [-1] }],
+    ["no email switch", { ...saved, emailNewEpisodes: undefined }],
     ["nothing", undefined],
   ])("answers invalid for %s before the session, TMDB or the database", async (_name, input) => {
     expect(await setPreferences(input as Preferences)).toEqual({ error: "invalid" });
