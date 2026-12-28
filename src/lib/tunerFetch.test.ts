@@ -150,6 +150,23 @@ describe("pinnedFetch timeouts", () => {
     await expect.poll(connections).toBe(0);
   });
 
+  // Node closes a connection whose answer is `101 Switching Protocols` when nobody listens for the upgrade,
+  // and tells the request nothing but `close`: no response, no error, and no timeout once the socket is gone.
+  it("fails at once when the upstream switches protocols instead of answering, and closes the connection", async () => {
+    const upgrading = net.createServer((socket) =>
+      socket.on("error", () => {}).once("data", () => socket.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")),
+    );
+    await new Promise<void>((done) => upgrading.listen(0, "127.0.0.1", done));
+    try {
+      const origin = `http://relay-pin.invalid:${(upgrading.address() as AddressInfo).port}`;
+      const pending = new Promise<string>((done) => setTimeout(() => done("still pending"), 1_000));
+      expect(await Promise.race([failure("/a?password=p", {}, origin), pending])).toEqual({ name: "Error", code: "TUNER_NO_RESPONSE", message: "upstream closed without a response" });
+      await expect.poll(() => connections(upgrading)).toBe(0);
+    } finally {
+      await new Promise((done) => upgrading.close(done));
+    }
+  });
+
   it("cuts a body that stalls, and closes the connection", async () => {
     const res = await pinnedFetch(new URL(`${base}/stall`), { ...init, idleMs: 60 }, ["127.0.0.1"]);
     await expect(res.text()).rejects.toThrow();

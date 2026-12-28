@@ -18,6 +18,11 @@ import { constants, createBrotliDecompress, createGunzip, createInflate } from "
  *   the socket's own timer, so it also fires when nobody reads the body (the player paused, or the
  *   response was dropped): an abandoned response cannot keep its upstream connection.
  * Before the headers either one rejects (the relay answers 502); after them the body errors (a cut stream).
+ *
+ * The promise always settles. Node can close a request without a response and without an error: it does
+ * so to a `101 Switching Protocols` that carries Upgrade headers, because nobody here listens for the
+ * upgrade, and with the socket gone neither timeout would ever fire. So a request that closes unanswered
+ * rejects too (502), whatever closed it.
  */
 export type PinnedInit = { headers: Record<string, string>; signal?: AbortSignal; connectMs: number; idleMs: number };
 export type PinnedFetch = (url: URL, init: PinnedInit, addresses: string[]) => Promise<Response>;
@@ -49,6 +54,7 @@ function decodersFor(header: string | undefined): NodeJS.ReadWriteStream[] {
 const NO_BODY = [204, 205, 304];
 // What a timed-out request fails with: a name and a code for the log, and no URL in the message.
 const timedOut = (code: "TUNER_CONNECT_TIMEOUT" | "TUNER_IDLE_TIMEOUT") => Object.assign(new Error("upstream timed out"), { name: "TimeoutError", code });
+const unanswered = () => Object.assign(new Error("upstream closed without a response"), { code: "TUNER_NO_RESPONSE" });
 
 export const pinnedFetch: PinnedFetch = (url, init, addresses) =>
   new Promise((resolve, reject) => {
@@ -88,7 +94,11 @@ export const pinnedFetch: PinnedFetch = (url, init, addresses) =>
     request.on("timeout", () => request.destroy(timedOut("TUNER_IDLE_TIMEOUT")));
     const connecting = setTimeout(() => request.destroy(timedOut("TUNER_CONNECT_TIMEOUT")), init.connectMs);
     request.on("socket", (socket) => socket.once(url.protocol === "https:" ? "secureConnect" : "connect", () => clearTimeout(connecting)));
-    request.on("close", () => clearTimeout(connecting));
     request.on("error", reject);
+    // The last event of every request. After a response or an error this rejection changes nothing.
+    request.on("close", () => {
+      clearTimeout(connecting);
+      reject(unanswered());
+    });
     request.end();
   });
