@@ -1,6 +1,7 @@
 import React from "react";
+import { preload } from "react-dom";
 import type { MediaSummary } from "@/lib/types";
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { backdropUrl } from "@/lib/tmdb/images";
@@ -20,11 +21,34 @@ interface BillboardProps {
 
 const OVERVIEW_MAX = 200;
 
+// Tailwind's `md`. Narrower screens get TMDB's w780 backdrop, the rest w1280; never the original (often
+// 3840 wide). Chosen by viewport width, not pixel density: a "780w, 1280w" srcset would hand a 3x phone
+// the large file again.
+const WIDE = "(min-width: 768px)";
+const NARROW = `not all and ${WIDE}`; // every other screen, so exactly one of the two always applies
+
 function Billboard({ media, className, href, titleAs: Title = "p", priority = false, tabbable = true }: BillboardProps) {
   const overview = media.overview ?? ""; // TMDB sends null for some titles, whatever the type says
-  // w1280, not TMDB's original (often 3840 wide): images are unoptimized, so this is the file every
-  // screen downloads. ponytail: one size for all; a <picture> with w780 for phones if it matters.
-  const src = backdropUrl(media.backdropPath, "w1280");
+  const narrow = backdropUrl(media.backdropPath, "w780");
+  const wide = backdropUrl(media.backdropPath, "w1280");
+  // next/image drops srcSet when images are unoptimized, so this is the <img> it would render, put in a
+  // <picture> by hand. `unoptimized` is repeated here: both files are TMDB's, whatever next.config.js says.
+  const image =
+    narrow &&
+    getImageProps({
+      fill: true,
+      unoptimized: true,
+      src: narrow,
+      alt: media.title,
+      className: "object-cover brightness-75 ",
+      ...(priority ? { loading: "eager", fetchPriority: "high" } : { loading: "lazy" }),
+    }).props;
+  // What next/image's `preload` did, once per size: each behind its media query, so the browser fetches
+  // early only the file the <picture> will use, never both.
+  if (priority && narrow && wide) {
+    preload(narrow, { as: "image", fetchPriority: "high", media: NARROW });
+    preload(wide, { as: "image", fetchPriority: "high", media: WIDE });
+  }
 
   return (
     <div
@@ -36,14 +60,13 @@ function Billboard({ media, className, href, titleAs: Title = "p", priority = fa
       <Title className=" z-10 ps-4 md:ps-16  mt-4 mt:pl-16  text-white text-1xl md:text-5xl h-full w-[50%] lg:text-6xl font-bold drop-shadow-xl">
         {media.title}
       </Title>
-      {src && (
-        <Image
-          fill
-          className="object-cover brightness-75 "
-          src={src}
-          alt={media.title}
-          {...(priority ? { preload: true, fetchPriority: "high" as const } : { loading: "lazy" as const })}
-        />
+      {image && wide && (
+        // `contents`: the <picture> must not become a flex item of the column.
+        <picture className="contents">
+          <source media={WIDE} srcSet={wide} />
+          {/* `alt` is in `image` already; the lint rule cannot see inside a spread. */}
+          <img {...image} alt={media.title} />
+        </picture>
       )}
 
       <div className=" items-center flex flex-col-reverse lg:flex-row gap-2 lg:gap-8  backdrop-blur-3xl backdrop-saturate-[180%] bottom-0 bg-[#282828]/50 blur-img w-full py-1 lg:py-4 pt-2 lg:pt-8  ps-4 md:ps-16 ">

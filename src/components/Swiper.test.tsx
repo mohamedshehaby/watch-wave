@@ -5,10 +5,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import Swiper from "@/components/Swiper";
 import type { MediaSummary } from "@/lib/types";
 
-vi.mock("next/image", () => ({
-  // eslint-disable-next-line @next/next/no-img-element
-  default: (props: Record<string, unknown>) => <img alt={String(props.alt)} src={String(props.src)} />,
-}));
 vi.mock("swiper/modules", () => ({ A11y: {}, Autoplay: {}, EffectCoverflow: {} }));
 
 // Swiper's own autoplay, reduced to what the carousel drives: it starts on init, as the real one does.
