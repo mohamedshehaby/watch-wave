@@ -517,7 +517,8 @@ check files exist.
   by bytes "Æ" comes last, and the three seeded titles no longer tell the two apart, because once a grid has
   shown them they order by TMDB's names (capitals), not by the stored "breaking bad". The names it seeds in
   the global `TitleName` table are the titles the page itself shows (read from the cards), because the grids
-  store those same names after each response; it needs migration `20261227120000_title_names` on the
+  store those same names after each response (a page under "Title A to Z" stores none: its names are the keys
+  it is ordered by, and no step here checks that, unit tests do); it needs migration `20261227120000_title_names` on the
   server's database. It writes through Prisma (guarded by `seedAllowed`, like `home.mjs`) and deletes exactly
   those rows, and those four titles' `TitleName` rows, before and after.
 - **Pick for me.** `signed-in/pick.mjs` puts movies `634649` and `969681` on the Watchlist from their heroes, reaches

@@ -1,6 +1,12 @@
-// One-off backfill of TitleName: TMDB's title, in every language the site has, for each movie and series that
-// is in somebody's library (watchlist, watched, ratings, favorites, lists, notes). "Find in your library"
-// matches and sorts by these names; rows saved before the table existed have none until this runs.
+// Backfill of TitleName: TMDB's title, in every language the site has, for each movie and series that is in
+// somebody's library (watchlist, watched, ratings, favorites, lists, notes). "Find in your library" matches
+// and sorts by these names; rows saved before the table existed have none until this runs.
+//
+// A step of the release that adds the table, run by the owner: prisma migrate deploy, then this, then the
+// deploy, then this once more for the rows saved in between. Before the deploy because, while the table is
+// being filled, every new name moves its row under "Title A to Z" (an Arabic name sorts after every Latin
+// stored title), so someone paging through a list in that order can be shown some rows twice and others
+// not at all (CLAUDE.md, TitleName under Database).
 //
 // Usage, from the repo root (the env file supplies DATABASE_URL, TMDB_API_KEY and TMBD_BASE_URL):
 //   NEON_BRANCH=your-library-dev node --env-file=.env scripts/backfill-title-names.mjs [--dry-run]
