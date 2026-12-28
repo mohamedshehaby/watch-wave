@@ -509,8 +509,15 @@ check files exist.
 - **Find in your library.** `signed-in/library-find.mjs` seeds three titles marked `e2e-find` in the
   watchlist, ratings, favorites and one list, then checks search on Enter (focus kept), type, sort (A to Z
   ignoring case; both rating orders), clear, reset, literal `%`/`_`/`\`, "No titles match.", the
-  past-the-end redirect, that switching tabs drops the filters, and 390px. It writes through Prisma
-  (guarded by `seedAllowed`, like `home.mjs`) and deletes exactly those rows before and after.
+  past-the-end redirect, that switching tabs drops the filters, and 390px. Its last two tests cover finding
+  a title in either language (the only place in the harness that opens `/ar` pages): a row stored in English
+  is found by TMDB's Arabic title on `/ar/watchlist` (Watchlist and Rated), `/ar/favorites`, `/ar/lists/[id]`
+  and `/ar/notes`, and from the English watchlist; a row stored in Arabic (movie `19995`) is found by its
+  English title, which also puts it first under "Title A to Z". The names it seeds in the global `TitleName`
+  table are the titles the page itself shows (read from the cards), because the grids store those same names
+  after each response; it needs migration `20261227120000_title_names` on the server's database. It writes
+  through Prisma (guarded by `seedAllowed`, like `home.mjs`) and deletes exactly those rows, and those four
+  titles' `TitleName` rows, before and after.
 - **Pick for me.** `signed-in/pick.mjs` puts movies `634649` and `969681` on the Watchlist from their heroes, reaches
   `/pick` from the Watchlist tab and the avatar menu, and checks that "Pick another" changes the title every time
   with no server action, keeps focus and announces the title; that Back from "View details" shows the same title;

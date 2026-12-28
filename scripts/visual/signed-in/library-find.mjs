@@ -1,5 +1,8 @@
 // Search, type and sort on /watchlist, /favorites and /lists/[id]. Seeds its own rows through Prisma (dev branch
 // only, like home.mjs) and removes them in `finally`. Stored titles carry MARK, so a search for it sees only them.
+// The last two tests cover finding a title in either language: a row stores one title, TitleName holds TMDB's
+// per language. TitleName is global and the library grids fill it after each response, so the names seeded
+// here are exactly the titles the page shows (whoever writes first, the value is the same).
 import { PrismaClient } from '@prisma/client';
 import { seedAllowed } from '../seed-guard.mjs';
 
@@ -12,6 +15,11 @@ const TITLES = [
   { mediaType: 'movie', tmdbId: 27205, title: `${MARK} Inception 100%`, value: 3 },
 ];
 const [FIGHT, BREAKING, INCEPTION] = ['/movies/550', '/series/1396', '/movies/27205'];
+// Stored in Arabic, as if saved from /ar: by stored titles it sorts last, by its English name ("Avatar") first.
+const ARABIC_ROW = { mediaType: 'movie', tmdbId: 19995, title: `${MARK} أفاتار` };
+const AVATAR = '/movies/19995';
+const SEEDED = [FIGHT, BREAKING, INCEPTION];
+const ARABIC_SCRIPT = /[\u0600-\u06FF]/;
 
 export default async function libraryFind({ page, base, test }) {
   process.loadEnvFile('.env');
@@ -26,13 +34,23 @@ export default async function libraryFind({ page, base, test }) {
     const user = await db.user.findUnique({ where: { email }, select: { id: true } });
     if (!user) throw new Error('signed-in user not found in the database');
     const userId = user.id;
+    const keys = [...TITLES, ARABIC_ROW].map(({ mediaType, tmdbId }) => ({ mediaType, tmdbId }));
     const clean = async () => {
-      const mine = { userId, OR: TITLES.map(({ mediaType, tmdbId }) => ({ mediaType, tmdbId })) };
+      const mine = { userId, OR: keys };
       await db.watchStatus.deleteMany({ where: mine });
       await db.rating.deleteMany({ where: mine });
       await db.favorite.deleteMany({ where: mine });
+      await db.titleNote.deleteMany({ where: mine });
       await db.customList.deleteMany({ where: { userId, nameKey: LIST } });
+      // Global rows, but only these four titles' names: the app stores them again the next time they are shown.
+      await db.titleName.deleteMany({ where: { OR: keys } });
     };
+    /** Stores one TMDB name as the app does after a library page shows that title: one statement, so the two cannot collide. */
+    const name = ({ mediaType, tmdbId }, locale, title) =>
+      db.$executeRaw`
+        INSERT INTO "TitleName" ("mediaType", "tmdbId", "locale", "title", "updatedAt")
+        VALUES (${mediaType}, ${tmdbId}::int, ${locale}, ${title}, CURRENT_TIMESTAMP)
+        ON CONFLICT ("mediaType", "tmdbId", "locale") DO UPDATE SET "title" = EXCLUDED."title"`;
 
     // load, never networkidle; a waking Neon compute can answer the first request with 500, so retry once.
     const open = async (path) => {
@@ -47,16 +65,18 @@ export default async function libraryFind({ page, base, test }) {
     const box = () => toolbar().getByRole('searchbox', { name: 'Search titles', exact: true });
     const status = (text) => toolbar().getByText(text, { exact: true }).waitFor({ timeout: 15000 });
     const at = (url) => page.waitForURL((u) => u.pathname + u.search === url, { timeout: 15000 });
-    /** Waits until the grid's seeded cards are exactly `hrefs`, in that order. */
-    const cards = (hrefs) =>
+    /** Waits until the grid's seeded cards (those among `all`) are exactly `hrefs`, in that order. */
+    const cards = (hrefs, all = SEEDED) =>
       page.waitForFunction(
         ([want, all]) => {
           const got = [...document.querySelectorAll('a[aria-label][href]')].map((a) => a.getAttribute('href')).filter((h) => all.includes(h));
           return JSON.stringify(got) === JSON.stringify(want);
         },
-        [hrefs, [FIGHT, BREAKING, INCEPTION]],
+        [hrefs, all],
         { timeout: 20000 },
       );
+    /** The title a card shows: TMDB's, in the page's language. */
+    const shown = (href) => page.locator(`a[aria-label][href="${href}"]`).first().getAttribute('aria-label');
     const choose = async (filter, option) => {
       await toolbar().locator(`[data-filter="${filter}"] button`).click();
       await page.getByRole('option', { name: option, exact: true }).click();
@@ -158,6 +178,53 @@ export default async function libraryFind({ page, base, test }) {
         const sw = await page.evaluate(() => document.documentElement.scrollWidth);
         if (sw > 390) throw new Error(`scrollWidth ${sw} > 390`);
         return `scrollWidth ${sw}`;
+      });
+
+      await test('library-find: a title stored in English is found by its Arabic name on /ar', async () => {
+        const ar = (href) => `/ar${href}`;
+        const all = SEEDED.map(ar);
+        const { value: _, ...fight } = TITLES[0];
+        await db.titleNote.create({ data: { userId, ...fight, body: `${MARK} note` } });
+        await open(`/ar/watchlist?q=${MARK}`);
+        await cards([INCEPTION, BREAKING, FIGHT].map(ar), all);
+        // The card shows TMDB's Arabic title; the row itself stores "e2e-find Fight Club".
+        const arabic = await shown(ar(FIGHT));
+        if (!ARABIC_SCRIPT.test(arabic ?? '')) throw new Error('TMDB has no Arabic title for movie 550 (live data)');
+        await name(fight, 'ar', arabic);
+        const q = encodeURIComponent(arabic);
+        for (const path of ['/ar/watchlist', '/ar/watchlist?tab=rated', '/ar/favorites', `/ar/lists/${list.id}`]) {
+          await open(`${path}${path.includes('?') ? '&' : '?'}q=${q}`);
+          await cards([ar(FIGHT)], all);
+        }
+        // The same name finds it from an English page too, and finds its note (which stores the English title).
+        await open(`/watchlist?q=${q}`);
+        await cards([FIGHT]);
+        await status('1 title matches.');
+        await open(`/ar/notes?q=${q}`);
+        const notes = page.locator(`main li a[href="${ar(FIGHT)}"]`);
+        await notes.first().waitFor({ timeout: 15000 });
+        if ((await notes.count()) !== 1 || (await page.locator('main li').count()) !== 1) throw new Error('expected exactly the one note');
+        if ((await notes.first().textContent()) !== fight.title) throw new Error('the note does not show its stored title');
+        return 'watchlist, rated, favorites, a list and notes on /ar, and the English watchlist';
+      });
+
+      await test('library-find: a title stored in Arabic is found by its English name, which also orders it', async () => {
+        const all = [...SEEDED, AVATAR];
+        await db.watchStatus.create({ data: { userId, ...ARABIC_ROW, status: 'WATCHLIST', updatedAt: new Date(Date.UTC(2020, 0, 9, 12)) } });
+        // An Arabic search on the English page matches the stored Arabic title.
+        await open(`/watchlist?q=${encodeURIComponent('أفاتار')}`);
+        await cards([AVATAR], all);
+        const english = await shown(AVATAR);
+        if (!english || ARABIC_SCRIPT.test(english)) throw new Error('TMDB has no English title for movie 19995 (live data)');
+        await name(ARABIC_ROW, 'en', english);
+        await open(`/watchlist?q=${encodeURIComponent(english)}`);
+        await cards([AVATAR], all);
+        await status('1 title matches.');
+        // A to Z follows the page's language: "Avatar" leads. By stored titles the Arabic one would be last.
+        await open(`/watchlist?q=${MARK}&sort=title`);
+        await status('4 titles match.');
+        await cards([AVATAR, BREAKING, FIGHT, INCEPTION], all);
+        return `"${english}" finds the Arabic row and sorts it first`;
       });
     } finally {
       await clean();
