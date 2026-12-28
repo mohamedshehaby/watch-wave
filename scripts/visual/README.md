@@ -488,7 +488,11 @@ check files exist.
   aborted run is deleted first) after a save it answers with a 500 itself, checking the text is kept, also
   after following a link and going Back; then
   that it reloads as plain text, the 2000-character refusal, the editor at 390px, the avatar menu's "Notes"
-  entry, `/notes` search (case-insensitive, `%` and `_` literal, no match, clear, a page past the end) and
+  entry, `/notes` search (case-insensitive, `%` and `_` literal, no match, clear, a page past the end), a
+  conflict (with the editor open and text typed, a second tab of the same session, `page.context().newPage()`,
+  saves a newer note; Save in the first tab is then refused with the text kept, the other tab's note shown and
+  the focus moved to the message, Enter there sends nothing, and Tab then Enter on "Save mine anyway" stores it,
+  checked after a reload) and
   Delete note. It writes only through the UI and deletes the note in a `finally`. It needs migration
   `20261207120000_title_notes`. `behavior.mjs` check 50 is the signed-out half and reads no rows.
 - **Custom lists.** `signed-in/lists.mjs` creates a list named `e2e list <timestamp>` from the movie

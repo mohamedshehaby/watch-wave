@@ -1,6 +1,7 @@
-// Private notes, signed in: "Your note" on a movie page (add, failed save, too long, edit, delete), the avatar
-// menu entry and /notes with its search. Writes only through the UI, on one title no other module
-// uses, and deletes that note in `finally` even when a check failed.
+// Private notes, signed in: "Your note" on a movie page (add, failed save, too long, edit, a save refused
+// because the note was changed in another tab, delete), the avatar menu entry and /notes with its search.
+// Writes only through the UI, on one title no other module uses, and deletes that note in `finally` even when
+// a check failed.
 const MOVIE = '/movies/13'; // Forrest Gump
 const TITLE = 'Forrest Gump';
 
@@ -135,6 +136,55 @@ export default async function notes({ page, base, test }) {
       const url = new URL(page.url());
       if (url.searchParams.has('page') || url.searchParams.get('q') !== stamp) throw new Error(`past the end: ${url.pathname}${url.search}`);
       return 'literal, case-insensitive; cleared; page 99 -> page 1 with q kept';
+    });
+
+    await test('notes: a save over a note changed in another tab is refused and shows it; Enter again writes nothing; "Save mine anyway" then wins', async () => {
+      const mine = `${stamp} mine`;
+      const theirs = `${stamp} theirs\nsaved in the other tab`;
+      await open(MOVIE);
+      if (!(await hasNote())) throw new Error('the note is gone already');
+      await button('Edit your note').click();
+      await box().fill(mine);
+      // A second tab of the same session opens the note after this editor did, and saves first.
+      const other = await page.context().newPage();
+      try {
+        await other.goto(base + MOVIE, { waitUntil: 'load' });
+        await other.getByRole('button', { name: 'Edit your note', exact: true }).click({ timeout: T });
+        await other.getByRole('textbox', { name: 'Your note', exact: true }).fill(theirs);
+        await other.getByRole('button', { name: 'Save', exact: true }).click();
+        // The editor closes only on a confirmed save.
+        await other.getByRole('button', { name: 'Edit your note', exact: true }).waitFor({ timeout: T });
+      } finally {
+        await other.close();
+      }
+      await withSave(() => button('Save').click());
+      const said = page.getByRole('status').filter({ hasText: 'This note was changed somewhere else after you opened it' });
+      await said.waitFor({ timeout: 10000 });
+      if ((await box().inputValue()) !== mine) throw new Error('the refused save changed the text');
+      const shown = await page.locator('form').filter({ has: box() }).locator('p[dir="auto"]').innerText();
+      if (shown !== theirs) throw new Error(`the other version is shown as ${JSON.stringify(shown)}`);
+      if (await button('Save').count() || await button('Cancel').count()) throw new Error('Save or Cancel is still offered');
+      await button('Discard mine').waitFor({ timeout: 5000 });
+      // Save became "Save mine anyway" under the click, so the focus is on the message now: Enter again
+      // (a second press, a held key) must not save over what the other tab wrote.
+      await page.waitForFunction(() => document.activeElement?.parentElement?.getAttribute('role') === 'status', null, { timeout: 5000 });
+      let sent = 0;
+      const count = (q) => { if (isSetNote(q)) sent++; };
+      page.on('request', count);
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(500);
+      page.off('request', count);
+      if (sent) throw new Error('Enter right after the refusal sent a save');
+      // The choice is one Tab away, and works from the keyboard.
+      await page.keyboard.press('Tab');
+      await focused('Save mine anyway');
+      await withSave(() => page.keyboard.press('Enter'));
+      await focused('Edit your note');
+      await open(MOVIE);
+      if (!(await hasNote())) throw new Error('no note after a reload');
+      const stored = await page.locator('section').filter({ has: button('Edit your note') }).locator('p').innerText();
+      if (stored !== mine) throw new Error(`stored as ${JSON.stringify(stored)}`);
+      return 'refused with the text kept, the other tab\'s note shown and the focus on the message; Enter sent nothing; Tab, Enter saved with the version received; reloaded as mine';
     });
 
     await test('notes: Delete note removes it from the title and from /notes', async () => {
