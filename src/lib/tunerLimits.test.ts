@@ -179,6 +179,24 @@ describe("capStream", () => {
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
 
+  // What the idle timer does to a body that was returned and then never read: `pinnedFetch` fails it.
+  it("tells when the body is over: the upstream failed with nobody reading", async () => {
+    const onEnd = vi.fn();
+    let fail!: (error: Error) => void;
+    const source = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(4));
+        fail = (error) => controller.error(error);
+      },
+    });
+    capStream(source, "u", 10, onEnd);
+    // The stream takes one chunk ahead of its reader and then waits for it: from here nothing reads the source.
+    await new Promise((done) => setTimeout(done, 10));
+    expect(onEnd).not.toHaveBeenCalled();
+    fail(new Error("idle"));
+    await vi.waitFor(() => expect(onEnd).toHaveBeenCalledTimes(1));
+  });
+
   it("tells when the body is over: cut at the cap, and cancelled by the client", async () => {
     const cut = vi.fn();
     const endless = () => new ReadableStream<Uint8Array>({ pull: (c) => c.enqueue(new Uint8Array(4)) });
