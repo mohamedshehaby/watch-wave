@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { getLocale } from "next-intl/server";
 import FavoritesView from "@/features/favorites/FavoritesView";
 
 vi.mock("next/navigation", () => ({
@@ -28,6 +29,15 @@ describe("FavoritesView", () => {
     getCurrentUser.mockResolvedValue(null);
     await expect(FavoritesView({})).rejects.toThrow("REDIRECT:/auth");
     expect(getFavorites).not.toHaveBeenCalled();
+  });
+
+  it("reads in the page's own language, which title order follows", async () => {
+    // English is also what the read makes of a missing locale: only another language shows the page passes its own.
+    vi.mocked(getLocale).mockResolvedValueOnce("ar");
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    getFavorites.mockResolvedValue([1]);
+    await FavoritesView({ find: { sort: "title" } });
+    expect(getFavorites).toHaveBeenCalledWith(undefined, { sort: "title" }, "ar");
   });
 
   it.each([

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { getLocale } from "next-intl/server";
 import WatchlistView from "@/features/library/WatchlistView";
 
 vi.mock("next/navigation", () => ({
@@ -161,6 +162,27 @@ describe("WatchlistView", () => {
     render(await WatchlistView({ tab: "rated", page: 4 }));
     expect(screen.getByTestId("rated-grid")).toHaveTextContent("0");
     expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
+  });
+
+  it("reads every tab in the page's own language, which title order follows", async () => {
+    // Every other test here runs in English, which is also what a read makes of a missing locale: only another
+    // language shows that the page passes its own.
+    const find = { sort: "title" } as const;
+    setup({ items: [row], total: 1, pageSize: 20 }, { watchlist: 1, watched: 0 });
+    vi.mocked(getLocale).mockResolvedValueOnce("ar");
+    await WatchlistView({ tab: "watched", page: 1, find });
+    expect(getWatchStatusPage).toHaveBeenCalledWith("watched", 1, find, "ar");
+
+    getRatingsPage.mockResolvedValue({ items: [row], total: 1, pageSize: 20 });
+    vi.mocked(getLocale).mockResolvedValueOnce("ar");
+    await WatchlistView({ tab: "rated", page: 1, find });
+    expect(getRatingsPage).toHaveBeenCalledWith(1, find, "ar");
+
+    getCurrentUser.mockResolvedValue({ id: "u1", watchRegion: "GB", watchProviderIds: [8] });
+    getWatchlistHead.mockResolvedValue([]);
+    vi.mocked(getLocale).mockResolvedValueOnce("ar");
+    await WatchlistView({ tab: "watchlist", page: 1, services: "mine", find });
+    expect(getWatchlistHead).toHaveBeenCalledWith(200, find, "ar");
   });
 
   describe("On my services", () => {

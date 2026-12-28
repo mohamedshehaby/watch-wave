@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { getLocale } from "next-intl/server";
 import ListView from "@/features/lists/ListView";
 
 vi.mock("next/navigation", () => ({
@@ -73,6 +74,15 @@ describe("ListView", () => {
     expect(screen.getByTestId("actions")).toHaveTextContent("Weekend picks");
     expect(screen.getByTestId("grid")).toHaveTextContent(`${ID}:2`);
     expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
+  });
+
+  it("reads in the page's own language, which title order follows", async () => {
+    // English is also what the read makes of a missing locale: only another language shows the page passes its own.
+    vi.mocked(getLocale).mockResolvedValueOnce("ar");
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    getListPage.mockResolvedValue(page([row], 1));
+    await ListView({ id: ID, page: 1, find: { sort: "title" } });
+    expect(getListPage).toHaveBeenCalledWith(ID, 1, { sort: "title" }, "ar");
   });
 
   it("gives the share control the list's id, name and current share token", async () => {

@@ -21,7 +21,8 @@ vi.mock("next-intl", async () => {
   };
 });
 vi.mock("next-intl/server", () => ({
-  getLocale: async () => "en",
+  // English unless a test says otherwise: vi.mocked(getLocale).mockResolvedValueOnce("ar").
+  getLocale: vi.fn(async () => "en"),
   setRequestLocale: () => {},
   // An explicit locale is honoured, so an Arabic email or action answer can be unit-tested.
   getTranslations: async (arg?: string | { namespace?: string; locale?: string }) =>
