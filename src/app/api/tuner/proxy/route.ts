@@ -48,8 +48,11 @@ const NO_BODY = [204, 205, 304];
  * The slot is given back on every way out: by the `finally` for an answer whose body is not the upstream's
  * (every refusal, a rewritten manifest, a bodiless status), by `capStream` when a relayed body is over
  * (read to its end, failed, cut, or cancelled, which is what Next does to a body it is sending when the
- * player goes away), and by the request's abort signal, because a body whose player had left before this
- * handler returned is dropped by Next unread and uncancelled.
+ * player goes away), and by the request's abort signal once a body has been returned, because a body whose
+ * player had left before this handler returned is dropped by Next unread and uncancelled. A player that
+ * leaves while the handler is still working does not free the slot early: the fetch stops with the signal,
+ * but the name lookup in the guard cannot be stopped, and the cap is what bounds how many of those one
+ * user has running.
  *
  * The rules are in `src/lib/tunerProxy.ts`, the limits in `src/lib/tunerLimits.ts`, the transport in
  * `src/lib/tunerFetch.ts`.
@@ -68,9 +71,9 @@ export async function GET(request: Request): Promise<Response> {
   const release = takeTunerSlot(userId);
   // A slot comes back when a segment or a playlist finishes, which is within a second or two.
   if (!release) return refuse(429, "rateLimited", { "Retry-After": "1" });
-  request.signal.addEventListener("abort", release, { once: true });
-  if (request.signal.aborted) release(); // gone before the listener was there: it will never fire
   let relaying = false;
+  // Only for a body already returned; until then the slot is this handler's, and its `finally` gives it back.
+  request.signal.addEventListener("abort", () => void (relaying && release()), { once: true });
   try {
     let wait: number;
     try {
@@ -108,6 +111,7 @@ export async function GET(request: Request): Promise<Response> {
     if (!body) return new Response(null, { status: response.status, headers });
     const relayed = new Response(capStream(body, userId, TUNER_LIMITS.responseBytes, release), { status: response.status, headers });
     relaying = true; // from here the slot is the body's to give back
+    if (request.signal.aborted) release(); // the player left meanwhile: Next will drop this body unread
     return relayed;
   } catch (error) {
     if (error instanceof ProxyRefusal) return refuse(403, "blocked");

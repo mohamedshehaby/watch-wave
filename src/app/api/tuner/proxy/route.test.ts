@@ -420,6 +420,23 @@ describe("GET /api/tuner/proxy", () => {
           expect(held()).toBe(0);
         });
 
+        it("only when the work is done, for a client that goes away while the upstream is still being fetched", async () => {
+          for (const outcome of ["fails", "answers"] as const) {
+            const gone = new AbortController();
+            let settle!: { resolve: (res: Response) => void; reject: (error: Error) => void };
+            upstream.mockImplementationOnce(() => new Promise<Response>((resolve, reject) => void (settle = { resolve, reject })));
+            const answer = proxy(new Request(req(TARGET), { signal: gone.signal }));
+            await vi.waitFor(() => expect(settle).toBeDefined());
+            gone.abort();
+            // Still at work (a connection the signal is ending, or a name lookup nothing can end): not free yet.
+            expect(held()).toBe(1);
+            if (outcome === "fails") settle.reject(new Error("aborted"));
+            else settle.resolve(video(open().body)); // the headers had arrived: Next will drop this body unread
+            expect((await answer).status).toBe(outcome === "fails" ? 502 : 200);
+            expect(held()).toBe(0);
+          }
+        });
+
         it("once, not twice: a client that goes away and whose body is then cancelled frees one slot", async () => {
           const gone = new AbortController();
           const first = await streaming(gone.signal);
