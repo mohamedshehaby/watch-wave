@@ -6,9 +6,10 @@ import { describe, expect, it } from "vitest";
 // unstyled and nothing else fails. This works out the files the app needs from its `@heroui/react` imports: each
 // imported name -> its module in @heroui/react -> every HeroUI module that one imports (Modal renders CloseButton,
 // Toast renders Button and Spinner) -> the `*Variants` those modules take from @heroui/styles -> the css file.
+// A `*Variants` function the app takes itself, from either package (`buttonVariants` on a link), needs its file too.
 // It reads names only from `import { … }` and `export { … } from`, in either quote style. Any other way of reaching
-// the package (`import * as`, `export *`, a subpath such as "@heroui/react/button", a dynamic import) hides which
-// components are used, so a file that has one fails the test by name instead of being skipped.
+// the two packages (`import * as`, `export *`, a subpath such as "@heroui/react/button", a dynamic import) hides
+// what is used, so a file that has one fails the test by name instead of being skipped.
 const ROOT = process.cwd();
 const REACT = path.join(ROOT, "node_modules/@heroui/react/dist");
 const STYLES = path.join(ROOT, "node_modules/@heroui/styles/dist");
@@ -28,23 +29,23 @@ const names = (list: string) =>
     .map((part) => part.trim().replace(/^type\s+/, ""))
     .filter(Boolean);
 
-/** Every quoted mention of the package (subpaths included), and the statements among them whose names can be read. */
-const MENTION = /(["'])@heroui\/react(?:\/[^"']*)?\1/g;
-const NAMED = /(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*(["'])@heroui\/react\2/g;
+/** Every quoted mention of the two packages (subpaths included), and the statements among them whose names can be read. */
+const MENTION = /(["'])@heroui\/(?:react|styles)(?:\/[^"']*)?\1/g;
+const NAMED = /(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*(["'])@heroui\/(?:react|styles)\2/g;
 
-/** The names a source text takes from "@heroui/react", or null when it reaches the package in a form this cannot analyse. */
+/** The names a source text takes from "@heroui/react" and "@heroui/styles", or null when it reaches them in a form this cannot analyse. */
 function heroUiNames(text: string): string[] | null {
   const statements = Array.from(text.matchAll(NAMED));
   if ((text.match(MENTION) ?? []).length !== statements.length) return null;
   return statements.flatMap((match) => names(match[1]).map((name) => name.split(/\s+as\s+/)[0]));
 }
 
-/** Every name a non-test file under src/ takes from "@heroui/react", and the files whose use of it cannot be read. */
+/** Every name a non-test source file under src/ takes from the two packages, and the files whose use of them cannot be read. */
 function scan() {
   const found = new Set<string>();
   const unreadable: string[] = [];
   for (const file of walk(path.join(ROOT, "src"))) {
-    if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
+    if (!/\.[cm]?[jt]sx?$/.test(file) || /\.test\.[cm]?[jt]sx?$/.test(file)) continue; // tsconfig has allowJs
     const taken = heroUiNames(readFileSync(file, "utf8"));
     if (taken) for (const name of taken) found.add(name);
     else unreadable.push(path.relative(ROOT, file));
@@ -81,6 +82,8 @@ function neededStyles(imported: Set<string>): Set<string> {
   for (const name of Array.from(imported)) {
     const entry = moduleOf.get(name);
     if (entry) visit(path.join(REACT, entry));
+    const style = fileOf.get(name); // a `*Variants` function, which @heroui/react only passes on from @heroui/styles
+    if (style) needed.add(style);
   }
   return needed;
 }
@@ -97,8 +100,14 @@ describe("HeroUI component styles in globals.css", () => {
     expect(heroUiNames('import { Button, type ButtonProps, Modal as Dialog } from "@heroui/react";')).toEqual(["Button", "ButtonProps", "Modal"]);
     expect(heroUiNames("import {\n  Chip,\n  Tabs,\n} from '@heroui/react'")).toEqual(["Chip", "Tabs"]);
     expect(heroUiNames("export { Switch as Toggle } from '@heroui/react';\nexport type { SwitchProps } from \"@heroui/react\";")).toEqual(["Switch", "SwitchProps"]);
+    expect(heroUiNames("import { buttonVariants } from '@heroui/styles';")).toEqual(["buttonVariants"]);
     // Not an import: the package named in backticks in a comment, as AriaRouterProvider.tsx does.
     expect(heroUiNames("// `@heroui/react` gets the router here\nconst x = 1;")).toEqual([]);
+  });
+
+  it("counts a `*Variants` function the app takes itself as its component, whichever package it comes from", () => {
+    // YourDataSection.tsx styles a link with buttonVariants and imports no Button.
+    expect(Array.from(neededStyles(new Set(["buttonVariants", "kbdVariants", "ButtonProps", "cn"]))).sort()).toEqual(["button", "kbd"]);
   });
 
   it.each([
@@ -109,11 +118,13 @@ describe("HeroUI component styles in globals.css", () => {
     'import { Button } from "@heroui/react/button";',
     'const HeroUI = await import("@heroui/react");',
     'import { Chip } from "@heroui/react";\nimport * as HeroUI from "@heroui/react";',
+    'import * as styles from "@heroui/styles";',
+    'import "@heroui/styles/components/button.css";',
   ])("refuses a form that hides which components are used: %s", (source) => {
     expect(heroUiNames(source)).toBeNull();
   });
 
-  it("can read every @heroui/react import under src/ (a file listed here must import its components by name)", () => {
+  it("can read every HeroUI import under src/ (a file listed here must import what it uses by name)", () => {
     expect(unreadable).toEqual([]);
   });
 
