@@ -112,9 +112,9 @@ export async function GET(request: Request): Promise<Response> {
         spendTunerBytes(userId, Buffer.byteLength(text));
         // ponytail: this answer stays in memory until the client has taken it, while its slot goes back as
         // soon as this handler returns (the `finally`). A client that reads slowly can so leave up to its
-        // byte budget of them waiting here: 128 at `rewrittenBytes` each. Returned as a body that reports
-        // when it has been read, as `capStream` does for a relayed one, it would hold its slot until then
-        // and the most would be `inFlight` of them.
+        // byte budget of them waiting here: 128 at `rewrittenBytes` each. The upgrade is to send it in
+        // chunks through `capStream`, as a relayed body is (a single chunk would be pulled whole at once):
+        // it would keep its slot until the client has taken it, and the most would be `inFlight` of them.
         return new Response(text, { status: response.status, headers });
       }
       body = read.rest; // too large to be an HLS manifest: relayed as any other body

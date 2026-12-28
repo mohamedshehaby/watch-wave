@@ -39,7 +39,7 @@ const HOUR_S = 3600;
  * back when the handler returns, before the client has taken a byte of it, and is charged to the byte
  * budget as it is built. So what a user who reads slowly can leave waiting to be sent on an instance is
  * NOT `inFlight` manifests; only that budget bounds it: `byteBurst` / `rewrittenBytes` = 128 manifests,
- * 2 GiB of answers. Open before the relay is public (the route's `ponytail:` comment names the fix).
+ * 2 GiB of answers. Open before the relay is public (the route's `ponytail:` comment names the upgrade).
  *
  * In flight. A live stream with separate audio has at most four relay requests open at one instant: a
  * segment and a playlist reload for each of its two renditions. So:
