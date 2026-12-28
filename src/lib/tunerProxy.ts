@@ -71,6 +71,12 @@ export function isPublicAddress(ip: string): boolean {
 }
 
 export type Resolve = (host: string) => Promise<string[]>;
+// ponytail: `dns.lookup` is getaddrinfo on libuv's pool of four threads and has no timeout of its own: the
+// OS resolver's applies, before the relay's connect timeout even starts, and a few names that resolve
+// slowly hold up every other lookup, file read and gzip on the instance. The relay's slot is held through
+// it, so one user has at most `TUNER_LIMITS.inFlight` of them running. A `dns.Resolver` with `timeout` and
+// `tries` (c-ares: off the pool, and it does not read the hosts file) is the upgrade before the relay is
+// public.
 const resolveAll: Resolve = async (host) => (await lookup(host, { all: true })).map((entry) => entry.address);
 
 /**
