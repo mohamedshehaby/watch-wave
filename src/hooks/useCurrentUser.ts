@@ -35,7 +35,10 @@ function watchTabReturn() {
   });
 }
 
-/** The page view's one auth request, and none at all for a browser the server has just called signed out. */
+/**
+ * The page view's one auth request, and none at all for a browser the server has just called signed out.
+ * A second one only when a sign-in in another tab outdated a "signed out" answer.
+ */
 async function readCurrentUser() {
   if (hasSignedOutHint(document.cookie)) return (signedIn = false), null;
   const asked = Date.now();
