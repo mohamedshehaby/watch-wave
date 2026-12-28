@@ -100,8 +100,11 @@ export default function TitleNote(media: LibraryMedia) {
       // Refused: the note changed elsewhere after the editor opened. Unless what is stored is the very text
       // sent (an earlier try whose answer was lost, a delete of a note already deleted): that is saved.
       if ("error" in result && (stored.body ?? "") !== body) {
-        saveFailedToast();
         rebaseNoteDraft(draftKey, stored);
+        // On screen, the editor says so itself, politely; the toast (an alert) is for a user who has left the
+        // page. Asked of the query, whose one observer is this title's section, not of this component: these
+        // callbacks belong to the section that sent the save, and the user may have left and come back since.
+        if (!queryClient.getQueryCache().find({ queryKey: key })?.getObserversCount()) saveFailedToast();
         return;
       }
       close();

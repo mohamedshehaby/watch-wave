@@ -343,7 +343,8 @@ describe("TitleNote: a note changed elsewhere after the editor opened", () => {
     const other = screen.getByText("newer, from the phone");
     expect(other).toHaveAttribute("dir", "auto");
     expect(other.closest("textarea, input, [contenteditable]")).toBeNull();
-    expect(saveFailedToast).toHaveBeenCalledTimes(1);
+    // The message is the announcement: no "Could not save. Try again." toast, an alert, on top of it.
+    expect(saveFailedToast).not.toHaveBeenCalled();
     expect(refresh).not.toHaveBeenCalled();
     expect(promptsOnUnload()).toBe(true);
     // The choice takes the place of Save and Cancel, in the same Tab order after the text.
@@ -529,5 +530,25 @@ describe("TitleNote: a note changed elsewhere after the editor opened", () => {
     expect(document.body).toHaveFocus();
     fireEvent.click(button("Save mine anyway"));
     await waitFor(() => expect(setNote).toHaveBeenLastCalledWith(sent("mine", V2)));
+  });
+
+  // The callbacks of a save belong to the section that sent it, which is gone by then: what counts is
+  // whether the title's section is on screen when the answer arrives, not which instance asked.
+  it("a refusal that arrives after the user left and came back is said by the editor on screen, with no toast", async () => {
+    let answer!: (v: ReturnType<typeof conflict>) => void;
+    vi.mocked(getNote).mockResolvedValue(stored("old"));
+    vi.mocked(setNote).mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const view = await openEditor("Edit your note");
+    type("mine");
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(setNote).toHaveBeenCalledTimes(1));
+    view.unmount();
+    mount();
+    expect(box()).toHaveAttribute("readonly");
+    await act(async () => answer(conflict("newer, from the phone")));
+    await waitFor(() => expect(status()).toHaveTextContent("This note was changed somewhere else"));
+    expect(box()).toHaveValue("mine");
+    expect(screen.getByText("newer, from the phone")).toBeInTheDocument();
+    expect(saveFailedToast).not.toHaveBeenCalled();
   });
 });
