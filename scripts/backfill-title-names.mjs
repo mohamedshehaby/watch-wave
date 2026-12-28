@@ -8,6 +8,9 @@
 //
 // It refuses to run unless the seed guard passes (the development branch) or --production is given, so a
 // stray run can never write to production by accident. --dry-run only counts what is missing.
+// Prisma's client also reads ./.env by itself, for every variable that is not already set: without
+// --env-file the script uses the checkout's own .env. So what decides where it may run is the guard and
+// --production, never which env file was named.
 // Safe to stop and run again: it fetches only the names that are not stored yet, and writes are upserts.
 // It prints counts and TMDB status codes only, never a URL, a title or anything from the environment.
 import { PrismaClient, Prisma } from '@prisma/client';

@@ -68,6 +68,9 @@ async function fetchTitle({ mediaType, tmdbId }: TitleKey, locale: Locale): Prom
  * Stores `known` names, and for each of `keys` fetches every language `known` does not have. Never throws:
  * a failure is one console.warn (no title in it), and whatever was fetched is still saved.
  */
+// ponytail: every name is fetched before the one save, so work the host cuts short (a function's time limit;
+// an import batch is up to 100 requests) saves nothing. The library grids and scripts/backfill-title-names.mjs
+// fill what is missing; save per chunk if cut-off batches ever show in the logs.
 export async function storeTitleNames(keys: TitleKey[], known: TitleName[] = []): Promise<void> {
   try {
     const have = new Set(known.map(idOf));
