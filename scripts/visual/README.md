@@ -492,7 +492,9 @@ check files exist.
   conflict (with the editor open and text typed, a second tab of the same session, `page.context().newPage()`,
   saves a newer note; Save in the first tab is then refused with the text kept, the other tab's note shown and
   the focus moved to the message, Enter there sends nothing, and Tab then Enter on "Save mine anyway" stores it,
-  checked after a reload) and
+  checked after a reload), five saves in a row in one tab with no reload between them (edit, edit, delete, add,
+  edit: each sends the version the one before it answered, so one refused means that answer is not what the
+  database stored) and
   Delete note. It writes only through the UI and deletes the note in a `finally`. It needs migration
   `20261207120000_title_notes`. `behavior.mjs` check 50 is the signed-out half and reads no rows.
 - **Custom lists.** `signed-in/lists.mjs` creates a list named `e2e list <timestamp>` from the movie

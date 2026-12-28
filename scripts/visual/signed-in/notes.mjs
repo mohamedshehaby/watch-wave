@@ -1,5 +1,6 @@
 // Private notes, signed in: "Your note" on a movie page (add, failed save, too long, edit, a save refused
-// because the note was changed in another tab, delete), the avatar menu entry and /notes with its search.
+// because the note was changed in another tab, saves that follow each other in one tab, delete), the avatar
+// menu entry and /notes with its search.
 // Writes only through the UI, on one title no other module uses, and deletes that note in `finally` even when
 // a check failed.
 const MOVIE = '/movies/13'; // Forrest Gump
@@ -185,6 +186,35 @@ export default async function notes({ page, base, test }) {
       const stored = await page.locator('section').filter({ has: button('Edit your note') }).locator('p').innerText();
       if (stored !== mine) throw new Error(`stored as ${JSON.stringify(stored)}`);
       return 'refused with the text kept, the other tab\'s note shown and the focus on the message; Enter sent nothing; Tab, Enter saved with the version received; reloaded as mine';
+    });
+
+    await test('notes: saves that follow each other in one tab are never refused (edit, edit, delete, add, edit)', async () => {
+      // No reload in between: each save sends the version the one before it answered, so this fails when
+      // that answer is not exactly what the database stored.
+      const refused = page.getByRole('status').filter({ hasText: 'somewhere else after you opened it' });
+      const save = async (text) => {
+        await box().fill(text);
+        await withSave(() => button('Save').click());
+        // The editor closes on a save and stays open, with the message, on a refusal.
+        await button('Edit your note').or(refused).first().waitFor({ timeout: 10000 });
+        if (await refused.count()) throw new Error(`${JSON.stringify(text)} was refused as changed somewhere else`);
+      };
+      await open(MOVIE);
+      if (!(await hasNote())) throw new Error('the note is gone already');
+      await button('Edit your note').click();
+      await save(`${stamp} second`); // an edit, with the version the page loaded
+      await button('Edit your note').click();
+      await save(`${stamp} third`); // an edit, with the version an edit answered
+      await remove(); // a delete, with the version an edit answered
+      await button('Add a note').click();
+      await save(`${stamp} fourth`); // a first note
+      await button('Edit your note').click();
+      await save(`${stamp} fifth`); // an edit, with the version a first note answered
+      await open(MOVIE);
+      if (!(await hasNote())) throw new Error('no note after a reload');
+      const stored = await page.locator('section').filter({ has: button('Edit your note') }).locator('p').innerText();
+      if (stored !== `${stamp} fifth`) throw new Error(`stored as ${JSON.stringify(stored)}`);
+      return 'five saves in a row, each with the version the last one answered, none refused; reloaded as the last';
     });
 
     await test('notes: Delete note removes it from the title and from /notes', async () => {
