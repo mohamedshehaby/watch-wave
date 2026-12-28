@@ -174,10 +174,14 @@ run `npx playwright install chromium` once.
    - 69-71, the auth forms and the bundle: `autocomplete` tokens on sign-in, sign-up and forgot;
      no script loaded by home, a detail page, `/search` or `/auth` contains zod's locale strings;
      and sign-in shows both validation messages without posting.
-   - 72-74, metadata: JSON-LD that parses on movie, series and person pages in both languages; the
-     home share tags (`og:image` is the app icon, `summary` card) and a person's `h632` portrait;
-     and descriptions of at most 160 characters, with `/movies/999999999` still a 404 under the
-     root error boundary.
+   - 72-74, metadata. 72: JSON-LD that parses on movie, series, season, episode and person pages
+     in both languages; a season or episode page (season 0 included) carries its own `TVSeason` or
+     `TVEpisode` plus the `BreadcrumbList` its breadcrumbs show, and every crumb is asked of the
+     server and must answer 200. 73: the home page's share tags in both languages (one
+     `/share.png`, never under `/ar`, 1200x630, a `summary_large_image` card), the served file's
+     real type, size and weight, no rule of robots.txt's `*` group matching it, and a person's
+     `h632` portrait still a `summary` card. 74: descriptions of at most 160 characters, with
+     `/movies/999999999` still a 404 under the root error boundary.
 
 5. When done, kill the server: `kill $(lsof -ti:3100)`.
 
