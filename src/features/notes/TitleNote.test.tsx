@@ -495,19 +495,90 @@ describe("TitleNote: a note changed elsewhere after the editor opened", () => {
     expect(saveFailedToast).not.toHaveBeenCalled();
   });
 
-  it("a delete does not remove a note changed elsewhere; after seeing it, Delete note removes that version", async () => {
+  const deleteNote = () => {
+    fireEvent.click(button("Delete note"));
+    fireEvent.click(button("Delete"));
+  };
+  /** Opens the editor on "old" (V1) and deletes with nothing typed; the server answers that the note is now "newer". */
+  const refusedDelete = async () => {
     vi.mocked(getNote).mockResolvedValue(stored("old"));
     vi.mocked(setNote).mockResolvedValueOnce(conflict("newer, from the phone"));
     await openEditor("Edit your note");
-    fireEvent.click(button("Delete note"));
-    fireEvent.click(button("Delete"));
-    expect(await screen.findByText("newer, from the phone")).toBeInTheDocument();
+    deleteNote();
+    await waitFor(() => expect(status()).not.toBeEmptyDOMElement());
+  };
+
+  it("a delete does not remove a note changed elsewhere: it says so, and the editor moves on to that note", async () => {
+    await refusedDelete();
     expect(setNote).toHaveBeenCalledExactlyOnceWith(sent("", V1));
-    expect(box()).toHaveValue("old");
-    fireEvent.click(button("Delete note"));
-    fireEvent.click(button("Delete"));
-    expect(await screen.findByRole("button", { name: "Add a note" })).toBeInTheDocument();
+    expect(status()).toHaveTextContent(
+      "This note was changed somewhere else after you opened it, so it was not deleted. The editor now shows its current version.",
+    );
+    // The old note was never the user's text: left in the editor, Save would write it over the newer one.
+    expect(box()).toHaveValue("newer, from the phone");
+    // So there is nothing of theirs to choose between: no second copy of the note, Save and Cancel as in any editor.
+    expect(screen.queryByText("The other version")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save mine anyway" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Discard mine" })).toBeNull();
+    expect(button("Cancel")).toBeInTheDocument();
+    expect(saveFailedToast).not.toHaveBeenCalled();
+    expect(promptsOnUnload()).toBe(false);
+    fireEvent.click(button("Save"));
+    expect(await screen.findByRole("button", { name: "Edit your note" })).toBeInTheDocument();
+    expect(screen.getByText("newer, from the phone")).toBeInTheDocument();
+    expect(setNote).toHaveBeenCalledTimes(1);
+  });
+
+  it("after a refused delete, Delete note removes the version the editor now shows, however often it changes", async () => {
+    await refusedDelete();
+    vi.mocked(setNote).mockResolvedValueOnce(conflict("newest, from the tablet", SAVED));
+    deleteNote();
+    await waitFor(() => expect(box()).toHaveValue("newest, from the tablet"));
     expect(setNote).toHaveBeenLastCalledWith(sent("", V2));
+    expect(status()).toHaveTextContent("so it was not deleted");
+    deleteNote();
+    expect(await screen.findByRole("button", { name: "Add a note" })).toBeInTheDocument();
+    expect(setNote).toHaveBeenLastCalledWith(sent("", SAVED));
+    expect(setNote).toHaveBeenCalledTimes(3);
+  });
+
+  it("after a refused delete, typing over the note now shown is an ordinary save on top of it", async () => {
+    await refusedDelete();
+    type("newer, from the phone, and more");
+    expect(promptsOnUnload()).toBe(true);
+    fireEvent.click(button("Save"));
+    await screen.findByRole("button", { name: "Edit your note" });
+    expect(setNote).toHaveBeenLastCalledWith(sent("newer, from the phone, and more", V2));
+  });
+
+  it("a refused delete pressed over typed text keeps that text, like any refused save", async () => {
+    vi.mocked(getNote).mockResolvedValue(stored("old"));
+    vi.mocked(setNote).mockResolvedValueOnce(conflict("newer, from the phone"));
+    await openEditor("Edit your note");
+    type("mine");
+    deleteNote();
+    await waitFor(() => expect(status()).toHaveTextContent("Your text is still in the editor."));
+    expect(setNote).toHaveBeenCalledExactlyOnceWith(sent("", V1));
+    expect(box()).toHaveValue("mine");
+    expect(screen.getByText("newer, from the phone")).toBeInTheDocument();
+    expect(button("Delete note")).toBeInTheDocument();
+    fireEvent.click(button("Save mine anyway"));
+    await screen.findByRole("button", { name: "Edit your note" });
+    expect(setNote).toHaveBeenLastCalledWith(sent("mine", V2));
+  });
+
+  it("an emptied editor's Save, refused, stays empty, and Save mine anyway sends the delete again", async () => {
+    vi.mocked(getNote).mockResolvedValue(stored("old"));
+    vi.mocked(setNote).mockResolvedValueOnce(conflict("newer, from the phone"));
+    await openEditor("Edit your note");
+    type("");
+    fireEvent.click(button("Save"));
+    expect(await screen.findByText("newer, from the phone")).toBeInTheDocument();
+    expect(box()).toHaveValue("");
+    fireEvent.click(button("Save mine anyway"));
+    expect(await screen.findByRole("button", { name: "Add a note" })).toBeInTheDocument();
+    expect(setNote).toHaveBeenNthCalledWith(1, sent("", V1));
+    expect(setNote).toHaveBeenNthCalledWith(2, sent("", V2));
   });
 
   it("a refusal that arrives after the user left the page is there on return, text and all", async () => {

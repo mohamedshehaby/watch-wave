@@ -41,6 +41,7 @@ function Refusal({ children }: { children: ReactNode }) {
  * the editor, with everything typed in it, stays open until the server confirms the save, and is still open
  * when the user comes back to the page (noteDrafts). A save over a note changed in another tab or on another
  * device is refused by the server: the text stays, the other version is shown beside it and the user chooses.
+ * A refused delete of a note nobody typed over has no text to keep: the editor moves on to the other version.
  */
 export default function TitleNote(media: LibraryMedia) {
   const { mediaType, tmdbId } = media;
@@ -100,7 +101,7 @@ export default function TitleNote(media: LibraryMedia) {
       // Refused: the note changed elsewhere after the editor opened. Unless what is stored is the very text
       // sent (an earlier try whose answer was lost, a delete of a note already deleted): that is saved.
       if ("error" in result && (stored.body ?? "") !== body) {
-        rebaseNoteDraft(draftKey, stored);
+        rebaseNoteDraft(draftKey, stored, body);
         // On screen, the editor says so itself, politely; the toast (an alert) is for a user who has left the
         // page. Asked of the query, whose one observer is this title's section, not of this component: these
         // callbacks belong to the section that sent the save, and the user may have left and come back since.
@@ -145,6 +146,9 @@ export default function TitleNote(media: LibraryMedia) {
   const body = cleanNote(draft.text);
   const tooLong = body.length > NOTE_MAX;
   const save = (text: string) => mutate({ body: text, version: draft.version });
+  // The user's text beside another version: a choice to make. Not after a refused delete of an untouched
+  // note ("other"): the editor holds the stored note then, and Save and Cancel mean what they always do.
+  const choosing = draft.conflict === "mine";
 
   return (
     <section className="flex flex-col gap-3">
@@ -180,11 +184,17 @@ export default function TitleNote(media: LibraryMedia) {
           {draft.conflict && (
             // Keyed by the version it reports: a second refusal is a new one, and takes the focus again.
             <Refusal key={draft.version}>
-              {t(draft.version ? "editor.conflict.changed" : "editor.conflict.deleted")}
+              {t(
+                draft.conflict === "other"
+                  ? "editor.conflict.notDeleted"
+                  : draft.version
+                    ? "editor.conflict.changed"
+                    : "editor.conflict.deleted",
+              )}
             </Refusal>
           )}
         </div>
-        {draft.conflict && draft.version && (
+        {choosing && draft.version && (
           <div className="flex flex-col gap-1 rounded-lg border border-ink/15 p-3">
             <p className="text-sm font-medium">{t("editor.conflict.other")}</p>
             <Biography text={draft.opened} />
@@ -202,12 +212,13 @@ export default function TitleNote(media: LibraryMedia) {
           </p>
         )}
         <div className="flex flex-wrap gap-2">
-          {/* After a refusal the draft is judged and saved against the stored note, so these two are the choice. */}
+          {/* After a refusal the draft is judged and saved against the stored note, so with the user's text in
+              it these two are the choice. */}
           <Button isPending={isPending} size="sm" type="submit">
-            {t(draft.conflict ? "editor.conflict.saveMine" : "editor.save")}
+            {t(choosing ? "editor.conflict.saveMine" : "editor.save")}
           </Button>
           <Button isPending={isPending} onPress={close} size="sm" variant="tertiary">
-            {t(draft.conflict ? "editor.conflict.discardMine" : "editor.cancel")}
+            {t(choosing ? "editor.conflict.discardMine" : "editor.cancel")}
           </Button>
           {storedText && (
             <Button

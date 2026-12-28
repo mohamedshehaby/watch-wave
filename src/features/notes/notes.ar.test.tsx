@@ -20,7 +20,7 @@ vi.mock("@/features/library/titleState", () => ({ loadTitleState: async () => ({
 
 import NotesView from "@/features/notes/NotesView";
 import TitleNote from "@/features/notes/TitleNote";
-import { dropNoteDrafts } from "@/features/notes/noteDrafts";
+import { dropNoteDrafts, setNoteDraft } from "@/features/notes/noteDrafts";
 
 beforeEach(() => dropNoteDrafts());
 
@@ -92,6 +92,23 @@ describe("notes in Arabic", () => {
     m.setNote.mockResolvedValue({ error: "conflict", body: null, updatedAt: null });
     fireEvent.click(screen.getByRole("button", { name: "حفظ نسختي على أي حال" }));
     expect(await screen.findByText(/^حُذفت هذه الملاحظة في مكان آخر/)).toBeInTheDocument();
+    expect(screen.queryByText("النسخة الأخرى")).toBeNull();
+  });
+
+  it("the editor: a delete refused because the note changed elsewhere, with the ordinary buttons", () => {
+    // The state a refused delete leaves (the confirmation dialog needs browser APIs jsdom lacks).
+    setNoteDraft("u1:movie:603", { opened: "Newer", version: "2026-12-21T08:30:00.250Z", text: "Newer", conflict: "other" });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TitleNote mediaType="movie" tmdbId={603} title="The Matrix" posterPath={null} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "تغيّرت هذه الملاحظة في مكان آخر بعد أن فتحتها، لذا لم تُحذف. تعرض خانة الملاحظة الآن نسختها الحالية.",
+    );
+    expect(screen.getByRole("textbox", { name: "ملاحظتك" })).toHaveValue("Newer");
+    expect(screen.getByRole("button", { name: "حفظ" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "إلغاء" })).toBeInTheDocument();
     expect(screen.queryByText("النسخة الأخرى")).toBeNull();
   });
 });

@@ -5,9 +5,11 @@ import { cleanNote, type StoredNote } from "@/lib/notes";
  * `opened` is the note when the editor was opened: what "unsaved changes" and "no edits" are judged against.
  * `version` is that note's `updatedAt` (null: there was none), which a save sends so the server can refuse to
  * write over a note changed elsewhere since. `conflict`: it did refuse; `opened` and `version` are then the
- * stored note it answered with, which the editor shows beside the user's text.
+ * stored note it answered with. "mine": the editor shows that note beside the user's text, which stays.
+ * "other": what was refused was the delete of a note the user had typed nothing over, and the editor's text
+ * is now that stored note itself.
  */
-export type NoteDraft = { opened: string; version: string | null; text: string; conflict?: boolean };
+export type NoteDraft = { opened: string; version: string | null; text: string; conflict?: "mine" | "other" };
 
 // Open editors by user and title, kept outside React so a draft survives leaving the page, and a save that
 // fails after it. Memory only: localStorage would outlive sign-out. Not the React Query cache: it notifies
@@ -32,12 +34,24 @@ export function setNoteDraft(key: string, draft: NoteDraft | null): void {
 }
 
 /**
- * A save was refused because the note changed elsewhere: the text stays, and the stored note is what the draft
- * is judged and saved against from now on. Nothing for an editor closed meanwhile.
+ * A save was refused because the note changed elsewhere: the stored note is what the draft is judged and saved
+ * against from now on. The text stays, unless the save (`sent` is its text) was the delete of a note the user
+ * had typed nothing over: that text is the old note, not theirs, and left in the editor the next Save would
+ * write it over the stored one, so it moves on to the stored note too. Nothing for an editor closed meanwhile.
  */
-export function rebaseNoteDraft(key: string, stored: StoredNote): void {
+export function rebaseNoteDraft(key: string, stored: StoredNote, sent: string): void {
   const draft = drafts.get(key);
-  if (draft) setNoteDraft(key, { ...draft, opened: stored.body ?? "", version: stored.updatedAt, conflict: true });
+  if (!draft) return;
+  const opened = stored.body ?? "";
+  // Judged against the note the editor opened with, before that is replaced.
+  const untouched = sent === "" && !isEdited(draft);
+  setNoteDraft(key, {
+    ...draft,
+    opened,
+    version: stored.updatedAt,
+    text: untouched ? opened : draft.text,
+    conflict: untouched ? "other" : "mine",
+  });
 }
 
 /** Before ending the session: nothing typed may stay in the tab, and no beforeunload prompt may hold it open. */
