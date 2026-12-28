@@ -35,7 +35,8 @@ export async function saveTitleNames(names: TitleName[]): Promise<void> {
   // The last name per key wins: ON CONFLICT DO UPDATE refuses to touch one row twice in a statement.
   const unique = new Map<string, TitleName>();
   for (const name of names) {
-    const title = name.title.trim().slice(0, TITLE_MAX);
+    // toWellFormed: the cut can halve an emoji, and one lone surrogate makes the driver refuse the whole statement.
+    const title = name.title.trim().slice(0, TITLE_MAX).toWellFormed();
     if (title && (name.mediaType === "movie" || name.mediaType === "tv")) unique.set(idOf(name), { ...name, title });
   }
   if (!unique.size) return;

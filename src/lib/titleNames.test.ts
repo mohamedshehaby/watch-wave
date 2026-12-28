@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@prisma/client";
 
@@ -81,6 +83,23 @@ describe("saveTitleNames", () => {
       ["movie", 550, "en", "last"],
       ["tv", 1438, "en", "w".repeat(300)],
     ]);
+  });
+
+  it("stores a well-formed title when the cut halves an emoji: a lone surrogate would fail the whole statement", async () => {
+    await saveTitleNames([
+      { ...FIGHT, locale: "en", title: `${"a".repeat(299)}\u{1F600} and more` },
+      { ...WIRE, locale: "en", title: "The Wire" },
+    ]);
+    const [cut, whole] = rows();
+    expect(cut).toEqual(["movie", 550, "en", `${"a".repeat(299)}\uFFFD`]);
+    expect(String(cut[3]).isWellFormed()).toBe(true);
+    expect(whole).toEqual(["tv", 1438, "en", "The Wire"]);
+  });
+
+  it("the backfill script makes the same cut (it runs when imported, so it cannot share this code)", () => {
+    const script = readFileSync(path.join(process.cwd(), "scripts/backfill-title-names.mjs"), "utf8");
+    const cut = ".trim().slice(0, TITLE_MAX).toWellFormed()";
+    expect(script.includes(cut), `scripts/backfill-title-names.mjs must cut a title with ${cut}`).toBe(true);
   });
 
   it("writes nothing for a blank title, an unknown media type or an empty list", async () => {

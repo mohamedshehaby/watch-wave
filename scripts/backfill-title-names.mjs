@@ -54,7 +54,9 @@ async function fetchTitle({ mediaType, tmdbId, locale }) {
       const response = await fetch(url);
       if (response.ok) {
         const raw = await response.json();
-        return String((mediaType === 'movie' ? raw.title : raw.name) ?? '').trim().slice(0, TITLE_MAX) || null;
+        // saveTitleNames' cut. toWellFormed: the cut can halve an emoji, and one lone surrogate makes the driver
+        // refuse the whole chunk's statement, on every run.
+        return String((mediaType === 'movie' ? raw.title : raw.name) ?? '').trim().slice(0, TITLE_MAX).toWellFormed() || null;
       }
       status = response.status;
     } catch {
