@@ -7,9 +7,10 @@ import { describe, expect, it } from "vitest";
 // imported name -> its module in @heroui/react -> every HeroUI module that one imports (Modal renders CloseButton,
 // Toast renders Button and Spinner) -> the `*Variants` those modules take from @heroui/styles -> the css file.
 // A `*Variants` function the app takes itself, from either package (`buttonVariants` on a link), needs its file too.
-// It reads names only from `import { … }` and `export { … } from`, in either quote style. Any other way of reaching
-// the two packages (`import * as`, `export *`, a subpath such as "@heroui/react/button", a dynamic import) hides
-// what is used, so a file that has one fails the test by name instead of being skipped.
+// It reads names only from `import { … }` and `export { … } from`, in either quote style, skipping comments inside the
+// braces. Any other way of reaching the two packages (`import * as`, `export *`, a subpath such as
+// "@heroui/react/button", a dynamic import, an entry in the braces that is not a plain name, such as `"Kbd" as K`)
+// hides what is used, so a file that has one fails the test by name instead of being skipped.
 const ROOT = process.cwd();
 const REACT = path.join(ROOT, "node_modules/@heroui/react/dist");
 const STYLES = path.join(ROOT, "node_modules/@heroui/styles/dist");
@@ -25,6 +26,7 @@ function walk(dir: string, out: string[] = []): string[] {
 
 const names = (list: string) =>
   list
+    .replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, " ") // a comment is white space; gone before the split, because it can hold a comma
     .split(",")
     .map((part) => part.trim().replace(/^type\s+/, ""))
     .filter(Boolean);
@@ -37,7 +39,8 @@ const NAMED = /(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*(["'])@herou
 function heroUiNames(text: string): string[] | null {
   const statements = Array.from(text.matchAll(NAMED));
   if ((text.match(MENTION) ?? []).length !== statements.length) return null;
-  return statements.flatMap((match) => names(match[1]).map((name) => name.split(/\s+as\s+/)[0]));
+  const taken = statements.flatMap((match) => names(match[1]).map((name) => name.split(/\s+as\s+/)[0]));
+  return taken.every((name) => /^[\w$]+$/.test(name)) ? taken : null; // neededStyles drops what it does not know without a word
 }
 
 /** Every name a non-test source file under src/ takes from the two packages, and the files whose use of them cannot be read. */
@@ -105,6 +108,15 @@ describe("HeroUI component styles in globals.css", () => {
     expect(heroUiNames("// `@heroui/react` gets the router here\nconst x = 1;")).toEqual([]);
   });
 
+  it("reads the names around a comment inside the braces", () => {
+    expect(heroUiNames('import {\n  // keyboard hint\n  Kbd,\n} from "@heroui/react";')).toEqual(["Kbd"]);
+    // The comma and the " as " are the comment's: split first and Kbd is lost.
+    expect(heroUiNames('import {\n  Button, // save, cancel as one\n  Kbd,\n} from "@heroui/react";')).toEqual(["Button", "Kbd"]);
+    expect(heroUiNames("export { /* a */ Switch, type /* b */ SwitchProps as Props } from '@heroui/react';")).toEqual(["Switch", "SwitchProps"]);
+    // A comment is white space to the language, so these are two names, not the one name "ButtonasSave".
+    expect(heroUiNames('import { Button/* c */as/* d */Save, Kbd } from "@heroui/react";')).toEqual(["Button", "Kbd"]);
+  });
+
   it("counts a `*Variants` function the app takes itself as its component, whichever package it comes from", () => {
     // YourDataSection.tsx styles a link with buttonVariants and imports no Button.
     expect(Array.from(neededStyles(new Set(["buttonVariants", "kbdVariants", "ButtonProps", "cn"]))).sort()).toEqual(["button", "kbd"]);
@@ -120,6 +132,8 @@ describe("HeroUI component styles in globals.css", () => {
     'import { Chip } from "@heroui/react";\nimport * as HeroUI from "@heroui/react";',
     'import * as styles from "@heroui/styles";',
     'import "@heroui/styles/components/button.css";',
+    // Valid since ES2022 and accepted by TypeScript 5.9: it takes Kbd under a name this cannot read.
+    'import { "Kbd" as K } from "@heroui/react";',
   ])("refuses a form that hides which components are used: %s", (source) => {
     expect(heroUiNames(source)).toBeNull();
   });
