@@ -8,16 +8,21 @@ import { seedAllowed } from '../seed-guard.mjs';
 
 const MARK = 'e2e-find';
 const LIST = 'e2e find in list';
-// Oldest first. The lower-case "breaking" sorts last by bytes and first by A to Z; only one title has a "%".
+// Oldest first; only one title has a "%". The lower-case "breaking" sorts last by bytes and first by A to Z, but
+// only until a grid has shown these titles: from then on they order by TMDB's names (TitleName), which start
+// with capitals. So the collation is checked with ARABIC_ROW below.
 const TITLES = [
   { mediaType: 'movie', tmdbId: 550, title: `${MARK} Fight Club`, value: 6 },
   { mediaType: 'tv', tmdbId: 1396, title: `${MARK} breaking bad`, value: 9 },
   { mediaType: 'movie', tmdbId: 27205, title: `${MARK} Inception 100%`, value: 3 },
 ];
 const [FIGHT, BREAKING, INCEPTION] = ['/movies/550', '/series/1396', '/movies/27205'];
-// Stored in Arabic, as if saved from /ar: by stored titles it sorts last, by its English name ("Avatar") first.
-const ARABIC_ROW = { mediaType: 'movie', tmdbId: 19995, title: `${MARK} أفاتار` };
-const AVATAR = '/movies/19995';
+// Stored in Arabic, as a row saved from /ar is. By stored titles it sorts last; by its English name, "Æon Flux",
+// first, and only under the ICU collation (by bytes "Æ" comes after every ASCII letter), whether the other three
+// order by their names or still by their stored titles.
+const ARABIC_NAME = 'إيون فلوكس';
+const ARABIC_ROW = { mediaType: 'movie', tmdbId: 8202, title: `${MARK} ${ARABIC_NAME}` };
+const AEON = '/movies/8202';
 const SEEDED = [FIGHT, BREAKING, INCEPTION];
 const ARABIC_SCRIPT = /[\u0600-\u06FF]/;
 
@@ -116,7 +121,7 @@ export default async function libraryFind({ page, base, test }) {
         await at('/watchlist?type=movie&sort=title');
         await toolbar().getByRole('link', { name: 'Reset filters', exact: true }).click();
         await at('/watchlist');
-        return 'case-insensitive search, A to Z ignores case, type, clear and reset';
+        return 'case-insensitive search, A to Z, type, clear and reset';
       });
 
       await test('library-find: %, _ and \\ are literal; zero matches offers a reset', async () => {
@@ -209,21 +214,22 @@ export default async function libraryFind({ page, base, test }) {
       });
 
       await test('library-find: a title stored in Arabic is found by its English name, which also orders it', async () => {
-        const all = [...SEEDED, AVATAR];
+        const all = [...SEEDED, AEON];
         await db.watchStatus.create({ data: { userId, ...ARABIC_ROW, status: 'WATCHLIST', updatedAt: new Date(Date.UTC(2020, 0, 9, 12)) } });
         // An Arabic search on the English page matches the stored Arabic title.
-        await open(`/watchlist?q=${encodeURIComponent('أفاتار')}`);
-        await cards([AVATAR], all);
-        const english = await shown(AVATAR);
-        if (!english || ARABIC_SCRIPT.test(english)) throw new Error('TMDB has no English title for movie 19995 (live data)');
+        await open(`/watchlist?q=${encodeURIComponent(ARABIC_NAME)}`);
+        await cards([AEON], all);
+        const english = await shown(AEON);
+        if (!english?.startsWith('Æ')) throw new Error('TMDB no longer calls movie 8202 "Æon Flux" (live data)');
         await name(ARABIC_ROW, 'en', english);
         await open(`/watchlist?q=${encodeURIComponent(english)}`);
-        await cards([AVATAR], all);
+        await cards([AEON], all);
         await status('1 title matches.');
-        // A to Z follows the page's language: "Avatar" leads. By stored titles the Arabic one would be last.
+        // A to Z follows the page's language, in the ICU collation: "Æon Flux" leads. By stored titles the Arabic
+        // one would be last, and so would "Æ" by bytes.
         await open(`/watchlist?q=${MARK}&sort=title`);
         await status('4 titles match.');
-        await cards([AVATAR, BREAKING, FIGHT, INCEPTION], all);
+        await cards([AEON, BREAKING, FIGHT, INCEPTION], all);
         return `"${english}" finds the Arabic row and sorts it first`;
       });
     } finally {
