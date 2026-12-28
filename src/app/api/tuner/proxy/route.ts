@@ -35,7 +35,9 @@ const NO_BODY = [204, 205, 304];
  * 3. signed in (401 `unauthenticated`);
  * 4. a verified email (403 `unverified`; the same row lookup, and nothing is charged before it);
  * 5. one of the user's `TUNER_LIMITS.inFlight` slots on this instance (429 `rateLimited`, `Retry-After: 1`,
- *    nothing charged), held until the response has ended;
+ *    nothing charged), held until the response has ended. A request for an image (`Sec-Fetch-Dest: image`:
+ *    Tuner's tints of channel logos, a screenful at a time) gets one only while fewer than
+ *    `inFlightImages` are taken, so it can never be what keeps a segment or a playlist out;
  * 6. the user's request and byte limits and the whole site's request ceiling (429 `rateLimited` with
  *    Retry-After; a throttle that fails refuses too);
  * 7. an absolute http(s) `url` (400 `invalid`);
@@ -69,7 +71,9 @@ export async function GET(request: Request): Promise<Response> {
   if (!account.emailVerified) return refuse(403, "unverified");
   const userId = account.id;
 
-  const release = takeTunerSlot(userId);
+  // The browser names what a request is for, and a page cannot change it. No header: not an image.
+  const image = request.headers.get("sec-fetch-dest") === "image";
+  const release = takeTunerSlot(userId, image ? TUNER_LIMITS.inFlightImages : TUNER_LIMITS.inFlight);
   // A slot comes back when a segment or a playlist finishes, which is within a second or two.
   if (!release) return refuse(429, "rateLimited", { "Retry-After": "1" });
   let relaying = false;

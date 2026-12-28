@@ -409,6 +409,79 @@ describe("GET /api/tuner/proxy", () => {
         expect((await proxy(req(TARGET))).status).toBe(200);
       });
 
+      // Tuner tints every channel tile from its logo, loaded through the relay with `new Image()`: 60 rows of
+      // the guide or 200 of the channel panel, all at once. hls.js takes a 4xx as final, so a 429 on the
+      // segment or the playlist behind them stops playback.
+      describe("requests for an image (Sec-Fetch-Dest: image)", () => {
+        const IMAGE = { "sec-fetch-site": "same-origin", "sec-fetch-dest": "image" };
+        const LOGO = "https://93.184.216.34/logos/1.png";
+        /** Every request that reaches the upstream gets a body that stays open, so its slot stays taken. */
+        const slowUpstream = () => {
+          const sources: ReturnType<typeof open>[] = [];
+          upstream.mockImplementation(async () => {
+            const source = open();
+            sources.push(source);
+            return video(source.body);
+          });
+          return sources;
+        };
+
+        it("cannot take the slots playback needs: a screenful of logos gets a few, the rest 429 at once, uncharged", async () => {
+          shrink({ lease: 1 }); // every admitted request buys a lease, so a charge would show
+          const sources = slowUpstream();
+          const screenful = await Promise.all(Array.from({ length: 60 }, () => proxy(req(LOGO, IMAGE))));
+          const admitted = screenful.filter((res) => res.status === 200);
+          expect(admitted).toHaveLength(TUNER_LIMITS.inFlightImages);
+          for (const res of screenful.filter((res) => res.status !== 200)) await refused(res, "1");
+          expect(held()).toBe(TUNER_LIMITS.inFlightImages);
+          expect(upstream).toHaveBeenCalledTimes(TUNER_LIMITS.inFlightImages);
+          expect(mockLease).toHaveBeenCalledTimes(TUNER_LIMITS.inFlightImages);
+
+          // Two streams with separate audio at their peak, behind all of that: every request gets through,
+          // whether hls.js makes it (`empty`), a media element does, or the browser names nothing.
+          for (const dest of ["empty", "empty", "empty", "empty", "video", "audio", null, null]) {
+            const res = await proxy(req(TARGET, dest ? { "sec-fetch-site": "same-origin", "sec-fetch-dest": dest } : {}));
+            expect(res.status).toBe(200);
+          }
+          expect(held()).toBe(TUNER_LIMITS.inFlight);
+          await refused(await proxy(req(TARGET)), "1"); // the cap itself still holds for everything
+
+          // A logo that has loaded gives its slot back like any other response, and playback can have it.
+          sources[0].end();
+          await Promise.race(admitted.map((res) => res.arrayBuffer()));
+          expect(held()).toBe(TUNER_LIMITS.inFlight - 1);
+          await refused(await proxy(req(LOGO, IMAGE)), "1");
+          expect((await proxy(req(TARGET))).status).toBe(200);
+          expect(held()).toBe(TUNER_LIMITS.inFlight);
+        });
+
+        it("gets a slot only while fewer requests are in flight than images may take, whatever those are", async () => {
+          const sources = slowUpstream();
+          const playing = [];
+          for (let i = 0; i < TUNER_LIMITS.inFlightImages; i++) playing.push(await proxy(req(TARGET))); // one stream at its peak
+          expect(playing.map((res) => res.status)).toEqual(playing.map(() => 200));
+          await refused(await proxy(req(LOGO, IMAGE)), "1");
+          expect(upstream).toHaveBeenCalledTimes(TUNER_LIMITS.inFlightImages);
+
+          // A segment finishes: there is room for one tint, and only one.
+          sources[0].end();
+          await playing[0].arrayBuffer();
+          const tint = await proxy(req(LOGO, IMAGE));
+          expect(tint.status).toBe(200);
+          await refused(await proxy(req(LOGO, IMAGE)), "1");
+
+          // Dropped by the browser before it loaded: the slot comes back, as for any response.
+          await tint.body!.cancel();
+          expect(sources.at(-1)!.cancel).toHaveBeenCalled();
+          expect(held()).toBe(TUNER_LIMITS.inFlightImages - 1);
+
+          // And a logo whose host fails is a 502 that leaves nothing held.
+          upstream.mockRejectedValueOnce(new Error("connect ECONNREFUSED"));
+          expect((await proxy(req(LOGO, IMAGE))).status).toBe(502);
+          expect(held()).toBe(TUNER_LIMITS.inFlightImages - 1);
+        });
+      });
+
       it("comes after the verified check: an unverified account at the cap is still 403, and takes no slot", async () => {
         for (let i = 0; i < TUNER_LIMITS.inFlight; i++) await streaming();
         mockAccount.mockResolvedValue({ id: "user1", emailVerified: false });

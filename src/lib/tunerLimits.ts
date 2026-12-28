@@ -48,6 +48,17 @@ const HOUR_S = 3600;
  *   that starts before the request it replaces has gone). Past it the relay answers 429 with
  *   `Retry-After: 1` and charges nothing; a slot comes back when its response ends, however it ends
  *   (`takeTunerSlot`). It is also what one user can hold open here: 12 upstream connections.
+ *   The player does not wait and come back: hls.js takes a 4xx as final, so a 429 on a segment or a
+ *   playlist stops playback. Nothing but playback itself may therefore reach this cap, hence the next one.
+ * - `inFlightImages` 4: a request the browser makes for an image (`Sec-Fetch-Dest: image`) gets a slot only
+ *   while fewer than this many of the user's requests are in flight, whatever they are for. So images
+ *   never hold more than four slots, and the eight that two streams need stay out of their reach. Tuner
+ *   makes such a request for every channel logo on screen, to tint its tile: 60 rows of the guide, up to
+ *   200 of the channel panel, all at once and with nothing on its side to space them out, and a logo host
+ *   that is gone keeps its slot for `connectMs`. Counted like any other request they took all twelve, and
+ *   the segment behind them got the 429. The rest of a screenful is now refused at once, uncharged: its
+ *   tiles keep their grey, and Tuner asks again the next time it shows the row. A browser that sends no
+ *   such header (Safari before 16.4) is not told apart: its tints count as any other request.
  *
  * Time. The upstream is a host the visitor named, so the relay does not wait on it for long (`pinnedFetch`
  * applies both to each connection, so to every redirect hop):
@@ -72,6 +83,7 @@ export const TUNER_LIMITS = {
   bytesPerHour: 4096 * MIB,
   byteBurst: 2048 * MIB,
   inFlight: 12,
+  inFlightImages: 4,
   connectMs: 8_000,
   idleMs: 15_000,
 } as const;
@@ -147,13 +159,16 @@ const flights = new Map<string, { count: number }>();
 
 /**
  * Takes one of the user's `inFlight` slots on this instance: answers the function that gives it back, or
- * null when all are taken. Nothing is awaited between the check and the count, so parallel requests cannot
- * all see a free slot. The release is safe to call from every way a response can end, more than once: it
- * counts once (it closes over its own counter, so a late call can never touch a slot taken afterwards).
+ * null when all are taken. A lower `ceiling` (`inFlightImages`, for a request the player can do without)
+ * gets one only while fewer than that many are taken: such requests share the lowest slots with everything
+ * else and never hold a higher one. Nothing is awaited between the check and the count, so parallel
+ * requests cannot all see a free slot. The release is safe to call from every way a response can end, more
+ * than once: it counts once (it closes over its own counter, so a late call can never touch a slot taken
+ * afterwards).
  */
-export function takeTunerSlot(userId: string): (() => void) | null {
+export function takeTunerSlot(userId: string, ceiling: number = TUNER_LIMITS.inFlight): (() => void) | null {
   const flight = flights.get(userId) ?? { count: 0 };
-  if (flight.count >= TUNER_LIMITS.inFlight) return null;
+  if (flight.count >= ceiling) return null;
   flight.count += 1;
   flights.set(userId, flight);
   let held = true;

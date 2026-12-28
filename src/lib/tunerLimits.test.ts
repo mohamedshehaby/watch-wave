@@ -56,6 +56,13 @@ describe("TUNER_LIMITS", () => {
     expect(TUNER_LIMITS.inFlight).toBeLessThanOrEqual(3 * perStream);
   });
 
+  // Tuner asks for every channel logo on screen at once, through the relay, to tint its tile.
+  it("keeps the slots of two streams out of reach of image requests, and leaves images some", () => {
+    const perStream = 2 * 2;
+    expect(TUNER_LIMITS.inFlightImages).toBeGreaterThan(0);
+    expect(TUNER_LIMITS.inFlight - TUNER_LIMITS.inFlightImages).toBeGreaterThanOrEqual(2 * perStream);
+  });
+
   it("gives up on a connection before hls.js gives up on a first byte (10 s), and on silence a little later", () => {
     expect(TUNER_LIMITS.connectMs).toBeLessThan(10_000);
     expect(TUNER_LIMITS.idleMs).toBeGreaterThan(TUNER_LIMITS.connectMs);
@@ -155,6 +162,26 @@ describe("takeTunerSlot", () => {
     expect(takeTunerSlot("a")).toBeNull();
     expect(takeTunerSlot("b")).not.toBeNull();
     expect(tunerInFlight("b")).toBe(1);
+  });
+
+  it("lets a request with a lower ceiling in only while fewer than that many are in flight, whoever holds them", () => {
+    const ceiling = TUNER_LIMITS.inFlightImages;
+    const low = Array.from({ length: ceiling }, () => takeTunerSlot("u", ceiling)!);
+    expect(low.every((release) => typeof release === "function")).toBe(true);
+    expect(takeTunerSlot("u", ceiling)).toBeNull();
+    expect(tunerInFlight("u")).toBe(ceiling); // a refusal takes nothing
+    // Everything above the ceiling is still there for the others, up to the cap.
+    const others = Array.from({ length: TUNER_LIMITS.inFlight - ceiling }, () => takeTunerSlot("u"));
+    expect(others.every((release) => typeof release === "function")).toBe(true);
+    expect(takeTunerSlot("u")).toBeNull();
+    // The ceiling counts every request in flight, not only those that came in under it.
+    low.forEach((release) => release());
+    expect(tunerInFlight("u")).toBe(TUNER_LIMITS.inFlight - ceiling);
+    expect(takeTunerSlot("u", ceiling)).toBeNull();
+    others.slice(ceiling - 1).forEach((release) => release!());
+    expect(tunerInFlight("u")).toBe(ceiling - 1);
+    expect(takeTunerSlot("u", ceiling)).not.toBeNull();
+    expect(takeTunerSlot("u", ceiling)).toBeNull();
   });
 
   it("gives a slot back once, however many times its release is called", () => {
