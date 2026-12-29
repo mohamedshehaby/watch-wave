@@ -20,9 +20,10 @@ describe("/auth/reset", () => {
     expect(screen.getByLabelText("New password")).toBeTruthy();
   });
 
-  it("sends no referrer, so the token cannot leak to other sites, under a translated title", async () => {
+  it("sends no referrer to other sites, so the token cannot leak, under a translated title", async () => {
     const metadata = await generateMetadata();
-    expect(metadata.referrer).toBe("no-referrer");
+    // Not no-referrer, which would make the form's plain post carry `Origin: null` (see the page).
+    expect(metadata.referrer).toBe("same-origin");
     expect(metadata.title).toBe("Reset password | Watch Wave");
   });
 });

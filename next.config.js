@@ -30,12 +30,14 @@ const nextConfig = {
   // The unsubscribe link carries a user id and its signature: kept out of indexes too, and its Referer goes
   // to this origin only. `same-origin`, not `no-referrer`: under `no-referrer` a browser sends `Origin: null`
   // with a plain form post, Next refuses a server action whose Origin is not the host, and the page's one
-  // button would answer 500 before hydration and without JavaScript.
+  // button would answer 500 before hydration and without JavaScript. The password-reset page posts a form
+  // too, so it sends `same-origin` for the same reason; the verify page has no form and keeps `no-referrer`.
   async headers() {
     const noReferrer = { key: "Referrer-Policy", value: "no-referrer" };
     const noIndex = { key: "X-Robots-Tag", value: "noindex, nofollow" };
     const sharedList = [noReferrer, noIndex];
-    const unsubscribe = [{ key: "Referrer-Policy", value: "same-origin" }, noIndex];
+    const sameOrigin = { key: "Referrer-Policy", value: "same-origin" };
+    const unsubscribe = [sameOrigin, noIndex];
     // Headers match the URL as requested (before the locale rewrite below), so Arabic needs its own rules.
     // When two rules set one key the later rule wins, so the two site-wide rules stay first.
     return [
@@ -57,12 +59,12 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
       },
-      { source: "/auth/reset", headers: [noReferrer] },
+      { source: "/auth/reset", headers: [sameOrigin] },
       { source: "/auth/verify", headers: [noReferrer] },
       { source: "/l/:token", headers: sharedList },
       { source: "/u/:token", headers: sharedList },
       { source: "/unsubscribe", headers: unsubscribe },
-      { source: "/ar/auth/reset", headers: [noReferrer] },
+      { source: "/ar/auth/reset", headers: [sameOrigin] },
       { source: "/ar/auth/verify", headers: [noReferrer] },
       { source: "/ar/l/:token", headers: sharedList },
       { source: "/ar/u/:token", headers: sharedList },

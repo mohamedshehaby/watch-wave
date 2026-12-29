@@ -37,7 +37,7 @@ describe("security headers", () => {
   });
 
   it("keeps no-referrer on the token pages", async () => {
-    for (const path of ["/auth/reset", "/ar/auth/verify", "/l/abc", "/ar/l/abc", "/u/abc", "/ar/u/abc"]) {
+    for (const path of ["/auth/verify", "/ar/auth/verify", "/l/abc", "/ar/l/abc", "/u/abc", "/ar/u/abc"]) {
       const sent = await headersFor(path);
       expect(sent["Referrer-Policy"], path).toBe("no-referrer");
       expect(sent["X-Frame-Options"], path).toBe("DENY");
@@ -46,6 +46,9 @@ describe("security headers", () => {
   });
 
   it("keeps the unsubscribe link out of indexes and away from other sites, without breaking its form", async () => {
+    for (const path of ["/auth/reset", "/ar/auth/reset"]) {
+      expect((await headersFor(path))["Referrer-Policy"], path).toBe("same-origin");
+    }
     for (const path of ["/unsubscribe", "/ar/unsubscribe"]) {
       const sent = await headersFor(path);
       // Not no-referrer: a plain form post from a no-referrer page carries `Origin: null`, which Next's

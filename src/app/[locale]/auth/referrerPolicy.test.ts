@@ -2,11 +2,17 @@ import { describe, expect, it } from "vitest";
 import nextConfig from "../../../../next.config.js";
 
 describe("next.config headers", () => {
-  it("sends Referrer-Policy: no-referrer on the token-bearing auth pages", async () => {
+  it("keeps the token-bearing auth pages' URLs away from other sites", async () => {
     const rules = await nextConfig.headers!();
-    for (const source of ["/auth/reset", "/auth/verify"]) {
+    // The reset page posts a form: no-referrer would make that post carry `Origin: null` (500 without JavaScript).
+    for (const [source, value] of [
+      ["/auth/reset", "same-origin"],
+      ["/ar/auth/reset", "same-origin"],
+      ["/auth/verify", "no-referrer"],
+      ["/ar/auth/verify", "no-referrer"],
+    ]) {
       const rule = rules.find((r: { source: string }) => r.source === source);
-      expect(rule?.headers).toContainEqual({ key: "Referrer-Policy", value: "no-referrer" });
+      expect(rule?.headers, source).toContainEqual({ key: "Referrer-Policy", value });
     }
   });
 
