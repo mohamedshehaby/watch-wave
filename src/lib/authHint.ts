@@ -9,11 +9,15 @@
  * request. No cookie means unknown, so the server is asked: a session that predates this code is never
  * mistaken for signed out. Every `/api/auth/*` response deletes it (`clearSignedOutHint`, in the route), so
  * any sign-in, whichever page or provider it goes through, is followed by a real lookup.
- * A lookup that started signed out can answer after a sign-in and write the hint again: the sign-in forms
- * delete it once more just before their full page load (LoginForm, CreateAccountForm), when no lookup is left.
- * ponytail: the same late answer in ANOTHER tab is not covered, and that browser looks signed out for up to
- * SIGNED_OUT_MAX_AGE (signing in again clears it). If that ever matters, have the route write a "signed in"
- * cookie instead and compare.
+ * A lookup that started signed out can answer after a sign-in, and would write the hint again. So the sign-in
+ * forms (LoginForm, CreateAccountForm, SecuritySection) call `noteSignIn()` just before their full page load:
+ * it deletes the hint once more, when no lookup of that tab is left, and notes the time in localStorage, which
+ * every tab reads. A "signed out" answer to a question asked before that time (a lookup still on its way in
+ * ANOTHER tab) never becomes the hint: `useCurrentUser` asks once more instead.
+ * ponytail: not covered are a browser whose storage throws, a sign-in that goes through none of those forms (a
+ * Google button, if one is ever shown) and an answer that lands in the instant before the note reaches the other
+ * tab's process; there that browser looks signed out for up to SIGNED_OUT_MAX_AGE (signing in again clears it).
+ * If that ever matters, have the route set the time in a cookie, in the response that sets the session.
  */
 export const SIGNED_OUT_COOKIE = "ww_signed_out";
 export const SIGNED_OUT_MAX_AGE = 60 * 60; // seconds
@@ -22,6 +26,32 @@ export const hasSignedOutHint = (cookies: string) => cookies.split("; ").include
 export const signedOutHint = () => `${SIGNED_OUT_COOKIE}=1; Path=/; Max-Age=${SIGNED_OUT_MAX_AGE}; SameSite=Lax`;
 /** A `Set-Cookie` (or `document.cookie`) value that deletes the hint. */
 export const clearSignedOutHint = () => `${SIGNED_OUT_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+
+export const SIGNED_IN_AT_KEY = "ww:signed-in-at";
+
+/**
+ * For a sign-in form, in the browser: once its sign-in has answered, just before the full page load. A note
+ * with no session behind it (the sign-in failed) only costs a late lookup one more question.
+ */
+export function noteSignIn() {
+  try {
+    localStorage.setItem(SIGNED_IN_AT_KEY, String(Date.now()));
+  } catch {}
+  document.cookie = clearSignedOutHint();
+}
+
+/**
+ * Whether this browser noted a sign-in between `asked` and now, which makes a "signed out" answer to a question
+ * asked at `asked` out of date. A time in the future (the clock was once ahead) is no sign-in: it would make
+ * every such answer suspect until the clock caught up.
+ */
+export function signedInSince(asked: number) {
+  let at = NaN;
+  try {
+    at = Number(localStorage.getItem(SIGNED_IN_AT_KEY));
+  } catch {}
+  return asked <= at && at <= Date.now();
+}
 
 /**
  * next-auth re-issues the session cookie (30 more days) only when `/api/auth/session` is fetched, which
