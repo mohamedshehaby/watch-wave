@@ -56,6 +56,11 @@ export const CONFIRMED_EMAIL = {
  * job reads TMDB through the 24h cache, where yesterday's episode is often still listed as the next one.
  */
 export function newlyAired(shows: FollowedShow[], today: string): UpcomingEpisode[] {
+  // ponytail: a cached "next" airing is a forecast, and the cache entry it comes from can be a day or two
+  // old. When TMDB moves that episode's date after the entry was fetched (a postponement, a corrected
+  // date), it is announced on its old date although it has not aired, and its EpisodeNotice row then keeps
+  // the real airing from being announced. The upgrade: before sending, read the shows whose candidate came
+  // from `nextEpisode` once more without the cache, and drop what the fresh answer no longer dates here.
   const since = shift(today, -NOTICE_DAYS);
   return groupUpcoming(shows, new Set(), today).recent.filter((episode) => episode.airDate >= since);
 }
