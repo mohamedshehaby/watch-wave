@@ -1,18 +1,20 @@
 "use server";
 
 import { z } from "zod";
+import { toLocale } from "@/i18n/href";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
 import { RATED_SORTS, parseLibraryFind, type LibraryFind, type LibrarySort } from "@/lib/libraryFind";
 import { INT4_MAX, posterPathSchema, takeSchema, titleSchema } from "@/lib/librarySchemas";
-import { findWhere, rowsByTitle } from "@/lib/queries/libraryRows";
+import { isRaw, rawCount, rawRows, typeWhere } from "@/lib/queries/libraryRows";
+import { rememberTitleNames } from "@/lib/titleNames";
 import type { LibraryMedia, Unauthenticated } from "@/lib/types";
 import { Prisma, type Rating } from "@prisma/client";
 
 const PAGE_SIZE = 20;
 const pageSchema = z.number().int().min(1).catch(1);
 
-// Every order but title's, which rowsByTitle does. Equal ratings list the newest first either way.
+// Every order but title's, which rawRows does. Equal ratings list the newest first either way.
 const RATING_ORDER = {
   added: [{ updatedAt: "desc" }, { id: "desc" }],
   oldest: [{ updatedAt: "asc" }, { id: "asc" }],
@@ -49,6 +51,7 @@ export async function setRating(
     create: { userId, ...media, value },
     update: { value, title: media.title, posterPath: media.posterPath },
   });
+  rememberTitleNames([media]);
   return { value };
 }
 
@@ -56,19 +59,22 @@ export async function setRating(
 export async function getRatingsPage(
   page: number,
   find: LibraryFind = {},
+  locale?: string,
 ): Promise<{ items: Rating[]; total: number; pageSize: number }> {
   const safePage = pageSchema.parse(page);
   const safeFind = parseLibraryFind(find, RATED_SORTS);
   const userId = await currentUserId();
   if (!userId) return { items: [], total: 0, pageSize: PAGE_SIZE };
 
-  const where = { userId, ...findWhere(safeFind) };
+  const where = { userId, ...typeWhere(safeFind.type) };
+  const from = Prisma.sql`"Rating" r WHERE r."userId" = ${userId}`;
   const slice = { skip: (safePage - 1) * PAGE_SIZE, take: PAGE_SIZE };
+  const orderBy = RATING_ORDER[safeFind.sort === "title" ? "added" : (safeFind.sort ?? "added")];
   const [items, total] = await Promise.all([
-    safeFind.sort === "title"
-      ? rowsByTitle<Rating>(Prisma.sql`"Rating" WHERE "userId" = ${userId}`, safeFind, slice)
-      : db.rating.findMany({ where, orderBy: RATING_ORDER[safeFind.sort ?? "added"], ...slice }),
-    db.rating.count({ where }),
+    isRaw(safeFind)
+      ? rawRows<Rating>(from, safeFind, toLocale(locale), orderBy, slice)
+      : db.rating.findMany({ where, orderBy, ...slice }),
+    safeFind.q ? rawCount(from, safeFind) : db.rating.count({ where }),
   ]);
   return { items, total, pageSize: PAGE_SIZE };
 }

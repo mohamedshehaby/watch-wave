@@ -286,3 +286,17 @@ model UserPreferences {
   updatedAt     DateTime @updatedAt
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
+// TMDB's title of a movie or series in one language ("en", "ar"), so "Find in your library" matches and sorts
+// by either. Global, no user data: never exported, untouched by account deletion. Written only by
+// src/lib/titleNames.ts (after a library write, an import batch and a library grid's render) and by
+// scripts/backfill-title-names.mjs.
+model TitleName {
+  mediaType String
+  tmdbId    Int
+  locale    String   @db.VarChar(2)
+  title     String
+  updatedAt DateTime @updatedAt
+
+  @@id([mediaType, tmdbId, locale])
+}

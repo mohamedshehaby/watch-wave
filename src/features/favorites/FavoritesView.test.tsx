@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { getLocale } from "next-intl/server";
 import FavoritesView from "@/features/favorites/FavoritesView";
 
 vi.mock("next/navigation", () => ({
@@ -30,6 +31,15 @@ describe("FavoritesView", () => {
     expect(getFavorites).not.toHaveBeenCalled();
   });
 
+  it("reads in the page's own language, which title order follows", async () => {
+    // English is also what the read makes of a missing locale: only another language shows the page passes its own.
+    vi.mocked(getLocale).mockResolvedValueOnce("ar");
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    getFavorites.mockResolvedValue([1]);
+    await FavoritesView({ find: { sort: "title" } });
+    expect(getFavorites).toHaveBeenCalledWith(undefined, { sort: "title" }, "ar");
+  });
+
   it.each([
     ["matches", [1, 2], { q: "a" }, 2, true, true],
     ["no match among some favorites", [], { q: "a" }, 5, true, false],
@@ -40,7 +50,7 @@ describe("FavoritesView", () => {
     getFavorites.mockResolvedValue(rows);
     getLibraryCounts.mockResolvedValue({ favorites: all });
     render(await FavoritesView({ find }));
-    expect(getFavorites).toHaveBeenCalledWith(undefined, find);
+    expect(getFavorites).toHaveBeenCalledWith(undefined, find, "en");
     // The page's title, and its only h1.
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["My Favorites"]);
     expect(screen.queryAllByTestId("toolbar")).toHaveLength(toolbar ? 1 : 0);

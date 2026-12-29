@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { getLocale } from "next-intl/server";
 import ListView from "@/features/lists/ListView";
 
 vi.mock("next/navigation", () => ({
@@ -18,8 +19,8 @@ vi.mock("@/features/library/LibraryToolbar", () => ({
   default: (p: Record<string, unknown>) => <div data-testid="toolbar">{JSON.stringify(p)}</div>,
 }));
 vi.mock("@/features/lists/ListItemsGrid", () => ({
-  default: ({ items, listId }: { items: unknown[]; listId: string }) => (
-    <div data-testid="grid">{`${listId}:${items.length}`}</div>
+  default: ({ items, listId, titleOrder }: { items: unknown[]; listId: string; titleOrder?: boolean }) => (
+    <div data-testid="grid" data-title-order={String(titleOrder ?? false)}>{`${listId}:${items.length}`}</div>
   ),
 }));
 vi.mock("@/features/lists/ListHeaderActions", () => ({
@@ -68,11 +69,34 @@ describe("ListView", () => {
     getCurrentUser.mockResolvedValue({ id: "u1" });
     getListPage.mockResolvedValue(page([row, row], 2));
     render(await ListView({ id: ID, page: 1 }));
-    expect(getListPage).toHaveBeenCalledWith(ID, 1, {});
+    expect(getListPage).toHaveBeenCalledWith(ID, 1, {}, "en");
     expect(screen.getByRole("heading", { level: 1, name: "Weekend picks" })).toBeInTheDocument();
     expect(screen.getByTestId("actions")).toHaveTextContent("Weekend picks");
     expect(screen.getByTestId("grid")).toHaveTextContent(`${ID}:2`);
     expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
+  });
+
+  it("reads in the page's own language, which title order follows", async () => {
+    // English is also what the read makes of a missing locale: only another language shows the page passes its own.
+    vi.mocked(getLocale).mockResolvedValueOnce("ar");
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    getListPage.mockResolvedValue(page([row], 1));
+    await ListView({ id: ID, page: 1, find: { sort: "title" } });
+    expect(getListPage).toHaveBeenCalledWith(ID, 1, { sort: "title" }, "ar");
+  });
+
+  it.each([
+    ["title order", { sort: "title" }, "true"],
+    ["a search in title order", { q: "a", sort: "title" }, "true"],
+    ["a search", { q: "a" }, "false"],
+    ["oldest first", { sort: "oldest" }, "false"],
+    ["no filter", {}, "false"],
+  ] as const)("tells the grid when its page is in title order (%s)", async (_, find, expected) => {
+    // A grid in title order must not store the names it shows (rememberShownTitles): paging would skip rows.
+    getCurrentUser.mockResolvedValue({ id: "u1" });
+    getListPage.mockResolvedValue(page([row], 1));
+    render(await ListView({ id: ID, page: 1, find }));
+    expect(screen.getByTestId("grid").dataset.titleOrder).toBe(expected);
   });
 
   it("gives the share control the list's id, name and current share token", async () => {

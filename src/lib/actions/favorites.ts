@@ -1,11 +1,13 @@
 "use server";
 
 import { z } from "zod";
+import { toLocale } from "@/i18n/href";
 import { currentUserId } from "@/lib/auth/currentUserId";
 import db from "@/lib/db";
 import { parseLibraryFind, type LibraryFind } from "@/lib/libraryFind";
 import { posterPathSchema, takeSchema, titleSchema } from "@/lib/librarySchemas";
-import { findWhere, rowsByTitle } from "@/lib/queries/libraryRows";
+import { isRaw, rawRows, typeWhere } from "@/lib/queries/libraryRows";
+import { rememberTitleNames } from "@/lib/titleNames";
 import { Prisma, type Favorite } from "@prisma/client";
 
 const toggleFavoriteSchema = z.object({
@@ -61,20 +63,28 @@ export async function toggleFavorite(input: ToggleFavoriteInput): Promise<Toggle
       posterPath: parsed.posterPath,
     },
   });
+  rememberTitleNames([parsed]);
   return { isFavorite: true };
 }
 
 /** Every favorite `find` matches, newest first by default; `take` only bounds the home page's read. */
-export async function getFavorites(take?: number, find: LibraryFind = {}): Promise<Favorite[]> {
+export async function getFavorites(take?: number, find: LibraryFind = {}, locale?: string): Promise<Favorite[]> {
   const safeTake = takeSchema.optional().parse(take);
   const safeFind = parseLibraryFind(find);
   const userId = await currentUserId();
   if (!userId) return [];
-  if (safeFind.sort === "title") {
-    return rowsByTitle<Favorite>(Prisma.sql`"Favorite" WHERE "userId" = ${userId}`, safeFind, { take: safeTake });
+  if (isRaw(safeFind)) {
+    const dir = safeFind.sort === "oldest" ? "asc" : "desc";
+    return rawRows<Favorite>(
+      Prisma.sql`"Favorite" r WHERE r."userId" = ${userId}`,
+      safeFind,
+      toLocale(locale),
+      [{ createdAt: dir }, { id: dir }],
+      { take: safeTake },
+    );
   }
   return db.favorite.findMany({
-    where: { userId, ...findWhere(safeFind) },
+    where: { userId, ...typeWhere(safeFind.type) },
     orderBy: safeFind.sort === "oldest" ? [{ createdAt: "asc" }, { id: "asc" }] : { createdAt: "desc" },
     take: safeTake,
   });

@@ -529,10 +529,21 @@ check files exist.
   headers; `/lists` still 307) and 42 (an unknown well-formed token, which reads `shareToken`, so the
   server's database must have migration `20261204120000_list_share_token`, or the page answers 500).
 - **Find in your library.** `signed-in/library-find.mjs` seeds three titles marked `e2e-find` in the
-  watchlist, ratings, favorites and one list, then checks search on Enter (focus kept), type, sort (A to Z
-  ignoring case; both rating orders), clear, reset, literal `%`/`_`/`\`, "No titles match.", the
-  past-the-end redirect, that switching tabs drops the filters, and 390px. It writes through Prisma
-  (guarded by `seedAllowed`, like `home.mjs`) and deletes exactly those rows before and after.
+  watchlist, ratings, favorites and one list, then checks search on Enter (focus kept), type, sort (A to Z;
+  both rating orders), clear, reset, literal `%`/`_`/`\`, "No titles match.", the past-the-end redirect, that
+  switching tabs drops the filters, and 390px. Its last two tests cover finding a title in either language
+  (the only place in the harness that opens `/ar` pages): a row stored in English is found by TMDB's Arabic
+  title on `/ar/watchlist` (Watchlist and Rated), `/ar/favorites`, `/ar/lists/[id]` and `/ar/notes`, and from
+  the English watchlist; a row stored in Arabic (movie `8202`) is found by its English title, "Æon Flux",
+  which also puts it first under "Title A to Z". That last order is the harness's check of the ICU collation:
+  by bytes "Æ" comes last, and the three seeded titles no longer tell the two apart, because once a grid has
+  shown them they order by TMDB's names (capitals), not by the stored "breaking bad". The names it seeds in
+  the global `TitleName` table are the titles the page itself shows (read from the cards), because the grids
+  store those same names after each response (a paginated page under "Title A to Z" stores none, because its
+  names are the keys it is ordered by; `/favorites`, which has no pages, still does; no step here checks
+  either, unit tests do); it needs migration `20261227120000_title_names` on the
+  server's database. It writes through Prisma (guarded by `seedAllowed`, like `home.mjs`) and deletes exactly
+  those rows, and those four titles' `TitleName` rows, before and after.
 - **Pick for me.** `signed-in/pick.mjs` puts movies `634649` and `969681` on the Watchlist from their heroes, reaches
   `/pick` from the Watchlist tab and the avatar menu, and checks that "Pick another" changes the title every time
   with no server action, keeps focus and announces the title; that Back from "View details" shows the same title;

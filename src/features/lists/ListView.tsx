@@ -1,7 +1,7 @@
 import React from "react";
 import { notFound, redirect } from "next/navigation";
 import { localized } from "@/i18n/server";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import Container from "@/components/Container";
 import Pagination from "@/components/Pagination";
 import { paths } from "@/app/paths";
@@ -20,7 +20,7 @@ async function ListView({ id, page, find = {} }: { id: string; page: number; fin
   if (!user) redirect(await localized(paths.auth()));
 
   // null for a malformed, unknown or someone else's list: all the same 404.
-  const data = await getListPage(id, page, find);
+  const data = await getListPage(id, page, find, await getLocale());
   if (!data) notFound();
 
   const { list, items, total, pageSize } = data;
@@ -42,7 +42,8 @@ async function ListView({ id, page, find = {} }: { id: string; page: number; fin
       ) : (
         <>
           <LibraryToolbar target={target} find={find} matches={total} />
-          {total > 0 && <ListItemsGrid listId={list.id} items={items} />}
+          {/* In title order the grid must not store the names it shows: they are that order's keys. */}
+          {total > 0 && <ListItemsGrid listId={list.id} items={items} titleOrder={find.sort === "title"} />}
           {pages > 1 && <Pagination total={pages} />}
         </>
       )}

@@ -9,8 +9,10 @@ import { todayIso } from "@/lib/utils";
 export const MAX_IMPORT_ROWS = 10_000;
 export const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024;
 export const IMPORT_BATCH = 100;
-// ponytail: 4 lookups at a time is 16-40 TMDB calls/s per import, under TMDB's ~50/s per IP; a calibration
-// knob, raise it once production logs show no 429s.
+// ponytail: 4 lookups in flight is 16-40 TMDB calls/s, under TMDB's ~50/s per IP; a calibration knob, raise it
+// once production logs show no 429s. It is one budget per server instance, not one per pool: an import's
+// lookups and the title-name lookups that follow each batch take their slots from withLookupSlot
+// (src/lib/tmdb/lookupSlots.ts), because a batch's names are fetched while the next batch is looked up.
 export const IMPORT_CONCURRENCY = 4;
 export const IMDB_ID = /^tt\d{1,10}$/;
 export const NAME_MAX = 300;

@@ -1,6 +1,6 @@
 import React from "react";
 import { redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { localized } from "@/i18n/server";
 import Container from "@/components/Container";
 import LibraryToolbar from "@/features/library/LibraryToolbar";
@@ -17,7 +17,7 @@ async function FavoritesView({ find = {} }: { find?: LibraryFind }) {
   if (!user) redirect(await localized(paths.auth()));
 
   const [favorites, ratingMap, t] = await Promise.all([
-    getFavorites(undefined, find),
+    getFavorites(undefined, find, await getLocale()),
     getRatingMap(),
     getTranslations("details.favorites"),
   ]);

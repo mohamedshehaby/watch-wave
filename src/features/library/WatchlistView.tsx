@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import React from "react";
 import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
@@ -43,11 +43,14 @@ async function WatchlistView({
 }) {
   const user = await getCurrentUser();
   if (!user) redirect(await localized(paths.auth()));
-  const t = await getTranslations("library.watchlist");
+  // The reads take the page's language: a search matches either language, title order follows this one.
+  const [t, locale] = await Promise.all([getTranslations("library.watchlist"), getLocale()]);
   const heading = t("heading");
   // The Watchlist tab only; Watched and Rated are unchanged.
   const prefs = tab === "watchlist" ? withServices(prefsOf(user)) : null;
   const filtered = isFiltered(find);
+  // A page in title order must not store the names it shows: they are that order's keys (rememberShownTitles).
+  const titleOrder = find.sort === "title";
   // `services` survives only where it does something.
   const target = { page: "watchlist", tab, services: prefs ? services : undefined } as const;
   const toggle = (on: boolean) =>
@@ -70,7 +73,7 @@ async function WatchlistView({
     // left out (unknown is not "available"). The tab count stays the whole Watchlist.
     const [counts, head, ratingMap] = await Promise.all([
       getWatchStatusCounts(),
-      getWatchlistHead(SERVICES_SCAN_MAX, find),
+      getWatchlistHead(SERVICES_SCAN_MAX, find, locale),
       getRatingMap(),
     ]);
     const scanned = await mapSettled(
@@ -103,7 +106,7 @@ async function WatchlistView({
           </p>
         ) : (
           <>
-            <WatchStatusGrid items={items} ratingMap={ratingMap} prefs={prefs} />
+            <WatchStatusGrid items={items} ratingMap={ratingMap} prefs={prefs} titleOrder={titleOrder} />
             {pages > 1 && <Pagination total={pages} />}
           </>
         )}
@@ -114,7 +117,7 @@ async function WatchlistView({
   if (tab === "rated") {
     const [counts, { items, total, pageSize }, ratingMap] = await Promise.all([
       getWatchStatusCounts(),
-      getRatingsPage(page, find),
+      getRatingsPage(page, find, locale),
       // Filtered, the page's total is no longer the tab's count.
       filtered ? getRatingMap() : null,
     ]);
@@ -125,7 +128,7 @@ async function WatchlistView({
       <Shell heading={heading}>
         <WatchlistTabBar tab={tab} counts={{ ...counts, rated }} />
         {rated > 0 && <LibraryToolbar target={target} find={find} matches={total} />}
-        {(total > 0 || rated === 0) && <RatedGrid rows={items} />}
+        {(total > 0 || rated === 0) && <RatedGrid rows={items} titleOrder={titleOrder} />}
         {pages > 1 && <Pagination total={pages} />}
       </Shell>
     );
@@ -133,7 +136,7 @@ async function WatchlistView({
 
   const [counts, { items, total, pageSize }, ratingMap] = await Promise.all([
     getWatchStatusCounts(),
-    getWatchStatusPage(tab, page, find),
+    getWatchStatusPage(tab, page, find, locale),
     getRatingMap(),
   ]);
   if (items.length === 0 && total > 0) {
@@ -152,7 +155,7 @@ async function WatchlistView({
         <p className="py-16 text-center text-ink/60">{emptyText}</p>
       ) : (
         <>
-          <WatchStatusGrid items={items} ratingMap={ratingMap} prefs={prefs} />
+          <WatchStatusGrid items={items} ratingMap={ratingMap} prefs={prefs} titleOrder={titleOrder} />
           {pages > 1 && <Pagination total={pages} />}
         </>
       )}

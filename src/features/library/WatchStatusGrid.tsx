@@ -1,8 +1,9 @@
 import React from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import MediaCard from "@/features/media/MediaCard";
 import { getRowDetails, mapSettled } from "@/lib/tmdb/details";
 import { getWhereToWatch } from "@/lib/tmdb/providers";
+import { rememberShownTitles } from "@/lib/titleNames";
 import type { WatchPrefs } from "@/lib/whereToWatch";
 import type { WatchStatus } from "@prisma/client";
 
@@ -10,11 +11,14 @@ async function WatchStatusGrid({
   items: rows,
   ratingMap = {},
   prefs = null,
+  titleOrder = false,
 }: {
   items: WatchStatus[];
   ratingMap?: Record<string, number>;
   /** The user's country and services (Watchlist tab only): each card then shows which of them carry it. */
   prefs?: WatchPrefs | null;
+  /** The page is in title order (`sort=title`): the titles shown are then not stored, see rememberShownTitles. */
+  titleOrder?: boolean;
 }) {
   // One pool of 8 for both lookups; a failed details lookup drops the card, a failed providers one only its badge.
   const items = await mapSettled(
@@ -35,6 +39,8 @@ async function WatchStatusGrid({
     },
     (row) => `watch status ${row.mediaType}:${row.tmdbId}`,
   );
+
+  rememberShownTitles(items.map(({ value }) => value.media), await getLocale(), titleOrder);
 
   if (items.length === 0) {
     const t = await getTranslations("library.watchlist");
