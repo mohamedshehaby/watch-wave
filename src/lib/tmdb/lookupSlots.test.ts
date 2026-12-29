@@ -23,7 +23,8 @@ vi.mock("@/lib/tmdb/client", async (original) => ({ ...(await original<typeof im
 
 import { importRows } from "@/lib/actions/libraryImport";
 import { IMPORT_CONCURRENCY } from "@/lib/libraryImport";
-import { withLookupSlot } from "@/lib/tmdb/lookupSlots";
+import { storeTitleNames } from "@/lib/titleNames";
+import { LOOKUP_BACKLOG_MAX, LookupBacklogError, withLookupSlot } from "@/lib/tmdb/lookupSlots";
 
 /** A task that reports when it starts and ends only when told to. */
 function task(log: string[], name: string) {
@@ -78,6 +79,39 @@ describe("withLookupSlot", () => {
     expect(started.slice(-IMPORT_CONCURRENCY)).toEqual(["n0", "n1", "n2", "n3"]);
     for (const t of next) t.finish();
     await Promise.all(results);
+  });
+});
+
+describe("a full queue", () => {
+  it("refuses a droppable lookup without running it, drops title names, and still queues an import's lookup", async () => {
+    const started: string[] = [];
+    const tasks = Array.from({ length: IMPORT_CONCURRENCY + LOOKUP_BACKLOG_MAX }, (_, i) => task(started, `q${i}`));
+    // One short of full: a droppable lookup still queues.
+    const results = tasks.slice(0, -1).map((t) => withLookupSlot(t.run, true));
+    results.push(withLookupSlot(tasks.at(-1)!.run, true));
+    await settle();
+    expect(started).toHaveLength(IMPORT_CONCURRENCY);
+
+    const dropped = vi.fn(async () => "ran");
+    await expect(withLookupSlot(dropped, true)).rejects.toBeInstanceOf(LookupBacklogError);
+    expect(dropped).not.toHaveBeenCalled();
+
+    // What a library write's names do then: no TMDB request, one warning, nothing stored, no throw.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(storeTitleNames([{ mediaType: "movie", tmdbId: 550 }])).resolves.toBeUndefined();
+    expect(m.tmdbFetch).not.toHaveBeenCalled();
+    expect(m.executeRaw).not.toHaveBeenCalled();
+    expect(warn.mock.calls).toEqual([["title names: 2 of 2 lookups failed (first: LookupBacklogError)"]]);
+    warn.mockRestore();
+
+    // An import's lookup (not droppable) waits its turn, behind everything already queued.
+    const imported = withLookupSlot(async () => "imported");
+    for (const t of tasks) t.finish();
+    expect(await imported).toBe("imported");
+    expect(await Promise.all(results)).toHaveLength(tasks.length);
+    expect(started).toHaveLength(tasks.length);
+    // Drained: a droppable lookup runs again.
+    expect(await withLookupSlot(dropped, true)).toBe("ran");
   });
 });
 

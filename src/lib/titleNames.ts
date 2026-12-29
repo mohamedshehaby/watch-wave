@@ -88,7 +88,8 @@ export async function storeTitleNames(keys: TitleKey[], known: TitleName[] = [])
       Array.from(wanted.values()),
       (name) =>
         // In a lookup slot: an import batch's names are fetched while the next batch looks its rows up.
-        withLookupSlot(() => fetchTitle(name, name.locale)).catch((error: unknown) => {
+        // Droppable: with the queue full the name is skipped (counted in the warning below), never queued.
+        withLookupSlot(() => fetchTitle(name, name.locale), true).catch((error: unknown) => {
           errors.push(error);
           return "";
         }),
