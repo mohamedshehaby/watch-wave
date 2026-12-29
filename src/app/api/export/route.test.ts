@@ -279,3 +279,27 @@ describe("GET /api/export: the file", () => {
     expect(db.recentView.findMany.mock.calls[0][0]).toMatchObject({ orderBy: { viewedAt: "desc" }, take: 12 });
   });
 });
+
+describe("which tables the export covers", () => {
+  // Per-user tables left out on purpose. A new table with a userId goes in the route's SECTIONS or here.
+  const NOT_EXPORTED = [
+    "Account", // auth
+    "Session", // auth
+    "AuthToken", // auth
+    "EpisodeNotice", // the new-episode email job's record of what it sent: bookkeeping, not the user's data
+  ];
+
+  it("every table with a userId is read by the route or listed as left out", async () => {
+    const { readFileSync } = await import("node:fs");
+    const schema = readFileSync("prisma/schema.prisma", "utf8");
+    const route = readFileSync("src/app/api/export/route.ts", "utf8");
+    const perUser = Array.from(schema.matchAll(/^model (\w+) \{([\s\S]*?)^\}/gm))
+      .filter(([, , body]) => /^\s+userId\s/m.test(body))
+      .map(([, name]) => name);
+    expect(perUser).toContain("EpisodeNotice");
+    const read = (model: string) => route.includes(`db.${model[0].toLowerCase()}${model.slice(1)}.`);
+    expect(perUser.filter((model) => !read(model) && !NOT_EXPORTED.includes(model))).toEqual([]);
+    // And the list holds nothing the route does read, or that no longer exists.
+    expect(NOT_EXPORTED.filter((model) => read(model) || !perUser.includes(model))).toEqual([]);
+  });
+});

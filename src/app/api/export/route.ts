@@ -26,6 +26,8 @@ const watchStates = (userId: string, status: "WATCHLIST" | "WATCHED") =>
  * One entry per section of the file, in file order: each reads only `userId`'s rows (narrow select) and maps
  * them to the exported fields by name, so an internal id, userId, nameKey or share token never reaches the
  * file. To export a new table, add an entry. Field additions keep `version` 1; a rename or removal bumps it.
+ * Left out on purpose: EpisodeNotice (the new-episode email job's record of what it sent: bookkeeping, not
+ * something the user made) and the auth tables. route.test.ts lists them, and fails for a table in neither.
  */
 const SECTIONS = {
   account: async (userId: string) => {
