@@ -1,10 +1,10 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import React, { Suspense } from "react";
-import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { notFound } from "next/navigation";
 import { FaStar } from "react-icons/fa6";
 import Container from "@/components/Container";
+import HeroPicture from "@/components/HeroPicture";
 import Breadcrumbs from "@/features/common/Breadcrumbs";
 import CastRow from "@/features/people/CastRow";
 import ImageGallery from "@/features/common/ImageGallery";
@@ -20,6 +20,20 @@ import { getTvShowDetails } from "@/lib/tmdb/series";
 import { parseId } from "@/lib/params";
 import { formatDate } from "@/lib/utils";
 import type { Episode } from "@/lib/types";
+
+/**
+ * The still's two files, named as HeroPicture's props so the pair cannot be swapped where it is used.
+ * Phones get 1280px, more pixels than their screen is wide; an original can be 3840 wide and over 2 MB.
+ * Wider screens keep the original: the picture is up to 1264px wide there, 2528 real pixels at 2x.
+ * Accepted: TMDB's image host upscales, so a still whose original is narrower than 1280px is a bigger
+ * download on a phone than the original was (a 400x300 one about 5 times the bytes, 30 KB to 150 KB).
+ * The episode as mapped carries no still width, so choosing per still would cost a field or a request.
+ */
+export function episodeStill(stillPath: string | null): { narrow: string; wide: string } | null {
+  const narrow = stillUrl(stillPath, "w1280");
+  const wide = stillUrl(stillPath, "original");
+  return narrow && wide ? { narrow, wide } : null;
+}
 
 export interface EpisodeNeighbours {
   previous: number | null;
@@ -96,7 +110,7 @@ async function EpisodeView({
 
   // The season is fetched anyway and carries the English fallback, so the episode's blank text costs no request.
   const episode = withSeasonText(details, seasonDetails);
-  const src = stillUrl(episode.stillPath, "original");
+  const still = episodeStill(episode.stillPath);
   const [t, tSeason, locale] = await Promise.all([
     getTranslations("series.episode"),
     getTranslations("series.season"),
@@ -117,8 +131,8 @@ async function EpisodeView({
 
       <section className="flex flex-col gap-6">
         <div className="relative aspect-video w-full overflow-hidden rounded-[14px] bg-surface-secondary shadow-nextui-md">
-          {src ? (
-            <Image fill sizes="100vw" priority alt={episode.name} className="object-cover" src={src} />
+          {still ? (
+            <HeroPicture {...still} alt={episode.name} className="object-cover" priority />
           ) : (
             <span className="flex h-full w-full items-center justify-center px-4 text-center text-xl font-semibold text-ink-a50">
               {episode.name}
@@ -152,7 +166,7 @@ async function EpisodeView({
           <EpisodeWatchToggle showId={show.id} seasonNumber={season} episodeNumber={number} variant="page" />
 
           {/* Renders nothing unless the viewer hides spoilers and has not watched this episode. */}
-          {(src || episode.overview) && (
+          {(still || episode.overview) && (
             <EpisodeSpoilerGate showId={show.id} seasonNumber={season} episodeNumber={number} variant="page" />
           )}
 

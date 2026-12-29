@@ -1,6 +1,6 @@
 import React from "react";
 import type { MediaSummary } from "@/lib/types";
-import Image from "next/image";
+import HeroPicture from "@/components/HeroPicture";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { backdropUrl } from "@/lib/tmdb/images";
@@ -22,9 +22,9 @@ const OVERVIEW_MAX = 200;
 
 function Billboard({ media, className, href, titleAs: Title = "p", priority = false, tabbable = true }: BillboardProps) {
   const overview = media.overview ?? ""; // TMDB sends null for some titles, whatever the type says
-  // w1280, not TMDB's original (often 3840 wide): images are unoptimized, so this is the file every
-  // screen downloads. ponytail: one size for all; a <picture> with w780 for phones if it matters.
-  const src = backdropUrl(media.backdropPath, "w1280");
+  // Phones get TMDB's w780 backdrop, wider screens w1280; never the original (often 3840 wide).
+  const narrow = backdropUrl(media.backdropPath, "w780");
+  const wide = backdropUrl(media.backdropPath, "w1280");
 
   return (
     <div
@@ -36,14 +36,8 @@ function Billboard({ media, className, href, titleAs: Title = "p", priority = fa
       <Title className=" z-10 ps-4 md:ps-16  mt-4 mt:pl-16  text-white text-1xl md:text-5xl h-full w-[50%] lg:text-6xl font-bold drop-shadow-xl">
         {media.title}
       </Title>
-      {src && (
-        <Image
-          fill
-          className="object-cover brightness-75 "
-          src={src}
-          alt={media.title}
-          {...(priority ? { preload: true, fetchPriority: "high" as const } : { loading: "lazy" as const })}
-        />
+      {narrow && wide && (
+        <HeroPicture narrow={narrow} wide={wide} alt={media.title} className="object-cover brightness-75 " priority={priority} />
       )}
 
       <div className=" items-center flex flex-col-reverse lg:flex-row gap-2 lg:gap-8  backdrop-blur-3xl backdrop-saturate-[180%] bottom-0 bg-[#282828]/50 blur-img w-full py-1 lg:py-4 pt-2 lg:pt-8  ps-4 md:ps-16 ">
