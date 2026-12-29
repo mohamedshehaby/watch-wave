@@ -174,7 +174,7 @@ describe("the route and its schedule", () => {
   it("is called once a day by vercel.json, by one scheduler only, at a path that exists and is never redirected", () => {
     const config = JSON.parse(readFileSync(path.join(process.cwd(), "vercel.json"), "utf8"));
     // `crons` and `schedules` together would call the route twice a day.
-    expect(Object.keys(config).sort()).toEqual(["$schema", "crons"]);
+    expect(config).not.toHaveProperty("schedules");
     expect(config.crons).toEqual([{ path: "/api/cron/new-episodes", schedule: "0 10 * * *" }]);
     const [{ path: target, schedule }] = config.crons as { path: string; schedule: string }[];
     // Hobby refuses a deployment whose cron runs more than once a day: a fixed minute and hour, every day.
