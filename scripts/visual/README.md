@@ -496,10 +496,20 @@ check files exist.
   (and the stored row); then expects the home page's "Movies from your favorite genres" row with 4 cards
   and no series row; then, on `/series/1399/season/1` (left unwatched by `episodes.mjs`; it marks nothing),
   that an episode's still is blurred and its overview `display: none` until "Show", which reveals that card
-  only; then turns the switch off and expects no gate. It makes no sign-in. It deletes the user's
+  only; then turns the switch off and expects no gate. Last, the new-episode email: it turns "Email me when
+  a new episode airs" on, saves and reloads; signs the unsubscribe link itself (the HMAC of
+  `src/lib/unsubscribeLink.ts`, with `NEXTAUTH_SECRET` from `.env`; never printed) and opens it in a second,
+  signed-out browser context, where opening it and opening a forged copy must leave the stored row alone
+  and only the "Stop these emails" button turns that one column off; back in the first tab, whose form was
+  loaded before that and still shows the switch on, it changes the start page and saves, and the stored
+  row must keep the email off (the form sends that switch only when the user moved it) while the switch
+  on screen turns off; then it clears the user's
+  `emailVerified` through Prisma, expects the switch disabled with its reason and the "Resend verification
+  email" button on the page, and puts the date back in a `finally` (the seed sets it on every run too). No
+  email is sent. It makes no sign-in. It deletes the user's
   `UserPreferences` row through Prisma before it starts and in a `finally` (guarded by `seedAllowed`, dev
-  branch only). It needs migration `20261212120000_user_preferences`. `behavior.mjs` check 60 is the
-  signed-out half (`/welcome` is a 307 to `/auth`).
+  branch only). It needs migrations `20261212120000_user_preferences` and `20261227130000_new_episode_email`.
+  `behavior.mjs` check 60 is the signed-out half (`/welcome` is a 307 to `/auth`).
 - **Notes.** `signed-in/notes.mjs` adds a note to `/movies/13` (used by no other module; a note left by an
   aborted run is deleted first) after a save it answers with a 500 itself, checking the text is kept, also
   after following a link and going Back; then

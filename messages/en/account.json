@@ -64,6 +64,17 @@
     "heading": "Welcome to Watch Wave",
     "intro": "Set a few preferences to get started. You can change them any time on your account page."
   },
+  "emails": {
+    "newEpisodes": {
+      "subject": "{count, plural, one {A new episode of a series you follow has aired} other {{count} new episodes of series you follow have aired}}",
+      "intro": "{count, plural, one {A new episode of a series you follow has aired:} other {New episodes of series you follow have aired:}}",
+      "episode": "{show} — S{season} E{episode}\n{link}",
+      "footer": "You get this email because you turned on “Email me when a new episode airs” in your Watch Wave preferences. To stop these emails, open this link:\n\n{link}"
+    }
+  },
+  "unsubscribe": {
+    "title": "New-episode emails"
+  },
   "client": {
     "name": {
       "label": "Name",
@@ -184,6 +195,11 @@
         "label": "Hide spoilers",
         "description": "Hides the description and blurs the image of episodes you have not watched, until you choose “Show”."
       },
+      "emailNewEpisodes": {
+        "label": "Email me when a new episode airs",
+        "description": "At most one email a day, the day after new episodes of the series you follow air. It names the series and the episode number, never the episode title or plot.",
+        "unverified": "Verify your email address to turn this on: use “Resend verification email” at the top of this page."
+      },
       "invalid": "Choose at most 10 genres of each kind.",
       "save": "Save preferences",
       "saved": "Saved your preferences.",
@@ -202,6 +218,14 @@
       "confirmBody": "The link stops working at once. If you turn it on again, you get a new link.",
       "turnOff": "Turn off",
       "pageError": "Could not load this profile right now."
+    },
+    "unsubscribe": {
+      "intro": "Stop the emails Watch Wave sends you when a new episode of a series you follow has aired?",
+      "submit": "Stop these emails",
+      "done": "You will get no more of these emails. You can turn them back on in your preferences.",
+      "invalid": "This link does not work. To stop the emails, turn off “Email me when a new episode airs” in your preferences.",
+      "preferences": "Open your preferences",
+      "failed": "That did not work. Try again."
     },
     "nav": {
       "label": "Account sections",

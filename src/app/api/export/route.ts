@@ -54,7 +54,9 @@ const SECTIONS = {
   preferences: async (userId: string) => {
     const row = await db.userPreferences.findUnique({
       where: { userId },
-      select: { language: true, startPage: true, movieGenreIds: true, tvGenreIds: true, hideSpoilers: true },
+      select: {
+        language: true, startPage: true, movieGenreIds: true, tvGenreIds: true, hideSpoilers: true, emailNewEpisodes: true,
+      },
     });
     return (
       row && {
@@ -63,6 +65,7 @@ const SECTIONS = {
         movieGenreIds: row.movieGenreIds,
         tvGenreIds: row.tvGenreIds,
         hideSpoilers: row.hideSpoilers,
+        emailNewEpisodes: row.emailNewEpisodes,
       }
     );
   },

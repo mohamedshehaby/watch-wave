@@ -34,6 +34,11 @@ describe("robots", () => {
     });
   });
 
+  it("keeps crawlers off the email's unsubscribe link in both languages", () => {
+    expect(blocked("/unsubscribe?u=cku1p2x3y0000abcd1234efgh&s=sig")).toBe(true);
+    expect(blocked("/ar/unsubscribe?u=cku1p2x3y0000abcd1234efgh&s=sig")).toBe(true);
+  });
+
   it("disallows /watchlist alongside /favorites", () => {
     expect(everyone()).toMatchObject({ disallow: EXPECTED });
   });

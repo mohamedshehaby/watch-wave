@@ -27,9 +27,15 @@ const nextConfig = {
   // delegated autoplay, encrypted-media, picture-in-picture and fullscreen, and Tuner uses the last two.
   // The token URLs carry a token: never leak it in a Referer (the pages also set the meta tag). A shared
   // list's link is also kept out of search results, though not out of robots.txt, so chat previews work.
+  // The unsubscribe link carries a user id and its signature: kept out of indexes too, and its Referer goes
+  // to this origin only. `same-origin`, not `no-referrer`: under `no-referrer` a browser sends `Origin: null`
+  // with a plain form post, Next refuses a server action whose Origin is not the host, and the page's one
+  // button would answer 500 before hydration and without JavaScript.
   async headers() {
     const noReferrer = { key: "Referrer-Policy", value: "no-referrer" };
-    const sharedList = [noReferrer, { key: "X-Robots-Tag", value: "noindex, nofollow" }];
+    const noIndex = { key: "X-Robots-Tag", value: "noindex, nofollow" };
+    const sharedList = [noReferrer, noIndex];
+    const unsubscribe = [{ key: "Referrer-Policy", value: "same-origin" }, noIndex];
     // Headers match the URL as requested (before the locale rewrite below), so Arabic needs its own rules.
     // When two rules set one key the later rule wins, so the two site-wide rules stay first.
     return [
@@ -55,10 +61,12 @@ const nextConfig = {
       { source: "/auth/verify", headers: [noReferrer] },
       { source: "/l/:token", headers: sharedList },
       { source: "/u/:token", headers: sharedList },
+      { source: "/unsubscribe", headers: unsubscribe },
       { source: "/ar/auth/reset", headers: [noReferrer] },
       { source: "/ar/auth/verify", headers: [noReferrer] },
       { source: "/ar/l/:token", headers: sharedList },
       { source: "/ar/u/:token", headers: sharedList },
+      { source: "/ar/unsubscribe", headers: unsubscribe },
     ];
   },
 

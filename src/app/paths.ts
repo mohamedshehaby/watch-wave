@@ -50,6 +50,9 @@ export const paths = {
   profiles: (section?: "where-to-watch" | "preferences" | "public-profile" | "security") => (section ? `/profiles#${section}` : "/profiles"),
   // Onboarding after sign-up: signed-in only, skippable.
   welcome: () => "/welcome",
+  // The new-episode email's signed link (src/lib/unsubscribeLink.ts); works signed out.
+  unsubscribe: (userId: string, signature: string) =>
+    `/unsubscribe?u=${encodeURIComponent(userId)}&s=${encodeURIComponent(signature)}`,
   favorites: (find: LibraryFind = {}) =>
     withQuery("/favorites", setFind(new URLSearchParams(), find).toString()),
   upcoming: () => "/upcoming",

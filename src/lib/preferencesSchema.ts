@@ -16,4 +16,6 @@ export const preferencesSchema = z.object({
   movieGenreIds: genreIds,
   tvGenreIds: genreIds,
   hideSpoilers: z.boolean(),
+  // Optional: the form sends it only when the user changed that switch (see PreferencesInput).
+  emailNewEpisodes: z.boolean().optional(),
 });

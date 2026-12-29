@@ -3,13 +3,16 @@ import {
   DEFAULT_PREFERENCES,
   MAX_GENRES,
   START_PAGES,
+  emailConfirmed,
   startPath,
   toPreferences,
   toStartPage,
 } from "@/lib/preferences";
 import { preferencesSchema } from "@/lib/preferencesSchema";
 
-const valid = { language: null, startPage: "home", movieGenreIds: [], tvGenreIds: [], hideSpoilers: false };
+const valid = {
+  language: null, startPage: "home", movieGenreIds: [], tvGenreIds: [], hideSpoilers: false, emailNewEpisodes: false,
+};
 const ids = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 describe("preferencesSchema", () => {
@@ -41,8 +44,17 @@ describe("preferencesSchema", () => {
     ["a string id", { tvGenreIds: ["18"] }],
     ["a non-boolean switch", { hideSpoilers: "yes" }],
     ["a missing field", { hideSpoilers: undefined }],
+    ["a non-boolean email switch", { emailNewEpisodes: 1 }],
+    ["a null email switch", { emailNewEpisodes: null }],
   ])("refuses %s", (_name, patch) => {
     expect(preferencesSchema.safeParse({ ...valid, ...patch }).success).toBe(false);
+  });
+
+  it("takes a save without the email switch, which the form sends only when the user moved it, and adds no key for it", () => {
+    const unsent = { language: null, startPage: "home", movieGenreIds: [], tvGenreIds: [], hideSpoilers: false };
+    expect(preferencesSchema.parse(unsent)).not.toHaveProperty("emailNewEpisodes");
+    expect(preferencesSchema.parse({ ...unsent, emailNewEpisodes: true })).toHaveProperty("emailNewEpisodes", true);
+    expect(preferencesSchema.parse({ ...unsent, emailNewEpisodes: false })).toHaveProperty("emailNewEpisodes", false);
   });
 });
 
@@ -55,14 +67,30 @@ describe("startPath", () => {
 describe("toPreferences", () => {
   it("is the defaults for a user with no row", () => {
     expect(toPreferences(null)).toEqual({
-      language: null, startPage: "home", movieGenreIds: [], tvGenreIds: [], hideSpoilers: false,
+      language: null, startPage: "home", movieGenreIds: [], tvGenreIds: [], hideSpoilers: false, emailNewEpisodes: false,
     });
   });
 
   it("keeps a stored row and falls back on values it does not know", () => {
-    const row = { language: "ar", startPage: "upcoming", movieGenreIds: [18], tvGenreIds: [35], hideSpoilers: true };
+    const row = {
+      language: "ar", startPage: "upcoming", movieGenreIds: [18], tvGenreIds: [35], hideSpoilers: true, emailNewEpisodes: true,
+    };
     expect(toPreferences(row)).toEqual(row);
     expect(toPreferences({ ...row, language: "fr", startPage: "stats" })).toMatchObject({ language: null, startPage: "home" });
     expect(toStartPage(undefined)).toBe("home");
+  });
+});
+
+describe("emailConfirmed", () => {
+  const at = new Date("2026-12-01T00:00:00Z");
+
+  it("needs a confirmed address from an account with a password", () => {
+    expect(emailConfirmed({ emailVerified: null, hasPassword: true })).toBe(false);
+    expect(emailConfirmed({ emailVerified: at, hasPassword: true })).toBe(true);
+  });
+
+  it("takes a provider-only account as confirmed: next-auth leaves its emailVerified null", () => {
+    expect(emailConfirmed({ emailVerified: null, hasPassword: false })).toBe(true);
+    expect(emailConfirmed({ emailVerified: at, hasPassword: false })).toBe(true);
   });
 });

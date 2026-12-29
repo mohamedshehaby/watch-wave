@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createTranslator } from "use-intl/core";
 import { messages } from "@/i18n/messages";
-import { DEFAULT_PREFERENCES, type Preferences } from "@/lib/preferences";
+import { DEFAULT_PREFERENCES, type PreferencesInput } from "@/lib/preferences";
 
 // The Arabic page: the same form with the Arabic messages (the setup file's mock is English).
 const ar = (namespace: string) =>
@@ -38,7 +38,8 @@ const renderForm = (welcome = false) =>
 
 beforeEach(() => {
   vi.resetAllMocks();
-  m.set.mockImplementation(async (prefs: Preferences) => prefs);
+  // The action answers the stored row; the form sends the email switch only when it was moved.
+  m.set.mockImplementation(async (input: PreferencesInput) => ({ emailNewEpisodes: false, ...input }));
   vi.stubGlobal("location", { assign });
 });
 
@@ -51,6 +52,10 @@ describe("the preferences form in Arabic", () => {
     expect(Array.from(start.querySelectorAll("option")).map((o) => o.textContent)).toEqual(["الرئيسية", "قائمة المشاهدة", "الحلقات القادمة"]);
     expect(screen.getByRole("switch", { name: "إخفاء حرق الأحداث" })).toBeInTheDocument();
     expect(screen.getByText(/إلى أن تختار «إظهار»/)).toBeInTheDocument();
+    // The default render has no verified address: the switch is there, disabled, with the reason.
+    expect(screen.getByRole("switch", { name: "أرسل لي بريدًا عند عرض حلقة جديدة" })).toBeDisabled();
+    expect(screen.getByText(/لا عنوان الحلقة ولا أحداثها/)).toBeInTheDocument();
+    expect(screen.getByText(/أكّد بريدك الإلكتروني لتفعيل هذا الخيار/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "حفظ التفضيلات" }));
     await waitFor(() => expect(m.success).toHaveBeenCalledWith("تم حفظ تفضيلاتك."));
   });

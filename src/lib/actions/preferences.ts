@@ -6,6 +6,7 @@ import {
   DEFAULT_PREFERENCES,
   toPreferences,
   type Preferences,
+  type PreferencesInput,
 } from "@/lib/preferences";
 import { preferencesSchema } from "@/lib/preferencesSchema";
 import { getMovieGenres, getTvGenres } from "@/lib/tmdb/genres";
@@ -13,7 +14,9 @@ import type { Unauthenticated } from "@/lib/types/library";
 
 // The signed-in user's UserPreferences row; every query is scoped by the session's user id.
 
-const select = { language: true, startPage: true, movieGenreIds: true, tvGenreIds: true, hideSpoilers: true } as const;
+const select = {
+  language: true, startPage: true, movieGenreIds: true, tvGenreIds: true, hideSpoilers: true, emailNewEpisodes: true,
+} as const;
 
 /** The user's preferences; the defaults signed out or with no row. */
 export async function getPreferences(): Promise<Preferences> {
@@ -40,8 +43,13 @@ async function known(ids: number[], catalogue: () => Promise<{ id: number }[]>):
   }
 }
 
+/**
+ * Saves the form and answers the row as it is stored afterwards, which the form adopts. `emailNewEpisodes`
+ * is written only when it was sent: without it an existing row keeps its value (the unsubscribe link may
+ * have turned it off since the form was opened) and a new row gets the column's default, off.
+ */
 export async function setPreferences(
-  input: Preferences,
+  input: PreferencesInput,
 ): Promise<Preferences | { error: "invalid" } | Unauthenticated> {
   const parsed = preferencesSchema.safeParse(input);
   if (!parsed.success) return { error: "invalid" };
@@ -52,7 +60,8 @@ export async function setPreferences(
     known(parsed.data.movieGenreIds, getMovieGenres),
     known(parsed.data.tvGenreIds, getTvGenres),
   ]);
-  const data = { ...parsed.data, movieGenreIds, tvGenreIds };
-  await db.userPreferences.upsert({ where: { userId }, create: { userId, ...data }, update: data });
-  return data;
+  const { emailNewEpisodes, ...rest } = parsed.data;
+  // The key itself is left out, not set to `undefined`, so nothing rests on how Prisma reads one.
+  const data = { ...rest, movieGenreIds, tvGenreIds, ...(emailNewEpisodes === undefined ? {} : { emailNewEpisodes }) };
+  return toPreferences(await db.userPreferences.upsert({ where: { userId }, create: { userId, ...data }, update: data, select }));
 }

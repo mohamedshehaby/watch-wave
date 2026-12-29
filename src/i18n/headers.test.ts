@@ -45,6 +45,17 @@ describe("security headers", () => {
     expect((await headersFor("/ar/u/abc"))["X-Robots-Tag"]).toBe("noindex, nofollow");
   });
 
+  it("keeps the unsubscribe link out of indexes and away from other sites, without breaking its form", async () => {
+    for (const path of ["/unsubscribe", "/ar/unsubscribe"]) {
+      const sent = await headersFor(path);
+      // Not no-referrer: a plain form post from a no-referrer page carries `Origin: null`, which Next's
+      // server actions refuse (500), so the button would only work once the page's script had loaded.
+      expect(sent["Referrer-Policy"], path).toBe("same-origin");
+      expect(sent["X-Robots-Tag"], path).toBe("noindex, nofollow");
+      expect(sent["X-Frame-Options"], path).toBe("DENY");
+    }
+  });
+
   it("leaves the calendar feed's and the relay's own Referrer-Policy, nosniff and CSP to their handlers", async () => {
     for (const path of ["/cal/abc", "/api/tuner/proxy"]) {
       const sent = await headersFor(path);

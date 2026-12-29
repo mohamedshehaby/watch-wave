@@ -46,6 +46,17 @@ describe("sendEmail", () => {
     expect(DEFAULT_EMAIL_FROM).toContain("onboarding@resend.dev");
   });
 
+  it("passes extra message headers on, and sends no headers field without them", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    fetchMock.mockResolvedValue({ ok: true, status: 200 });
+    await sendEmail({ ...message, headers: { "List-Unsubscribe": "<https://x.test/unsubscribe?u=u1&s=sig>" } });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).headers).toEqual({ "List-Unsubscribe": "<https://x.test/unsubscribe?u=u1&s=sig>" });
+    // They are the message's headers, in the JSON body: the request's own headers do not change.
+    expect(fetchMock.mock.calls[0][1].headers).toEqual({ Authorization: "Bearer re_test", "Content-Type": "application/json" });
+    await sendEmail(message);
+    expect(fetchMock.mock.calls[1][1].body).not.toContain("headers");
+  });
+
   it("uses EMAIL_FROM when set", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test");
     vi.stubEnv("EMAIL_FROM", "Watch Wave <no-reply@mail.example.com>");
