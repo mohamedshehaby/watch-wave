@@ -165,7 +165,7 @@ async function EpisodeView({
           <EpisodeWatchToggle showId={show.id} seasonNumber={season} episodeNumber={number} variant="page" />
 
           {/* Renders nothing unless the viewer hides spoilers and has not watched this episode. */}
-          {(src || episode.overview) && (
+          {(still || episode.overview) && (
             <EpisodeSpoilerGate showId={show.id} seasonNumber={season} episodeNumber={number} variant="page" />
           )}
 
