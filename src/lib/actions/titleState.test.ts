@@ -57,7 +57,7 @@ describe("getTitleState", () => {
 
   it("answers the empty state for a title the user has done nothing with", async () => {
     await expect(getTitleState("tv", 51025, "user1")).resolves.toEqual({
-      status: null, rating: null, lists: [], favorite: false, note: { body: null },
+      status: null, rating: null, lists: [], favorite: false, note: { body: null, updatedAt: null },
     });
   });
 
@@ -69,7 +69,7 @@ describe("getTitleState", () => {
       { id: "b", name: "B", _count: { items: 0 }, items: [] },
     ]);
     m.favorites.mockResolvedValue(1);
-    m.note.mockResolvedValue({ body: "mine" });
+    m.note.mockResolvedValue({ body: "mine", updatedAt: new Date("2026-12-20T10:00:00.123Z") });
 
     await expect(getTitleState("tv", 51025, "user1")).resolves.toEqual({
       status: "watched",
@@ -79,7 +79,8 @@ describe("getTitleState", () => {
         { id: "b", name: "B", itemCount: 0, hasTitle: false },
       ],
       favorite: true,
-      note: { body: "mine" },
+      // With its version, to the millisecond: a save sends it back as the one it expects.
+      note: { body: "mine", updatedAt: "2026-12-20T10:00:00.123Z" },
     });
 
     expect(m.currentUserId).toHaveBeenCalledTimes(1);
@@ -96,7 +97,7 @@ describe("getTitleState", () => {
       },
     });
     expect(m.favorites).toHaveBeenCalledWith({ where: { userId: "user1", mediaType: "tv", tmdbId: 51025 } });
-    expect(m.note).toHaveBeenCalledWith({ where: own, select: { body: true } });
+    expect(m.note).toHaveBeenCalledWith({ where: own, select: { body: true, updatedAt: true } });
   });
 
   it("maps WATCHLIST to 'watchlist'", async () => {

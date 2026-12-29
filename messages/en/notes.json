@@ -28,7 +28,15 @@
       "signedOut": "You are no longer signed in to this account, so this was not saved. <link>Sign in to it in a new tab</link>, then come back and try again.",
       "save": "Save",
       "cancel": "Cancel",
-      "delete": "Delete note"
+      "delete": "Delete note",
+      "conflict": {
+        "changed": "This note was changed somewhere else after you opened it, so your change was not saved. Your text is still in the editor.",
+        "deleted": "This note was deleted somewhere else after you opened it, so your change was not saved. Your text is still in the editor.",
+        "notDeleted": "This note was changed somewhere else after you opened it, so it was not deleted. The editor now shows its current version.",
+        "other": "The other version",
+        "saveMine": "Save mine anyway",
+        "discardMine": "Discard mine"
+      }
     },
     "confirm": {
       "heading": "Delete your note?",
