@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import robots, { BLOCKED_AGENTS, PRIVATE, QUERY_VARIANTS } from "@/app/robots";
+import { SHARE_IMAGE_PATH } from "@/lib/metadata";
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://watch-wave.example");
@@ -70,6 +71,10 @@ describe("robots", () => {
       if (url !== "/") expect(blocked(`/ar${url}`), `/ar${url}`).toBe(false);
     }
     expect(blocked("/ar")).toBe(false);
+  });
+
+  it("lets link previews fetch the home page's share image", () => {
+    expect(blocked(SHARE_IMAGE_PATH)).toBe(false);
   });
 
   it("turns away the AI and SEO crawlers, and only those", () => {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Container from "@/components/Container";
-import { buildMetadata, SHARE_IMAGE_PATH, siteUrl } from "@/lib/metadata";
+import { buildMetadata, shareImage } from "@/lib/metadata";
 import { toLocale } from "@/i18n/href";
 import { paths } from "@/app/paths";
 import ListSkeleton from "@/components/ListSkeleton";
@@ -20,15 +20,15 @@ import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
-// The bare site name as the title, the site description in the page's language, the app icon as the
-// share image (a static file in public/, so its URL has a dot and the locale rewrite leaves it alone),
-// and the language versions.
+// The bare site name as the title, the site description in the page's language, the site's share image
+// as a large card (one static file in public/ for both languages: its URL has a dot, so the locale
+// rewrite leaves it alone), and the language versions.
 export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
   const locale = toLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "common.site" });
   return buildMetadata({
     description: t("description"),
-    squareImage: `${siteUrl()}${SHARE_IMAGE_PATH}`,
+    wideImage: shareImage(),
     path: paths.home(),
     locale,
   });

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import Container from "@/components/Container";
 import Breadcrumbs from "@/features/common/Breadcrumbs";
+import { SeasonJsonLd } from "@/features/common/JsonLd";
 import EpisodeList from "@/features/series/EpisodeList";
 import SeasonProgress from "@/features/series/SeasonProgress";
 import { paths } from "@/app/paths";
@@ -87,6 +88,7 @@ async function SeasonView({
       </section>
 
       <EpisodeList seriesId={seriesId} episodes={season.episodes} />
+      <SeasonJsonLd show={show} season={season} />
     </Container>
   );
 }

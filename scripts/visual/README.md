@@ -174,10 +174,14 @@ run `npx playwright install chromium` once.
    - 69-71, the auth forms and the bundle: `autocomplete` tokens on sign-in, sign-up and forgot;
      no script loaded by home, a detail page, `/search` or `/auth` contains zod's locale strings;
      and sign-in shows both validation messages without posting.
-   - 72-74, metadata: JSON-LD that parses on movie, series and person pages in both languages; the
-     home share tags (`og:image` is the app icon, `summary` card) and a person's `h632` portrait;
-     and descriptions of at most 160 characters, with `/movies/999999999` still a 404 under the
-     root error boundary.
+   - 72-74, metadata. 72: JSON-LD that parses on movie, series, season, episode and person pages
+     in both languages; a season or episode page (season 0 included) carries its own `TVSeason` or
+     `TVEpisode` plus the `BreadcrumbList` its breadcrumbs show, and every crumb is asked of the
+     server and must answer 200. 73: the home page's share tags in both languages (one
+     `/share.png`, never under `/ar`, 1200x630, a `summary_large_image` card), the served file's
+     real type, size and weight, no rule of robots.txt's `*` group matching it, and a person's
+     `h632` portrait still a `summary` card. 74: descriptions of at most 160 characters, with
+     `/movies/999999999` still a 404 under the root error boundary.
 
 5. When done, kill the server: `kill $(lsof -ti:3100)`.
 
@@ -403,6 +407,18 @@ and follows the "Search all results" row to `/search?q=matrix`. Every slug was
 re-baselined from one build; the navbar region differs on all `sm`-and-up shots
 (the ⌘K button is gone and the field is a touch wider), and list/genre/trending
 pages also carry live TMDB drift. Result: 60/60 PASS.
+
+## Share image
+
+`node scripts/visual/share-image.mjs` (from the repository root; no server) draws
+`public/share.png`, the home page's 1200x630 link-preview image: the wave mark read from
+`src/app/icon.svg` over the name "Watch Wave" on the dark page colour, with no tagline, so one
+file serves both languages. It is not a regression check and nothing runs it automatically: run
+it when the mark, the name or the page colour changes, look at the file and commit it. The name
+is set in the system UI font of the machine that runs it (the committed file was drawn on
+macOS), so a run elsewhere changes the typeface. `src/lib/metadata.test.ts` reads the committed
+file's real size against `SHARE_IMAGE_SIZE` and fails past 150 KB; behavior check 73 reads the
+tags and the served file.
 
 ## Signed-in checks
 

@@ -8,6 +8,7 @@ import Container from "@/components/Container";
 import Breadcrumbs from "@/features/common/Breadcrumbs";
 import CastRow from "@/features/people/CastRow";
 import ImageGallery from "@/features/common/ImageGallery";
+import { EpisodeJsonLd } from "@/features/common/JsonLd";
 import EpisodeSpoilerGate from "@/features/series/EpisodeSpoilerGate";
 import EpisodeWatchToggle from "@/features/series/EpisodeWatchToggle";
 import { paths } from "@/app/paths";
@@ -199,6 +200,7 @@ async function EpisodeView({
           <span />
         )}
       </nav>
+      <EpisodeJsonLd show={show} season={seasonDetails} episode={episode} />
     </Container>
   );
 }

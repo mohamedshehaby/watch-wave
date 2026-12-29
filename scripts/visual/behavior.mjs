@@ -1372,7 +1372,7 @@ await test('71. sign-in checks the email and password length in the browser, wit
 });
 
 // 72-74: metadata, structured data and the root error boundary.
-await test('72. detail and person pages carry valid JSON-LD in both languages', D, async (page) => {
+await test('72. detail, season, episode and person pages carry valid JSON-LD in both languages', D, async (page) => {
   const read = async (path) => {
     await page.goto(base + path, { waitUntil: 'load' });
     const raw = await page.locator('script[type="application/ld+json"]').allTextContents();
@@ -1391,29 +1391,77 @@ await test('72. detail and person pages carry valid JSON-LD in both languages', 
     if (!person || !String(person.url).endsWith(path)) throw new Error(`${path}: Person is ${JSON.stringify(person && person.url)}`);
     if (!crumbs || crumbs.itemListElement.length !== 3) throw new Error(`${path}: breadcrumb has ${crumbs && crumbs.itemListElement.length} items`);
   }
-  return 'Movie (en, ar), TVSeries, Person + 3-item BreadcrumbList (en, ar); every script parses';
+  // Season and episode pages: the thing itself and the trail its own breadcrumbs show (series > season
+  // [> episode]). Every crumb must be a real page; its origin is siteUrl(), so the path is asked of this server.
+  const crumbStatus = new Map();
+  for (const [path, type, lang, length] of [
+    ['/series/1399/season/1', 'TVSeason', 'en', 2], ['/ar/series/1399/season/1', 'TVSeason', 'ar', 2],
+    ['/series/1399/season/1/episode/1', 'TVEpisode', 'en', 3], ['/ar/series/1399/season/1/episode/1', 'TVEpisode', 'ar', 3],
+    ['/series/1399/season/0', 'TVSeason', 'en', 2], // Specials: described like any other season
+  ]) {
+    const docs = await read(path);
+    if (docs.length !== 2) throw new Error(`${path}: ${docs.length} JSON-LD scripts`);
+    const thing = docs.find((d) => d['@type'] === type);
+    const trail = docs.find((d) => d['@type'] === 'BreadcrumbList');
+    const seasonPath = path.replace(/\/episode\/\d+$/, '');
+    const seriesPath = seasonPath.replace(/\/season\/\d+$/, '');
+    const seasonNumber = Number(seasonPath.split('/').pop());
+    if (!thing || thing.inLanguage !== lang || !String(thing.url).endsWith(path) || !thing.name) throw new Error(`${path}: ${JSON.stringify(thing && { url: thing.url, inLanguage: thing.inLanguage, name: thing.name })}`);
+    if (thing.partOfSeries?.['@type'] !== 'TVSeries' || !String(thing.partOfSeries.url).endsWith(seriesPath)) throw new Error(`${path}: partOfSeries ${JSON.stringify(thing.partOfSeries)}`);
+    if (type === 'TVSeason' && thing.seasonNumber !== seasonNumber) throw new Error(`${path}: seasonNumber ${thing.seasonNumber}`);
+    if (type === 'TVEpisode' && (thing.episodeNumber !== 1 || thing.partOfSeason?.seasonNumber !== seasonNumber || !String(thing.partOfSeason.url).endsWith(seasonPath))) throw new Error(`${path}: episode ${thing.episodeNumber}, partOfSeason ${JSON.stringify(thing.partOfSeason)}`);
+    const items = trail ? trail.itemListElement : [];
+    if (items.length !== length || !String(items[length - 1].item).endsWith(path)) throw new Error(`${path}: breadcrumb ${JSON.stringify(items.map((i) => i.item))}`);
+    for (const { name, item } of items) {
+      const crumb = new URL(item).pathname;
+      if (!crumbStatus.has(crumb)) crumbStatus.set(crumb, (await page.request.get(base + crumb)).status());
+      if (!name || crumbStatus.get(crumb) !== 200) throw new Error(`${path}: crumb "${name}" ${crumb} answered ${crumbStatus.get(crumb)}`);
+    }
+  }
+  return `Movie (en, ar), TVSeries, Person + 3-item BreadcrumbList (en, ar), TVSeason + 2 crumbs (en, ar, season 0), TVEpisode + 3 crumbs (en, ar); ${crumbStatus.size} crumb pages answer 200; every script parses`;
 });
 
-await test('73. home has share tags in both languages and a person page shares its portrait', D, async (page) => {
+await test('73. home shares one 1200x630 image as a large card in both languages; a person page shares its portrait as a small one', D, async (page) => {
   const meta = (selector) => page.locator(selector).first().getAttribute('content', { timeout: 5000 });
   const out = [];
+  const images = [];
   for (const path of ['/', '/ar']) {
     await page.goto(base + path, { waitUntil: 'load' });
     const title = await meta('meta[property="og:title"]');
     const description = await meta('meta[name="description"]');
     const ogDescription = await meta('meta[property="og:description"]');
     const image = await meta('meta[property="og:image"]');
+    const size = `${await meta('meta[property="og:image:width"]')}x${await meta('meta[property="og:image:height"]')}`;
     const card = await meta('meta[name="twitter:card"]');
+    const twitterImage = await meta('meta[name="twitter:image"]');
     if (title !== 'Watch Wave') throw new Error(`${path}: og:title "${title}"`);
     if (!description || description !== ogDescription) throw new Error(`${path}: description "${description}" vs og "${ogDescription}"`);
-    if (!String(image).endsWith('/icons/icon-512.png')) throw new Error(`${path}: og:image "${image}"`);
-    if (card !== 'summary') throw new Error(`${path}: twitter:card "${card}"`);
+    // The image is a file in public/, never localized: the same URL on both pages, with no /ar in it.
+    if (new URL(image).pathname !== '/share.png') throw new Error(`${path}: og:image "${image}"`);
+    if (size !== '1200x630') throw new Error(`${path}: og:image size ${size}`);
+    if (card !== 'summary_large_image' || twitterImage !== image) throw new Error(`${path}: twitter:card "${card}", twitter:image "${twitterImage}"`);
+    images.push(image);
     out.push(`${path} ${description.length} chars`);
   }
+  if (images[0] !== images[1]) throw new Error(`og:image differs by language: ${images.join(' vs ')}`);
+  // Its origin is siteUrl(), so the path is asked of this server; the file must be what the tags say.
+  const file = await page.request.get(base + new URL(images[0]).pathname);
+  const type = file.headers()['content-type'];
+  const body = file.status() === 200 ? await file.body() : null;
+  if (!body || type !== 'image/png') throw new Error(`/share.png answered ${file.status()} ${type}`);
+  if (body.readUInt32BE(16) !== 1200 || body.readUInt32BE(20) !== 630 || body.length >= 150 * 1024) throw new Error(`/share.png is ${body.readUInt32BE(16)}x${body.readUInt32BE(20)}, ${body.length} bytes`);
+  // Link previews read the "*" group of robots.txt: none of its rules (a prefix, "*" any run) may match the file.
+  const robots = await (await page.request.get(base + '/robots.txt')).text();
+  const everyone = robots.split(/\n\s*\n/).find((group) => /^User-Agent: \*$/m.test(group)) || '';
+  const rules = [...everyone.matchAll(/^Disallow: (.+)$/gm)].map((m) => m[1]);
+  const matches = (rule) => new RegExp('^' + rule.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')).test('/share.png');
+  const blocking = rules.filter(matches);
+  if (!rules.length || blocking.length) throw new Error(`robots.txt: ${rules.length} rules for *, blocking /share.png: ${blocking.join(' ')}`);
   await page.goto(base + '/people/287', { waitUntil: 'load' });
   const portrait = await meta('meta[property="og:image"]');
-  if (!String(portrait).includes('/h632/')) throw new Error(`/people/287 og:image "${portrait}"`);
-  return out.join(', ') + '; /people/287 shares an h632 portrait';
+  const personCard = await meta('meta[name="twitter:card"]');
+  if (!String(portrait).includes('/h632/') || personCard !== 'summary') throw new Error(`/people/287 og:image "${portrait}", twitter:card "${personCard}"`);
+  return out.join(', ') + `; /share.png 1200x630 image/png, ${(body.length / 1024).toFixed(1)} KB, same URL in both; /people/287 shares an h632 portrait as a summary card`;
 });
 
 await test('74. meta descriptions are at most 160 characters; an unknown movie is still a 404', D, async (page) => {
