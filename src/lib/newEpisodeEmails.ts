@@ -99,6 +99,9 @@ async function notify(user: Recipient, today: string): Promise<Outcome> {
   const ids = await followedShowIds(user.userId, MAX_SHOWS);
   if (ids.length === 0) return "nothing";
   const details = await getDetailsSettled(ids.map((tmdbId) => ({ mediaType: "tv" as const, tmdbId })), "new-episode email");
+  // getDetailsSettled drops a lookup that failed, so with TMDB down or its key revoked nothing comes back.
+  // That is a failure, as on /upcoming, not a day on which nothing aired: the run counts it and says so.
+  if (details.length === 0) throw Object.assign(new Error("no followed series could be loaded"), { code: "noSeriesLoaded" });
   const key = ({ showId, seasonNumber, episodeNumber }: UpcomingEpisode) => ({ showId, seasonNumber, episodeNumber });
   const id = (e: UpcomingEpisode) => watchedKey(e.showId, e.seasonNumber, e.episodeNumber);
   // Whole numbers only: Prisma reads an `undefined` field as "no filter" (see watchedAmong).

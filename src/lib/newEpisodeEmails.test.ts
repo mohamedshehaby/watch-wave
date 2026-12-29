@@ -266,6 +266,24 @@ describe("sendNewEpisodeEmails: what one account gets", () => {
     expect(m.sendEmail).not.toHaveBeenCalled();
   });
 
+  it("counts an account none of whose series could be loaded as failed, not as a day on which nothing aired", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    // getDetailsSettled drops every failed lookup, so a TMDB outage or a revoked key is an empty answer.
+    m.getDetailsSettled.mockResolvedValue([]);
+    expect(await sendNewEpisodeEmails(NOW)).toEqual({ checked: 1, sent: 0, failed: 1 });
+    expect(err).toHaveBeenCalledWith("new-episode email failed", { name: "Error", code: "noSeriesLoaded" });
+    expect(m.watchedAmong).not.toHaveBeenCalled();
+    expect(m.sendEmail).not.toHaveBeenCalled();
+    expect(m.db.episodeNotice.createMany).not.toHaveBeenCalled();
+  });
+
+  it("still announces what loaded when only some of the series could be", async () => {
+    // Two followed, one answered: the other is tried again by tomorrow's run, inside the window.
+    m.getDetailsSettled.mockResolvedValue(details(show(2, "Alpha Show", airing(2, 3, YESTERDAY))));
+    expect(await sendNewEpisodeEmails(NOW)).toEqual({ checked: 1, sent: 1, failed: 0 });
+    expect(sent().text).toContain("Alpha Show — S2 E3");
+  });
+
   it("sends nothing when nothing aired in the window, without reading the watched or announced episodes", async () => {
     m.getDetailsSettled.mockResolvedValue(details(show(1, "Beta Show", airing(1, 5, "2026-12-01"), airing(1, 6, TODAY))));
     expect(await sendNewEpisodeEmails(NOW)).toEqual({ checked: 1, sent: 0, failed: 0 });
