@@ -30,8 +30,17 @@ export const NOTICE_DAYS = 3;
 // day, shared with the sign-in emails). The upgrade is a queue: this route enqueues one message per
 // account and a consumer does the per-account work, with retries.
 export const USERS_PER_RUN = 50;
-/** Accounts worked on at once; each looks up to MAX_SHOWS series through getDetailsSettled's own pool of 8. */
-const USER_POOL = 3;
+/**
+ * Accounts worked on at once. One, because each looks up to MAX_SHOWS series through getDetailsSettled's own
+ * pool of 8, outside the import's lookup slots: N accounts at once are N x 8 TMDB requests in flight, and
+ * tmdbFetch neither retries nor backs off a 429 (a show that fails to load is dropped, and its episode is
+ * announced a day late, since the account was already claimed for today).
+ */
+// ponytail: one at a time also puts each account's database reads and its email send in series, so on a
+// day with a cold TMDB cache a run may not reach all USERS_PER_RUN accounts inside RUN_BUDGET_MS. Those
+// are not claimed, come first in the next run and are still inside NOTICE_DAYS. If runs keep ending with
+// accounts unreached, raise this and give getDetailsSettled a smaller pool here, so the product stays 8.
+const USER_POOL = 1;
 /**
  * No account is started after this long. The function is cut off at 60 s (the route's maxDuration), and
  * neither TMDB nor the email API has a timeout of its own here: an account cut off mid-way was already
@@ -140,7 +149,7 @@ async function notify(user: Recipient, today: string): Promise<Outcome> {
 
 /**
  * One run of the job: up to USERS_PER_RUN accounts that have the email on and a confirmed address, least
- * recently checked first, a few at a time. Each account is first claimed by stamping `episodesCheckedAt`,
+ * recently checked first, USER_POOL at a time. Each account is first claimed by stamping `episodesCheckedAt`,
  * a conditional update only one run can win, so it is looked at once a UTC day at most even when Vercel
  * delivers the same run twice or two runs overlap (it documents both). One account's failure is logged by
  * name and code and does not stop the others. Answers counts only, never an id or an address.

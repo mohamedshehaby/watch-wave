@@ -136,7 +136,8 @@ describe("sendNewEpisodeEmails: who is looked at", () => {
     expect(result).toEqual({ checked: 1, sent: 1, failed: 0 });
   });
 
-  it("works on three accounts at a time at most", async () => {
+  // More at once would multiply getDetailsSettled's pool of 8 TMDB requests in flight per account.
+  it("works on one account at a time", async () => {
     m.db.userPreferences.findMany.mockResolvedValue(Array.from({ length: 8 }, (_, i) => account(`cku1p2x3y000${i}abcd1234efgh`)));
     let inFlight = 0;
     let most = 0;
@@ -147,7 +148,7 @@ describe("sendNewEpisodeEmails: who is looked at", () => {
       return [];
     });
     expect(await sendNewEpisodeEmails(NOW)).toEqual({ checked: 8, sent: 0, failed: 0 });
-    expect(most).toBe(3);
+    expect(most).toBe(1);
   });
 
   it("starts no account once the run is out of time, and does not claim it", async () => {
