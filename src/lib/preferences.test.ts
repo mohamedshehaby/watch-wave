@@ -45,9 +45,16 @@ describe("preferencesSchema", () => {
     ["a non-boolean switch", { hideSpoilers: "yes" }],
     ["a missing field", { hideSpoilers: undefined }],
     ["a non-boolean email switch", { emailNewEpisodes: 1 }],
-    ["a missing email switch", { emailNewEpisodes: undefined }],
+    ["a null email switch", { emailNewEpisodes: null }],
   ])("refuses %s", (_name, patch) => {
     expect(preferencesSchema.safeParse({ ...valid, ...patch }).success).toBe(false);
+  });
+
+  it("takes a save without the email switch, which the form sends only when the user moved it, and adds no key for it", () => {
+    const unsent = { language: null, startPage: "home", movieGenreIds: [], tvGenreIds: [], hideSpoilers: false };
+    expect(preferencesSchema.parse(unsent)).not.toHaveProperty("emailNewEpisodes");
+    expect(preferencesSchema.parse({ ...unsent, emailNewEpisodes: true })).toHaveProperty("emailNewEpisodes", true);
+    expect(preferencesSchema.parse({ ...unsent, emailNewEpisodes: false })).toHaveProperty("emailNewEpisodes", false);
   });
 });
 

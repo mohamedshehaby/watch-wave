@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createTranslator } from "use-intl/core";
 import { messages } from "@/i18n/messages";
-import { DEFAULT_PREFERENCES, type Preferences } from "@/lib/preferences";
+import { DEFAULT_PREFERENCES, type PreferencesInput } from "@/lib/preferences";
 
 // The Arabic page: the same form with the Arabic messages (the setup file's mock is English).
 const ar = (namespace: string) =>
@@ -38,7 +38,8 @@ const renderForm = (welcome = false) =>
 
 beforeEach(() => {
   vi.resetAllMocks();
-  m.set.mockImplementation(async (prefs: Preferences) => prefs);
+  // The action answers the stored row; the form sends the email switch only when it was moved.
+  m.set.mockImplementation(async (input: PreferencesInput) => ({ emailNewEpisodes: false, ...input }));
   vi.stubGlobal("location", { assign });
 });
 

@@ -484,7 +484,10 @@ check files exist.
   a new episode airs" on, saves and reloads; signs the unsubscribe link itself (the HMAC of
   `src/lib/unsubscribeLink.ts`, with `NEXTAUTH_SECRET` from `.env`; never printed) and opens it in a second,
   signed-out browser context, where opening it and opening a forged copy must leave the stored row alone
-  and only the "Stop these emails" button turns that one column off; then it clears the user's
+  and only the "Stop these emails" button turns that one column off; back in the first tab, whose form was
+  loaded before that and still shows the switch on, it changes the start page and saves, and the stored
+  row must keep the email off (the form sends that switch only when the user moved it) while the switch
+  on screen turns off; then it clears the user's
   `emailVerified` through Prisma, expects the switch disabled with its reason and the "Resend verification
   email" button on the page, and puts the date back in a `finally` (the seed sets it on every run too). No
   email is sent. It makes no sign-in. It deletes the user's

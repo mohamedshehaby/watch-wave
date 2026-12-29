@@ -6,9 +6,11 @@
 // 20261212120000_user_preferences and 20261227130000_new_episode_email.
 //
 // Last, the new-episode email: the switch saves; the signed unsubscribe link, opened by a signed-out visitor,
-// changes nothing until its button is pressed (the link is never printed); and an account whose address is
-// not verified gets the switch disabled with the reason (the test clears `emailVerified` through Prisma and
-// puts it back in a `finally`; the seed sets it on every run anyway). No email is sent by any of it.
+// changes nothing until its button is pressed (the link is never printed); the form that was open before
+// that, still showing the switch on, saves another field without turning the email back on; and an account
+// whose address is not verified gets the switch disabled with the reason (the test clears `emailVerified`
+// through Prisma and puts it back in a `finally`; the seed sets it on every run anyway). No email is sent
+// by any of it.
 import { createHmac } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import { seedAllowed } from '../seed-guard.mjs';
@@ -199,9 +201,22 @@ export default async function preferences({ page, base, test }) {
       if (after.startPage !== before.startPage || after.language !== before.language || after.movieGenreIds.length !== before.movieGenreIds.length) {
         throw new Error('the button changed another preference');
       }
+
+      // This tab's form was loaded before the unsubscribe and still shows the switch on. Saving another
+      // field from it must not write that old value back, and the form then shows what is stored.
+      if (!(await emails().isChecked())) throw new Error('the form opened before the unsubscribe no longer shows the switch on');
+      await choose('pref-start', 'Upcoming');
+      await section().getByRole('button', { name: 'Save preferences', exact: true }).click();
+      await page.getByText('Saved your preferences.', { exact: true }).first().waitFor({ timeout: 15000 });
+      const resaved = await stored();
+      if (resaved?.startPage !== 'upcoming') throw new Error('the form opened before the unsubscribe did not save the start page');
+      if (resaved.emailNewEpisodes) throw new Error('a form opened before the unsubscribe turned the email back on by saving another field');
+      for (let i = 0; i < 20 && (await emails().isChecked()); i++) await page.waitForTimeout(250);
+      if (await emails().isChecked()) throw new Error('the form still shows the switch on after its own save');
+
       await reopenForm();
       if (await emails().isChecked()) throw new Error('the switch is still on after unsubscribing');
-      return 'on after a save and a reload; the link and a forged one wrote nothing; the button turned it off, nothing else';
+      return 'on after a save and a reload; the link and a forged one wrote nothing; the button turned it off, nothing else; the form opened before that saved another field and left it off';
     });
 
     await test('preferences: without a verified email the new-episode switch is disabled, with the reason', async () => {

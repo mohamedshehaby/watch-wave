@@ -18,6 +18,7 @@ import {
   START_PAGES,
   toStartPage,
   type Preferences,
+  type PreferencesInput,
 } from "@/lib/preferences";
 
 type Genre = { id: number; name: string };
@@ -50,6 +51,12 @@ function PreferencesForm({
   const saveFailedToast = useSaveFailedToast();
   const queryClient = useQueryClient();
   const [prefs, setPrefs] = React.useState(initial);
+  // The email switch as the server last answered it: when the form loaded, then after each save. Only a
+  // change the user made here is sent, because the unsubscribe link writes that column too and this form
+  // may have been open since before. State, not the `initial` prop: another section's router.refresh()
+  // renews the prop while `prefs` keeps what is on screen, so against the prop the old value would look
+  // like a change and be written back.
+  const [storedEmail, setStoredEmail] = React.useState(initial.emailNewEpisodes);
   const [invalid, setInvalid] = React.useState(false);
   const [leaving, setLeaving] = React.useState(false);
   const set = (patch: Partial<Preferences>) => setPrefs((current) => ({ ...current, ...patch }));
@@ -60,8 +67,15 @@ function PreferencesForm({
     window.location.assign(localizeHref(paths.home(), language ?? locale));
   };
 
+  // Everything on screen, and the email switch only when the user moved it (see `storedEmail`). On /welcome
+  // it is not shown, so it is never sent from there.
+  const toSave = (): PreferencesInput => {
+    const { emailNewEpisodes, ...rest } = prefs;
+    return emailNewEpisodes === storedEmail ? rest : { ...rest, emailNewEpisodes };
+  };
+
   const save = useMutation({
-    mutationFn: (next: Preferences) => setPreferences(next),
+    mutationFn: (next: PreferencesInput) => setPreferences(next),
     onSuccess: (result) => {
       if ("error" in result) {
         setInvalid(result.error === "invalid");
@@ -70,7 +84,9 @@ function PreferencesForm({
         return;
       }
       setInvalid(false);
+      // The row as stored: ids the server dropped disappear, and an email switch turned off elsewhere shows off.
       setPrefs(result);
+      setStoredEmail(result.emailNewEpisodes);
       // Every user's key: the episode cards' "hide spoilers" read.
       void queryClient.invalidateQueries({ queryKey: ["preferences"] });
       if (welcome) return goHome(result.language);
@@ -169,7 +185,7 @@ function PreferencesForm({
           </Button>
         )}
         {/* Not "Save": signed-in/account.mjs clicks the name form's "Save" by exact name. */}
-        <Button isPending={busy} onPress={() => save.mutate(prefs)}>
+        <Button isPending={busy} onPress={() => save.mutate(toSave())}>
           {t(welcome ? "saveAndContinue" : "save")}
         </Button>
       </SettingsFooter>

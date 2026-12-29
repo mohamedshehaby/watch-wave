@@ -20,6 +20,13 @@ export type Preferences = {
   emailNewEpisodes: boolean;
 };
 
+/**
+ * What the form sends to setPreferences: every field but the email switch, which goes only when the user
+ * changed it there. That column is also written from outside the form (the unsubscribe link turns it off),
+ * so a form opened before that must not write its old value back: absent, the stored value is kept.
+ */
+export type PreferencesInput = Omit<Preferences, "emailNewEpisodes"> & { emailNewEpisodes?: boolean };
+
 /** What a user with no row has. */
 export const DEFAULT_PREFERENCES: Preferences = {
   language: null,
