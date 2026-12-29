@@ -64,6 +64,9 @@
     "heading": "Welcome to Watch Wave",
     "intro": "Set a few preferences to get started. You can change them any time on your account page."
   },
+  "unsubscribe": {
+    "title": "New-episode emails"
+  },
   "client": {
     "name": {
       "label": "Name",
@@ -207,6 +210,14 @@
       "confirmBody": "The link stops working at once. If you turn it on again, you get a new link.",
       "turnOff": "Turn off",
       "pageError": "Could not load this profile right now."
+    },
+    "unsubscribe": {
+      "intro": "Stop the emails Watch Wave sends you when a new episode of a series you follow has aired?",
+      "submit": "Stop these emails",
+      "done": "You will get no more of these emails. You can turn them back on in your preferences.",
+      "invalid": "This link does not work. To stop the emails, turn off “Email me when a new episode airs” in your preferences.",
+      "preferences": "Open your preferences",
+      "failed": "That did not work. Try again."
     },
     "nav": {
       "label": "Account sections",
