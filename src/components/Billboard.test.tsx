@@ -54,15 +54,21 @@ describe("Billboard", () => {
   it("gives narrow screens TMDB's 780px backdrop and wider ones the 1280px one, lazily, never the original", () => {
     const { container } = render(<Billboard media={media} />);
     const image = screen.getByRole("img", { name: "Test Movie" });
-    expect(image).toHaveAttribute("src", `${TMDB}/w780/back.jpg`);
-    expect(image).not.toHaveAttribute("srcset");
     expect(image).toHaveAttribute("loading", "lazy");
     expect(image).not.toHaveAttribute("fetchpriority");
-    // The size is chosen by viewport width alone (a width-descriptor srcset would follow pixel density).
-    const sources = container.querySelectorAll("picture > source");
-    expect(sources).toHaveLength(1);
-    expect(sources[0]).toHaveAttribute("media", "(min-width: 768px)");
-    expect(sources[0]).toHaveAttribute("srcset", `${TMDB}/w1280/back.jpg`);
+    // The size is chosen by viewport width alone (a width-descriptor srcset would follow pixel density):
+    // the first <source> that applies wins, and the second always applies.
+    const sources = Array.from(container.querySelectorAll("picture > source"), (source) => [
+      source.getAttribute("media"),
+      source.getAttribute("srcset"),
+    ]);
+    expect(sources).toEqual([
+      ["(min-width: 768px)", `${TMDB}/w1280/back.jpg`],
+      [null, `${TMDB}/w780/back.jpg`],
+    ]);
+    // No file on the <img> itself: Safari would download it before the <img> is inside its <picture>.
+    expect(image).not.toHaveAttribute("src");
+    expect(image).not.toHaveAttribute("srcset");
     expect(container.innerHTML).not.toContain("/original/");
     expect(preloads("/back.jpg")).toEqual([]);
   });
@@ -70,7 +76,7 @@ describe("Billboard", () => {
   it("preloads, when it is the page's first picture, each size only for the screens that show it", () => {
     render(<Billboard media={{ ...media, backdropPath: "/first.jpg" }} priority />);
     const image = screen.getByRole("img", { name: "Test Movie" });
-    expect(image).toHaveAttribute("src", `${TMDB}/w780/first.jpg`);
+    expect(image).not.toHaveAttribute("src");
     expect(image).toHaveAttribute("fetchpriority", "high");
     expect(image).toHaveAttribute("loading", "eager");
     // Complementary media queries: a browser fetches one of the two, the one the <picture> then uses.

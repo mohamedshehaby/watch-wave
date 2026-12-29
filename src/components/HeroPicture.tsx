@@ -21,6 +21,10 @@ interface HeroPictureProps {
  * A picture that fills its positioned parent, with a smaller TMDB file for phones. next/image drops
  * srcSet when images are unoptimized, so this is the <img> it would render, put in a <picture> by hand.
  * `unoptimized` is repeated here: both files are TMDB's, whatever next.config.js says.
+ *
+ * Both files are <source>s and the <img> has no `src`: React builds an element before it puts it in its
+ * parent, and Safari starts loading an <img>'s `src` at once, so on a client-side navigation a `src`
+ * would be downloaded next to the <source> the <picture> then picks.
  */
 function HeroPicture({ narrow, wide, alt, className, priority = false }: HeroPictureProps) {
   const { props } = getImageProps({
@@ -42,8 +46,9 @@ function HeroPicture({ narrow, wide, alt, className, priority = false }: HeroPic
     // `contents`: the <picture> must not become a box of its own (a flex item of Billboard's column).
     <picture className="contents">
       <source media={WIDE} srcSet={wide} />
+      <source srcSet={narrow} />
       {/* `alt` is in `props` already; the lint rule cannot see inside a spread. */}
-      <img {...props} alt={alt} />
+      <img {...props} src={undefined} alt={alt} />
     </picture>
   );
 }
