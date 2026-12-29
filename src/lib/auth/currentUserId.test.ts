@@ -9,7 +9,7 @@ vi.mock("next-auth", () => ({ getServerSession: mockGetServerSession }));
 vi.mock("@/lib/auth/authOptions", () => ({ authOptions: {} }));
 vi.mock("@/lib/db", () => ({ default: { user: { findUnique: mockFindUniqueUser } } }));
 
-import { currentUserId, predatesPasswordChange } from "@/lib/auth/currentUserId";
+import { currentAccount, currentUserId, predatesPasswordChange } from "@/lib/auth/currentUserId";
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -35,7 +35,8 @@ describe("currentUserId", () => {
     mockGetServerSession.mockResolvedValue({ user: { id: "user1", email: "a@b.com" } });
     mockFindUniqueUser.mockResolvedValue({ id: "user1", passwordChangedAt: null });
     expect(await currentUserId()).toBe("user1");
-    expect(mockFindUniqueUser).toHaveBeenCalledWith({ where: { id: "user1" }, select: { id: true, passwordChangedAt: true } });
+    expect(mockFindUniqueUser).toHaveBeenCalledTimes(1);
+    expect(mockFindUniqueUser).toHaveBeenCalledWith({ where: { id: "user1" }, select: { id: true, passwordChangedAt: true, emailVerified: true } });
   });
   it("returns null when the session was issued before the password changed", async () => {
     mockGetServerSession.mockResolvedValue({ user: { id: "user1" }, issuedAt: 1_000 });
@@ -46,6 +47,30 @@ describe("currentUserId", () => {
     mockGetServerSession.mockResolvedValue({ user: { id: "user1" }, issuedAt: 1_001 });
     mockFindUniqueUser.mockResolvedValue({ id: "user1", passwordChangedAt: new Date(1_001_900) });
     expect(await currentUserId()).toBe("user1");
+  });
+});
+
+describe("currentAccount", () => {
+  it("answers the id and whether the email is verified, from one lookup", async () => {
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1" } });
+    mockFindUniqueUser.mockResolvedValue({ id: "user1", passwordChangedAt: null, emailVerified: new Date(1_000) });
+    expect(await currentAccount()).toEqual({ id: "user1", emailVerified: true });
+    expect(mockFindUniqueUser).toHaveBeenCalledTimes(1);
+  });
+  it("counts a missing verification date as unverified, a Google-only account's included", async () => {
+    // next-auth creates an OAuth user with `emailVerified: null`, and nothing stamps it afterwards.
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1" } });
+    mockFindUniqueUser.mockResolvedValue({ id: "user1", passwordChangedAt: null, emailVerified: null });
+    expect(await currentAccount()).toEqual({ id: "user1", emailVerified: false });
+  });
+  it("is null where currentUserId is: signed out, a deleted account, a session older than the password", async () => {
+    mockGetServerSession.mockResolvedValue(null);
+    expect(await currentAccount()).toBeNull();
+    mockGetServerSession.mockResolvedValue({ user: { id: "user1" }, issuedAt: 1_000 });
+    mockFindUniqueUser.mockResolvedValue(null);
+    expect(await currentAccount()).toBeNull();
+    mockFindUniqueUser.mockResolvedValue({ id: "user1", passwordChangedAt: new Date(1_001_000), emailVerified: new Date(1_000) });
+    expect(await currentAccount()).toBeNull();
   });
 });
 

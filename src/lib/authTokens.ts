@@ -75,6 +75,14 @@ const MINUTE = 60 * 1000;
  * - 900 Tuner relay leases / hour: a row is not one request but one lease of `TUNER_LIMITS.lease` (20)
  *   relay requests bought by a server instance (`src/lib/tunerLimits.ts`), so 18,000 requests an hour
  *   (5 a second, two HLS streams with separate audio) cost at most 900 inserts, not one per segment.
+ * - 3,600 Tuner relay leases / hour for the whole site, every account and server instance together (one
+ *   shared key, counted with each user's lease): 72,000 relay requests an hour, 20 a second. One live HLS
+ *   stream with separate audio at 2 s segments is 120 requests a minute, 360 leases an hour, so that is ten
+ *   such streams at once, sixty ordinary ones (6 s segments, one rendition: 60 leases an hour), or four
+ *   accounts at their own limit. It bounds requests, not bytes: at HLS sizes (a 2 s segment at 8 Mbit/s is
+ *   2 MB, every other request a playlist) it is about 72 GB an hour, and the worst case, every request a
+ *   response cut at `TUNER_LIMITS.responseBytes` (128 MiB), is about 8.8 TiB an hour, which each account's
+ *   byte budget (about 6 GiB in an hour on one instance) lets only some 1,500 account-instances reach.
  * - 600 episode writes / hour: only a call that adds rows counts ("Mark season watched" is one call per 500 episodes, a tick
  *   is one). Ten a minute for a whole hour is more than a person catching up on a long show clicks; it holds
  *   a scripted account to 600 calls of at most 500 rows.
@@ -90,6 +98,7 @@ export const AUTH_LIMITS = {
   exportPerUser: { limit: 20, windowMs: HOUR },
   passwordPerUser: { limit: 10, windowMs: HOUR },
   tunerLeasePerUser: { limit: 900, windowMs: HOUR },
+  tunerLeaseGlobal: { limit: 3600, windowMs: HOUR },
   episodesPerUser: { limit: 600, windowMs: HOUR },
   passwordNoticePerEmail: { limit: 5, windowMs: HOUR },
 } as const;
@@ -200,9 +209,18 @@ export function allowPasswordChange(userId: string): Promise<boolean> {
   return consume([{ key: userKey("password-user", userId), ...AUTH_LIMITS.passwordPerUser }]);
 }
 
-/** Records one lease of Tuner relay requests for the user, or refuses it at the hourly limit. A database error throws. */
+/** The one key every Tuner lease is also counted under: no identity in it, so nothing to hash. */
+const TUNER_GLOBAL_KEY = "tuner-all";
+
+/**
+ * Records one lease of Tuner relay requests for the user, or refuses it at the user's hourly limit or at
+ * the whole site's (a refused lease counts against neither). A database error throws.
+ */
 export function allowTunerLease(userId: string): Promise<boolean> {
-  return consume([{ key: userKey("tuner-user", userId), ...AUTH_LIMITS.tunerLeasePerUser }]);
+  return consume([
+    { key: userKey("tuner-user", userId), ...AUTH_LIMITS.tunerLeasePerUser },
+    { key: TUNER_GLOBAL_KEY, ...AUTH_LIMITS.tunerLeaseGlobal },
+  ]);
 }
 
 /** Records one episode write that adds rows for the user, or refuses it at the hourly limit. A database error throws. */

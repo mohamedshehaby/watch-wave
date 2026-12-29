@@ -1,6 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { BlockList, isIP, isIPv4 } from "node:net";
-import { pinnedFetch, type PinnedFetch } from "@/lib/tunerFetch";
+import { pinnedFetch, type PinnedFetch, type PinnedInit } from "@/lib/tunerFetch";
 
 /**
  * The pure rules of `GET /api/tuner/proxy`, the relay Tuner (served from /tuner/) loads streams and
@@ -71,6 +71,12 @@ export function isPublicAddress(ip: string): boolean {
 }
 
 export type Resolve = (host: string) => Promise<string[]>;
+// ponytail: `dns.lookup` is getaddrinfo on libuv's pool of four threads and has no timeout of its own: the
+// OS resolver's applies, before the relay's connect timeout even starts, and a few names that resolve
+// slowly hold up every other lookup, file read and gzip on the instance. The relay's slot is held through
+// it, so one user has at most `TUNER_LIMITS.inFlight` of them running. A `dns.Resolver` with `timeout` and
+// `tries` (c-ares: off the pool, and it does not read the hosts file) is the upgrade before the relay is
+// public.
 const resolveAll: Resolve = async (host) => (await lookup(host, { all: true })).map((entry) => entry.address);
 
 /**
@@ -100,11 +106,12 @@ export function parseTarget(raw: string | null): URL | null {
 /**
  * Fetches a visitor-supplied URL, following redirects by hand so the guard runs on every hop (a public
  * host may redirect to a private one). Throws `ProxyRefusal` when a hop is not public http(s) or there
- * are more than `MAX_REDIRECTS`; answers the final response and its URL (a manifest's base).
+ * are more than `MAX_REDIRECTS`; answers the final response and its URL (a manifest's base). Every hop
+ * gets the same `init`, so the connect and idle timeouts in it apply to each connection.
  */
 export async function fetchPublic(
   target: URL,
-  init: { headers: Record<string, string>; signal?: AbortSignal },
+  init: PinnedInit,
   resolve: Resolve = resolveAll,
   doFetch: PinnedFetch = pinnedFetch,
 ): Promise<{ response: Response; url: URL }> {
@@ -172,9 +179,24 @@ export const isHlsManifest = (contentType: string, url: URL): boolean =>
  * Ported from Tuner's proxy: every URI of an HLS manifest (segment and playlist lines, and `URI="..."`
  * attributes of keys, maps and renditions) goes back through the relay, resolved against the final
  * upstream URL so relative paths keep working.
+ *
+ * The answer is larger than the manifest, by as much as the manifest's author likes: each URI comes back
+ * as a relay URL holding the upstream URL percent-encoded and `extra`, the visitor's own header params, so
+ * a line of one character can come back as thousands. So the rewrite counts what it writes, as it writes
+ * it (one line can hold any number of `URI="..."` attributes), and throws once the answer would be more
+ * than `limit` bytes. The count is the text plus every URI written, so it is never under the answer.
  */
-export function rewriteHls(text: string, baseUrl: string, extra = ""): string {
-  const proxied = (uri: string) => `${PROXY_PATH}?url=${encodeURIComponent(new URL(uri, baseUrl).href)}${extra}`;
+export function rewriteHls(text: string, baseUrl: string, limit: number, extra = ""): string {
+  // A name and a code for the log, and nothing of the manifest or its URL.
+  const tooLarge = () => Object.assign(new RangeError("rewritten manifest too large"), { code: "TUNER_MANIFEST_TOO_LARGE" });
+  let bytes = Buffer.byteLength(text);
+  if (bytes > limit) throw tooLarge();
+  const proxied = (uri: string) => {
+    const via = `${PROXY_PATH}?url=${encodeURIComponent(new URL(uri, baseUrl).href)}${extra}`;
+    bytes += Buffer.byteLength(via);
+    if (bytes > limit) throw tooLarge();
+    return via;
+  };
   return text
     .split("\n")
     .map((line) => {
