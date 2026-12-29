@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Prisma } from "@prisma/client";
 
 // Every library write that stores a title snapshot asks for TMDB's title in both languages afterwards
 // (src/lib/titleNames.ts), and nothing else does. The scheduling itself is covered in titleNames.test.ts.
@@ -35,6 +36,10 @@ import { setWatchStatus } from "@/lib/actions/watchStatus";
 const LIST = "cjld2cjxh0000qzrmn831i7rn";
 const media = { mediaType: "movie", tmdbId: 550, title: "نادي القتال", posterPath: "/p.jpg" } as const;
 const KEY = expect.objectContaining({ mediaType: "movie", tmdbId: 550 });
+// A note's version: the one the editor opened with, and the one a first save is stored under.
+const V1 = "2026-12-20T10:00:00.000Z";
+const note = (body: string, expectedUpdatedAt: string | null = null) =>
+  setNote({ ...media, body, expectedUserId: "user1", expectedUpdatedAt });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -47,6 +52,10 @@ beforeEach(() => {
   m.allowImportBatch.mockResolvedValue(true);
   m.db.rating.findMany.mockResolvedValue([]);
   m.db.watchStatus.findMany.mockResolvedValue([]);
+  m.db.titleNote.create.mockResolvedValue({ updatedAt: new Date(V1) });
+  m.db.titleNote.updateMany.mockResolvedValue({ count: 1 });
+  m.db.titleNote.deleteMany.mockResolvedValue({ count: 1 });
+  m.db.titleNote.findUnique.mockResolvedValue(null);
 });
 
 const writes: [string, () => Promise<unknown>, unknown][] = [
@@ -55,7 +64,8 @@ const writes: [string, () => Promise<unknown>, unknown][] = [
   ["toggleFavorite", () => toggleFavorite(media), { isFavorite: true }],
   ["setListMembership", () => setListMembership({ ...media, listId: LIST, member: true }), { member: true }],
   ["createList with a title", () => createList({ name: "A", add: media }), { list: { id: LIST, name: "A" } }],
-  ["setNote", () => setNote({ ...media, body: "hi", expectedUserId: "user1" }), { body: "hi" }],
+  ["setNote, a first note", () => note("hi"), { body: "hi", updatedAt: V1 }],
+  ["setNote, an edit", () => note("hi", V1), { body: "hi", updatedAt: expect.any(String) }],
 ];
 
 describe("a library write that stores a title", () => {
@@ -97,8 +107,17 @@ describe("a write that stores no title remembers nothing", () => {
       return setListMembership({ ...media, listId: LIST, member: true });
     }],
     ["a new list without a title", () => createList({ name: "A" })],
-    ["deleting a note", () => setNote({ ...media, body: "  ", expectedUserId: "user1" })],
-    ["a note that is too long", () => setNote({ ...media, body: "x".repeat(2001), expectedUserId: "user1" })],
+    ["deleting a note", () => note("  ", V1)],
+    ["a note that is too long", () => note("x".repeat(2001))],
+    // A refused save wrote nothing, so it stores no name either.
+    ["an edit of a note changed elsewhere", async () => {
+      m.db.titleNote.updateMany.mockResolvedValue({ count: 0 });
+      await expect(note("hi", V1)).resolves.toMatchObject({ error: "conflict" });
+    }],
+    ["a first note where one was added elsewhere", async () => {
+      m.db.titleNote.create.mockRejectedValue(new Prisma.PrismaClientKnownRequestError("Unique constraint failed", { code: "P2002", clientVersion: "6" }));
+      await expect(note("hi")).resolves.toMatchObject({ error: "conflict" });
+    }],
   ])("%s", async (_, write) => {
     await write();
     expect(m.remember).not.toHaveBeenCalled();
