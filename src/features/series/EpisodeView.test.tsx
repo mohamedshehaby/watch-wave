@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@/features/series/EpisodeWatchToggle", () => ({ default: () => null }));
-import { findEpisodeNeighbours } from "@/features/series/EpisodeView";
+import { episodeStill, findEpisodeNeighbours } from "@/features/series/EpisodeView";
 
 // findEpisodeNeighbours is exported specifically so this arithmetic can be
 // unit-tested without spinning up the async server component and mocking
@@ -50,5 +50,18 @@ describe("findEpisodeNeighbours", () => {
     // "previous" link to /episode/0, which 404s on click.
     const episodes = [{ episodeNumber: 0 }, { episodeNumber: 1 }, { episodeNumber: 2 }];
     expect(findEpisodeNeighbours(episodes, 1)).toEqual({ previous: null, next: 2 });
+  });
+});
+
+describe("episodeStill", () => {
+  it("gives phones the 1280px still and wider screens the original", () => {
+    expect(episodeStill("/still.jpg")).toEqual({
+      narrow: "https://image.tmdb.org/t/p/w1280/still.jpg",
+      wide: "https://image.tmdb.org/t/p/original/still.jpg",
+    });
+  });
+
+  it("is null for an episode without a still", () => {
+    expect(episodeStill(null)).toBeNull();
   });
 });
