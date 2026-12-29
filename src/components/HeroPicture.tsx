@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { preload } from "react-dom";
 import { getImageProps } from "next/image";
 
@@ -33,6 +34,7 @@ interface HeroPictureProps {
  * episode page's previous and next links), so the browser downloaded the still of a page nobody opened.
  */
 function HeroPicture({ narrow, wide, alt, className, priority = false }: HeroPictureProps) {
+  const [failed, setFailed] = useState(false);
   const { props } = getImageProps({
     fill: true,
     unoptimized: true,
@@ -54,7 +56,15 @@ function HeroPicture({ narrow, wide, alt, className, priority = false }: HeroPic
       <source media={WIDE} srcSet={wide} />
       <source srcSet={narrow} />
       {/* `alt` is in `props` already; the lint rule cannot see inside a spread. */}
-      <img {...props} src={undefined} alt={alt} />
+      {/* getImageProps hides the alt text (`color: transparent`); like next/image's own component, show
+          it once the file has failed to load. An error before hydration is missed, as it was there. */}
+      <img
+        {...props}
+        src={undefined}
+        alt={alt}
+        onError={() => setFailed(true)}
+        style={failed ? { ...props.style, color: undefined } : props.style}
+      />
     </picture>
   );
 }

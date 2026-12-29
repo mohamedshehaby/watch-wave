@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import Billboard from "@/components/Billboard";
 import type { MediaSummary } from "@/lib/types";
 
@@ -72,6 +72,15 @@ describe("Billboard", () => {
     expect(image).not.toHaveAttribute("srcset");
     expect(container.innerHTML).not.toContain("/original/");
     expect(preloads("/back.jpg")).toEqual([]);
+  });
+
+  it("shows the alt text of a backdrop that failed to load", () => {
+    render(<Billboard media={media} />);
+    const image = screen.getByRole("img", { name: "Test Movie" });
+    // next/image's props hide the alt text while the file loads.
+    expect(image.style.color).toBe("transparent");
+    fireEvent.error(image);
+    expect(image.style.color).toBe("");
   });
 
   it("preloads, when it is the page's first picture, each size only for the screens that show it", () => {
