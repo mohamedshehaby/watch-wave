@@ -1,3 +1,5 @@
+"use client";
+
 import { preload } from "react-dom";
 import { getImageProps } from "next/image";
 
@@ -25,6 +27,10 @@ interface HeroPictureProps {
  * Both files are <source>s and the <img> has no `src`: React builds an element before it puts it in its
  * parent, and Safari starts loading an <img>'s `src` at once, so on a client-side navigation a `src`
  * would be downloaded next to the <source> the <picture> then picks.
+ *
+ * A Client Component on purpose, like next/image's own: called from a Server Component, `preload` would
+ * travel in the page's RSC payload, and Next reads that payload when it only prefetches a link (the
+ * episode page's previous and next links), so the browser downloaded the still of a page nobody opened.
  */
 function HeroPicture({ narrow, wide, alt, className, priority = false }: HeroPictureProps) {
   const { props } = getImageProps({

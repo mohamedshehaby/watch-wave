@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Billboard from "@/components/Billboard";
@@ -84,6 +85,12 @@ describe("Billboard", () => {
       [`${TMDB}/w780/first.jpg`, "not all and (min-width: 768px)", "high"],
       [`${TMDB}/w1280/first.jpg`, "(min-width: 768px)", "high"],
     ]);
+  });
+
+  it("draws its picture with a Client Component, so prefetching a page never downloads its hero", () => {
+    // In a Server Component the two preloads travel in the page's RSC payload, which Next also reads when it
+    // only prefetches a link: the episode page's "next" link then downloaded the next episode's still.
+    expect(readFileSync("src/components/HeroPicture.tsx", "utf8")).toMatch(/^"use client";/);
   });
 
   it("renders no picture and no preload for a title without a backdrop", () => {
