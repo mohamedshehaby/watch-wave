@@ -64,6 +64,14 @@
     "heading": "Welcome to Watch Wave",
     "intro": "Set a few preferences to get started. You can change them any time on your account page."
   },
+  "emails": {
+    "newEpisodes": {
+      "subject": "{count, plural, one {A new episode of a series you follow has aired} other {{count} new episodes of series you follow have aired}}",
+      "intro": "{count, plural, one {A new episode of a series you follow has aired:} other {New episodes of series you follow have aired:}}",
+      "episode": "{show} — S{season} E{episode}\n{link}",
+      "footer": "You get this email because you turned on “Email me when a new episode airs” in your Watch Wave preferences. To stop these emails, open this link:\n\n{link}"
+    }
+  },
   "unsubscribe": {
     "title": "New-episode emails"
   },
