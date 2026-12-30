@@ -32,6 +32,16 @@ describe("Billboard", () => {
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
   });
 
+  it("says on a slide whether the title is a movie or a series, and not on the title's own page", () => {
+    const { rerender } = render(<Billboard media={media} href="/movies/42" />);
+    expect(screen.getByText("Movie")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Test Movie" })).toHaveAccessibleDescription("Movie");
+    rerender(<Billboard media={{ ...media, mediaType: "tv" }} href="/series/42" />);
+    expect(screen.getByRole("link", { name: "Test Movie" })).toHaveAccessibleDescription("Series");
+    rerender(<Billboard media={media} titleAs="h1" />);
+    expect(screen.queryByText("Movie")).not.toBeInTheDocument();
+  });
+
   it("is not a link on the title's own page, where the title is the page's h1", () => {
     render(<Billboard media={media} titleAs="h1" />);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();

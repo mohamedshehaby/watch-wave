@@ -75,7 +75,9 @@
   "carousel": {
     "label": "Featured titles",
     "pause": "Pause the slideshow",
-    "play": "Play the slideshow"
+    "play": "Play the slideshow",
+    "movie": "Movie",
+    "tv": "Series"
   },
   "actions": {
     "seeAll": "See All",

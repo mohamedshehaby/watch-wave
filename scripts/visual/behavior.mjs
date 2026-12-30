@@ -1243,10 +1243,11 @@ await test('66. security headers on a page, an API route, /tuner/ and the token 
     if (!/^max-age=\d{8,}/.test(h['strict-transport-security'] || '')) throw new Error(`${path}: no Strict-Transport-Security`);
     if (!/camera=\(\)/.test(h['permissions-policy'] || '')) throw new Error(`${path}: no Permissions-Policy`);
   }
-  // The token pages keep the stricter policy, exactly (the signed-in harness compares with ===).
-  for (const path of ['/l/not-a-token', '/ar/u/not-a-token', '/auth/reset', '/cal/not-a-token']) {
+  // The token pages keep the stricter policy, exactly (the signed-in harness compares with ===); the reset
+  // page is same-origin, because a no-referrer page's plain form post is refused (Origin: null).
+  for (const [path, policy] of [['/l/not-a-token', 'no-referrer'], ['/ar/u/not-a-token', 'no-referrer'], ['/auth/reset', 'same-origin'], ['/ar/auth/reset', 'same-origin'], ['/cal/not-a-token', 'no-referrer']]) {
     const h = await get(path);
-    if (h['referrer-policy'] !== 'no-referrer') throw new Error(`${path}: Referrer-Policy is "${h['referrer-policy']}"`);
+    if (h['referrer-policy'] !== policy) throw new Error(`${path}: Referrer-Policy is "${h['referrer-policy']}"`);
     if (h['x-frame-options'] !== 'DENY') throw new Error(`${path}: X-Frame-Options is "${h['x-frame-options']}"`);
     if (h['x-content-type-options'] !== 'nosniff') throw new Error(`${path}: X-Content-Type-Options is "${h['x-content-type-options']}"`);
   }
@@ -1254,7 +1255,7 @@ await test('66. security headers on a page, an API route, /tuner/ and the token 
   const relay = await get('/api/tuner/proxy');
   if (/frame-ancestors/.test(relay['content-security-policy'] || '')) throw new Error(`relay CSP is "${relay['content-security-policy']}"`);
   if (relay['x-frame-options'] !== 'DENY') throw new Error('relay has no X-Frame-Options');
-  return '5 URLs carry all six headers; token URLs and the feed stay no-referrer; the relay keeps its own CSP';
+  return '5 URLs carry all six headers; token URLs and the feed stay no-referrer, the reset page same-origin; the relay keeps its own CSP';
 });
 
 await test('67. the skip link is the first Tab stop, appears on focus and moves focus to <main>', D, async (page) => {

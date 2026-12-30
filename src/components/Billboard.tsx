@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useId } from "react";
+import { useTranslations } from "next-intl";
 import type { MediaSummary } from "@/lib/types";
 import HeroPicture from "@/components/HeroPicture";
 import { Link } from "@/i18n/navigation";
@@ -21,6 +22,8 @@ interface BillboardProps {
 const OVERVIEW_MAX = 200;
 
 function Billboard({ media, className, href, titleAs: Title = "p", priority = false, tabbable = true }: BillboardProps) {
+  const t = useTranslations("common.carousel");
+  const typeId = useId();
   const overview = media.overview ?? ""; // TMDB sends null for some titles, whatever the type says
   // Phones get TMDB's w780 backdrop, wider screens w1280; never the original (often 3840 wide).
   const narrow = backdropUrl(media.backdropPath, "w780");
@@ -45,6 +48,12 @@ function Billboard({ media, className, href, titleAs: Title = "p", priority = fa
           <p className="text-white text-xs  lg:text-base w-full lg:w-[80%] drop-shadow-xl">
             {overview.length > OVERVIEW_MAX ? overview.substring(0, OVERVIEW_MAX) + "..." : overview}
           </p>
+          {/* Slides mix movies and series; a detail hero's own page already says which it is. */}
+          {href && (
+            <span id={typeId} className="me-2 inline-block rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white ring-1 ring-white/40">
+              {t(media.mediaType)}
+            </span>
+          )}
           {media.genres.map((genre, index) => (
             <span
               key={`${genre}-${index}`}
@@ -69,6 +78,7 @@ function Billboard({ media, className, href, titleAs: Title = "p", priority = fa
           draggable={false}
           tabIndex={tabbable ? 0 : -1}
           aria-label={media.title}
+          aria-describedby={typeId}
           className="absolute inset-0 z-[15] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-white"
         />
       )}
