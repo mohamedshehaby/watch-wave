@@ -17,8 +17,6 @@
     "movies": "Movies",
     "series": "Tv Shows",
     "people": "People",
-    "torrentSearch": "Torrent Search",
-    "soon": "soon",
     "openMenu": "open navigation menu",
     "closeMenu": "close navigation menu",
     "signIn": "Sign In",
@@ -54,7 +52,9 @@
   },
   "footer": {
     "tmdb": "This product uses the <tmdb>TMDB</tmdb> API but is not endorsed or certified by TMDB.",
-    "justWatch": "Streaming availability is provided by <justwatch>JustWatch</justwatch>."
+    "justWatch": "Streaming availability is provided by <justwatch>JustWatch</justwatch>.",
+    "privacy": "Privacy",
+    "terms": "Terms of use"
   },
   "search": {
     "placeholder": "Search...",

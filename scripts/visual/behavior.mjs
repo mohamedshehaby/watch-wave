@@ -155,32 +155,21 @@ await test('7. mobile menu locks body scroll and closes on Escape', M, async (pa
   return `aria-expanded/controls ok, body locked then released (was ${before}), Escape closed`;
 });
 
-await test('8. disabled "Torrent Search" is inert and out of the tab order', D, async (page) => {
-  await page.goto(base + '/', { waitUntil: 'networkidle' });
-  await page.waitForTimeout(1500);
-  const torrent = page.locator('a', { hasText: /^Torrent Search$/ }).first();
-  const info = await torrent.evaluate((el) => ({
-    tabIndex: el.tabIndex,
-    ariaDisabled: el.getAttribute('aria-disabled'),
-    pointerEvents: getComputedStyle(el).pointerEvents,
-    href: el.getAttribute('href'),
-  }));
-  if (info.tabIndex !== -1) throw new Error('still focusable, tabIndex=' + info.tabIndex);
-  if (info.ariaDisabled !== 'true') throw new Error('missing aria-disabled');
-  if (info.pointerEvents !== 'none') throw new Error('pointer events not disabled');
-  if (info.href !== '#') throw new Error('href changed to ' + info.href + ' (baseline link count depends on it)');
-  // Tabbing from the brand must skip it and land on Sign In.
-  await page.locator('nav a[href="/"]').first().focus();
-  for (let i = 0; i < 6; i++) {
-    await page.keyboard.press('Tab');
-    const focused = await page.evaluate(() => {
-      const el = document.activeElement;
-      return el ? (el.textContent || '').trim().slice(0, 20) : null;
-    });
-    if (focused === 'Torrent Search') throw new Error('Tab focused the disabled link');
-    if (focused === 'Sign In') return 'inert, aria-disabled, href kept, Tab skips it (reached Sign In)';
+await test('8. the navbar has no dead link, and the footer opens the privacy and terms pages in both languages', D, async (page) => {
+  await page.goto(base + '/people', { waitUntil: 'networkidle' });
+  const dead = await page.locator('header a[aria-disabled="true"], header a[href="#"]').count();
+  if (dead) throw new Error(`${dead} dead link(s) in the navbar`);
+  const out = [];
+  for (const [start, href] of [['/people', '/privacy'], ['/people', '/terms'], ['/ar/people', '/ar/privacy'], ['/ar/people', '/ar/terms']]) {
+    await page.goto(base + start, { waitUntil: 'networkidle' });
+    await page.locator(`footer a[href="${href}"]`).click();
+    await page.waitForURL(base + href);
+    const res = await page.request.get(base + href);
+    const h1 = await page.locator('h1').allTextContents();
+    if (res.status() !== 200 || h1.length !== 1) throw new Error(`${href}: ${res.status()}, ${h1.length} h1`);
+    out.push(`${href} "${h1[0]}"`);
   }
-  return 'inert, aria-disabled, href kept, Tab never focused it';
+  return out.join(', ');
 });
 
 await test('9. cast card on a movie page navigates client-side to the person page', D, async (page) => {

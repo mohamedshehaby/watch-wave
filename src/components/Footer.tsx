@@ -1,11 +1,14 @@
 import { getTranslations } from "next-intl/server";
+import { paths } from "@/app/paths";
+import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 
 const LINK_CLASSES = "underline underline-offset-2 hover:text-foreground";
 
 /**
  * The data credits, on every page: TMDB's API terms ask for this notice wherever its data is shown, and
- * JustWatch supplies the where-to-watch data. Nothing else lives here (no privacy or terms pages exist).
+ * JustWatch supplies the where-to-watch data. Then the privacy and terms pages, not prefetched: the footer
+ * is on every page, and hardly anyone opens them.
  */
 export default async function Footer({ locale }: { locale: Locale }) {
   const t = await getTranslations({ locale, namespace: "common.footer" });
@@ -29,6 +32,14 @@ export default async function Footer({ locale }: { locale: Locale }) {
             </a>
           ),
         })}
+      </p>
+      <p className="mt-2 flex justify-center gap-4">
+        <Link className={LINK_CLASSES} href={paths.privacy()} prefetch={false}>
+          {t("privacy")}
+        </Link>
+        <Link className={LINK_CLASSES} href={paths.terms()} prefetch={false}>
+          {t("terms")}
+        </Link>
       </p>
     </footer>
   );

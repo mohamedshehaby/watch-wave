@@ -43,6 +43,8 @@ const withQuery = (base: string, search: string) => (search ? `${base}?${search}
 
 export const paths = {
   home: () => "/",
+  privacy: () => "/privacy",
+  terms: () => "/terms",
   auth: () => "/auth",
   forgotPassword: () => "/auth/forgot",
   resetPassword: (token: string) => `/auth/reset?token=${encodeURIComponent(token)}`,

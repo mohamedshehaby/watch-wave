@@ -36,7 +36,6 @@
 @import "@heroui/styles/components/tag-group.css" layer(components);
 @import "@heroui/styles/components/tag.css" layer(components);
 @import "@heroui/styles/components/switch.css" layer(components);
-@import "@heroui/styles/components/badge.css" layer(components);
 @import "@heroui/styles/components/chip.css" layer(components);
 @import "@heroui/styles/components/table.css" layer(components);
 @import "@heroui/styles/components/alert.css" layer(components);

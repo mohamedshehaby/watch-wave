@@ -32,7 +32,7 @@ async function urls() {
 describe("sitemap", () => {
   it("lists the static routes", async () => {
     const list = await urls();
-    for (const path of ["/", "/people", "/trending", "/search"]) {
+    for (const path of ["/", "/people", "/trending", "/search", "/privacy", "/terms"]) {
       expect(list).toContain(`https://watch-wave.example${path}`);
     }
   });

@@ -4,7 +4,8 @@
     "name": "Foundation (package 0): frozen",
     "namespaces": [
       "common",
-      "shared"
+      "shared",
+      "legal"
     ],
     "paths": [
       "src/",

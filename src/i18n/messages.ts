@@ -15,6 +15,7 @@ import en_pick from "../../messages/en/pick.json";
 import en_stats from "../../messages/en/stats.json";
 import en_account from "../../messages/en/account.json";
 import en_import from "../../messages/en/import.json";
+import en_legal from "../../messages/en/legal.json";
 import ar_common from "../../messages/ar/common.json";
 import ar_shared from "../../messages/ar/shared.json";
 import ar_auth from "../../messages/ar/auth.json";
@@ -30,6 +31,7 @@ import ar_pick from "../../messages/ar/pick.json";
 import ar_stats from "../../messages/ar/stats.json";
 import ar_account from "../../messages/ar/account.json";
 import ar_import from "../../messages/ar/import.json";
+import ar_legal from "../../messages/ar/legal.json";
 import type { Locale } from "./routing";
 
 const en = {
@@ -48,6 +50,7 @@ const en = {
   stats: en_stats,
   account: en_account,
   import: en_import,
+  legal: en_legal,
 };
 
 const ar = {
@@ -66,6 +69,7 @@ const ar = {
   stats: ar_stats,
   account: ar_account,
   import: ar_import,
+  legal: ar_legal,
 };
 
 export type Messages = typeof en;

@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 
-import { Badge, Link } from "@heroui/react";
+import { Link } from "@heroui/react";
 import { paths } from "@/app/paths";
 import NavbarAuthAvatar from "@/components/NavbarAuthAvatar";
 import NavbarDropdown, { type NavListKind } from "@/components/NavbarDropdown";
@@ -34,7 +34,7 @@ const NAV_LINK_CLASSES =
   "relative inline-flex items-center rounded-none text-base font-normal text-foreground no-underline transition-opacity hover:no-underline hover:opacity-80";
 
 /** The brand + section links, shared by the desktop bar and the mobile menu. */
-function NavbarLinks({ inMenu = false }: { inMenu?: boolean }) {
+function NavbarLinks() {
   const t = useTranslations("common.nav");
 
   return (
@@ -58,36 +58,6 @@ function NavbarLinks({ inMenu = false }: { inMenu?: boolean }) {
         <Link className={NAV_LINK_CLASSES} href={paths.people()}>
           {t("people")}
         </Link>
-      </li>
-
-      {/* Hidden from the desktop bar below lg: with Trending and People added, the
-          row no longer fits beside the search box at tablet widths. The mobile
-          menu always shows it. */}
-      <li
-        className={`box-border list-none text-base whitespace-nowrap ${inMenu ? "" : "hidden lg:list-item"}`}
-      >
-        <Badge.Anchor>
-          {/* Not a HeroUI Link: `isDisabled` there drops the href (which would
-              change the link count the baseline was captured with) and the
-              component takes no tabIndex, so a plain anchor carries the same
-              classes while staying out of the tab order and inert. */}
-          <a
-            aria-disabled="true"
-            className={`${NAV_LINK_CLASSES} h-fit w-fit cursor-default opacity-50 pointer-events-none`}
-            href="#"
-            tabIndex={-1}
-          >
-            {t("torrentSearch")}
-          </a>
-          {/* rtl:right-auto: HeroUI's top-right placement pins `right: 0`; in RTL `end-[5%]` sets `left`, and the two together stretched the badge over the label. */}
-          <Badge
-            className="absolute top-[5%] end-[5%] min-h-0 min-w-0 transform-none translate-x-1/2 -translate-y-1/2 rtl:-translate-x-1/2 rtl:right-auto flex-wrap place-content-center rounded-full border-2 border-background bg-danger px-1 text-xs leading-4 font-normal subpixel-antialiased text-danger-foreground"
-            color="danger"
-            size="sm"
-          >
-            <Badge.Label className="px-0">{t("soon")}</Badge.Label>
-          </Badge>
-        </Badge.Anchor>
       </li>
     </>
   );
@@ -192,7 +162,7 @@ function Navbar() {
             <li className="box-border list-none py-2">
               <SearchBox id="search-mobile" className="w-full" />
             </li>
-            <NavbarLinks inMenu />
+            <NavbarLinks />
             {ARABIC_RELEASED && (
               <li className="box-border list-none py-2">
                 <LanguageSwitcher />

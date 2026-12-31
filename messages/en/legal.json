@@ -1,0 +1,81 @@
+{
+  "updated": "Last updated: {date}",
+  "privacy": {
+    "title": "Privacy",
+    "description": "What Watch Wave stores about you, who else receives data, and how to export or delete it.",
+    "intro": "Watch Wave helps you keep track of movies and series. This page explains what we store, why, and how to remove it. We don't show ads, use analytics trackers or sell your data.",
+    "sections": {
+      "account": {
+        "title": "Your account",
+        "body": "We store your name, your email address and your password. The password is stored only as a hash, so nobody can read it.\nIf your account is linked to Google, we also store the profile picture and sign-in details Google sends us."
+      },
+      "library": {
+        "title": "What you save",
+        "body": "We store what you add while signed in: your watchlist, watched titles and episodes, ratings, favorites, lists, notes, the people you follow, recently viewed titles, your preferences, and the country and streaming services you choose.\nWe use this only to run the features you see, such as your stats and suggestions."
+      },
+      "sharing": {
+        "title": "What other people can see",
+        "body": "Your library is private. Nothing is shared until you turn it on.\nA shared list shows its name and titles. A public profile shows your name, your totals, your top ratings and the titles you watched recently. A calendar link shows recent and upcoming episodes you haven't watched from the series you follow. Anyone who has one of these links can open it, until you turn it off."
+      },
+      "browser": {
+        "title": "Cookies and browser storage",
+        "body": "We use cookies to keep you signed in, to protect the sign-in form and to remember that you're signed out.\nYour browser also stores your theme and, while you're signed out, the titles you viewed recently. Live TV keeps its playlists and settings in your browser."
+      },
+      "security": {
+        "title": "Security records",
+        "body": "To stop repeated sign-in attempts and other abuse, we count requests by email address, IP address or account. We store these counters as hashes, not as the address itself, and clear old ones regularly.\nOur hosting provider also processes IP addresses to deliver the site and block attacks."
+      },
+      "services": {
+        "title": "Other services involved",
+        "body": "Vercel hosts the site and Neon hosts the database. Resend delivers our emails, so it receives your email address and the message.\nPosters and photos load from TMDB. Trailer thumbnails and videos load from YouTube. These services receive your IP address when your browser loads their content, and YouTube may set its own cookies when you play a video.\nIn Live TV, your browser connects to the providers in the playlists you add."
+      },
+      "control": {
+        "title": "Export or delete your data",
+        "body": "You can download your library or delete your account from your account page at any time.\nDeleting your account removes your account and library from our database right away. Copies may remain in the database provider's recovery history for a limited time."
+      },
+      "changes": {
+        "title": "Changes to this page",
+        "body": "When what we store changes, we update this page and the date at the top."
+      }
+    }
+  },
+  "terms": {
+    "title": "Terms of use",
+    "description": "The rules for using Watch Wave: your account, shared content, Live TV and what we can't guarantee.",
+    "intro": "These are the rules for using Watch Wave. By using the site, you agree to them.",
+    "sections": {
+      "service": {
+        "title": "What Watch Wave is",
+        "body": "Watch Wave is a place to discover movies and series and keep track of what you watch. It doesn't host or sell movies or series."
+      },
+      "account": {
+        "title": "Your account",
+        "body": "Use an email address you can access, and keep your password to yourself. You're responsible for what happens in your account.\nYou can delete your account at any time from your account page."
+      },
+      "content": {
+        "title": "What you add and share",
+        "body": "Your notes, lists and ratings belong to you. You let us store them and show them where you choose to share them.\nDon't share anything illegal, abusive or that you have no right to share."
+      },
+      "use": {
+        "title": "Fair use",
+        "body": "Don't try to break into the site or other people's accounts, overload it, or copy its pages in bulk with automated tools."
+      },
+      "liveTv": {
+        "title": "Live TV",
+        "body": "Live TV is a player. It comes with no channels, and we don't provide or check the playlists you add. Add only streams you have the right to watch."
+      },
+      "data": {
+        "title": "Movie and streaming information",
+        "body": "Titles, images and ratings come from TMDB, and streaming availability comes from JustWatch. This information can be incomplete or out of date, so check with the streaming service before you pay for anything."
+      },
+      "availability": {
+        "title": "No guarantees",
+        "body": "We provide the site as it is. It can change, stop working or close, and saved data can be lost. Export your library if you want your own copy.\nWe can suspend or remove an account that breaks these rules."
+      },
+      "changes": {
+        "title": "Changes to these terms",
+        "body": "When these terms change, we update this page and the date at the top. If you keep using the site after that, the new terms apply."
+      }
+    }
+  }
+}

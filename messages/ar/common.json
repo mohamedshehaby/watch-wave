@@ -17,8 +17,6 @@
     "movies": "الأفلام",
     "series": "المسلسلات",
     "people": "المشاهير",
-    "torrentSearch": "بحث التورنت",
-    "soon": "قريبًا",
     "openMenu": "فتح قائمة التنقّل",
     "closeMenu": "إغلاق قائمة التنقّل",
     "signIn": "تسجيل الدخول",
@@ -54,7 +52,9 @@
   },
   "footer": {
     "tmdb": "يستخدم هذا المنتج واجهة <tmdb>TMDB</tmdb> البرمجية، لكنه غير مدعوم أو معتمد من TMDB.",
-    "justWatch": "بيانات توفّر البث مقدَّمة من <justwatch>JustWatch</justwatch>."
+    "justWatch": "بيانات توفّر البث مقدَّمة من <justwatch>JustWatch</justwatch>.",
+    "privacy": "الخصوصية",
+    "terms": "شروط الاستخدام"
   },
   "search": {
     "placeholder": "بحث...",

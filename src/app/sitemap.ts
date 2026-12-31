@@ -12,7 +12,7 @@ import { TV_LISTS } from "@/lib/tmdb/series";
  * Bare `/movies` and `/series` are deliberately absent: without `?list=` both
  * call `notFound()`, so the `?list=` entries below cover those sections.
  */
-const STATIC_PATHS = ["/", "/people", "/trending", "/search"];
+const STATIC_PATHS = ["/", "/people", "/trending", "/search", paths.privacy(), paths.terms()];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date();
